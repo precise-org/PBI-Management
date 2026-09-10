@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Micropropagation Swimlane</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#F5F2E8; --surface:#FFFFFF; --surface-2:#FBF9F1;
+  --ink:#23261F; --ink-soft:#5B5F50; --line:#DAD5C2; --line-strong:#C3BCA4;
+  --rd:#3B6E52; --rd-soft:#E4EBDF;
+  --prod:#96652A; --prod-soft:#F1E5CE;
+  --decision:#A9790A; --decision-soft:#F3E7C4;
+  --handover:#2B5C6B; --handover-soft:#DCEBEF;
+  --loop:#6B4F86; --loop-soft:#EAE3F1;
+  --shadow: 0 1px 2px rgba(35,38,31,0.06), 0 4px 14px rgba(35,38,31,0.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#1B1D17; --surface:#24261F; --surface-2:#2A2C23;
+    --ink:#ECE8D9; --ink-soft:#B3AE97; --line:#3A3B2F; --line-strong:#4A4B3C;
+    --rd:#7CC199; --rd-soft:#243328;
+    --prod:#E0AE6E; --prod-soft:#332A1B;
+    --decision:#E7BE55; --decision-soft:#3A311A;
+    --handover:#87CCE0; --handover-soft:#1E3138;
+    --loop:#C6A8E0; --loop-soft:#2C2436;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.25);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1B1D17; --surface:#24261F; --surface-2:#2A2C23;
+  --ink:#ECE8D9; --ink-soft:#B3AE97; --line:#3A3B2F; --line-strong:#4A4B3C;
+  --rd:#7CC199; --rd-soft:#243328;
+  --prod:#E0AE6E; --prod-soft:#332A1B;
+  --decision:#E7BE55; --decision-soft:#3A311A;
+  --handover:#87CCE0; --handover-soft:#1E3138;
+  --loop:#C6A8E0; --loop-soft:#2C2436;
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.25);
+}
+*{box-sizing:border-box;}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:Sarabun,'Noto Sans Thai',sans-serif;
+  padding-inline:clamp(16px,4vw,48px);
+  padding-block:32px 64px;
+  max-width:1280px; margin-inline:auto;
+}
+h1,h2,h3{font-family:Kanit,Sarabun,sans-serif; text-wrap:balance; margin:0;}
+p{margin:0;}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;}
+.placeholder{font-style:italic; color:var(--ink-soft);}
+
+/* ---------- QWP header block (matches company template) ---------- */
+.qwp-header{
+  border:2px solid var(--ink); border-radius:10px; overflow:hidden; margin-bottom:20px;
+  background:var(--surface); box-shadow:var(--shadow); font-size:12.5px;
+}
+.qwp-header .row{display:grid; border-top:1px solid var(--line-strong);}
+.qwp-header .row:first-child{border-top:none;}
+.qwp-header .row.r1{grid-template-columns:1.1fr 2.4fr 0.9fr 0.7fr 0.7fr;}
+.qwp-header .row.r2{grid-template-columns:1.1fr 1.3fr 0.9fr 0.9fr 0.9fr;}
+.qwp-header .cell{padding:8px 12px; border-left:1px solid var(--line-strong); display:flex; flex-direction:column; gap:2px; justify-content:center;}
+.qwp-header .cell:first-child{border-left:none;}
+.qwp-header .cell .k{font-size:10.5px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+.qwp-header .cell .v{font-weight:600;}
+.qwp-header .title-cell .v{font-family:Kanit,sans-serif; font-size:14.5px;}
+.qwp-header .v.placeholder{font-weight:400;}
+
+/* ---------- section headings ---------- */
+.section{margin-bottom:34px;}
+.section-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px;}
+.section-head .num{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); font-size:13px;}
+.section-head h2{font-size:18px; font-weight:600;}
+.section-note{color:var(--ink-soft); font-size:13px; margin-top:8px; max-width:80ch;}
+
+/* ---------- narrative fields (matches WI narrative page) ---------- */
+.narrative{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 22px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:14px;}
+.field-row{display:grid; grid-template-columns:140px 1fr; gap:10px; font-size:13.5px;}
+.field-row .fk{font-weight:600; color:var(--rd);}
+.field-row .fv{line-height:1.6;}
+.field-row ol{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:3px;}
+.field-row dl{margin:0; display:flex; flex-direction:column; gap:4px;}
+.field-row dl div{display:flex; gap:6px;}
+.field-row dl dt{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); flex:none; min-width:14px;}
+
+/* ---------- KPI strip ---------- */
+.kpi-strip{display:flex; flex-wrap:wrap; gap:10px;}
+.kpi-chip{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:8px 13px; font-size:12.5px; display:flex; align-items:baseline; gap:6px;}
+.kpi-chip b{font-family:'IBM Plex Mono',monospace; color:var(--rd); font-size:13px;}
+
+/* ---------- revision history table ---------- */
+.rev-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+.rev-table th{background:var(--ink); color:var(--paper); text-align:left; padding:8px 10px; font-weight:600; font-size:11px;}
+.rev-table td{padding:7px 10px; border-top:1px solid var(--line);}
+.rev-table tr:nth-child(even) td{background:var(--surface-2);}
+
+/* ---------- legend ---------- */
+.legend{display:flex; flex-wrap:wrap; gap:16px 26px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 18px; box-shadow:var(--shadow); font-size:12.5px;}
+.legend-item{display:flex; align-items:center; gap:8px;}
+.li-icon{flex:none; width:30px; height:20px; display:flex; align-items:center; justify-content:center;}
+.li-term{border:2px solid var(--ink); border-radius:999px; background:var(--surface);}
+.li-proc{border:1.5px solid var(--handover); background:var(--surface); border-radius:2px;}
+.li-dec{width:20px; height:20px; background:var(--decision-soft); border:1.5px solid var(--decision); clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+.li-doc{color:var(--ink-soft);}
+.li-ellipse{border:1.5px solid var(--ink-soft); border-radius:999px; font-family:'IBM Plex Mono',monospace; font-size:9px; background:var(--surface-2);}
+.li-conn{border:1.5px solid var(--loop); border-radius:999px; color:var(--loop); font-weight:700; font-size:11px;}
+.li-callout{background:var(--handover-soft); border:1.3px solid var(--handover); border-radius:6px; font-size:9px;}
+
+/* ---------- flow grid (the swimlane itself) ---------- */
+.flow-scroll{overflow-x:auto;}
+.flow-grid{
+  position:relative; display:grid; row-gap:34px; column-gap:8px; padding:16px 40px;
+  grid-template-columns: 64px repeat(7, minmax(140px,1fr)) minmax(190px,1.4fr) minmax(150px,1fr) minmax(160px,1.2fr);
+  min-width:1700px;
+  background:var(--surface); border:1px solid var(--line); border-radius:14px;
+}
+.dept-header{
+  position:sticky; top:0; z-index:3; text-align:center; font-family:Kanit,sans-serif;
+  font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:8px 8px 0 0;
+  margin-bottom:-1px; transition:opacity .2s ease;
+}
+.dept-rd{background:var(--rd); color:var(--surface);}
+.dept-prod{background:var(--prod); color:var(--surface);}
+.dept-neutral{background:var(--surface-2); color:var(--ink-soft); font-size:12px; font-weight:600;}
+.lane-head{
+  position:sticky; top:38px; z-index:2; background:var(--ink); color:var(--paper);
+  font-size:11.5px; font-weight:600; text-align:center; padding:9px 6px; border-radius:6px;
+  display:flex; align-items:center; justify-content:center; line-height:1.25; transition:opacity .2s ease;
+}
+.lane-head.lane-head-rd{background:color-mix(in srgb, var(--rd) 80%, var(--ink) 20%);}
+.lane-head.lane-head-prod{background:color-mix(in srgb, var(--prod) 78%, var(--ink) 22%);}
+.lane-head.anno-head{background:var(--surface-2); color:var(--ink); border:1px dashed var(--line-strong); top:38px;}
+
+.step-badge{
+  align-self:start; justify-self:center; margin-top:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:700; color:var(--ink-soft);
+  background:var(--surface-2); border:1.5px solid var(--line-strong); border-radius:999px;
+  padding:4px 8px; white-space:nowrap;
+}
+.lane-cell{display:flex; align-items:stretch;}
+.shape-terminator{
+  margin:auto; width:100%; text-align:center; background:var(--surface); border:2px solid var(--ink);
+  border-radius:999px; padding:10px 14px; font-size:12.5px;
+}
+.shape-process{
+  width:100%; background:var(--surface); border:1.6px solid var(--handover); border-radius:4px;
+  padding:9px 11px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; position:relative;
+}
+.shape-decision{width:100%; display:flex;}
+.diamond-inner{
+  margin:auto; width:100%; aspect-ratio:1.5; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:var(--decision-soft); border:1.8px solid var(--decision);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  padding:8px 14px; text-align:center; font-size:11.5px;
+}
+.shape-decision-lg .diamond-inner{aspect-ratio:2.2; padding:14px 28px; font-size:14px; gap:6px;}
+.shape-decision-lg .shape-split{font-size:13px;}
+.shape-meta{font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--ink-soft);}
+.shape-split{font-family:Kanit,sans-serif; font-size:11px; font-weight:700; color:var(--decision);}
+.connector-mark{
+  position:absolute; top:-9px; right:-9px; width:20px; height:20px; border-radius:50%;
+  background:var(--surface); border:1.6px solid var(--loop); color:var(--loop); font-weight:700;
+  font-size:11px; line-height:1; display:flex; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono',monospace; z-index:1;
+}
+.row-divider{grid-column:1 / -1; height:1px; background:var(--line-strong); align-self:start; margin-top:-17px;}
+.col-divider{grid-row:1 / -1; width:1px; background:var(--line-strong); justify-self:start; margin-left:-4px; z-index:1;}
+.col-divider.section-boundary{width:2px; background:var(--ink); margin-left:-5px;}
+.callout{
+  grid-column-start:auto; justify-self:start; background:var(--handover-soft); border:1.3px solid var(--handover);
+  border-radius:8px; padding:6px 10px; font-size:11px; font-weight:600; color:var(--handover);
+  position:relative; text-align:center; line-height:1.3;
+}
+.callout::before{
+  content:''; position:absolute; top:-7px; left:16px; border:5px solid transparent; border-bottom-color:var(--handover);
+}
+.callout-right{justify-self:end;}
+.callout-merge{justify-self:center; background:var(--decision-soft); border-color:var(--decision); color:var(--decision);}
+.callout-merge::before{border-bottom-color:var(--decision);}
+.callout-side{align-self:center; margin:0 4px;}
+.callout-side::before{content:none;}
+.callout-side.callout-left{justify-self:end;}
+.callout-side.callout-right{justify-self:start;}
+
+.anno-cell{font-size:11.5px; color:var(--ink-soft); padding:6px 4px; line-height:1.45; align-self:center;}
+.docref-cell{display:flex; align-items:center; gap:6px;}
+.doc-icon{width:14px; height:14px; flex:none;}
+.doc-icon-body{fill:none; stroke:var(--ink-soft); stroke-width:1.3;}
+.doc-icon-wave{fill:none; stroke:var(--ink-soft); stroke-width:1;}
+.control-cell{color:var(--rd); font-weight:500;}
+
+#connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+.conn-path{fill:none; stroke:var(--handover); stroke-width:1.6;}
+.conn-label{fill:var(--handover); font-size:10px; font-family:Sarabun,sans-serif; font-weight:700;}
+.conn-marker{fill:var(--handover);}
+
+/* ---------- focus tabs (highlight one department) ---------- */
+.focus-tabs{
+  display:flex; gap:8px; margin-bottom:14px; position:sticky; top:10px; z-index:20;
+  width:fit-content; background:var(--paper); padding:6px; border-radius:999px;
+  box-shadow:0 3px 10px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08); border:1px solid var(--line);
+}
+.focus-tab{
+  font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:8px 18px;
+  border-radius:999px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--ink-soft);
+}
+.focus-tab.active{color:var(--surface); border-color:transparent;}
+.focus-tab[data-focus="all"].active{background:var(--ink);}
+.focus-tab.tab-rd.active{background:var(--rd);}
+.focus-tab.tab-prod.active{background:var(--prod);}
+.focus-tab:not(.active):hover{border-color:var(--ink-soft); color:var(--ink);}
+
+.flow-grid [data-dept]{transition:opacity .2s ease, filter .2s ease;}
+.flow-grid[data-focus="rd"] [data-dept="prod"]{opacity:.28; filter:grayscale(.7);}
+.flow-grid[data-focus="prod"] [data-dept="rd"]{opacity:.28; filter:grayscale(.7);}
+.flow-grid[data-focus="rd"] .lane-head-prod,
+.flow-grid[data-focus="rd"] .dept-prod{opacity:.35;}
+.flow-grid[data-focus="prod"] .lane-head-rd,
+.flow-grid[data-focus="prod"] .dept-rd{opacity:.35;}
+.flow-grid[data-focus="rd"] [data-dept="rd"] .shape-process,
+.flow-grid[data-focus="rd"] [data-dept="rd"] .shape-decision .diamond-inner,
+.flow-grid[data-focus="rd"] [data-dept="rd"] .shape-terminator,
+.flow-grid[data-focus="prod"] [data-dept="prod"] .shape-process,
+.flow-grid[data-focus="prod"] [data-dept="prod"] .shape-terminator{
+  box-shadow:0 0 0 2px var(--decision), var(--shadow);
+}
+
+@media (max-width:720px){
+  .field-row{grid-template-columns:1fr;}
+  .qwp-header .row.r1, .qwp-header .row.r2{grid-template-columns:1fr;}
+  .qwp-header .cell{border-left:none; border-top:1px solid var(--line-strong);}
+  .qwp-header .row .cell:first-child{border-top:none;}
+}
+
+/* ---------- sign-off ---------- */
+.signoff{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 20px; box-shadow:var(--shadow);}
+.signoff .field{display:flex; flex-direction:column; gap:20px;}
+.signoff .field .label{font-size:11.5px; color:var(--ink-soft);}
+.signoff .field .line{border-bottom:1.4px solid var(--line-strong); height:1px;}
+.signoff .field .signee-name{margin-bottom:-14px; font-size:12.5px; font-weight:600; text-align:center; color:var(--ink);}
+.footer-note{color:var(--ink-soft); font-size:12px; margin-top:20px; line-height:1.6;}
+
+/* ---------- view nav (process <-> report) ---------- */
+.view-nav{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+.view-nav-title{font-family:Kanit,sans-serif; font-weight:600; font-size:14px; color:var(--ink);}
+.view-nav.view-nav-end{justify-content:flex-end;}
+.view-nav-btn{
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer; padding:10px 20px;
+  border-radius:999px; border:none; background:var(--rd); color:var(--surface); box-shadow:var(--shadow);
+}
+.view-nav-btn:hover{filter:brightness(1.08);}
+.view-nav-btn.back-btn{background:var(--ink);}
+
+/* ---------- report view ---------- */
+.report-header{display:flex; flex-direction:column; gap:6px; margin-bottom:24px;}
+.report-header h1{font-size:clamp(22px,3vw,28px); font-weight:700;}
+.report-header .sub{color:var(--ink-soft); font-size:14px;}
+
+.stat-tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;}
+.stat-tile{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px;
+  box-shadow:var(--shadow); display:flex; flex-direction:column; gap:4px;
+}
+.stat-label{font-size:12px; color:var(--ink-soft);}
+.stat-value{font-family:Kanit,sans-serif; font-size:28px; font-weight:700; color:var(--rd);}
+.stat-value .stat-unit{font-size:14px; font-weight:600; color:var(--ink-soft);}
+.stat-sub{font-size:11.5px; color:var(--ink-soft);}
+
+.chart-card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 20px; box-shadow:var(--shadow);}
+.chart-legend{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft); margin-bottom:10px;}
+.legend-swatch{width:12px; height:12px; border-radius:3px; display:inline-block; margin-left:14px;}
+.legend-swatch:first-child{margin-left:0;}
+.sw-rd{background:var(--rd);}
+.sw-prod{background:var(--prod);}
+.chart-scroll{overflow-x:auto;}
+.duration-chart{width:100%; min-width:760px; height:auto;}
+.chart-grid{stroke:var(--line); stroke-width:1;}
+.chart-axis{stroke:var(--ink-soft); stroke-width:1.2;}
+.chart-tick{fill:var(--ink-soft); font-size:10.5px; font-family:'IBM Plex Mono',monospace;}
+.chart-xlabel{fill:var(--ink-soft); font-size:10.5px; font-family:'IBM Plex Mono',monospace;}
+.chart-val{fill:var(--ink); font-size:11px; font-weight:600;}
+.bar-rd{fill:var(--rd);}
+.bar-prod{fill:var(--prod);}
+
+.report-table td, .report-table th{white-space:nowrap;}
+.report-table td:last-child{white-space:normal;}
+
+/* ---------- intro collapse toggle ---------- */
+.intro-toggle-row{display:flex; justify-content:flex-end; margin-bottom:10px;}
+.intro-toggle-btn{
+  font:inherit; font-size:12.5px; font-weight:600; color:var(--handover);
+  background:var(--handover-soft); border:1px solid var(--handover); border-radius:999px;
+  padding:7px 16px; cursor:pointer;
+}
+.intro-toggle-btn:hover{background:var(--handover); color:var(--surface);}
+</style>
+</head>
+<body>
+
+<div class="view-nav">
+  <span class="view-nav-title">Business 102 · Micropropagation Swimlane</span>
+  <button type="button" class="view-nav-btn" id="report-nav-btn" onclick="showView('report')">ดูรายงานผลเชิงตัวเลข →</button>
+</div>
+
+<div id="process-view">
+<div class="intro-toggle-row">
+  <button type="button" class="intro-toggle-btn" id="intro-toggle-btn" onclick="toggleIntro()">ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)</button>
+</div>
+<div id="intro-collapsible">
+<div class="qwp-header">
+  <div class="row r1">
+    <div class="cell"><span class="k">เรื่อง</span></div>
+    <div class="cell title-cell"><span class="v">ขั้นตอนการปฏิบัติงาน การเพาะเลี้ยงเนื้อเยื่อไผ่ (Micropropagation) — Business 102</span></div>
+    <div class="cell"><span class="k">แก้ไขครั้งที่</span><span class="v placeholder">0 (ร่าง)</span></div>
+    <div class="cell"><span class="k">หน้าที่</span><span class="v placeholder">1</span></div>
+    <div class="cell"><span class="k">จาก</span><span class="v placeholder">1</span></div>
+  </div>
+  <div class="row r2">
+    <div class="cell"><span class="k">หน่วยงาน</span><span class="v placeholder">R&amp;D / Production — PSL Bamboo Industry</span></div>
+    <div class="cell"><span class="k">รหัสเอกสาร</span><span class="v placeholder">QWP-XX (ตัวอย่าง — รอกำหนดจริง)</span></div>
+    <div class="cell"><span class="k">Doc. Rev / Date</span><span class="v placeholder">0 / รอกำหนด</span></div>
+    <div class="cell"><span class="k">Starting Date</span><span class="v placeholder">รอกำหนด</span></div>
+    <div class="cell"><span class="k">Page No</span><span class="v placeholder">1/1</span></div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-head"><span class="num">01</span><h2>รายละเอียดขั้นตอนการปฏิบัติงาน</h2></div>
+  <div class="narrative">
+    <div class="field-row"><span class="fk">วัตถุประสงค์</span><span class="fv">เพื่อกำหนดขั้นตอนการปฏิบัติงานเพาะเลี้ยงเนื้อเยื่อไผ่ (Micropropagation) ตั้งแต่การตัดชิ้นส่วนพันธุ์ไผ่ การเพิ่มจำนวนในห้องปฏิบัติการ จนถึงการส่งมอบกล้าไผ่พร้อมปลูกให้ฝ่าย Production เพื่อให้มั่นใจว่ากล้าไผ่ที่ได้มีคุณภาพ ตรงตามสายพันธุ์ และเพียงพอต่อการผลิตเชิงพาณิชย์</span></div>
+    <div class="field-row"><span class="fk">ขอบเขต</span><span class="fv">ครอบคลุมกระบวนการ Business 102 ตั้งแต่ Stage 1 (ตัดชิ้นส่วนไผ่ใส่ขวด) จนถึง Stage 16 (ส่งมอบกล้าไผ่พร้อมปลูก) รวมทั้งสายการดำเนินงานของ R&amp;D และ Production ที่แยกและมาบรรจบกันระหว่างทาง</span></div>
+    <div class="field-row"><span class="fk">เอกสารอ้างอิง</span><span class="fv"><ol>
+      <li><span class="mono placeholder">WI-102-01</span> สูตรอาหารเพาะเลี้ยงเนื้อเยื่อ (M2 / M28 / M31)</li>
+      <li><span class="mono placeholder">WI-102-02</span> การเตรียมวัสดุปลูกและ Hardening</li>
+      <li><span class="mono placeholder">FR-102-09</span> บันทึกการแบ่งผลผลิต R&amp;D / Production</li>
+    </ol></span></div>
+    <div class="field-row"><span class="fk">คำนิยาม</span><span class="fv"><dl>
+      <div><dt>1.</dt><span>M2 / M28 / M31 หมายถึง รหัสสูตรอาหารเพาะเลี้ยงเนื้อเยื่อที่ใช้ในแต่ละช่วง (เริ่มต้น / เพิ่มจำนวน / เร่งราก)</span></div>
+      <div><dt>2.</dt><span>Sub-culture หมายถึง การย้ายเนื้อเยื่อลงอาหารสูตรใหม่เพื่อเพิ่มจำนวนกลุ่มเนื้อเยื่อ</span></div>
+      <div><dt>3.</dt><span>Hardening หมายถึง การปรับสภาพกล้าไผ่จากสภาพปลอดเชื้อในขวดให้ทนต่อสภาพแวดล้อมภายนอกได้</span></div>
+      <div><dt>4.</dt><span>กล้า หมายถึง ต้นอ่อนไผ่ที่ผ่านการเร่งรากแล้ว พร้อมเข้าสู่กระบวนการ Hardening (1 กล้า ≈ 3 ยอด)</span></div>
+    </dl></span></div>
+    <div class="field-row"><span class="fk">ผู้รับผิดชอบ</span><span class="fv">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ, หัวหน้าห้องปฏิบัติการ R&amp;D, เจ้าหน้าที่ขยายพันธุ์, เจ้าหน้าที่เตรียมกล้า Hardening, หัวหน้าแปลงอนุบาล, เจ้าหน้าที่แปลงอนุบาล หรือผู้ที่ได้รับมอบหมาย</span></div>
+    <div class="field-row"><span class="fk">KPI ควบคุมคุณภาพ</span><span class="fv"><div class="kpi-strip">
+      <div class="kpi-chip"><b>≤5%</b> Contamination</div>
+      <div class="kpi-chip"><b>≥4×</b> Multiplication Rate/รอบ</div>
+      <div class="kpi-chip"><b>≥85%</b> Rooting</div>
+      <div class="kpi-chip"><b>≥90%</b> Acclimatization Survival</div>
+      <div class="kpi-chip"><b>≥95%</b> Hardening Survival</div>
+      <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
+    </div></span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">02</span><h2>ทะเบียนประวัติเอกสาร</h2></div>
+  <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+    <table class="rev-table">
+      <thead><tr><th>แก้ไขครั้งที่</th><th>หน้าที่</th><th>รายการแก้ไข</th><th>ผู้อนุมัติ</th><th>วันที่อนุมัติใช้</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0</td><td>ทั้งหมด</td><td class="placeholder">ฉบับเริ่ม — จัดทำจาก Process_PSL102_Data.xlsx</td><td class="placeholder">รอผู้อนุมัติ</td><td class="placeholder">รอกำหนด</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">03</span><h2>สัญลักษณ์ในผังงาน (Legend)</h2></div>
+  <div class="legend">
+    <div class="legend-item"><span class="li-icon li-term"></span>จุดเริ่มต้น/สิ้นสุด (Terminator)</div>
+    <div class="legend-item"><span class="li-icon li-proc"></span>ขั้นตอนกระบวนการ (Process)</div>
+    <div class="legend-item"><span class="li-icon li-dec"></span>จุดตัดสินใจ/แยกสาย (Decision)</div>
+    <div class="legend-item"><span class="li-icon li-ellipse">ขั้นที่ N</span>เลขขั้นตอน (Step No.)</div>
+    <div class="legend-item"><span class="li-icon li-callout">%</span>Callout — สัดส่วนการแบ่งสาย</div>
+    <div class="legend-item"><span class="li-icon li-conn">Ⓐ</span>Connector — จุดอ้างอิงข้ามระยะไกลแทนเส้นยาว</div>
+    <div class="legend-item"><span class="li-icon li-doc"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" fill="none" stroke="currentColor" stroke-width="1"/></svg></span>เอกสารอ้างอิง (Document)</div>
+  </div>
+</section>
+</div>
+<script>
+  function toggleIntro(){
+    var el = document.getElementById('intro-collapsible');
+    var btn = document.getElementById('intro-toggle-btn');
+    el.hidden = !el.hidden;
+    btn.textContent = el.hidden ? 'แสดงข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)' : 'ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)';
+    try{ localStorage.setItem('pslIntroHidden', el.hidden ? '1' : '0'); }catch(e){}
+  }
+  (function(){
+    try{
+      if (localStorage.getItem('pslIntroHidden') === '1') { toggleIntro(); }
+    }catch(e){}
+  })();
+</script>
+
+<section class="section">
+  <div class="section-head"><span class="num">04</span><h2>ผังกระบวนการขั้นตอนการปฏิบัติงาน (Quality Work Procedure)</h2></div>
+  <p class="section-note" style="margin-bottom:12px;">
+    Stage 1–9 ดำเนินการโดย R&amp;D ทั้งหมด ที่ขั้นที่ 9 แบ่งผลผลิตเป็น 40% (R&amp;D เก็บไว้เอง) และ 60% (ส่งมอบ Production) —
+    แต่ละสายแยกเป็น 10A (แม่พันธุ์ วนกลับ Sub-culture #1 ที่จุดเชื่อม Ⓐ) และ 10B (เร่งราก) แล้วเข้าสู่ขั้นตอน Hardening ของตนเอง
+    ก่อนผลผลิตทั้ง 2 สายจะมารวมกันที่ขั้นที่ 14
+  </p>
+  <div class="focus-tabs" role="tablist" aria-label="โฟกัสดูเฉพาะแผนก">
+    <button type="button" class="focus-tab active" data-focus="all" onclick="setFocus('all')">ทั้งหมด</button>
+    <button type="button" class="focus-tab tab-rd" data-focus="rd" onclick="setFocus('rd')">R&amp;D</button>
+    <button type="button" class="focus-tab tab-prod" data-focus="prod" onclick="setFocus('prod')">Production</button>
+  </div>
+  <div class="flow-scroll">
+    <div class="flow-grid" id="flow-grid">
+      <svg id="connector-overlay"><defs>
+        <marker id="conn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="conn-marker"/></marker>
+      </defs></svg>
+      <div class="col-divider" style="grid-column:2;"></div>
+      <div class="col-divider" style="grid-column:3;"></div>
+      <div class="col-divider" style="grid-column:4;"></div>
+      <div class="col-divider section-boundary" style="grid-column:5;"></div>
+      <div class="col-divider" style="grid-column:6;"></div>
+      <div class="col-divider" style="grid-column:7;"></div>
+      <div class="col-divider" style="grid-column:8;"></div>
+      <div class="col-divider section-boundary" style="grid-column:9;"></div>
+      <div class="col-divider" style="grid-column:10;"></div>
+      <div class="col-divider" style="grid-column:11;"></div>
+      <div class="dept-header dept-rd" style="grid-row:1;grid-column:2 / 5;">R&amp;D</div>
+      <div class="dept-header dept-prod" style="grid-row:1;grid-column:5 / 9;">Production</div>
+      <div class="dept-header dept-neutral" style="grid-row:1;grid-column:9 / 12;">ข้อมูลอ้างอิง</div>
+      <div class="lane-head" style="grid-row:2;grid-column:1;">ขั้นที่</div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:2;">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ</div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:3;">หัวหน้าห้องปฏิบัติการ</div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:4;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (R&amp;D)</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:5;">เจ้าหน้าที่ขยายพันธุ์</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:6;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (Production)</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:7;">หัวหน้าแปลงอนุบาล</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:8;">เจ้าหน้าที่แปลงอนุบาล</div>
+      <div class="lane-head anno-head" style="grid-row:2;grid-column:9;">คำอธิบายเพิ่มเติม</div>
+      <div class="lane-head anno-head" style="grid-row:2;grid-column:10;">เอกสารอ้างอิง (ตัวอย่าง)</div>
+      <div class="lane-head anno-head" style="grid-row:2;grid-column:11;">Control Item</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:3;grid-column:2;"><div class="shape-terminator" id="node-start"><strong>เริ่มต้น: มีความต้องการขยายพันธุ์ไผ่</strong></div></div>
+<div class="step-badge" style="grid-row:4;grid-column:1;">ขั้นที่ 1</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:4;grid-column:2;"><div class="shape-process" id="node-stage1"><strong>ตัดชิ้นส่วนไผ่ใส่ขวด</strong><span class="shape-meta">45 วัน · M2 · 4oz</span></div></div>
+<div class="anno-cell" style="grid-row:4;grid-column:9;">ใส่ชิ้นส่วนไผ่ (เมล็ด/กิ่งไผ่) ลงในอาหารวุ้น</div>
+<div class="anno-cell docref-cell" style="grid-row:4;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-01</span></div>
+<div class="anno-cell control-cell" style="grid-row:4;grid-column:11;">ตรวจสอบชิ้นส่วนต้องปลอดเชื้อรา/แบคทีเรียก่อนปิดฝาขวด (Contamination ≤5%)</div>
+<div class="step-badge" style="grid-row:5;grid-column:1;">ขั้นที่ 2</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:5;grid-column:2;"><div class="shape-process" id="node-stage2"><strong>เปลี่ยนอาหาร ครั้งที่ 1</strong><span class="shape-meta">30 วัน · M2 · 8oz</span></div></div>
+<div class="anno-cell" style="grid-row:5;grid-column:9;">เร่งแตกยอด พยุงต้นแข็งแรง</div>
+<div class="anno-cell docref-cell" style="grid-row:5;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-02</span></div>
+<div class="anno-cell control-cell" style="grid-row:5;grid-column:11;">ตรวจสอบการปนเปื้อนก่อนเปลี่ยนขวด</div>
+<div class="step-badge" style="grid-row:6;grid-column:1;">ขั้นที่ 3</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:6;grid-column:2;"><div class="shape-process" id="node-stage3"><strong>เปลี่ยนอาหาร ครั้งที่ 2</strong><span class="shape-meta">30 วัน · M2 · 8oz</span></div></div>
+<div class="anno-cell" style="grid-row:6;grid-column:9;">สูตรเดิม เปลี่ยนเพราะสารอาหารหมด</div>
+<div class="anno-cell docref-cell" style="grid-row:6;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-03</span></div>
+<div class="anno-cell control-cell" style="grid-row:6;grid-column:11;">ตรวจสอบการปนเปื้อนก่อนเปลี่ยนขวด</div>
+<div class="step-badge" style="grid-row:7;grid-column:1;">ขั้นที่ 4</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:7;grid-column:2;"><div class="shape-process" id="node-stage4"><strong>เปลี่ยนอาหาร ครั้งที่ 3</strong><span class="shape-meta">30 วัน · M28 · 8oz</span></div></div>
+<div class="anno-cell" style="grid-row:7;grid-column:9;">ปรับสูตรตามความเจริญเติบโต</div>
+<div class="anno-cell docref-cell" style="grid-row:7;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-04</span></div>
+<div class="anno-cell control-cell" style="grid-row:7;grid-column:11;">ตรวจสอบการปนเปื้อนก่อนเปลี่ยนขวด</div>
+<div class="step-badge" style="grid-row:8;grid-column:1;">ขั้นที่ 5</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:8;grid-column:2;"><div class="shape-process" id="node-stage5"><strong>Sub-culture #1</strong><span class="shape-meta">21 วัน · M28 · 8oz</span><span class="connector-mark">A</span></div></div>
+<div class="anno-cell" style="grid-row:8;grid-column:9;">เพิ่มจำนวนกลุ่มเนื้อเยื่อ 440→880 กลุ่ม (2/ขวด)</div>
+<div class="anno-cell docref-cell" style="grid-row:8;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-05</span></div>
+<div class="anno-cell control-cell" style="grid-row:8;grid-column:11;">Multiplication Rate ≥4×/รอบ</div>
+<div class="step-badge" style="grid-row:9;grid-column:1;">ขั้นที่ 6</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:9;grid-column:2;"><div class="shape-process" id="node-stage6"><strong>Sub-culture #2</strong><span class="shape-meta">21 วัน · M28 · 12oz</span></div></div>
+<div class="anno-cell" style="grid-row:9;grid-column:9;">440→1,760 กลุ่ม (4/ขวด)</div>
+<div class="anno-cell docref-cell" style="grid-row:9;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-06</span></div>
+<div class="anno-cell control-cell" style="grid-row:9;grid-column:11;">Multiplication Rate ≥4×/รอบ</div>
+<div class="step-badge" style="grid-row:10;grid-column:1;">ขั้นที่ 7</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:10;grid-column:2;"><div class="shape-process" id="node-stage7"><strong>Sub-culture #3</strong><span class="shape-meta">21 วัน · M28 · 12oz</span></div></div>
+<div class="anno-cell" style="grid-row:10;grid-column:9;">880→3,520 กลุ่ม (4/ขวด)</div>
+<div class="anno-cell docref-cell" style="grid-row:10;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-07</span></div>
+<div class="anno-cell control-cell" style="grid-row:10;grid-column:11;">Multiplication Rate ≥4×/รอบ</div>
+<div class="step-badge" style="grid-row:11;grid-column:1;">ขั้นที่ 8</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:11;grid-column:2;"><div class="shape-process" id="node-stage8"><strong>Sub-culture #4</strong><span class="shape-meta">21 วัน · M28 · 12oz</span></div></div>
+<div class="anno-cell" style="grid-row:11;grid-column:9;">1,760→7,040 กลุ่ม (4/ขวด)</div>
+<div class="anno-cell docref-cell" style="grid-row:11;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-08</span></div>
+<div class="anno-cell control-cell" style="grid-row:11;grid-column:11;">Multiplication Rate ≥4×/รอบ</div>
+<div class="step-badge" style="grid-row:12;grid-column:1;">ขั้นที่ 9</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:12;grid-column:2;"><div class="shape-process" id="node-stage9"><strong>Sub-culture #5</strong><span class="shape-meta">21 วัน · M28 · 12oz</span></div></div>
+<div class="anno-cell" style="grid-row:12;grid-column:9;">3,520→14,080 กลุ่ม (~15 ยอด/กลุ่ม)</div>
+<div class="anno-cell docref-cell" style="grid-row:12;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-09</span></div>
+<div class="anno-cell control-cell" style="grid-row:12;grid-column:11;">Multiplication Rate ≥4×/รอบ</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:13;grid-column:3 / 5;"><div class="shape-decision" id="node-decision9"><div class="diamond-inner"><strong>แบ่งผลผลิต Sub-culture #5</strong><span class="shape-split">40% R&amp;D · 60% Production</span></div></div></div>
+<div class="anno-cell" style="grid-row:13;grid-column:9;">~15 ยอด/กลุ่ม — พิจารณาก่อนแบ่งสาย</div>
+<div class="anno-cell docref-cell" style="grid-row:13;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">FR-102-09</span></div>
+<div class="anno-cell control-cell" style="grid-row:13;grid-column:11;">True-to-type ≥99% — สุ่มตรวจก่อนแบ่งสาย</div>
+<div class="callout callout-side callout-left" data-dept="rd" style="grid-row:13;grid-column:2;">40%<br>R&amp;D เก็บไว้เอง</div>
+<div class="callout callout-side callout-right" data-dept="prod" style="grid-row:13;grid-column:5;">60%<br>ส่งมอบ Production</div>
+<div class="step-badge" style="grid-row:14;grid-column:1;">ขั้นที่ 10A</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:14;grid-column:2;"><div class="shape-process" id="node-rd-10a"><strong>คัดแม่พันธุ์ [สาย R&amp;D]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span></div></div>
+<div class="anno-cell" style="grid-row:14;grid-column:9;">แยกไว้เพื่อรักษาแม่พันธุ์ (ทั้ง 2 สาย)</div>
+<div class="anno-cell docref-cell" style="grid-row:14;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-10A-RD / -PD</span></div>
+<div class="anno-cell control-cell" style="grid-row:14;grid-column:11;">True-to-type ≥99%</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:14;grid-column:5;"><div class="shape-process" id="node-pd-10a"><strong>คัดแม่พันธุ์ [สาย Production]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span></div></div>
+<div class="step-badge" style="grid-row:15;grid-column:1;">ขั้นที่ 10B</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:15;grid-column:2;"><div class="shape-process" id="node-rd-10b"><strong>เร่งราก (Rooting) [สาย R&amp;D]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span></div></div>
+<div class="anno-cell" style="grid-row:15;grid-column:9;">สูตรใหม่เร่งราก — 10 กล้า/ขวด (ทั้ง 2 สาย)</div>
+<div class="anno-cell docref-cell" style="grid-row:15;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-10B-RD / -PD</span></div>
+<div class="anno-cell control-cell" style="grid-row:15;grid-column:11;">Rooting ≥85%</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:15;grid-column:5;"><div class="shape-process" id="node-pd-10b"><strong>เร่งราก (Rooting) [สาย Production]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span></div></div>
+<div class="step-badge" style="grid-row:16;grid-column:1;">ขั้นที่ 11</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:16;grid-column:4;"><div class="shape-process" id="node-hard-rd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [R&amp;D]</strong><span class="shape-meta">1 วัน</span></div></div>
+<div class="anno-cell" style="grid-row:16;grid-column:9;">นำออกจากห้องเลี้ยง ปรับสู่อุณหภูมิปกติ</div>
+<div class="anno-cell docref-cell" style="grid-row:16;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-11-RD</span></div>
+<div class="anno-cell control-cell" style="grid-row:16;grid-column:11;">Acclimatization Survival ≥90%</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:16;grid-column:6;"><div class="shape-process" id="node-hard-pd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [Production]</strong><span class="shape-meta">1 วัน</span></div></div>
+<div class="step-badge" style="grid-row:17;grid-column:1;">ขั้นที่ 12</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:17;grid-column:4;"><div class="shape-process" id="node-hard-rd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [R&amp;D]</strong><span class="shape-meta">1 วัน</span></div></div>
+<div class="anno-cell" style="grid-row:17;grid-column:9;">ล้างวุ้น 3 น้ำ แช่น้ำยากันเชื้อรา 5 นาที</div>
+<div class="anno-cell docref-cell" style="grid-row:17;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-12-RD</span></div>
+<div class="anno-cell control-cell" style="grid-row:17;grid-column:11;">Acclimatization Survival ≥90%</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:17;grid-column:6;"><div class="shape-process" id="node-hard-pd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [Production]</strong><span class="shape-meta">1 วัน</span></div></div>
+<div class="step-badge" style="grid-row:18;grid-column:1;">ขั้นที่ 13</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:18;grid-column:4;"><div class="shape-process" id="node-hard-rd-13"><strong>Hardening ลงตะกร้า [R&amp;D]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span></div></div>
+<div class="anno-cell" style="grid-row:18;grid-column:9;">100 กล้า/ตะกร้า</div>
+<div class="anno-cell docref-cell" style="grid-row:18;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-13-RD</span></div>
+<div class="anno-cell control-cell" style="grid-row:18;grid-column:11;">Hardening Survival ≥95%</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:18;grid-column:6;"><div class="shape-process" id="node-hard-pd-13"><strong>Hardening ลงตะกร้า [Production]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span></div></div>
+<div class="callout callout-merge" data-dept="both" style="grid-row:19;grid-column:4 / 7;">รวมผลผลิตทั้ง 2 สาย</div>
+<div class="step-badge" style="grid-row:20;grid-column:1;">ขั้นที่ 14</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:20;grid-column:7;"><div class="shape-process" id="node-stage14"><strong>ย้ายลงถุง 3 นิ้ว</strong><span class="shape-meta">75 วัน · แกลบดำ+ทราย</span></div></div>
+<div class="anno-cell" style="grid-row:20;grid-column:9;">รวมผลผลิตจากทั้ง 2 สาย — 1 กล้า/ถุง</div>
+<div class="anno-cell docref-cell" style="grid-row:20;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-14</span></div>
+<div class="anno-cell control-cell" style="grid-row:20;grid-column:11;">—</div>
+<div class="step-badge" style="grid-row:21;grid-column:1;">ขั้นที่ 15</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:21;grid-column:8;"><div class="shape-process" id="node-stage15"><strong>เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</strong><span class="shape-meta">120 วัน · ดินสูตร 3</span></div></div>
+<div class="anno-cell" style="grid-row:21;grid-column:9;">1 กล้า/ถุง</div>
+<div class="anno-cell docref-cell" style="grid-row:21;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-15</span></div>
+<div class="anno-cell control-cell" style="grid-row:21;grid-column:11;">—</div>
+<div class="step-badge" style="grid-row:22;grid-column:1;">ขั้นที่ 16</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:22;grid-column:8;"><div class="shape-process" id="node-stage16"><strong>เลี้ยงจนสูง 100 ซม.</strong><span class="shape-meta">พร้อมส่งมอบเพื่อปลูก</span></div></div>
+<div class="anno-cell" style="grid-row:22;grid-column:9;">รวมเวลาโดยประมาณ ~527 วัน (~17.5 เดือน) จากตัดชิ้นส่วน</div>
+<div class="anno-cell docref-cell" style="grid-row:22;grid-column:10;"><svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg><span class="placeholder mono">WI-102-16 / FR-102-16</span></div>
+<div class="anno-cell control-cell" style="grid-row:22;grid-column:11;">—</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:23;grid-column:8;"><div class="shape-terminator" id="node-end"><strong>ส่งมอบกล้าไผ่เพื่อปลูก</strong></div></div>
+<div class="row-divider" style="grid-row:4;"></div>
+<div class="row-divider" style="grid-row:5;"></div>
+<div class="row-divider" style="grid-row:6;"></div>
+<div class="row-divider" style="grid-row:7;"></div>
+<div class="row-divider" style="grid-row:8;"></div>
+<div class="row-divider" style="grid-row:9;"></div>
+<div class="row-divider" style="grid-row:10;"></div>
+<div class="row-divider" style="grid-row:11;"></div>
+<div class="row-divider" style="grid-row:12;"></div>
+<div class="row-divider" style="grid-row:13;"></div>
+<div class="row-divider" style="grid-row:14;"></div>
+<div class="row-divider" style="grid-row:15;"></div>
+<div class="row-divider" style="grid-row:16;"></div>
+<div class="row-divider" style="grid-row:17;"></div>
+<div class="row-divider" style="grid-row:18;"></div>
+<div class="row-divider" style="grid-row:19;"></div>
+<div class="row-divider" style="grid-row:20;"></div>
+<div class="row-divider" style="grid-row:21;"></div>
+<div class="row-divider" style="grid-row:22;"></div>
+<div class="row-divider" style="grid-row:23;"></div>
+    </div>
+  </div>
+  <p class="section-note">แถบสีเขียวบน = สาย R&amp;D, แถบสีน้ำตาลบน = สาย Production — คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน — ช่อง &quot;เอกสารอ้างอิง&quot; เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท</p>
+  <script>
+    (function(){
+      var connections = [
+        {from:'node-start', to:'node-stage1'},
+        {from:'node-stage1', to:'node-stage2'},
+        {from:'node-stage2', to:'node-stage3'},
+        {from:'node-stage3', to:'node-stage4'},
+        {from:'node-stage4', to:'node-stage5'},
+        {from:'node-stage5', to:'node-stage6'},
+        {from:'node-stage6', to:'node-stage7'},
+        {from:'node-stage7', to:'node-stage8'},
+        {from:'node-stage8', to:'node-stage9'},
+        {from:'node-stage9', to:'node-decision9'},
+        {from:'node-decision9', to:'node-rd-10a', label:'40%'},
+        {from:'node-decision9', to:'node-pd-10a', label:'60%'},
+        {from:'node-rd-10a', to:'node-rd-10b'},
+        {from:'node-pd-10a', to:'node-pd-10b'},
+        {from:'node-rd-10b', to:'node-hard-rd-11'},
+        {from:'node-pd-10b', to:'node-hard-pd-11'},
+        {from:'node-hard-rd-11', to:'node-hard-rd-12'},
+        {from:'node-hard-rd-12', to:'node-hard-rd-13'},
+        {from:'node-hard-pd-11', to:'node-hard-pd-12'},
+        {from:'node-hard-pd-12', to:'node-hard-pd-13'},
+        {from:'node-hard-rd-13', to:'node-stage14', label:'ส่งต่อ'},
+        {from:'node-hard-pd-13', to:'node-stage14', label:'ส่งต่อ'},
+        {from:'node-stage14', to:'node-stage15'},
+        {from:'node-stage15', to:'node-stage16'},
+        {from:'node-stage16', to:'node-end'}
+      ];
+      function draw(){
+        var grid = document.getElementById('flow-grid');
+        var svg = document.getElementById('connector-overlay');
+        var gr = grid.getBoundingClientRect();
+        svg.setAttribute('width', gr.width);
+        svg.setAttribute('height', gr.height);
+        svg.setAttribute('viewBox', '0 0 ' + gr.width + ' ' + gr.height);
+        Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-label')).forEach(function(el){ el.remove(); });
+        connections.forEach(function(c){
+          var a = document.getElementById(c.from), b = document.getElementById(c.to);
+          if(!a || !b) return;
+          var ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+          var d, labelX, labelY;
+          if (c.route === 'left' || c.route === 'right') {
+            var side = c.route === 'left' ? -1 : 1;
+            var routeX = side < 0 ? 16 : gr.width - 16;
+            var r = 12;
+            var x1 = (side < 0 ? ar.left : ar.right) - gr.left, y1 = ar.top + ar.height/2 - gr.top;
+            var x2 = (side < 0 ? br.left : br.right) - gr.left, y2 = br.top + br.height/2 - gr.top;
+            var vy1 = Math.min(y1, y2) + r, vy2 = Math.max(y1, y2) - r;
+            d = 'M ' + x1 + ' ' + y1 +
+                ' L ' + (routeX + side*r) + ' ' + y1 +
+                ' Q ' + routeX + ' ' + y1 + ' ' + routeX + ' ' + (y1 < y2 ? vy1 : vy1) +
+                ' L ' + routeX + ' ' + (y1 < y2 ? vy2 : vy2) +
+                ' Q ' + routeX + ' ' + y2 + ' ' + (routeX + side*r) + ' ' + y2 +
+                ' L ' + x2 + ' ' + y2;
+            labelX = routeX + side*14; labelY = (y1+y2)/2;
+          } else if (c.route === 'early') {
+            var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
+            var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
+            var bendY = y1 + 24;
+            d = 'M ' + x1 + ' ' + y1 + ' Q ' + x1 + ' ' + bendY + ', ' + x2 + ' ' + bendY + ' L ' + x2 + ' ' + y2;
+            labelX = x2 + 8; labelY = bendY + 14;
+          } else {
+            var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
+            var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
+            if (y2 < y1) { y1 = ar.top - gr.top; y2 = br.bottom - gr.top; }
+            var midY = (y1 + y2) / 2;
+            d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + midY + ', ' + x2 + ' ' + midY + ', ' + x2 + ' ' + y2;
+            labelX = (x1+x2)/2 + 8; labelY = midY - 4;
+          }
+          var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+          path.setAttribute('d', d);
+          path.setAttribute('class', 'conn-path');
+          path.setAttribute('marker-end', 'url(#conn-arrow)');
+          svg.appendChild(path);
+          if (c.label) {
+            var text = document.createElementNS('http://www.w3.org/2000/svg','text');
+            text.setAttribute('x', labelX);
+            text.setAttribute('y', labelY);
+            text.setAttribute('class', 'conn-label');
+            if (c.route === 'left' || c.route === 'right') { text.setAttribute('text-anchor', 'middle'); text.setAttribute('transform', 'rotate(-90 ' + labelX + ' ' + labelY + ')'); }
+            text.textContent = c.label;
+            svg.appendChild(text);
+          }
+        });
+      }
+      window.addEventListener('load', draw);
+      window.addEventListener('resize', function(){ requestAnimationFrame(draw); });
+      if (document.readyState === 'complete') draw();
+      setTimeout(draw, 300);
+    })();
+    function setFocus(dept){
+      var grid = document.getElementById('flow-grid');
+      if (dept === 'all') { grid.removeAttribute('data-focus'); }
+      else { grid.setAttribute('data-focus', dept); }
+      document.querySelectorAll('.focus-tab').forEach(function(b){
+        b.classList.toggle('active', b.dataset.focus === dept);
+      });
+      try{ localStorage.setItem('pslFocus', dept); }catch(e){}
+    }
+    (function(){
+      var saved = 'all';
+      try{ saved = localStorage.getItem('pslFocus') || 'all'; }catch(e){}
+      setFocus(saved);
+    })();
+  </script>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">05</span><h2>การอนุมัติเอกสาร</h2></div>
+  <div class="signoff">
+    <div class="field"><span class="label">ผู้จัดทำ</span><span class="signee-name">คุณเอฟ Digital Process</span><span class="line"></span></div>
+    <div class="field"><span class="label">Process Owner</span><span class="signee-name">คุณเก่ง BU102</span><span class="line"></span></div>
+  </div>
+  <p class="footer-note">
+    เอกสารนี้จัดทำจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx และคำอธิบายเพิ่มเติมเรื่องการแยกสาย R&amp;D/Production หลัง Stage 9
+    โดยอ้างอิงรูปแบบผังงาน (Terminator / Process / Decision / Document / Step-No. / Callout / Connector) และโครงสร้างหัวเอกสาร-ทะเบียนประวัติ-การอนุมัติ
+    จากตัวอย่างเอกสาร QWP-01 (การจัดซื้อ/จัดหา/จัดจ้าง) ของบริษัท เพื่อให้อยู่ในรูปแบบเดียวกันกับระบบเอกสารควบคุมของบริษัท
+    รหัสเอกสาร วันที่มีผลบังคับใช้ เอกสารอ้างอิง และผู้ลงนาม เป็นค่าตั้งต้น/ตัวอย่างที่ต้องได้รับการกำหนดและอนุมัติจริงก่อนนำไปใช้งาน
+  </p>
+</section>
+</div>
+
+<div id="report-view" hidden>
+  <div class="view-nav view-nav-end">
+    <button type="button" class="view-nav-btn back-btn" onclick="showView('process')">← กลับไปหน้า Process</button>
+  </div>
+  <header class="report-header">
+    <span class="eyebrow">Numeric Report</span>
+    <h1>รายงานผลเชิงตัวเลข — Micropropagation Business 102</h1>
+    <p class="sub">สรุปตัวเลขจากผังกระบวนการ: ระยะเวลา ผลผลิตต่อขั้นตอน และเป้าหมาย KPI</p>
+  </header>
+
+  <section class="section">
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="stat-label">ระยะเวลารวมทั้งกระบวนการ</span>
+        <span class="stat-value">527 <span class="stat-unit">วัน</span></span>
+        <span class="stat-sub">≈ 17.5 เดือน จากตัดชิ้นส่วนถึงส่งมอบปลูก</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">จำนวนขั้นตอนหลัก</span>
+        <span class="stat-value">16 <span class="stat-unit">Stage</span></span>
+        <span class="stat-sub">แยกเป็น 2 สาย R&amp;D/Production หลังขั้นที่ 9</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">อัตราขยายพันธุ์ (ขั้นที่ 1→9)</span>
+        <span class="stat-value">×16 <span class="stat-unit">เท่า</span></span>
+        <span class="stat-sub">220 → 3,520 ขวด ก่อนแบ่งสาย</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">ผลผลิตกล้าไผ่ต่อรอบ</span>
+        <span class="stat-value">35,200 <span class="stat-unit">กล้า</span></span>
+        <span class="stat-sub">รวมทั้ง 2 สาย ณ ขั้นที่ 10B</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="num">01</span><h2>ระยะเวลาแต่ละขั้นตอน (วัน)</h2></div>
+    <div class="chart-card">
+      <div class="chart-legend">
+        <span class="legend-swatch sw-rd"></span>R&amp;D (ขั้นที่ 1–13)
+        <span class="legend-swatch sw-prod"></span>Production (ขั้นที่ 14–15)
+      </div>
+      <div class="chart-scroll">
+<svg viewBox="0 0 860 320" role="img" aria-label="กราฟแท่งแสดงจำนวนวันของแต่ละขั้นตอน ตั้งแต่ขั้นที่ 1 ถึง 15 แบ่งสีตามผู้รับผิดชอบ R&amp;D และ Production" class="duration-chart">
+<line x1="44" y1="286.0" x2="844" y2="286.0" class="chart-grid"/>
+<text x="36" y="290.0" text-anchor="end" class="chart-tick">0</text>
+<line x1="44" y1="218.5" x2="844" y2="218.5" class="chart-grid"/>
+<text x="36" y="222.5" text-anchor="end" class="chart-tick">30</text>
+<line x1="44" y1="151.0" x2="844" y2="151.0" class="chart-grid"/>
+<text x="36" y="155.0" text-anchor="end" class="chart-tick">60</text>
+<line x1="44" y1="83.5" x2="844" y2="83.5" class="chart-grid"/>
+<text x="36" y="87.5" text-anchor="end" class="chart-tick">90</text>
+<line x1="44" y1="16.0" x2="844" y2="16.0" class="chart-grid"/>
+<text x="36" y="20.0" text-anchor="end" class="chart-tick">120</text>
+<path d="M 62.7 184.8 H 78.7 Q 82.7 184.8 82.7 188.8 V 286.0 H 58.7 V 188.8 Q 58.7 184.8 62.7 184.8 Z" class="bar-rd"><title>ขั้นที่ 1 (R&amp;D): 45 วัน — สะสม 45 วัน</title></path>
+<text x="70.7" y="178.8" text-anchor="middle" class="chart-val">45</text>
+<text x="70.7" y="302.0" text-anchor="middle" class="chart-xlabel">1</text>
+<path d="M 116.0 218.5 H 132.0 Q 136.0 218.5 136.0 222.5 V 286.0 H 112.0 V 222.5 Q 112.0 218.5 116.0 218.5 Z" class="bar-rd"><title>ขั้นที่ 2 (R&amp;D): 30 วัน — สะสม 75 วัน</title></path>
+<text x="124.0" y="212.5" text-anchor="middle" class="chart-val">30</text>
+<text x="124.0" y="302.0" text-anchor="middle" class="chart-xlabel">2</text>
+<path d="M 169.3 218.5 H 185.3 Q 189.3 218.5 189.3 222.5 V 286.0 H 165.3 V 222.5 Q 165.3 218.5 169.3 218.5 Z" class="bar-rd"><title>ขั้นที่ 3 (R&amp;D): 30 วัน — สะสม 105 วัน</title></path>
+<text x="177.3" y="212.5" text-anchor="middle" class="chart-val">30</text>
+<text x="177.3" y="302.0" text-anchor="middle" class="chart-xlabel">3</text>
+<path d="M 222.7 218.5 H 238.7 Q 242.7 218.5 242.7 222.5 V 286.0 H 218.7 V 222.5 Q 218.7 218.5 222.7 218.5 Z" class="bar-rd"><title>ขั้นที่ 4 (R&amp;D): 30 วัน — สะสม 135 วัน</title></path>
+<text x="230.7" y="212.5" text-anchor="middle" class="chart-val">30</text>
+<text x="230.7" y="302.0" text-anchor="middle" class="chart-xlabel">4</text>
+<path d="M 276.0 238.8 H 292.0 Q 296.0 238.8 296.0 242.8 V 286.0 H 272.0 V 242.8 Q 272.0 238.8 276.0 238.8 Z" class="bar-rd"><title>ขั้นที่ 5 (R&amp;D): 21 วัน — สะสม 156 วัน</title></path>
+<text x="284.0" y="232.8" text-anchor="middle" class="chart-val">21</text>
+<text x="284.0" y="302.0" text-anchor="middle" class="chart-xlabel">5</text>
+<path d="M 329.3 238.8 H 345.3 Q 349.3 238.8 349.3 242.8 V 286.0 H 325.3 V 242.8 Q 325.3 238.8 329.3 238.8 Z" class="bar-rd"><title>ขั้นที่ 6 (R&amp;D): 21 วัน — สะสม 177 วัน</title></path>
+<text x="337.3" y="232.8" text-anchor="middle" class="chart-val">21</text>
+<text x="337.3" y="302.0" text-anchor="middle" class="chart-xlabel">6</text>
+<path d="M 382.7 238.8 H 398.7 Q 402.7 238.8 402.7 242.8 V 286.0 H 378.7 V 242.8 Q 378.7 238.8 382.7 238.8 Z" class="bar-rd"><title>ขั้นที่ 7 (R&amp;D): 21 วัน — สะสม 198 วัน</title></path>
+<text x="390.7" y="232.8" text-anchor="middle" class="chart-val">21</text>
+<text x="390.7" y="302.0" text-anchor="middle" class="chart-xlabel">7</text>
+<path d="M 436.0 238.8 H 452.0 Q 456.0 238.8 456.0 242.8 V 286.0 H 432.0 V 242.8 Q 432.0 238.8 436.0 238.8 Z" class="bar-rd"><title>ขั้นที่ 8 (R&amp;D): 21 วัน — สะสม 219 วัน</title></path>
+<text x="444.0" y="232.8" text-anchor="middle" class="chart-val">21</text>
+<text x="444.0" y="302.0" text-anchor="middle" class="chart-xlabel">8</text>
+<path d="M 489.3 238.8 H 505.3 Q 509.3 238.8 509.3 242.8 V 286.0 H 485.3 V 242.8 Q 485.3 238.8 489.3 238.8 Z" class="bar-rd"><title>ขั้นที่ 9 (R&amp;D): 21 วัน — สะสม 240 วัน</title></path>
+<text x="497.3" y="232.8" text-anchor="middle" class="chart-val">21</text>
+<text x="497.3" y="302.0" text-anchor="middle" class="chart-xlabel">9</text>
+<path d="M 542.7 184.8 H 558.7 Q 562.7 184.8 562.7 188.8 V 286.0 H 538.7 V 188.8 Q 538.7 184.8 542.7 184.8 Z" class="bar-rd"><title>ขั้นที่ 10B (R&amp;D): 45 วัน — สะสม 285 วัน</title></path>
+<text x="550.7" y="178.8" text-anchor="middle" class="chart-val">45</text>
+<text x="550.7" y="302.0" text-anchor="middle" class="chart-xlabel">10B</text>
+<path d="M 596.0 283.8 H 612.0 Q 616.0 283.8 616.0 287.8 V 286.0 H 592.0 V 287.8 Q 592.0 283.8 596.0 283.8 Z" class="bar-rd"><title>ขั้นที่ 11 (R&amp;D): 1 วัน — สะสม 286 วัน</title></path>
+<text x="604.0" y="277.8" text-anchor="middle" class="chart-val">1</text>
+<text x="604.0" y="302.0" text-anchor="middle" class="chart-xlabel">11</text>
+<path d="M 649.3 283.8 H 665.3 Q 669.3 283.8 669.3 287.8 V 286.0 H 645.3 V 287.8 Q 645.3 283.8 649.3 283.8 Z" class="bar-rd"><title>ขั้นที่ 12 (R&amp;D): 1 วัน — สะสม 287 วัน</title></path>
+<text x="657.3" y="277.8" text-anchor="middle" class="chart-val">1</text>
+<text x="657.3" y="302.0" text-anchor="middle" class="chart-xlabel">12</text>
+<path d="M 702.7 184.8 H 718.7 Q 722.7 184.8 722.7 188.8 V 286.0 H 698.7 V 188.8 Q 698.7 184.8 702.7 184.8 Z" class="bar-rd"><title>ขั้นที่ 13 (R&amp;D): 45 วัน — สะสม 332 วัน</title></path>
+<text x="710.7" y="178.8" text-anchor="middle" class="chart-val">45</text>
+<text x="710.7" y="302.0" text-anchor="middle" class="chart-xlabel">13</text>
+<path d="M 756.0 117.2 H 772.0 Q 776.0 117.2 776.0 121.2 V 286.0 H 752.0 V 121.2 Q 752.0 117.2 756.0 117.2 Z" class="bar-prod"><title>ขั้นที่ 14 (Production): 75 วัน — สะสม 407 วัน</title></path>
+<text x="764.0" y="111.2" text-anchor="middle" class="chart-val">75</text>
+<text x="764.0" y="302.0" text-anchor="middle" class="chart-xlabel">14</text>
+<path d="M 809.3 16.0 H 825.3 Q 829.3 16.0 829.3 20.0 V 286.0 H 805.3 V 20.0 Q 805.3 16.0 809.3 16.0 Z" class="bar-prod"><title>ขั้นที่ 15 (Production): 120 วัน — สะสม 527 วัน</title></path>
+<text x="817.3" y="10.0" text-anchor="middle" class="chart-val">120</text>
+<text x="817.3" y="302.0" text-anchor="middle" class="chart-xlabel">15</text>
+<line x1="44" y1="286" x2="844" y2="286" class="chart-axis"/>
+</svg>
+      </div>
+      <p class="section-note">วางเมาส์บนแท่งเพื่อดูวันสะสม (Cumulative Days) — ขั้นที่ 16 ไม่มีระยะเวลาเพิ่มเติม (รวมอยู่ในขั้นที่ 15 แล้ว)</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="num">02</span><h2>ผลผลิตต่อขั้นตอน</h2></div>
+    <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+      <table class="rev-table report-table">
+        <thead><tr><th>ขั้นที่</th><th>สาย</th><th>ระยะเวลา (วัน)</th><th>สะสม (วัน)</th><th>ผลผลิต</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1</td><td>R&amp;D</td><td class="mono">45</td><td class="mono">45</td><td>220 ขวด → 440 ชิ้นส่วน</td></tr>
+          <tr><td class="mono">2</td><td>R&amp;D</td><td class="mono">30</td><td class="mono">75</td><td>440 → 440 ชิ้นส่วน</td></tr>
+          <tr><td class="mono">3</td><td>R&amp;D</td><td class="mono">30</td><td class="mono">105</td><td>440 → 440 ชิ้นส่วน</td></tr>
+          <tr><td class="mono">4</td><td>R&amp;D</td><td class="mono">30</td><td class="mono">135</td><td>440 → 440 กลุ่มเนื้อเยื่อ</td></tr>
+          <tr><td class="mono">5</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">156</td><td>440 → 880 กลุ่ม</td></tr>
+          <tr><td class="mono">6</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">177</td><td>440 → 1,760 กลุ่ม</td></tr>
+          <tr><td class="mono">7</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">198</td><td>880 → 3,520 กลุ่ม</td></tr>
+          <tr><td class="mono">8</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">219</td><td>1,760 → 7,040 กลุ่ม</td></tr>
+          <tr><td class="mono">9</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">240</td><td>3,520 → 14,080 กลุ่ม — แบ่ง 40%/60%</td></tr>
+          <tr><td class="mono">10B</td><td>R&amp;D+Production</td><td class="mono">45</td><td class="mono">285</td><td>3,520 ขวด → 35,200 กล้า</td></tr>
+          <tr><td class="mono">11</td><td>R&amp;D+Production</td><td class="mono">1</td><td class="mono">286</td><td>35,200 กล้า (อยู่ในขวดเดิม)</td></tr>
+          <tr><td class="mono">12</td><td>R&amp;D+Production</td><td class="mono">1</td><td class="mono">287</td><td>35,200 กล้า (ล้างรากแล้ว)</td></tr>
+          <tr><td class="mono">13</td><td>R&amp;D+Production</td><td class="mono">45</td><td class="mono">332</td><td>352 ตะกร้า → 35,200 กล้า</td></tr>
+          <tr><td class="mono">14</td><td>Production</td><td class="mono">75</td><td class="mono">407</td><td>35,200 ถุง (3 นิ้ว)</td></tr>
+          <tr><td class="mono">15</td><td>Production</td><td class="mono">120</td><td class="mono">527</td><td>35,200 ถุง (7 นิ้ว, กลางแจ้ง)</td></tr>
+          <tr><td class="mono">16</td><td>Production</td><td class="mono">—</td><td class="mono">527</td><td>35,200 กล้าไผ่สูง 100 ซม. พร้อมส่งมอบ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="num">03</span><h2>เป้าหมาย KPI ควบคุมคุณภาพ</h2></div>
+    <div class="kpi-strip">
+      <div class="kpi-chip"><b>≤5%</b> Contamination</div>
+      <div class="kpi-chip"><b>≥4×</b> Multiplication Rate/รอบ</div>
+      <div class="kpi-chip"><b>≥85%</b> Rooting</div>
+      <div class="kpi-chip"><b>≥90%</b> Acclimatization Survival</div>
+      <div class="kpi-chip"><b>≥95%</b> Hardening Survival</div>
+      <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
+    </div>
+  </section>
+
+  <p class="footer-note">ตัวเลขในรายงานนี้คำนวณจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx (เส้นทางหลักผ่านสาย 10B) เพื่อใช้อ้างอิงประกอบผังกระบวนการ ไม่ใช่ข้อมูลการผลิตจริงแบบเรียลไทม์</p>
+</div>
+
+<script>
+  function showView(view){
+    var pv = document.getElementById('process-view');
+    var rv = document.getElementById('report-view');
+    var btn = document.getElementById('report-nav-btn');
+    if (view === 'report') { pv.hidden = true; rv.hidden = false; btn.hidden = true; window.scrollTo(0,0); }
+    else { pv.hidden = false; rv.hidden = true; btn.hidden = false; window.scrollTo(0,0); }
+  }
+</script>
+
+</body>
+</html>
