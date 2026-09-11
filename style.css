@@ -263,7 +263,7 @@ p{margin:0;}
 
 /* ---------- view nav (process <-> report) ---------- */
 .view-nav{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
-.view-nav-title{font-family:Kanit,sans-serif; font-weight:600; font-size:14px; color:var(--ink);}
+.view-nav-title{font-family:Kanit,sans-serif; font-weight:700; font-size:24px; color:var(--ink);}
 .view-nav.view-nav-end{justify-content:flex-end;}
 .view-nav-btn{
   font:inherit; font-size:13px; font-weight:700; cursor:pointer; padding:10px 20px;
