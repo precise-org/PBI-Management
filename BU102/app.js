@@ -100,6 +100,164 @@
       window.addEventListener('resize', function(){ requestAnimationFrame(draw); });
       if (document.readyState === 'complete') draw();
       setTimeout(draw, 300);
+      window.pslRedrawConnectors = draw;
+    })();
+
+    (function(){
+      var LAYOUT_KEY = 'pslLaneLayout';
+      var grid = document.getElementById('flow-grid');
+      if (!grid) return;
+
+      function deptForColumn(col){ return col <= 4 ? 'rd' : 'prod'; }
+
+      function parseGridStyle(el){
+        var style = el.getAttribute('style') || '';
+        var rowM = style.match(/grid-row:\s*([^;]+);/);
+        var colM = style.match(/grid-column:\s*([^;]+);/);
+        function parseRange(str){
+          var parts = str.split('/').map(function(s){ return parseInt(s.trim(), 10); });
+          if (parts.length === 1) return [parts[0], parts[0]];
+          return [parts[0], parts[1] - 1];
+        }
+        return {
+          row: rowM ? parseRange(rowM[1]) : null,
+          col: colM ? parseRange(colM[1]) : null
+        };
+      }
+
+      function getRowOccupancy(row, excludeEl){
+        var occupied = {};
+        var els = grid.querySelectorAll('.lane-cell, .callout');
+        Array.prototype.forEach.call(els, function(el){
+          if (el === excludeEl) return;
+          var g = parseGridStyle(el);
+          if (!g.row || !g.col) return;
+          if (g.row[0] <= row && row <= g.row[1]) {
+            for (var c = g.col[0]; c <= g.col[1]; c++) occupied[c] = true;
+          }
+        });
+        return occupied;
+      }
+
+      function getLaneColumnBounds(){
+        var bounds = [];
+        for (var col = 2; col <= 8; col++) {
+          var head = grid.querySelector('.lane-head[style*="grid-column:' + col + ';"]');
+          if (!head) continue;
+          var r = head.getBoundingClientRect();
+          bounds.push({ col: col, left: r.left, right: r.right });
+        }
+        return bounds;
+      }
+
+      function columnForClientX(x, bounds){
+        for (var i = 0; i < bounds.length; i++) {
+          if (x >= bounds[i].left && x < bounds[i].right) return bounds[i].col;
+        }
+        if (bounds.length && x < bounds[0].left) return bounds[0].col;
+        if (bounds.length && x >= bounds[bounds.length - 1].right) return bounds[bounds.length - 1].col;
+        return null;
+      }
+
+      function isDraggableCell(el){
+        if (!el.classList.contains('lane-cell')) return false;
+        var g = parseGridStyle(el);
+        if (!g.col || g.col[0] !== g.col[1]) return false; // skip colspan (decision nodes)
+        return !!el.querySelector('.shape-process');
+      }
+
+      function loadLayout(){
+        try{
+          return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}');
+        }catch(e){ return {}; }
+      }
+      function saveLayout(layout){
+        try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); }catch(e){}
+      }
+
+      function applySavedLayout(){
+        var layout = loadLayout();
+        Object.keys(layout).forEach(function(nodeId){
+          var node = document.getElementById(nodeId);
+          if (!node) return;
+          var cell = node.closest('.lane-cell');
+          if (!cell || !isDraggableCell(cell)) return;
+          var col = layout[nodeId];
+          var style = cell.getAttribute('style');
+          style = style.replace(/grid-column:\s*[^;]+;/, 'grid-column:' + col + ';');
+          cell.setAttribute('style', style);
+          cell.setAttribute('data-dept', deptForColumn(col));
+        });
+      }
+      applySavedLayout();
+
+      var draggedCell = null;
+      var dropTargetEl = null;
+
+      Array.prototype.forEach.call(grid.querySelectorAll('.lane-cell'), function(cell){
+        if (!isDraggableCell(cell)) return;
+        cell.setAttribute('draggable', 'true');
+        cell.addEventListener('dragstart', function(evt){
+          draggedCell = cell;
+          cell.classList.add('is-dragging');
+          evt.dataTransfer.effectAllowed = 'move';
+          try{ evt.dataTransfer.setData('text/plain', cell.querySelector('[id^="node-"]').id); }catch(e){}
+        });
+        cell.addEventListener('dragend', function(){
+          cell.classList.remove('is-dragging');
+          if (dropTargetEl) { dropTargetEl.classList.remove('lane-cell-drop-target', 'is-blocked'); dropTargetEl = null; }
+          draggedCell = null;
+        });
+      });
+
+      grid.addEventListener('dragover', function(evt){
+        if (!draggedCell) return;
+        evt.preventDefault();
+        var g = parseGridStyle(draggedCell);
+        var row = g.row[0];
+        var bounds = getLaneColumnBounds();
+        var targetCol = columnForClientX(evt.clientX, bounds);
+        if (dropTargetEl) { dropTargetEl.classList.remove('lane-cell-drop-target', 'is-blocked'); dropTargetEl = null; }
+        if (targetCol == null) return;
+        var occupied = getRowOccupancy(row, draggedCell);
+        var blocked = !!occupied[targetCol];
+        var head = grid.querySelector('.lane-head[style*="grid-column:' + targetCol + ';"]');
+        if (head) {
+          head.classList.add('lane-cell-drop-target');
+          if (blocked) head.classList.add('is-blocked');
+          dropTargetEl = head;
+        }
+        evt.dataTransfer.dropEffect = blocked ? 'none' : 'move';
+      });
+
+      grid.addEventListener('drop', function(evt){
+        if (!draggedCell) return;
+        evt.preventDefault();
+        var g = parseGridStyle(draggedCell);
+        var row = g.row[0];
+        var bounds = getLaneColumnBounds();
+        var targetCol = columnForClientX(evt.clientX, bounds);
+        if (targetCol == null) return;
+        var occupied = getRowOccupancy(row, draggedCell);
+        if (occupied[targetCol]) return; // blocked, ignore drop
+        if (targetCol === g.col[0]) return; // no-op, same column
+
+        var style = draggedCell.getAttribute('style');
+        style = style.replace(/grid-column:\s*[^;]+;/, 'grid-column:' + targetCol + ';');
+        draggedCell.setAttribute('style', style);
+        draggedCell.setAttribute('data-dept', deptForColumn(targetCol));
+
+        var nodeEl = draggedCell.querySelector('[id^="node-"]');
+        if (nodeEl) {
+          var layout = loadLayout();
+          layout[nodeEl.id] = targetCol;
+          saveLayout(layout);
+        }
+
+        requestAnimationFrame(function(){
+          requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
+        });
+      });
     })();
     function setFocus(dept){
       var grid = document.getElementById('flow-grid');
