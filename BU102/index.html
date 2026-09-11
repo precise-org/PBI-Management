@@ -96,14 +96,27 @@
 <section class="section">
   <div class="section-head"><span class="num">04</span><h2>ผังกระบวนการขั้นตอนการปฏิบัติงาน (Quality Work Procedure)</h2></div>
   <p class="section-note" style="margin-bottom:12px;">
-    Stage 1–9 ดำเนินการโดย R&amp;D ทั้งหมด ที่ขั้นที่ 9 แบ่งผลผลิตเป็น 40% (R&amp;D เก็บไว้เอง) และ 60% (ส่งมอบ Production) —
+    ผังนี้แบ่งตามพื้นที่ปฏิบัติงานเป็น 2 โซน — <b>ในห้อง LAB</b> (ขั้นที่ 1–10B, ~285 วัน) ทำงานในสภาพปลอดเชื้อ เลี้ยงในขวดอาหารสูตร M2/M28/M31
+    และ <b>นอกห้อง LAB</b> (ขั้นที่ 11–16, ~242 วัน) ย้ายออกจากขวดสู่วัสดุปลูกในโรงเรือนและแปลงอนุบาล จุดเปลี่ยนโซนอยู่ที่ขั้นที่ 11 (ปรับอุณหภูมิ เตรียม Hardening)
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    ในแกนแผนก: Stage 1–9 ดำเนินการโดย R&amp;D ทั้งหมด ที่ขั้นที่ 9 แบ่งผลผลิตเป็น 40% (R&amp;D เก็บไว้เอง) และ 60% (ส่งมอบ Production) —
     แต่ละสายแยกเป็น 10A (แม่พันธุ์ วนกลับ Sub-culture #1 ที่จุดเชื่อม Ⓐ) และ 10B (เร่งราก) แล้วเข้าสู่ขั้นตอน Hardening ของตนเอง
     ก่อนผลผลิตทั้ง 2 สายจะมารวมกันที่ขั้นที่ 14
   </p>
-  <div class="focus-tabs" role="tablist" aria-label="โฟกัสดูเฉพาะแผนก">
+  <div class="focus-bar">
+  <div class="focus-tabs" role="tablist" data-group="dept" aria-label="โฟกัสดูเฉพาะแผนก">
+    <span class="focus-tab-group-label">แผนก</span>
     <button type="button" class="focus-tab active" data-focus="all" onclick="setFocus('all')">ทั้งหมด</button>
     <button type="button" class="focus-tab tab-rd" data-focus="rd" onclick="setFocus('rd')">R&amp;D</button>
     <button type="button" class="focus-tab tab-prod" data-focus="prod" onclick="setFocus('prod')">Production</button>
+  </div>
+  <div class="focus-tabs" role="tablist" data-group="phase" aria-label="โฟกัสดูเฉพาะพื้นที่ปฏิบัติงาน">
+    <span class="focus-tab-group-label">พื้นที่</span>
+    <button type="button" class="focus-tab active" data-phase-focus="all" onclick="setPhase('all')">ทั้งหมด</button>
+    <button type="button" class="focus-tab tab-lab" data-phase-focus="lab" onclick="setPhase('lab')">ในห้อง LAB</button>
+    <button type="button" class="focus-tab tab-field" data-phase-focus="field" onclick="setPhase('field')">นอกห้อง LAB</button>
+  </div>
   </div>
   <div class="flow-scroll">
     <div class="flow-grid" id="flow-grid">
@@ -117,62 +130,73 @@
       <div class="col-divider" style="grid-column:6;"></div>
       <div class="col-divider" style="grid-column:7;"></div>
       <div class="col-divider" style="grid-column:8;"></div>
+      <div class="phase-zone zone-lab" style="grid-row:3 / 17;grid-column:1 / -1;"></div>
+      <div class="phase-zone zone-field" style="grid-row:17 / 26;grid-column:1 / -1;"></div>
       <div class="dept-header dept-rd" style="grid-row:1;grid-column:2 / 5;">R&amp;D</div>
       <div class="dept-header dept-prod" style="grid-row:1;grid-column:5 / 9;">Production</div>
       <div class="lane-head" style="grid-row:2;grid-column:1;">ขั้นที่</div>
-      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:2;">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ</div>
-      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:3;">หัวหน้าห้องปฏิบัติการ</div>
-      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:4;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (R&amp;D)</div>
-      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:5;">เจ้าหน้าที่ขยายพันธุ์</div>
-      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:6;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (Production)</div>
-      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:7;">หัวหน้าแปลงอนุบาล</div>
-      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:8;">เจ้าหน้าที่แปลงอนุบาล</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:3;grid-column:2;"><div class="shape-terminator" id="node-start"><strong>เริ่มต้น: มีความต้องการขยายพันธุ์ไผ่</strong></div></div>
-<div class="step-badge" style="grid-row:4;grid-column:1;">ขั้นที่ 1</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:4;grid-column:2;"><div class="shape-process" id="node-stage1"><strong>ตัดชิ้นส่วนไผ่ใส่ขวด</strong><span class="shape-meta">45 วัน · M2 · 4oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage1')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:5;grid-column:1;">ขั้นที่ 2</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:5;grid-column:2;"><div class="shape-process" id="node-stage2"><strong>เปลี่ยนอาหาร ครั้งที่ 1</strong><span class="shape-meta">30 วัน · M2 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage2')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:6;grid-column:1;">ขั้นที่ 3</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:6;grid-column:2;"><div class="shape-process" id="node-stage3"><strong>เปลี่ยนอาหาร ครั้งที่ 2</strong><span class="shape-meta">30 วัน · M2 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage3')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:7;grid-column:1;">ขั้นที่ 4</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:7;grid-column:2;"><div class="shape-process" id="node-stage4"><strong>เปลี่ยนอาหาร ครั้งที่ 3</strong><span class="shape-meta">30 วัน · M28 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage4')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:8;grid-column:1;">ขั้นที่ 5</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:8;grid-column:2;"><div class="shape-process" id="node-stage5"><strong>Sub-culture #1</strong><span class="shape-meta">21 วัน · M28 · 8oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage5')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:9;grid-column:1;">ขั้นที่ 6</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:9;grid-column:2;"><div class="shape-process" id="node-stage6"><strong>Sub-culture #2</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage6')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:10;grid-column:1;">ขั้นที่ 7</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:10;grid-column:2;"><div class="shape-process" id="node-stage7"><strong>Sub-culture #3</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage7')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:11;grid-column:1;">ขั้นที่ 8</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:11;grid-column:2;"><div class="shape-process" id="node-stage8"><strong>Sub-culture #4</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage8')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:12;grid-column:1;">ขั้นที่ 9</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:12;grid-column:2;"><div class="shape-process" id="node-stage9"><strong>Sub-culture #5</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="rd" style="grid-row:13;grid-column:3 / 5;"><div class="shape-decision" id="node-decision9"><div class="diamond-inner"><strong>แบ่งผลผลิต Sub-culture #5</strong><span class="shape-split">40% R&amp;D · 60% Production</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-decision9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="callout callout-side callout-left" data-dept="rd" style="grid-row:13;grid-column:2;">40%<br>R&amp;D เก็บไว้เอง</div>
-<div class="callout callout-side callout-right" data-dept="prod" style="grid-row:13;grid-column:5;">60%<br>ส่งมอบ Production</div>
-<div class="step-badge" style="grid-row:14;grid-column:1;">ขั้นที่ 10A</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:14;grid-column:2;"><div class="shape-process" id="node-rd-10a"><strong>คัดแม่พันธุ์ [สาย R&amp;D]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-10a')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="prod" style="grid-row:14;grid-column:5;"><div class="shape-process" id="node-pd-10a"><strong>คัดแม่พันธุ์ [สาย Production]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-10a')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:15;grid-column:1;">ขั้นที่ 10B</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:15;grid-column:2;"><div class="shape-process" id="node-rd-10b"><strong>เร่งราก (Rooting) [สาย R&amp;D]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-10b')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="prod" style="grid-row:15;grid-column:5;"><div class="shape-process" id="node-pd-10b"><strong>เร่งราก (Rooting) [สาย Production]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-10b')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:16;grid-column:1;">ขั้นที่ 11</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:16;grid-column:4;"><div class="shape-process" id="node-hard-rd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [R&amp;D]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-11')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="prod" style="grid-row:16;grid-column:6;"><div class="shape-process" id="node-hard-pd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [Production]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-11')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:17;grid-column:1;">ขั้นที่ 12</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:17;grid-column:4;"><div class="shape-process" id="node-hard-rd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [R&amp;D]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-12')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="prod" style="grid-row:17;grid-column:6;"><div class="shape-process" id="node-hard-pd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [Production]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-12')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:18;grid-column:1;">ขั้นที่ 13</div>
-<div class="lane-cell" data-dept="rd" style="grid-row:18;grid-column:4;"><div class="shape-process" id="node-hard-rd-13"><strong>Hardening ลงตะกร้า [R&amp;D]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-13')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="prod" style="grid-row:18;grid-column:6;"><div class="shape-process" id="node-hard-pd-13"><strong>Hardening ลงตะกร้า [Production]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-13')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="callout callout-merge" data-dept="both" style="grid-row:19;grid-column:4 / 7;">รวมผลผลิตทั้ง 2 สาย</div>
-<div class="step-badge" style="grid-row:20;grid-column:1;">ขั้นที่ 14</div>
-<div class="lane-cell" data-dept="prod" style="grid-row:20;grid-column:7;"><div class="shape-process" id="node-stage14"><strong>ย้ายลงถุง 3 นิ้ว</strong><span class="shape-meta">75 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage14')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:21;grid-column:1;">ขั้นที่ 15</div>
-<div class="lane-cell" data-dept="prod" style="grid-row:21;grid-column:8;"><div class="shape-process" id="node-stage15"><strong>เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</strong><span class="shape-meta">120 วัน · ดินสูตร 3</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage15')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="step-badge" style="grid-row:22;grid-column:1;">ขั้นที่ 16</div>
-<div class="lane-cell" data-dept="prod" style="grid-row:22;grid-column:8;"><div class="shape-process" id="node-stage16"><strong>เลี้ยงจนสูง 100 ซม.</strong><span class="shape-meta">พร้อมส่งมอบเพื่อปลูก</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage16')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="prod" style="grid-row:23;grid-column:8;"><div class="shape-terminator" id="node-end"><strong>ส่งมอบกล้าไผ่เพื่อปลูก</strong></div></div>
-<div class="row-divider" style="grid-row:4;"></div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:2;">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ<span class="lane-head-tag">IN-LAB</span></div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:3;">หัวหน้าห้องปฏิบัติการ<span class="lane-head-tag">IN-LAB</span></div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:4;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (R&amp;D)<span class="lane-head-tag">NON-LAB</span></div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:5;">เจ้าหน้าที่ขยายพันธุ์<span class="lane-head-tag">IN-LAB</span></div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:6;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (Production)<span class="lane-head-tag">NON-LAB</span></div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:7;">หัวหน้าแปลงอนุบาล<span class="lane-head-tag">NON-LAB</span></div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:8;">เจ้าหน้าที่แปลงอนุบาล<span class="lane-head-tag">NON-LAB</span></div>
+<div class="phase-head phase-head-lab" style="grid-row:3;grid-column:1 / -1;">
+  <span class="phase-head-dot"></span>
+  <span class="phase-head-title">ในห้อง LAB — ห้องปฏิบัติการเพาะเลี้ยงเนื้อเยื่อ (ปลอดเชื้อ)</span>
+  <span class="phase-head-meta">ขั้นที่ 1–10B · ~285 วัน · เลี้ยงในขวดอาหารสูตร M2 / M28 / M31 ภายใต้สภาพปลอดเชื้อ</span>
+</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:4;grid-column:2;" data-phase="lab"><div class="shape-terminator" id="node-start"><strong>เริ่มต้น: มีความต้องการขยายพันธุ์ไผ่</strong></div></div>
+<div class="step-badge" style="grid-row:5;grid-column:1;" data-phase="lab">ขั้นที่ 1</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:5;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage1"><strong>ตัดชิ้นส่วนไผ่ใส่ขวด</strong><span class="shape-meta">45 วัน · M2 · 4oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage1')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:6;grid-column:1;" data-phase="lab">ขั้นที่ 2</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:6;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage2"><strong>เปลี่ยนอาหาร ครั้งที่ 1</strong><span class="shape-meta">30 วัน · M2 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage2')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:7;grid-column:1;" data-phase="lab">ขั้นที่ 3</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:7;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage3"><strong>เปลี่ยนอาหาร ครั้งที่ 2</strong><span class="shape-meta">30 วัน · M2 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage3')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:8;grid-column:1;" data-phase="lab">ขั้นที่ 4</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:8;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage4"><strong>เปลี่ยนอาหาร ครั้งที่ 3</strong><span class="shape-meta">30 วัน · M28 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage4')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:9;grid-column:1;" data-phase="lab">ขั้นที่ 5</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:9;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage5"><strong>Sub-culture #1</strong><span class="shape-meta">21 วัน · M28 · 8oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage5')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:10;grid-column:1;" data-phase="lab">ขั้นที่ 6</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:10;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage6"><strong>Sub-culture #2</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage6')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:11;grid-column:1;" data-phase="lab">ขั้นที่ 7</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:11;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage7"><strong>Sub-culture #3</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage7')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:12;grid-column:1;" data-phase="lab">ขั้นที่ 8</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:12;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage8"><strong>Sub-culture #4</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage8')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:13;grid-column:1;" data-phase="lab">ขั้นที่ 9</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:13;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage9"><strong>Sub-culture #5</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="rd" style="grid-row:14;grid-column:3 / 5;" data-phase="lab"><div class="shape-decision" id="node-decision9"><div class="diamond-inner"><strong>แบ่งผลผลิต Sub-culture #5</strong><span class="shape-split">40% R&amp;D · 60% Production</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-decision9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="callout callout-side callout-left" data-dept="rd" style="grid-row:14;grid-column:2;" data-phase="lab">40%<br>R&amp;D เก็บไว้เอง</div>
+<div class="callout callout-side callout-right" data-dept="prod" style="grid-row:14;grid-column:5;" data-phase="lab">60%<br>ส่งมอบ Production</div>
+<div class="step-badge" style="grid-row:15;grid-column:1;" data-phase="lab">ขั้นที่ 10A</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:15;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-rd-10a"><strong>คัดแม่พันธุ์ [สาย R&amp;D]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-10a')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:15;grid-column:5;" data-phase="lab"><div class="shape-process" id="node-pd-10a"><strong>คัดแม่พันธุ์ [สาย Production]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-10a')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:16;grid-column:1;" data-phase="lab">ขั้นที่ 10B</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:16;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-rd-10b"><strong>เร่งราก (Rooting) [สาย R&amp;D]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-10b')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:16;grid-column:5;" data-phase="lab"><div class="shape-process" id="node-pd-10b"><strong>เร่งราก (Rooting) [สาย Production]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-10b')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="phase-head phase-head-field" style="grid-row:17;grid-column:1 / -1;">
+  <span class="phase-head-dot"></span>
+  <span class="phase-head-title">นอกห้อง LAB — โรงเรือน / แปลงอนุบาล</span>
+  <span class="phase-head-meta">ขั้นที่ 11–16 · ~242 วัน · ย้ายออกจากขวดสู่วัสดุปลูก ปรับสภาพจนแข็งแรงพร้อมปลูก</span>
+</div>
+<div class="step-badge" style="grid-row:18;grid-column:1;" data-phase="field">ขั้นที่ 11</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:18;grid-column:4;" data-phase="field"><div class="shape-process" id="node-hard-rd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [R&amp;D]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-11')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:18;grid-column:6;" data-phase="field"><div class="shape-process" id="node-hard-pd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [Production]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-11')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:19;grid-column:1;" data-phase="field">ขั้นที่ 12</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:19;grid-column:4;" data-phase="field"><div class="shape-process" id="node-hard-rd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [R&amp;D]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-12')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:19;grid-column:6;" data-phase="field"><div class="shape-process" id="node-hard-pd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [Production]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-12')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:20;grid-column:1;" data-phase="field">ขั้นที่ 13</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:20;grid-column:4;" data-phase="field"><div class="shape-process" id="node-hard-rd-13"><strong>Hardening ลงตะกร้า [R&amp;D]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-13')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:20;grid-column:6;" data-phase="field"><div class="shape-process" id="node-hard-pd-13"><strong>Hardening ลงตะกร้า [Production]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-13')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="callout callout-merge" data-dept="both" style="grid-row:21;grid-column:4 / 7;" data-phase="field">รวมผลผลิตทั้ง 2 สาย</div>
+<div class="step-badge" style="grid-row:22;grid-column:1;" data-phase="field">ขั้นที่ 14</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:22;grid-column:7;" data-phase="field"><div class="shape-process" id="node-stage14"><strong>ย้ายลงถุง 3 นิ้ว</strong><span class="shape-meta">75 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage14')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:23;grid-column:1;" data-phase="field">ขั้นที่ 15</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:23;grid-column:8;" data-phase="field"><div class="shape-process" id="node-stage15"><strong>เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</strong><span class="shape-meta">120 วัน · ดินสูตร 3</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage15')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:24;grid-column:1;" data-phase="field">ขั้นที่ 16</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:24;grid-column:8;" data-phase="field"><div class="shape-process" id="node-stage16"><strong>เลี้ยงจนสูง 100 ซม.</strong><span class="shape-meta">พร้อมส่งมอบเพื่อปลูก</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage16')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:25;grid-column:8;" data-phase="field"><div class="shape-terminator" id="node-end"><strong>ส่งมอบกล้าไผ่เพื่อปลูก</strong></div></div>
 <div class="row-divider" style="grid-row:5;"></div>
 <div class="row-divider" style="grid-row:6;"></div>
 <div class="row-divider" style="grid-row:7;"></div>
@@ -185,13 +209,14 @@
 <div class="row-divider" style="grid-row:14;"></div>
 <div class="row-divider" style="grid-row:15;"></div>
 <div class="row-divider" style="grid-row:16;"></div>
-<div class="row-divider" style="grid-row:17;"></div>
 <div class="row-divider" style="grid-row:18;"></div>
 <div class="row-divider" style="grid-row:19;"></div>
 <div class="row-divider" style="grid-row:20;"></div>
 <div class="row-divider" style="grid-row:21;"></div>
 <div class="row-divider" style="grid-row:22;"></div>
 <div class="row-divider" style="grid-row:23;"></div>
+<div class="row-divider" style="grid-row:24;"></div>
+<div class="row-divider" style="grid-row:25;"></div>
     </div>
   </div>
   <p class="section-note">แถบสีเขียวบน = สาย R&amp;D, แถบสีน้ำตาลบน = สาย Production — คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท</p>
