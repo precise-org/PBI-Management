@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bamboo Industry Process</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="view-nav">
+  <div class="view-nav-left">
+    <a href="../index.html" class="view-nav-btn back-btn">← Portal</a>
+    <span class="view-nav-title">Business 102 · Micropropagation</span>
+  </div>
+  <button type="button" class="view-nav-btn" id="report-nav-btn" onclick="showView('report')">ดูรายงานผลเชิงตัวเลข →</button>
+</div>
+
+<div id="process-view">
+<div class="intro-toggle-row">
+  <button type="button" class="intro-toggle-btn" id="intro-toggle-btn" onclick="toggleIntro()">ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)</button>
+</div>
+<div id="intro-collapsible">
+<div class="qwp-header">
+  <div class="row r1">
+    <div class="cell"><span class="k">เรื่อง</span></div>
+    <div class="cell title-cell"><span class="v">ขั้นตอนการปฏิบัติงาน การเพาะเลี้ยงเนื้อเยื่อไผ่ (Micropropagation) — Business 102</span></div>
+    <div class="cell"><span class="k">แก้ไขครั้งที่</span><span class="v placeholder">0 (ร่าง)</span></div>
+    <div class="cell"><span class="k">หน้าที่</span><span class="v placeholder">1</span></div>
+    <div class="cell"><span class="k">จาก</span><span class="v placeholder">1</span></div>
+  </div>
+  <div class="row r2">
+    <div class="cell"><span class="k">หน่วยงาน</span><span class="v placeholder">R&amp;D / Production — PSL Bamboo Industry</span></div>
+    <div class="cell"><span class="k">รหัสเอกสาร</span><span class="v placeholder">QWP-XX (ตัวอย่าง — รอกำหนดจริง)</span></div>
+    <div class="cell"><span class="k">Doc. Rev / Date</span><span class="v placeholder">0 / รอกำหนด</span></div>
+    <div class="cell"><span class="k">Starting Date</span><span class="v placeholder">รอกำหนด</span></div>
+    <div class="cell"><span class="k">Page No</span><span class="v placeholder">1/1</span></div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-head"><span class="num">01</span><h2>รายละเอียดขั้นตอนการปฏิบัติงาน</h2></div>
+  <div class="narrative">
+    <div class="field-row"><span class="fk">วัตถุประสงค์</span><span class="fv">เพื่อกำหนดขั้นตอนการปฏิบัติงานเพาะเลี้ยงเนื้อเยื่อไผ่ (Micropropagation) ตั้งแต่การตัดชิ้นส่วนพันธุ์ไผ่ การเพิ่มจำนวนในห้องปฏิบัติการ จนถึงการส่งมอบกล้าไผ่พร้อมปลูกให้ฝ่าย Production เพื่อให้มั่นใจว่ากล้าไผ่ที่ได้มีคุณภาพ ตรงตามสายพันธุ์ และเพียงพอต่อการผลิตเชิงพาณิชย์</span></div>
+    <div class="field-row"><span class="fk">ขอบเขต</span><span class="fv">ครอบคลุมกระบวนการ Business 102 ตั้งแต่ Stage 1 (ตัดชิ้นส่วนไผ่ใส่ขวด) จนถึง Stage 16 (ส่งมอบกล้าไผ่พร้อมปลูก) รวมทั้งสายการดำเนินงานของ R&amp;D และ Production ที่แยกและมาบรรจบกันระหว่างทาง</span></div>
+    <div class="field-row"><span class="fk">เอกสารอ้างอิง</span><span class="fv"><ol>
+      <li><span class="mono placeholder">WI-102-01</span> สูตรอาหารเพาะเลี้ยงเนื้อเยื่อ (M2 / M28 / M31)</li>
+      <li><span class="mono placeholder">WI-102-02</span> การเตรียมวัสดุปลูกและ Hardening</li>
+      <li><span class="mono placeholder">FR-102-09</span> บันทึกการแบ่งผลผลิต R&amp;D / Production</li>
+    </ol></span></div>
+    <div class="field-row"><span class="fk">คำนิยาม</span><span class="fv"><dl>
+      <div><dt>1.</dt><span>M2 / M28 / M31 หมายถึง รหัสสูตรอาหารเพาะเลี้ยงเนื้อเยื่อที่ใช้ในแต่ละช่วง (เริ่มต้น / เพิ่มจำนวน / เร่งราก)</span></div>
+      <div><dt>2.</dt><span>Sub-culture หมายถึง การย้ายเนื้อเยื่อลงอาหารสูตรใหม่เพื่อเพิ่มจำนวนกลุ่มเนื้อเยื่อ</span></div>
+      <div><dt>3.</dt><span>Hardening หมายถึง การปรับสภาพกล้าไผ่จากสภาพปลอดเชื้อในขวดให้ทนต่อสภาพแวดล้อมภายนอกได้</span></div>
+      <div><dt>4.</dt><span>กล้า หมายถึง ต้นอ่อนไผ่ที่ผ่านการเร่งรากแล้ว พร้อมเข้าสู่กระบวนการ Hardening (1 กล้า ≈ 3 ยอด)</span></div>
+    </dl></span></div>
+    <div class="field-row"><span class="fk">ผู้รับผิดชอบ</span><span class="fv">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ, หัวหน้าห้องปฏิบัติการ R&amp;D, เจ้าหน้าที่ขยายพันธุ์, เจ้าหน้าที่เตรียมกล้า Hardening, หัวหน้าแปลงอนุบาล, เจ้าหน้าที่แปลงอนุบาล หรือผู้ที่ได้รับมอบหมาย</span></div>
+    <div class="field-row"><span class="fk">KPI ควบคุมคุณภาพ</span><span class="fv"><div class="kpi-strip">
+      <div class="kpi-chip"><b>≤5%</b> Contamination</div>
+      <div class="kpi-chip"><b>≥4×</b> Multiplication Rate/รอบ</div>
+      <div class="kpi-chip"><b>≥85%</b> Rooting</div>
+      <div class="kpi-chip"><b>≥90%</b> Acclimatization Survival</div>
+      <div class="kpi-chip"><b>≥95%</b> Hardening Survival</div>
+      <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
+    </div></span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">02</span><h2>ทะเบียนประวัติเอกสาร</h2></div>
+  <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+    <table class="rev-table">
+      <thead><tr><th>แก้ไขครั้งที่</th><th>หน้าที่</th><th>รายการแก้ไข</th><th>ผู้อนุมัติ</th><th>วันที่อนุมัติใช้</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0</td><td>ทั้งหมด</td><td class="placeholder">ฉบับเริ่ม — จัดทำจาก Process_PSL102_Data.xlsx</td><td class="placeholder">รอผู้อนุมัติ</td><td class="placeholder">รอกำหนด</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">03</span><h2>สัญลักษณ์ในผังงาน (Legend)</h2></div>
+  <div class="legend">
+    <div class="legend-item"><span class="li-icon li-term"></span>จุดเริ่มต้น/สิ้นสุด (Terminator)</div>
+    <div class="legend-item"><span class="li-icon li-proc"></span>ขั้นตอนกระบวนการ (Process)</div>
+    <div class="legend-item"><span class="li-icon li-dec"></span>จุดตัดสินใจ/แยกสาย (Decision)</div>
+    <div class="legend-item"><span class="li-icon li-ellipse">ขั้นที่ N</span>เลขขั้นตอน (Step No.)</div>
+    <div class="legend-item"><span class="li-icon li-callout">%</span>Callout — สัดส่วนการแบ่งสาย</div>
+    <div class="legend-item"><span class="li-icon li-conn">Ⓐ</span>Connector — จุดอ้างอิงข้ามระยะไกลแทนเส้นยาว</div>
+    <div class="legend-item"><span class="li-icon li-doc"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" fill="none" stroke="currentColor" stroke-width="1"/></svg></span>เอกสารอ้างอิง (Document)</div>
+  </div>
+</section>
+</div>
+
+<section class="section">
+  <div class="section-head"><span class="num">04</span><h2>ผังกระบวนการขั้นตอนการปฏิบัติงาน (Quality Work Procedure)</h2></div>
+  <p class="section-note" style="margin-bottom:12px;">
+    Stage 1–9 ดำเนินการโดย R&amp;D ทั้งหมด ที่ขั้นที่ 9 แบ่งผลผลิตเป็น 40% (R&amp;D เก็บไว้เอง) และ 60% (ส่งมอบ Production) —
+    แต่ละสายแยกเป็น 10A (แม่พันธุ์ วนกลับ Sub-culture #1 ที่จุดเชื่อม Ⓐ) และ 10B (เร่งราก) แล้วเข้าสู่ขั้นตอน Hardening ของตนเอง
+    ก่อนผลผลิตทั้ง 2 สายจะมารวมกันที่ขั้นที่ 14
+  </p>
+  <div class="focus-tabs" role="tablist" aria-label="โฟกัสดูเฉพาะแผนก">
+    <button type="button" class="focus-tab active" data-focus="all" onclick="setFocus('all')">ทั้งหมด</button>
+    <button type="button" class="focus-tab tab-rd" data-focus="rd" onclick="setFocus('rd')">R&amp;D</button>
+    <button type="button" class="focus-tab tab-prod" data-focus="prod" onclick="setFocus('prod')">Production</button>
+  </div>
+  <div class="flow-scroll">
+    <div class="flow-grid" id="flow-grid">
+      <svg id="connector-overlay"><defs>
+        <marker id="conn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="conn-marker"/></marker>
+      </defs></svg>
+      <div class="col-divider" style="grid-column:2;"></div>
+      <div class="col-divider" style="grid-column:3;"></div>
+      <div class="col-divider" style="grid-column:4;"></div>
+      <div class="col-divider section-boundary" style="grid-column:5;"></div>
+      <div class="col-divider" style="grid-column:6;"></div>
+      <div class="col-divider" style="grid-column:7;"></div>
+      <div class="col-divider" style="grid-column:8;"></div>
+      <div class="dept-header dept-rd" style="grid-row:1;grid-column:2 / 5;">R&amp;D</div>
+      <div class="dept-header dept-prod" style="grid-row:1;grid-column:5 / 9;">Production</div>
+      <div class="lane-head" style="grid-row:2;grid-column:1;">ขั้นที่</div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:2;">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ</div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:3;">หัวหน้าห้องปฏิบัติการ</div>
+      <div class="lane-head lane-head-rd" style="grid-row:2;grid-column:4;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (R&amp;D)</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:5;">เจ้าหน้าที่ขยายพันธุ์</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:6;">เจ้าหน้าที่เตรียมกล้า<br>Hardening (Production)</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:7;">หัวหน้าแปลงอนุบาล</div>
+      <div class="lane-head lane-head-prod" style="grid-row:2;grid-column:8;">เจ้าหน้าที่แปลงอนุบาล</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:3;grid-column:2;"><div class="shape-terminator" id="node-start"><strong>เริ่มต้น: มีความต้องการขยายพันธุ์ไผ่</strong></div></div>
+<div class="step-badge" style="grid-row:4;grid-column:1;">ขั้นที่ 1</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:4;grid-column:2;"><div class="shape-process" id="node-stage1"><strong>ตัดชิ้นส่วนไผ่ใส่ขวด</strong><span class="shape-meta">45 วัน · M2 · 4oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage1')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:5;grid-column:1;">ขั้นที่ 2</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:5;grid-column:2;"><div class="shape-process" id="node-stage2"><strong>เปลี่ยนอาหาร ครั้งที่ 1</strong><span class="shape-meta">30 วัน · M2 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage2')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:6;grid-column:1;">ขั้นที่ 3</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:6;grid-column:2;"><div class="shape-process" id="node-stage3"><strong>เปลี่ยนอาหาร ครั้งที่ 2</strong><span class="shape-meta">30 วัน · M2 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage3')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:7;grid-column:1;">ขั้นที่ 4</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:7;grid-column:2;"><div class="shape-process" id="node-stage4"><strong>เปลี่ยนอาหาร ครั้งที่ 3</strong><span class="shape-meta">30 วัน · M28 · 8oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage4')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:8;grid-column:1;">ขั้นที่ 5</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:8;grid-column:2;"><div class="shape-process" id="node-stage5"><strong>Sub-culture #1</strong><span class="shape-meta">21 วัน · M28 · 8oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage5')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:9;grid-column:1;">ขั้นที่ 6</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:9;grid-column:2;"><div class="shape-process" id="node-stage6"><strong>Sub-culture #2</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage6')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:10;grid-column:1;">ขั้นที่ 7</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:10;grid-column:2;"><div class="shape-process" id="node-stage7"><strong>Sub-culture #3</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage7')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:11;grid-column:1;">ขั้นที่ 8</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:11;grid-column:2;"><div class="shape-process" id="node-stage8"><strong>Sub-culture #4</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage8')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:12;grid-column:1;">ขั้นที่ 9</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:12;grid-column:2;"><div class="shape-process" id="node-stage9"><strong>Sub-culture #5</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="rd" style="grid-row:13;grid-column:3 / 5;"><div class="shape-decision" id="node-decision9"><div class="diamond-inner"><strong>แบ่งผลผลิต Sub-culture #5</strong><span class="shape-split">40% R&amp;D · 60% Production</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-decision9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="callout callout-side callout-left" data-dept="rd" style="grid-row:13;grid-column:2;">40%<br>R&amp;D เก็บไว้เอง</div>
+<div class="callout callout-side callout-right" data-dept="prod" style="grid-row:13;grid-column:5;">60%<br>ส่งมอบ Production</div>
+<div class="step-badge" style="grid-row:14;grid-column:1;">ขั้นที่ 10A</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:14;grid-column:2;"><div class="shape-process" id="node-rd-10a"><strong>คัดแม่พันธุ์ [สาย R&amp;D]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-10a')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:14;grid-column:5;"><div class="shape-process" id="node-pd-10a"><strong>คัดแม่พันธุ์ [สาย Production]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><span class="connector-mark">A</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-10a')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:15;grid-column:1;">ขั้นที่ 10B</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:15;grid-column:2;"><div class="shape-process" id="node-rd-10b"><strong>เร่งราก (Rooting) [สาย R&amp;D]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-10b')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:15;grid-column:5;"><div class="shape-process" id="node-pd-10b"><strong>เร่งราก (Rooting) [สาย Production]</strong><span class="shape-meta">45 วัน · M31 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-10b')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:16;grid-column:1;">ขั้นที่ 11</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:16;grid-column:4;"><div class="shape-process" id="node-hard-rd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [R&amp;D]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-11')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:16;grid-column:6;"><div class="shape-process" id="node-hard-pd-11"><strong>ปรับอุณหภูมิ เตรียม Hardening [Production]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-11')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:17;grid-column:1;">ขั้นที่ 12</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:17;grid-column:4;"><div class="shape-process" id="node-hard-rd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [R&amp;D]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-12')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:17;grid-column:6;"><div class="shape-process" id="node-hard-pd-12"><strong>ล้างราก + แช่ยากันเชื้อรา [Production]</strong><span class="shape-meta">1 วัน</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-12')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:18;grid-column:1;">ขั้นที่ 13</div>
+<div class="lane-cell" data-dept="rd" style="grid-row:18;grid-column:4;"><div class="shape-process" id="node-hard-rd-13"><strong>Hardening ลงตะกร้า [R&amp;D]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-rd-13')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:18;grid-column:6;"><div class="shape-process" id="node-hard-pd-13"><strong>Hardening ลงตะกร้า [Production]</strong><span class="shape-meta">45 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-hard-pd-13')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="callout callout-merge" data-dept="both" style="grid-row:19;grid-column:4 / 7;">รวมผลผลิตทั้ง 2 สาย</div>
+<div class="step-badge" style="grid-row:20;grid-column:1;">ขั้นที่ 14</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:20;grid-column:7;"><div class="shape-process" id="node-stage14"><strong>ย้ายลงถุง 3 นิ้ว</strong><span class="shape-meta">75 วัน · แกลบดำ+ทราย</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage14')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:21;grid-column:1;">ขั้นที่ 15</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:21;grid-column:8;"><div class="shape-process" id="node-stage15"><strong>เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</strong><span class="shape-meta">120 วัน · ดินสูตร 3</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage15')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="step-badge" style="grid-row:22;grid-column:1;">ขั้นที่ 16</div>
+<div class="lane-cell" data-dept="prod" style="grid-row:22;grid-column:8;"><div class="shape-process" id="node-stage16"><strong>เลี้ยงจนสูง 100 ซม.</strong><span class="shape-meta">พร้อมส่งมอบเพื่อปลูก</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage16')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="prod" style="grid-row:23;grid-column:8;"><div class="shape-terminator" id="node-end"><strong>ส่งมอบกล้าไผ่เพื่อปลูก</strong></div></div>
+<div class="row-divider" style="grid-row:4;"></div>
+<div class="row-divider" style="grid-row:5;"></div>
+<div class="row-divider" style="grid-row:6;"></div>
+<div class="row-divider" style="grid-row:7;"></div>
+<div class="row-divider" style="grid-row:8;"></div>
+<div class="row-divider" style="grid-row:9;"></div>
+<div class="row-divider" style="grid-row:10;"></div>
+<div class="row-divider" style="grid-row:11;"></div>
+<div class="row-divider" style="grid-row:12;"></div>
+<div class="row-divider" style="grid-row:13;"></div>
+<div class="row-divider" style="grid-row:14;"></div>
+<div class="row-divider" style="grid-row:15;"></div>
+<div class="row-divider" style="grid-row:16;"></div>
+<div class="row-divider" style="grid-row:17;"></div>
+<div class="row-divider" style="grid-row:18;"></div>
+<div class="row-divider" style="grid-row:19;"></div>
+<div class="row-divider" style="grid-row:20;"></div>
+<div class="row-divider" style="grid-row:21;"></div>
+<div class="row-divider" style="grid-row:22;"></div>
+<div class="row-divider" style="grid-row:23;"></div>
+    </div>
+  </div>
+  <p class="section-note">แถบสีเขียวบน = สาย R&amp;D, แถบสีน้ำตาลบน = สาย Production — คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท</p>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">05</span><h2>การอนุมัติเอกสาร</h2></div>
+  <div class="signoff">
+    <div class="field"><span class="label">ผู้จัดทำ</span><span class="signee-name">คุณเอฟ Digital Process</span><span class="line"></span></div>
+    <div class="field"><span class="label">Process Owner</span><span class="signee-name">คุณเก่ง BU102</span><span class="line"></span></div>
+  </div>
+  <p class="footer-note">
+    เอกสารนี้จัดทำจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx และคำอธิบายเพิ่มเติมเรื่องการแยกสาย R&amp;D/Production หลัง Stage 9
+    โดยอ้างอิงรูปแบบผังงาน (Terminator / Process / Decision / Document / Step-No. / Callout / Connector) และโครงสร้างหัวเอกสาร-ทะเบียนประวัติ-การอนุมัติ
+    จากตัวอย่างเอกสาร QWP-01 (การจัดซื้อ/จัดหา/จัดจ้าง) ของบริษัท เพื่อให้อยู่ในรูปแบบเดียวกันกับระบบเอกสารควบคุมของบริษัท
+    รหัสเอกสาร วันที่มีผลบังคับใช้ เอกสารอ้างอิง และผู้ลงนาม เป็นค่าตั้งต้น/ตัวอย่างที่ต้องได้รับการกำหนดและอนุมัติจริงก่อนนำไปใช้งาน
+  </p>
+</section>
+</div>
+
+<div id="report-view" hidden>
+  <div class="view-nav view-nav-end">
+    <button type="button" class="view-nav-btn back-btn" onclick="showView('process')">← กลับไปหน้า Process</button>
+  </div>
+  <header class="report-header">
+    <span class="eyebrow">Numeric Report</span>
+    <h1>รายงานผลเชิงตัวเลข — Micropropagation Business 102</h1>
+    <p class="sub">สรุปตัวเลขจากผังกระบวนการ: ระยะเวลา ผลผลิตต่อขั้นตอน และเป้าหมาย KPI</p>
+  </header>
+
+  <section class="section">
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="stat-label">ระยะเวลารวมทั้งกระบวนการ</span>
+        <span class="stat-value">527 <span class="stat-unit">วัน</span></span>
+        <span class="stat-sub">≈ 17.5 เดือน จากตัดชิ้นส่วนถึงส่งมอบปลูก</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">จำนวนขั้นตอนหลัก</span>
+        <span class="stat-value">16 <span class="stat-unit">Stage</span></span>
+        <span class="stat-sub">แยกเป็น 2 สาย R&amp;D/Production หลังขั้นที่ 9</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">อัตราขยายพันธุ์ (ขั้นที่ 1→9)</span>
+        <span class="stat-value">×16 <span class="stat-unit">เท่า</span></span>
+        <span class="stat-sub">220 → 3,520 ขวด ก่อนแบ่งสาย</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">ผลผลิตกล้าไผ่ต่อรอบ</span>
+        <span class="stat-value">35,200 <span class="stat-unit">กล้า</span></span>
+        <span class="stat-sub">รวมทั้ง 2 สาย ณ ขั้นที่ 10B (ก่อนคิด KPI)</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">ผลผลิตขั้นต่ำตาม KPI (ทั้งกระบวนการ)</span>
+        <span class="stat-value">24,059 <span class="stat-unit">กล้า</span></span>
+        <span class="stat-sub">35,200 × 68.4% — คูณสะสมจาก Contamination, True-to-type, Rooting, Acclimatization, Hardening (ดูตาราง KPI ด้านล่าง)</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="num">01</span><h2>ระยะเวลาและผลผลิตแต่ละขั้นตอน</h2></div>
+    <div class="chart-card">
+      <h3 class="chart-card-title">ระยะเวลาแต่ละขั้นตอน (วัน)</h3>
+      <div class="chart-legend">
+        <span class="legend-swatch sw-rd"></span>R&amp;D (ขั้นที่ 1–13)
+        <span class="legend-swatch sw-prod"></span>Production (ขั้นที่ 14–15)
+      </div>
+      <div class="chart-scroll">
+<svg viewBox="0 0 860 180" role="img" aria-label="แถบเวลาแสดงระยะเวลาของแต่ละขั้นตอนตามสัดส่วน รวม 527 วัน แบ่งสีตามผู้รับผิดชอบ R&amp;D และ Production" class="duration-chart timeline-chart">
+<rect x="17.0" y="66" width="68.7" height="56" class="bar-rd"><title>ขั้นที่ 1 (R&amp;D): 45 วัน — สะสม 45 วัน</title></rect>
+<text x="51.4" y="98.0" text-anchor="middle" class="chart-val-inverse">45</text>
+<text x="51.4" y="138.0" text-anchor="middle" class="chart-xlabel">1</text>
+<rect x="87.7" y="66" width="45.1" height="56" class="bar-rd"><title>ขั้นที่ 2 (R&amp;D): 30 วัน — สะสม 75 วัน</title></rect>
+<text x="110.3" y="98.0" text-anchor="middle" class="chart-val-inverse">30</text>
+<text x="110.3" y="138.0" text-anchor="middle" class="chart-xlabel">2</text>
+<rect x="134.8" y="66" width="45.1" height="56" class="bar-rd"><title>ขั้นที่ 3 (R&amp;D): 30 วัน — สะสม 105 วัน</title></rect>
+<text x="157.4" y="98.0" text-anchor="middle" class="chart-val-inverse">30</text>
+<text x="157.4" y="138.0" text-anchor="middle" class="chart-xlabel">3</text>
+<rect x="182.0" y="66" width="45.1" height="56" class="bar-rd"><title>ขั้นที่ 4 (R&amp;D): 30 วัน — สะสม 135 วัน</title></rect>
+<text x="204.5" y="98.0" text-anchor="middle" class="chart-val-inverse">30</text>
+<text x="204.5" y="138.0" text-anchor="middle" class="chart-xlabel">4</text>
+<rect x="229.1" y="66" width="31.0" height="56" class="bar-rd"><title>ขั้นที่ 5 (R&amp;D): 21 วัน — สะสม 156 วัน</title></rect>
+<text x="244.6" y="98.0" text-anchor="middle" class="chart-val-inverse">21</text>
+<text x="244.6" y="138.0" text-anchor="middle" class="chart-xlabel">5</text>
+<rect x="262.1" y="66" width="31.0" height="56" class="bar-rd"><title>ขั้นที่ 6 (R&amp;D): 21 วัน — สะสม 177 วัน</title></rect>
+<text x="277.6" y="98.0" text-anchor="middle" class="chart-val-inverse">21</text>
+<text x="277.6" y="138.0" text-anchor="middle" class="chart-xlabel">6</text>
+<rect x="295.1" y="66" width="31.0" height="56" class="bar-rd"><title>ขั้นที่ 7 (R&amp;D): 21 วัน — สะสม 198 วัน</title></rect>
+<text x="310.6" y="98.0" text-anchor="middle" class="chart-val-inverse">21</text>
+<text x="310.6" y="138.0" text-anchor="middle" class="chart-xlabel">7</text>
+<rect x="328.1" y="66" width="31.0" height="56" class="bar-rd"><title>ขั้นที่ 8 (R&amp;D): 21 วัน — สะสม 219 วัน</title></rect>
+<text x="343.6" y="98.0" text-anchor="middle" class="chart-val-inverse">21</text>
+<text x="343.6" y="138.0" text-anchor="middle" class="chart-xlabel">8</text>
+<rect x="361.1" y="66" width="31.0" height="56" class="bar-rd"><title>ขั้นที่ 9 (R&amp;D): 21 วัน — สะสม 240 วัน</title></rect>
+<text x="376.6" y="98.0" text-anchor="middle" class="chart-val-inverse">21</text>
+<text x="376.6" y="138.0" text-anchor="middle" class="chart-xlabel">9</text>
+<rect x="394.1" y="66" width="68.7" height="56" class="bar-rd"><title>ขั้นที่ 10B (R&amp;D): 45 วัน — สะสม 285 วัน</title></rect>
+<text x="428.4" y="98.0" text-anchor="middle" class="chart-val-inverse">45</text>
+<text x="428.4" y="138.0" text-anchor="middle" class="chart-xlabel">10B</text>
+<rect x="464.8" y="66" width="0.4" height="56" class="bar-rd"><title>ขั้นที่ 11 (R&amp;D): 1 วัน — สะสม 286 วัน</title></rect>
+<rect x="466.4" y="66" width="0.4" height="56" class="bar-rd"><title>ขั้นที่ 12 (R&amp;D): 1 วัน — สะสม 287 วัน</title></rect>
+<rect x="467.9" y="66" width="68.7" height="56" class="bar-rd"><title>ขั้นที่ 13 (R&amp;D): 45 วัน — สะสม 332 วัน</title></rect>
+<text x="502.3" y="98.0" text-anchor="middle" class="chart-val-inverse">45</text>
+<text x="502.3" y="138.0" text-anchor="middle" class="chart-xlabel">13</text>
+<rect x="538.6" y="66" width="115.8" height="56" class="bar-prod"><title>ขั้นที่ 14 (Production): 75 วัน — สะสม 407 วัน</title></rect>
+<text x="596.5" y="98.0" text-anchor="middle" class="chart-val-inverse">75</text>
+<text x="596.5" y="138.0" text-anchor="middle" class="chart-xlabel">14</text>
+<rect x="656.5" y="66" width="186.5" height="56" class="bar-prod"><title>ขั้นที่ 15 (Production): 120 วัน — สะสม 527 วัน</title></rect>
+<text x="749.7" y="98.0" text-anchor="middle" class="chart-val-inverse">120</text>
+<text x="749.7" y="138.0" text-anchor="middle" class="chart-xlabel">15</text>
+<line x1="465.4" y1="64" x2="465.4" y2="50" class="chart-leader"/>
+<text x="465.4" y="44.0" text-anchor="middle" class="chart-val">ขั้นที่ 11–12 · 1+1 วัน</text>
+<line x1="16" y1="154" x2="844" y2="154" class="chart-axis"/>
+<line x1="16.0" y1="150" x2="16.0" y2="158" class="chart-axis"/>
+<text x="16.0" y="170.0" text-anchor="middle" class="chart-tick">0 วัน</text>
+<line x1="173.1" y1="150" x2="173.1" y2="158" class="chart-axis"/>
+<text x="173.1" y="170.0" text-anchor="middle" class="chart-tick">100 วัน</text>
+<line x1="330.2" y1="150" x2="330.2" y2="158" class="chart-axis"/>
+<text x="330.2" y="170.0" text-anchor="middle" class="chart-tick">200 วัน</text>
+<line x1="487.3" y1="150" x2="487.3" y2="158" class="chart-axis"/>
+<text x="487.3" y="170.0" text-anchor="middle" class="chart-tick">300 วัน</text>
+<line x1="644.5" y1="150" x2="644.5" y2="158" class="chart-axis"/>
+<text x="644.5" y="170.0" text-anchor="middle" class="chart-tick">400 วัน</text>
+<line x1="801.6" y1="150" x2="801.6" y2="158" class="chart-axis"/>
+<text x="801.6" y="170.0" text-anchor="middle" class="chart-tick">500 วัน</text>
+</svg>
+      </div>
+      <p class="section-note">แต่ละแถบสีคือ 1 ขั้นตอน ความกว้างเป็นสัดส่วนตามจำนวนวัน (รวม 527 วัน) — วางเมาส์บนแถบเพื่อดูรายละเอียดและวันสะสม (Cumulative Days)</p>
+    </div>
+
+    <div class="chart-card">
+      <h3 class="chart-card-title">ผลผลิตสะสมแต่ละขั้นตอน (สเกล Log)</h3>
+      <div class="chart-legend">
+        <span class="legend-swatch sw-rd"></span>R&amp;D (ขั้นที่ 1–13)
+        <span class="legend-swatch sw-prod"></span>Production (ขั้นที่ 14–15)
+      </div>
+      <div class="chart-scroll">
+<svg viewBox="0 0 860 320" role="img" aria-label="กราฟแท่งแสดงจำนวนผลผลิตสะสมของแต่ละขั้นตอน ตั้งแต่ขั้นที่ 1 ถึง 15 บนสเกลลอการิทึม แบ่งสีตามผู้รับผิดชอบ R&amp;D และ Production" class="duration-chart yield-chart">
+<line x1="56" y1="286.0" x2="844" y2="286.0" class="chart-grid"/>
+<text x="48" y="290.0" text-anchor="end" class="chart-tick">100</text>
+<line x1="56" y1="196.0" x2="844" y2="196.0" class="chart-grid"/>
+<text x="48" y="200.0" text-anchor="end" class="chart-tick">1,000</text>
+<line x1="56" y1="106.0" x2="844" y2="106.0" class="chart-grid"/>
+<text x="48" y="110.0" text-anchor="end" class="chart-tick">10,000</text>
+<line x1="56" y1="16.0" x2="844" y2="16.0" class="chart-grid"/>
+<text x="48" y="20.0" text-anchor="end" class="chart-tick">100,000</text>
+<path d="M 74.3 228.1 H 90.3 Q 94.3 228.1 94.3 232.1 V 286.0 H 70.3 V 232.1 Q 70.3 228.1 74.3 228.1 Z" class="bar-rd"><title>ขั้นที่ 1 (R&amp;D): 440 ชิ้นส่วน — ใช้เวลา 45 วัน (สะสม 45 วัน)</title></path>
+<text x="82.3" y="222.1" text-anchor="middle" class="chart-val">440</text>
+<text x="82.3" y="302.0" text-anchor="middle" class="chart-xlabel">1</text>
+<path d="M 126.8 228.1 H 142.8 Q 146.8 228.1 146.8 232.1 V 286.0 H 122.8 V 232.1 Q 122.8 228.1 126.8 228.1 Z" class="bar-rd"><title>ขั้นที่ 2 (R&amp;D): 440 ชิ้นส่วน — ใช้เวลา 30 วัน (สะสม 75 วัน)</title></path>
+<text x="134.8" y="222.1" text-anchor="middle" class="chart-val">440</text>
+<text x="134.8" y="302.0" text-anchor="middle" class="chart-xlabel">2</text>
+<path d="M 179.3 228.1 H 195.3 Q 199.3 228.1 199.3 232.1 V 286.0 H 175.3 V 232.1 Q 175.3 228.1 179.3 228.1 Z" class="bar-rd"><title>ขั้นที่ 3 (R&amp;D): 440 ชิ้นส่วน — ใช้เวลา 30 วัน (สะสม 105 วัน)</title></path>
+<text x="187.3" y="222.1" text-anchor="middle" class="chart-val">440</text>
+<text x="187.3" y="302.0" text-anchor="middle" class="chart-xlabel">3</text>
+<path d="M 231.9 228.1 H 247.9 Q 251.9 228.1 251.9 232.1 V 286.0 H 227.9 V 232.1 Q 227.9 228.1 231.9 228.1 Z" class="bar-rd"><title>ขั้นที่ 4 (R&amp;D): 440 กลุ่มเนื้อเยื่อ — ใช้เวลา 30 วัน (สะสม 135 วัน)</title></path>
+<text x="239.9" y="222.1" text-anchor="middle" class="chart-val">440</text>
+<text x="239.9" y="302.0" text-anchor="middle" class="chart-xlabel">4</text>
+<path d="M 284.4 201.0 H 300.4 Q 304.4 201.0 304.4 205.0 V 286.0 H 280.4 V 205.0 Q 280.4 201.0 284.4 201.0 Z" class="bar-rd"><title>ขั้นที่ 5 (R&amp;D): 880 กลุ่ม — ใช้เวลา 21 วัน (สะสม 156 วัน)</title></path>
+<text x="292.4" y="195.0" text-anchor="middle" class="chart-val">880</text>
+<text x="292.4" y="302.0" text-anchor="middle" class="chart-xlabel">5</text>
+<path d="M 336.9 173.9 H 352.9 Q 356.9 173.9 356.9 177.9 V 286.0 H 332.9 V 177.9 Q 332.9 173.9 336.9 173.9 Z" class="bar-rd"><title>ขั้นที่ 6 (R&amp;D): 1,760 กลุ่ม — ใช้เวลา 21 วัน (สะสม 177 วัน)</title></path>
+<text x="344.9" y="167.9" text-anchor="middle" class="chart-val">1,760</text>
+<text x="344.9" y="302.0" text-anchor="middle" class="chart-xlabel">6</text>
+<path d="M 389.5 146.8 H 405.5 Q 409.5 146.8 409.5 150.8 V 286.0 H 385.5 V 150.8 Q 385.5 146.8 389.5 146.8 Z" class="bar-rd"><title>ขั้นที่ 7 (R&amp;D): 3,520 กลุ่ม — ใช้เวลา 21 วัน (สะสม 198 วัน)</title></path>
+<text x="397.5" y="140.8" text-anchor="middle" class="chart-val">3,520</text>
+<text x="397.5" y="302.0" text-anchor="middle" class="chart-xlabel">7</text>
+<path d="M 442.0 119.7 H 458.0 Q 462.0 119.7 462.0 123.7 V 286.0 H 438.0 V 123.7 Q 438.0 119.7 442.0 119.7 Z" class="bar-rd"><title>ขั้นที่ 8 (R&amp;D): 7,040 กลุ่ม — ใช้เวลา 21 วัน (สะสม 219 วัน)</title></path>
+<text x="450.0" y="113.7" text-anchor="middle" class="chart-val">7,040</text>
+<text x="450.0" y="302.0" text-anchor="middle" class="chart-xlabel">8</text>
+<path d="M 494.5 92.6 H 510.5 Q 514.5 92.6 514.5 96.6 V 286.0 H 490.5 V 96.6 Q 490.5 92.6 494.5 92.6 Z" class="bar-rd"><title>ขั้นที่ 9 (R&amp;D): 14,080 กลุ่ม — ใช้เวลา 21 วัน (สะสม 240 วัน)</title></path>
+<text x="502.5" y="86.6" text-anchor="middle" class="chart-val">14,080</text>
+<text x="502.5" y="302.0" text-anchor="middle" class="chart-xlabel">9</text>
+<path d="M 547.1 56.8 H 563.1 Q 567.1 56.8 567.1 60.8 V 286.0 H 543.1 V 60.8 Q 543.1 56.8 547.1 56.8 Z" class="bar-rd"><title>ขั้นที่ 10B (R&amp;D): 35,200 กล้า — ใช้เวลา 45 วัน (สะสม 285 วัน)</title></path>
+<text x="555.1" y="50.8" text-anchor="middle" class="chart-val">35,200</text>
+<text x="555.1" y="302.0" text-anchor="middle" class="chart-xlabel">10B</text>
+<path d="M 599.6 56.8 H 615.6 Q 619.6 56.8 619.6 60.8 V 286.0 H 595.6 V 60.8 Q 595.6 56.8 599.6 56.8 Z" class="bar-rd"><title>ขั้นที่ 11 (R&amp;D): 35,200 กล้า — ใช้เวลา 1 วัน (สะสม 286 วัน)</title></path>
+<text x="607.6" y="50.8" text-anchor="middle" class="chart-val">35,200</text>
+<text x="607.6" y="302.0" text-anchor="middle" class="chart-xlabel">11</text>
+<path d="M 652.1 56.8 H 668.1 Q 672.1 56.8 672.1 60.8 V 286.0 H 648.1 V 60.8 Q 648.1 56.8 652.1 56.8 Z" class="bar-rd"><title>ขั้นที่ 12 (R&amp;D): 35,200 กล้า — ใช้เวลา 1 วัน (สะสม 287 วัน)</title></path>
+<text x="660.1" y="50.8" text-anchor="middle" class="chart-val">35,200</text>
+<text x="660.1" y="302.0" text-anchor="middle" class="chart-xlabel">12</text>
+<path d="M 704.7 56.8 H 720.7 Q 724.7 56.8 724.7 60.8 V 286.0 H 700.7 V 60.8 Q 700.7 56.8 704.7 56.8 Z" class="bar-rd"><title>ขั้นที่ 13 (R&amp;D): 35,200 กล้า — ใช้เวลา 45 วัน (สะสม 332 วัน)</title></path>
+<text x="712.7" y="50.8" text-anchor="middle" class="chart-val">35,200</text>
+<text x="712.7" y="302.0" text-anchor="middle" class="chart-xlabel">13</text>
+<path d="M 757.2 56.8 H 773.2 Q 777.2 56.8 777.2 60.8 V 286.0 H 753.2 V 60.8 Q 753.2 56.8 757.2 56.8 Z" class="bar-prod"><title>ขั้นที่ 14 (Production): 35,200 ถุง (3 นิ้ว) — ใช้เวลา 75 วัน (สะสม 407 วัน)</title></path>
+<text x="765.2" y="50.8" text-anchor="middle" class="chart-val">35,200</text>
+<text x="765.2" y="302.0" text-anchor="middle" class="chart-xlabel">14</text>
+<path d="M 809.7 56.8 H 825.7 Q 829.7 56.8 829.7 60.8 V 286.0 H 805.7 V 60.8 Q 805.7 56.8 809.7 56.8 Z" class="bar-prod"><title>ขั้นที่ 15 (Production): 35,200 ถุง (7 นิ้ว) — ใช้เวลา 120 วัน (สะสม 527 วัน)</title></path>
+<text x="817.7" y="50.8" text-anchor="middle" class="chart-val">35,200</text>
+<text x="817.7" y="302.0" text-anchor="middle" class="chart-xlabel">15</text>
+<line x1="56" y1="286" x2="844" y2="286" class="chart-axis"/>
+</svg>
+      </div>
+      <p class="section-note">แกน Y เป็นสเกลลอการิทึม (log) เนื่องจากปริมาณเพิ่มขึ้นหลายเท่าตัวในช่วงขยายพันธุ์ (ขั้นที่ 1–9) ก่อนคงที่ตั้งแต่ขั้นที่ 10B เป็นต้นไป — หน่วยเปลี่ยนตามขั้นตอน (ชิ้นส่วน → กลุ่มเนื้อเยื่อ → กล้า) ดูรายละเอียดหน่วยที่ตาราง 02 ด้านล่าง — วางเมาส์บนแท่งเพื่อดูระยะเวลาของขั้นตอนและระยะเวลาสะสมด้วย</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="num">02</span><h2>ผลผลิตต่อขั้นตอน</h2></div>
+    <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+      <table class="rev-table report-table">
+        <thead><tr><th>ขั้นที่</th><th>สาย</th><th>ระยะเวลา (วัน)</th><th>สะสม (วัน)</th><th>ผลผลิต</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1</td><td>R&amp;D</td><td class="mono">45</td><td class="mono">45</td><td>220 ขวด → 440 ชิ้นส่วน</td></tr>
+          <tr><td class="mono">2</td><td>R&amp;D</td><td class="mono">30</td><td class="mono">75</td><td>440 → 440 ชิ้นส่วน</td></tr>
+          <tr><td class="mono">3</td><td>R&amp;D</td><td class="mono">30</td><td class="mono">105</td><td>440 → 440 ชิ้นส่วน</td></tr>
+          <tr><td class="mono">4</td><td>R&amp;D</td><td class="mono">30</td><td class="mono">135</td><td>440 → 440 กลุ่มเนื้อเยื่อ</td></tr>
+          <tr><td class="mono">5</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">156</td><td>440 → 880 กลุ่ม</td></tr>
+          <tr><td class="mono">6</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">177</td><td>440 → 1,760 กลุ่ม</td></tr>
+          <tr><td class="mono">7</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">198</td><td>880 → 3,520 กลุ่ม</td></tr>
+          <tr><td class="mono">8</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">219</td><td>1,760 → 7,040 กลุ่ม</td></tr>
+          <tr><td class="mono">9</td><td>R&amp;D</td><td class="mono">21</td><td class="mono">240</td><td>3,520 → 14,080 กลุ่ม — แบ่ง 40%/60%</td></tr>
+          <tr><td class="mono">10B</td><td>R&amp;D+Production</td><td class="mono">45</td><td class="mono">285</td><td>3,520 ขวด → 35,200 กล้า</td></tr>
+          <tr><td class="mono">11</td><td>R&amp;D+Production</td><td class="mono">1</td><td class="mono">286</td><td>35,200 กล้า (อยู่ในขวดเดิม)</td></tr>
+          <tr><td class="mono">12</td><td>R&amp;D+Production</td><td class="mono">1</td><td class="mono">287</td><td>35,200 กล้า (ล้างรากแล้ว)</td></tr>
+          <tr><td class="mono">13</td><td>R&amp;D+Production</td><td class="mono">45</td><td class="mono">332</td><td>352 ตะกร้า → 35,200 กล้า</td></tr>
+          <tr><td class="mono">14</td><td>Production</td><td class="mono">75</td><td class="mono">407</td><td>35,200 ถุง (3 นิ้ว)</td></tr>
+          <tr><td class="mono">15</td><td>Production</td><td class="mono">120</td><td class="mono">527</td><td>35,200 ถุง (7 นิ้ว, กลางแจ้ง)</td></tr>
+          <tr><td class="mono">16</td><td>Production</td><td class="mono">—</td><td class="mono">527</td><td>35,200 กล้าไผ่สูง 100 ซม. พร้อมส่งมอบ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="num">03</span><h2>เป้าหมาย KPI ควบคุมคุณภาพ และผลคูณสะสมต่อทั้งกระบวนการ</h2></div>
+    <div class="kpi-strip">
+      <div class="kpi-chip"><b>≤5%</b> Contamination</div>
+      <div class="kpi-chip"><b>≥4×</b> Multiplication Rate/รอบ</div>
+      <div class="kpi-chip"><b>≥85%</b> Rooting</div>
+      <div class="kpi-chip"><b>≥90%</b> Acclimatization Survival</div>
+      <div class="kpi-chip"><b>≥95%</b> Hardening Survival</div>
+      <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
+    </div>
+    <p class="section-note" style="margin-top:14px;">
+      KPI แต่ละตัวเป็น "อัตรารอดขั้นต่ำที่ยอมรับได้" ของขั้นตอนนั้น — ตารางด้านล่างนำอัตรารอดทุกตัวมาคูณสะสมตามลำดับที่เกิดขึ้นจริงในกระบวนการ (ไม่ใช่แค่คิดแยกเป็นกล่องๆ) เพื่อประมาณผลผลิตขั้นต่ำที่ควรได้รับเมื่อสิ้นสุดทั้งกระบวนการ
+      Multiplication Rate เป็นอัตราเพิ่มจำนวน ไม่ใช่อัตราสูญเสีย จึงไม่รวมในผลคูณนี้ (สะท้อนอยู่ในกราฟผลผลิตสะสมด้านบนแล้ว)
+    </p>
+    <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
+      <table class="rev-table report-table">
+        <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 1–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
+          <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (ก่อนแบ่งสาย R&amp;D/Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
+          <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
+          <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
+          <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (Hardening ลงตะกร้า)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
+          <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ควรได้รับทั้งกระบวนการ</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35%</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="footer-note">ตัวเลขในรายงานนี้คำนวณจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx (เส้นทางหลักผ่านสาย 10B) เพื่อใช้อ้างอิงประกอบผังกระบวนการ ไม่ใช่ข้อมูลการผลิตจริงแบบเรียลไทม์</p>
+</div>
+
+
+
+<div id="box-detail-overlay" class="box-detail-overlay" hidden onclick="handleBoxDetailOverlayClick(event)">
+  <div class="box-detail-panel" role="dialog" aria-modal="true" aria-labelledby="box-detail-title">
+    <button type="button" class="box-detail-close" onclick="closeBoxDetail()" aria-label="ปิด">&times;</button>
+    <div id="box-detail-body"></div>
+  </div>
+</div>
+
+<script src="stage-details.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
