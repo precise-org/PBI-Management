@@ -185,6 +185,10 @@ p{margin:0;}
   padding:4px 8px; white-space:nowrap;
 }
 .lane-cell{display:flex; align-items:stretch;}
+.lane-cell[draggable="true"]{cursor:grab;}
+.lane-cell.is-dragging{opacity:.35;}
+.lane-cell-drop-target{outline:2px dashed var(--handover); outline-offset:2px; border-radius:6px;}
+.lane-cell-drop-target.is-blocked{outline-color:#c0392b;}
 .shape-terminator{
   margin:auto; width:100%; text-align:center; background:var(--surface); border:2px solid var(--ink);
   border-radius:999px; padding:10px 14px; font-size:12.5px;
