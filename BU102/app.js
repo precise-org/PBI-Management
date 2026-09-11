@@ -263,15 +263,28 @@
       var grid = document.getElementById('flow-grid');
       if (dept === 'all') { grid.removeAttribute('data-focus'); }
       else { grid.setAttribute('data-focus', dept); }
-      document.querySelectorAll('.focus-tab').forEach(function(b){
+      document.querySelectorAll('.focus-tabs[data-group="dept"] .focus-tab').forEach(function(b){
         b.classList.toggle('active', b.dataset.focus === dept);
       });
       try{ localStorage.setItem('pslFocus', dept); }catch(e){}
     }
+
+    function setPhase(phase){
+      var grid = document.getElementById('flow-grid');
+      if (phase === 'all') { grid.removeAttribute('data-phase-focus'); }
+      else { grid.setAttribute('data-phase-focus', phase); }
+      document.querySelectorAll('.focus-tabs[data-group="phase"] .focus-tab').forEach(function(b){
+        b.classList.toggle('active', b.dataset.phaseFocus === phase);
+      });
+      try{ localStorage.setItem('pslPhase', phase); }catch(e){}
+    }
+
     (function(){
-      var saved = 'all';
-      try{ saved = localStorage.getItem('pslFocus') || 'all'; }catch(e){}
-      setFocus(saved);
+      var savedDept = 'all', savedPhase = 'all';
+      try{ savedDept = localStorage.getItem('pslFocus') || 'all'; }catch(e){}
+      try{ savedPhase = localStorage.getItem('pslPhase') || 'all'; }catch(e){}
+      setFocus(savedDept);
+      setPhase(savedPhase);
     })();
 
   function showView(view){
