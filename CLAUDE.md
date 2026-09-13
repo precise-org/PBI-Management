@@ -1,0 +1,33 @@
+# ProcessCap — PSL Bamboo Industry
+
+เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน GitHub Pages จาก branch `main` (root)
+→ https://chadapaffy.github.io/ProcessCap/
+
+## โครงสร้าง
+
+- `index.html` — Portal หน้าหลัก รวม 4 สายธุรกิจ
+- `style.css` — stylesheet เดียวของทั้งเว็บ (ทุกหน้าใช้ร่วมกัน)
+- `BU101/`, `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
+- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `app.js`, `stage-details.js`
+
+## ขั้นตอนการทำงาน (สำคัญ)
+
+หลังแก้เสร็จทุกครั้ง ให้ทำตามลำดับนี้ **ห้ามข้าม**:
+
+1. ตรวจด้วย Playwright/Chromium ก่อน (`/opt/pw-browsers/chromium`,
+   รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
+2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้กดเล่นดูก่อน** — ส่ง `BU102/index.html`
+   พร้อม supporting files (`style.css`, `app.js`, `stage-details.js`) ผ่าน `files`
+3. **รอผู้ใช้อนุมัติ** — ห้าม PR หรือ merge ก่อนได้รับอนุมัติ
+4. เมื่ออนุมัติแล้ว: แตก branch ใหม่จาก `origin/main` ล่าสุดเสมอ → commit → push →
+   เปิด PR (draft แล้วปลด draft) → merge → เช็คว่า workflow
+   "pages build and deployment" สำเร็จ → แจ้งผลกลับพร้อม URL
+
+## หมายเหตุทางเทคนิค
+
+- `<html data-theme="light">` บังคับธีมสว่างทุกหน้า
+- ผัง swimlane ของ BU102 เป็น CSS Grid — คอลัมน์ 1 = เลขขั้นตอน, 2–8 = lane ตาม Role
+  ตำแหน่งกำหนดด้วย inline `style="grid-row:N;grid-column:M;"` (JS อ่านค่าจากตรงนี้ตอน runtime)
+- แบ่งพื้นที่ปฏิบัติงาน 2 โซน: ในห้อง LAB (ขั้น 1–10B) / นอกห้อง LAB (ขั้น 11–16)
+- state ที่เก็บใน localStorage: `pslIntroHidden`, `pslFocus`, `pslPhase`, `pslLaneLayout`
+- ถ้าเพิ่ม/ลบแถวในผัง ต้องไล่แก้ `grid-row` ทุกตัวให้ครบ รวม row-divider และขอบเขตแถบโซน
