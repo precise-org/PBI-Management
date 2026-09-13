@@ -356,8 +356,309 @@
     if (evt.target === evt.currentTarget) closeBoxDetail();
   }
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') {
-      var ov = document.getElementById('box-detail-overlay');
-      if (!ov.hidden) closeBoxDetail();
-    }
+    if (e.key !== 'Escape') return;
+    if (!document.getElementById('kebab-menu').hidden) { closeKebabMenu(); return; }
+    if (!document.getElementById('edit-overlay').hidden) { closeEditModal(); return; }
+    var ov = document.getElementById('box-detail-overlay');
+    if (!ov.hidden) closeBoxDetail();
   });
+
+  /* ---------- editing a Process box ---------- */
+
+  var EDITS_KEY = 'pslStageEdits';
+  var ORIGINAL_DETAILS = {};
+  var editingNodeId = null;
+
+  var EDIT_GROUPS = [
+    { title:'แสดงบนผังกระบวนการ', fields:[
+      { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true },
+      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz' }
+    ]},
+    { title:'ข้อมูลทั่วไป', fields:[
+      { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
+      { key:'dept', label:'หน่วยงานที่รับผิดชอบ', type:'text' },
+      { key:'doc', label:'เอกสารอ้างอิง', type:'text' }
+    ]},
+    { title:'ระยะเวลา', fields:[
+      { key:'dayStart', label:'เริ่มวันที่ (ของกระบวนการ)', type:'number' },
+      { key:'duration', label:'ใช้เวลา (วัน)', type:'number' }
+    ]},
+    { title:'การดำเนินงาน', fields:[
+      { key:'formula', label:'สูตรอาหาร/สูตรดิน', type:'text', wide:true },
+      { key:'steps', label:'รายละเอียดขั้นตอน', type:'textarea', wide:true, hint:'1 บรรทัด = 1 ขั้นตอนย่อย' }
+    ]},
+    { title:'อุปกรณ์และการจัดวาง', fields:[
+      { key:'equipment.name', label:'ชื่ออุปกรณ์', type:'text' },
+      { key:'equipment.type', label:'ประเภท', type:'text' },
+      { key:'equipment.size', label:'ขนาด', type:'text' },
+      { key:'layout', label:'การจัดวาง/พื้นที่จัดเก็บ', type:'text', wide:true }
+    ]},
+    { title:'ปริมาณและอัตราการขยาย', fields:[
+      { key:'bottlesFrom', label:'จำนวนตั้งต้น (ขวด)', type:'number' },
+      { key:'qtyTo', label:'ผลผลิตที่ได้', type:'number' },
+      { key:'unit', label:'หน่วยของผลผลิต', type:'text' },
+      { key:'rate', label:'อัตราการขยาย', type:'text' }
+    ]},
+    { title:'อื่นๆ', fields:[
+      { key:'note', label:'หมายเหตุ', type:'textarea', wide:true },
+      { key:'control', label:'Control Item', type:'textarea', wide:true }
+    ]}
+  ];
+
+  function labelEl(node){ return node.querySelector('strong'); }
+  function metaEl(node){ return node.querySelector('.shape-meta, .shape-split'); }
+
+  function getPath(obj, path){
+    return path.split('.').reduce(function(o, k){ return (o == null) ? null : o[k]; }, obj);
+  }
+  function setPath(obj, path, value){
+    var parts = path.split('.');
+    var last = parts.pop();
+    var target = parts.reduce(function(o, k){
+      if (o[k] == null) o[k] = {};
+      return o[k];
+    }, obj);
+    target[last] = value;
+  }
+
+  function loadEdits(){
+    try{ return JSON.parse(localStorage.getItem(EDITS_KEY) || '{}'); }catch(e){ return {}; }
+  }
+  function saveEdits(edits){
+    try{ localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); }catch(e){}
+  }
+
+  function applyDetailToBox(nodeId, detail){
+    var node = document.getElementById(nodeId);
+    if (!node) return;
+    var lbl = labelEl(node);
+    if (lbl && detail.boxLabel != null) lbl.textContent = detail.boxLabel;
+    var meta = metaEl(node);
+    if (meta && detail.boxMeta != null) meta.textContent = detail.boxMeta;
+  }
+
+  function markEdited(nodeId, isEdited){
+    var node = document.getElementById(nodeId);
+    if (!node) return;
+    node.classList.toggle('is-edited', isEdited);
+    var badge = node.querySelector('.edited-badge');
+    if (isEdited && !badge) {
+      badge = document.createElement('span');
+      badge.className = 'edited-badge';
+      badge.textContent = 'แก้ไขแล้ว';
+      node.insertBefore(badge, node.querySelector('.box-actions'));
+    } else if (!isEdited && badge) {
+      badge.remove();
+    }
+  }
+
+  (function initEditing(){
+    Object.keys(STAGE_DETAILS).forEach(function(nodeId){
+      var node = document.getElementById(nodeId);
+      if (!node) return;
+      var base = JSON.parse(JSON.stringify(STAGE_DETAILS[nodeId]));
+      var lbl = labelEl(node), meta = metaEl(node);
+      base.boxLabel = lbl ? lbl.textContent : '';
+      base.boxMeta = meta ? meta.textContent : '';
+      ORIGINAL_DETAILS[nodeId] = base;
+      STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(base));
+
+      // wrap the existing info button so the kebab sits beside it
+      var info = node.querySelector('.info-btn');
+      var actions = document.createElement('div');
+      actions.className = 'box-actions';
+      if (info) { node.insertBefore(actions, info); actions.appendChild(info); }
+      else { node.appendChild(actions); }
+
+      var kebab = document.createElement('button');
+      kebab.type = 'button';
+      kebab.className = 'kebab-btn';
+      kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
+      kebab.setAttribute('aria-expanded', 'false');
+      kebab.setAttribute('draggable', 'false');
+      kebab.innerHTML = '<span></span><span></span><span></span>';
+      kebab.addEventListener('click', function(evt){
+        evt.stopPropagation();
+        toggleKebabMenu(nodeId, kebab);
+      });
+      actions.appendChild(kebab);
+    });
+
+    var edits = loadEdits();
+    Object.keys(edits).forEach(function(nodeId){
+      if (!ORIGINAL_DETAILS[nodeId]) return;
+      STAGE_DETAILS[nodeId] = edits[nodeId];
+      applyDetailToBox(nodeId, edits[nodeId]);
+      markEdited(nodeId, true);
+    });
+    if (window.pslRedrawConnectors) window.pslRedrawConnectors();
+  })();
+
+  // a mousedown on a button must not start a lane drag
+  document.addEventListener('mousedown', function(evt){
+    var btn = evt.target.closest('button');
+    if (!btn) return;
+    var cell = btn.closest('.lane-cell[draggable="true"]');
+    if (!cell) return;
+    cell.setAttribute('draggable', 'false');
+    document.addEventListener('mouseup', function restore(){
+      cell.setAttribute('draggable', 'true');
+      document.removeEventListener('mouseup', restore);
+    });
+  });
+
+  function closeKebabMenu(){
+    var menu = document.getElementById('kebab-menu');
+    menu.hidden = true;
+    var open = document.querySelector('.kebab-btn[aria-expanded="true"]');
+    if (open) open.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleKebabMenu(nodeId, btn){
+    var menu = document.getElementById('kebab-menu');
+    var wasOpen = !menu.hidden && btn.getAttribute('aria-expanded') === 'true';
+    closeKebabMenu();
+    if (wasOpen) return;
+
+    var isEdited = !!loadEdits()[nodeId];
+    menu.innerHTML = '';
+    function item(text, handler, danger){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.textContent = text;
+      if (danger) b.className = 'is-danger';
+      b.addEventListener('click', function(){ closeKebabMenu(); handler(); });
+      menu.appendChild(b);
+    }
+    item('ดูรายละเอียด', function(){ openBoxDetail(nodeId); });
+    item('แก้ไขข้อมูล', function(){ openEditModal(nodeId); });
+    if (isEdited) {
+      menu.appendChild(document.createElement('hr'));
+      item('คืนค่าเดิม', function(){ revertNode(nodeId); }, true);
+    }
+
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect();
+    var left = r.left + window.scrollX;
+    var top = r.bottom + window.scrollY + 4;
+    if (left + menu.offsetWidth > window.scrollX + document.documentElement.clientWidth - 8) {
+      left = window.scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8;
+    }
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+
+  document.addEventListener('click', function(evt){
+    var menu = document.getElementById('kebab-menu');
+    if (menu.hidden) return;
+    if (!menu.contains(evt.target) && !evt.target.closest('.kebab-btn')) closeKebabMenu();
+  });
+  window.addEventListener('scroll', closeKebabMenu, true);
+
+  function fieldInputId(key){ return 'edit-f-' + key.replace(/\./g, '-'); }
+
+  function openEditModal(nodeId){
+    var d = STAGE_DETAILS[nodeId];
+    if (!d) return;
+    editingNodeId = nodeId;
+    document.getElementById('edit-node-id').textContent = nodeId;
+    document.getElementById('edit-reset-btn').hidden = !loadEdits()[nodeId];
+
+    var body = document.getElementById('edit-body');
+    body.innerHTML = EDIT_GROUPS.map(function(group){
+      var fields = group.fields.map(function(f){
+        var raw = getPath(d, f.key);
+        var value;
+        if (f.key === 'steps') value = (raw || []).join('\n');
+        else value = (raw == null) ? '' : String(raw);
+        var esc = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var id = fieldInputId(f.key);
+        var control = f.type === 'textarea'
+          ? '<textarea id="' + id + '" data-key="' + f.key + '">' + esc + '</textarea>'
+          : '<input id="' + id + '" data-key="' + f.key + '" type="' + f.type + '" value="' + esc + '">';
+        return '<div class="edit-field' + (f.wide ? ' is-wide' : '') + '">' +
+          '<label for="' + id + '">' + f.label + '</label>' + control +
+          (f.hint ? '<span class="hint">' + f.hint + '</span>' : '') + '</div>';
+      }).join('');
+      return '<div class="edit-group"><div class="edit-group-title">' + group.title + '</div>' +
+        '<div class="edit-row">' + fields + '</div></div>';
+    }).join('');
+
+    document.getElementById('edit-overlay').hidden = false;
+    document.body.style.overflow = 'hidden';
+    var first = body.querySelector('input, textarea');
+    if (first) first.focus();
+  }
+
+  function closeEditModal(){
+    document.getElementById('edit-overlay').hidden = true;
+    document.body.style.overflow = '';
+    editingNodeId = null;
+  }
+  function handleEditOverlayClick(evt){
+    if (evt.target === evt.currentTarget) closeEditModal();
+  }
+
+  function readEditForm(){
+    var detail = JSON.parse(JSON.stringify(ORIGINAL_DETAILS[editingNodeId]));
+    detail.equipment = null;
+    var equipment = {};
+    EDIT_GROUPS.forEach(function(group){
+      group.fields.forEach(function(f){
+        var el = document.getElementById(fieldInputId(f.key));
+        if (!el) return;
+        var raw = el.value.trim();
+        var value;
+        if (f.key === 'steps') {
+          value = raw ? raw.split('\n').map(function(s){ return s.trim(); }).filter(Boolean) : [];
+        } else if (f.type === 'number') {
+          value = raw === '' ? null : Number(raw);
+          if (value != null && isNaN(value)) value = null;
+        } else {
+          value = raw === '' ? null : raw;
+        }
+        if (f.key.indexOf('equipment.') === 0) equipment[f.key.split('.')[1]] = value;
+        else setPath(detail, f.key, value);
+      });
+    });
+    var hasEquipment = Object.keys(equipment).some(function(k){ return equipment[k] != null; });
+    detail.equipment = hasEquipment ? equipment : null;
+    if (detail.boxLabel == null) detail.boxLabel = '';
+    if (detail.boxMeta == null) detail.boxMeta = '';
+    return detail;
+  }
+
+  function saveEditModal(){
+    if (!editingNodeId) return;
+    var nodeId = editingNodeId;
+    var detail = readEditForm();
+    STAGE_DETAILS[nodeId] = detail;
+    var edits = loadEdits();
+    edits[nodeId] = detail;
+    saveEdits(edits);
+    applyDetailToBox(nodeId, detail);
+    markEdited(nodeId, true);
+    closeEditModal();
+    if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+  }
+
+  function resetEditForm(){
+    if (!editingNodeId) return;
+    var nodeId = editingNodeId;
+    revertNode(nodeId);
+    openEditModal(nodeId);
+  }
+
+  function revertNode(nodeId){
+    var original = ORIGINAL_DETAILS[nodeId];
+    if (!original) return;
+    STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(original));
+    var edits = loadEdits();
+    delete edits[nodeId];
+    saveEdits(edits);
+    applyDetailToBox(nodeId, original);
+    markEdited(nodeId, false);
+    if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+  }
