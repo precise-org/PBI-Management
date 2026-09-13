@@ -100,11 +100,15 @@
     และ <b>นอกห้อง LAB</b> (ขั้นที่ 11–16, ~242 วัน) ย้ายออกจากขวดสู่วัสดุปลูกในโรงเรือนและแปลงอนุบาล จุดเปลี่ยนโซนอยู่ที่ขั้นที่ 11 (ปรับอุณหภูมิ เตรียม Hardening)
   </p>
   <p class="section-note" style="margin-bottom:12px;">
-    ในแกนแผนก: ขั้นที่ 1–4 (ตั้งต้นเพาะเลี้ยง) ดำเนินการโดย R&amp;D เท่านั้น จากขั้นที่ 5 เป็นต้นไป Sub-culture #1–#5
-    แยกเป็น 2 สายคู่ขนาน — R&amp;D และ Production ต่างเดินสายการเพิ่มจำนวนของตนเอง แล้วมาบรรจบที่จุดแบ่งผลผลิตหลังขั้นที่ 9
-    ซึ่งแบ่งเป็น 40% (R&amp;D เก็บไว้เอง) และ 60% (ส่งมอบ Production) จากนั้น <b>แต่ละฝ่ายนำส่วนของตนไปแบ่งครึ่ง 50/50 อีกชั้นหนึ่ง</b>
-    เป็นสาย 10A (แม่พันธุ์ วนกลับขั้นที่ 5) และสาย 10B (เร่งราก) แล้วเข้าสู่ขั้นตอน Hardening ของตนเอง
-    ก่อนผลผลิตทั้ง 2 สายจะมารวมกันที่ขั้นที่ 14
+    ในแกนแผนก: <b>ขั้นที่ 1–9 เป็นของ R&amp;D ทั้งหมด</b> — Production ยังไม่เข้ามาในช่วงนี้
+    ที่ขั้นที่ 9 R&amp;D แบ่งผลผลิตของตนเป็น 40% (เก็บไว้เอง) และ 60% (ส่งมอบให้ Production)
+    <b>Production เริ่มงานที่จุดแบ่งขั้นที่ 10 ของตนเอง</b> โดยรับ 60% นั้นมาแบ่งครึ่ง 50/50 เสมอ
+    ส่วน R&amp;D ก็นำ 40% ของตนมาแบ่งครึ่ง 50/50 เช่นกัน — ได้เป็นสาย 10A (แม่พันธุ์) และสาย 10B (เร่งราก)
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    สาย Sub-culture #1–#5 ของ Production ที่เห็นในผัง <b>เกิดจากการวนลูปของ 10A</b> ที่ย้อนกลับมาเข้าขั้นที่ 5 ผ่านจุดเชื่อม Ⓐ
+    ไม่ได้รับต่อมาจากขั้นที่ 4 ของ R&amp;D — ผลผลิตขั้นที่ 9 ของสายนี้จะไหลกลับเข้าจุดแบ่ง 50/50 ของ Production เอง
+    วนเป็นรอบไปเรื่อยๆ ส่วนสาย 10B ของทั้ง 2 ฝ่ายเดินต่อไปยัง Hardening ของตนเอง ก่อนมารวมกันที่ขั้นที่ 14
   </p>
   <p class="section-note" style="margin-bottom:12px;">
     <b>การวนลูปแม่พันธุ์:</b> ขั้นที่ 10A (คัดแม่พันธุ์) วนกลับไปเริ่มที่ขั้นที่ 5 (Sub-culture #1) ผ่านจุดเชื่อม Ⓐ
@@ -170,9 +174,9 @@
 <div class="step-badge" style="grid-row:13;grid-column:1;" data-phase="lab">ขั้นที่ 9</div>
 <div class="lane-cell" data-dept="rd" style="grid-row:13;grid-column:2;" data-phase="lab"><div class="shape-process" id="node-stage9"><strong>Sub-culture #5 [สาย R&amp;D]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-stage9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
 <div class="lane-cell" data-dept="prod" style="grid-row:13;grid-column:5;" data-phase="lab"><div class="shape-process" id="node-pd-stage9"><strong>Sub-culture #5 [สาย Production]</strong><span class="shape-meta">21 วัน · M28 · 12oz</span><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-stage9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
-<div class="lane-cell" data-dept="rd" style="grid-row:14;grid-column:3 / 5;" data-phase="lab"><div class="shape-decision" id="node-decision9"><div class="diamond-inner"><strong>แบ่งผลผลิต Sub-culture #5</strong><span class="shape-split">40% R&amp;D · 60% Production</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-decision9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
+<div class="lane-cell" data-dept="rd" style="grid-row:14;grid-column:3 / 5;" data-phase="lab"><div class="shape-decision" id="node-decision9"><div class="diamond-inner"><strong>แบ่งผลผลิต Sub-culture #5 (เฉพาะสาย R&amp;D)</strong><span class="shape-split">40% R&amp;D · 60% Production</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-decision9')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
 <div class="callout callout-side callout-left" data-dept="rd" style="grid-row:14;grid-column:2;" data-phase="lab">40%<br>R&amp;D เก็บไว้เอง</div>
-<div class="callout callout-side callout-right" data-dept="prod" style="grid-row:14;grid-column:5;" data-phase="lab">60%<br>ส่งมอบ Production</div>
+<div class="callout callout-side callout-right" data-dept="prod" style="grid-row:14;grid-column:5;" data-phase="lab">60%<br>ส่งมอบให้ Production</div>
 <div class="step-badge" style="grid-row:16;grid-column:1;" data-phase="lab">ขั้นที่ 10</div>
 <div class="lane-cell" data-dept="rd" style="grid-row:15;grid-column:2;" data-phase="lab"><div class="shape-decision" id="node-rd-split"><div class="diamond-inner"><strong>แบ่งสาย R&amp;D</strong><span class="shape-split">50% 10A · 50% 10B</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-rd-split')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
 <div class="lane-cell" data-dept="prod" style="grid-row:15;grid-column:5;" data-phase="lab"><div class="shape-decision" id="node-pd-split"><div class="diamond-inner"><strong>แบ่งสาย Production</strong><span class="shape-split">50% 10A · 50% 10B</span></div><button type="button" class="info-btn" onclick="openBoxDetail('node-pd-split')" aria-label="ดูข้อมูลอ้างอิงโดยละเอียด">ⓘ</button></div></div>
