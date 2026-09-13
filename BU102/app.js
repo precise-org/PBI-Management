@@ -31,10 +31,10 @@
         {from:'node-pd-stage9', to:'node-decision9'},
         {from:'node-decision9', to:'node-rd-split', label:'40%'},
         {from:'node-decision9', to:'node-pd-split', label:'60%'},
-        {from:'node-rd-split', to:'node-rd-10a', label:'50%', labelDx:-30},
-        {from:'node-rd-split', to:'node-rd-10b', label:'50%', route:'bypass'},
-        {from:'node-pd-split', to:'node-pd-10a', label:'50%', labelDx:-30},
-        {from:'node-pd-split', to:'node-pd-10b', label:'50%', route:'bypass'},
+        {from:'node-rd-split', to:'node-rd-10a', label:'50%', labelDx:-34},
+        {from:'node-rd-split', to:'node-rd-10b', label:'50%'},
+        {from:'node-pd-split', to:'node-pd-10a', label:'50%', labelDx:-34},
+        {from:'node-pd-split', to:'node-pd-10b', label:'50%'},
         {from:'node-rd-10b', to:'node-hard-rd-11'},
         {from:'node-pd-10b', to:'node-hard-pd-11'},
         {from:'node-hard-rd-11', to:'node-hard-rd-12'},
@@ -74,17 +74,6 @@
                 ' Q ' + routeX + ' ' + y2 + ' ' + (routeX + side*r) + ' ' + y2 +
                 ' L ' + x2 + ' ' + y2;
             labelX = routeX + side*14; labelY = (y1+y2)/2;
-          } else if (c.route === 'bypass') {
-            // same column: step aside so the line does not hide behind the box in between
-            var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
-            var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
-            var xm = x1 + (c.bypassSide === 'left' ? -1 : 1) * ar.width * 0.7;
-            var yA = y1 + 16, yB = y2 - 16;
-            d = 'M ' + x1 + ' ' + y1 +
-                ' C ' + x1 + ' ' + yA + ', ' + xm + ' ' + yA + ', ' + xm + ' ' + (yA + 12) +
-                ' L ' + xm + ' ' + (yB - 12) +
-                ' C ' + xm + ' ' + yB + ', ' + x2 + ' ' + yB + ', ' + x2 + ' ' + y2;
-            labelX = xm + 8; labelY = (yA + yB) / 2;
           } else if (c.route === 'early') {
             var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
             var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
