@@ -391,7 +391,10 @@ p{margin:0;}
 
 #connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
 .conn-path{fill:none; stroke:var(--handover); stroke-width:1.6;}
-.conn-label{fill:var(--handover); font-size:10px; font-family:Sarabun,sans-serif; font-weight:700;}
+.conn-label{
+  fill:var(--handover); font-size:10px; font-family:Sarabun,sans-serif; font-weight:700;
+  paint-order:stroke fill; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round;
+}
 .conn-marker{fill:var(--handover);}
 
 /* ---------- focus tabs (highlight one department) ---------- */
