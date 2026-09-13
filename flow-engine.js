@@ -1,52 +1,24 @@
+  /* Shared flow engine. Each BU page supplies window.FLOW_CONFIG
+     (bu id + connection table) and its own STAGE_DETAILS. */
+  var FLOW = window.FLOW_CONFIG || {};
+  var STAGE_DETAILS = window.STAGE_DETAILS || {};
+  function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
+
   function toggleIntro(){
     var el = document.getElementById('intro-collapsible');
     var btn = document.getElementById('intro-toggle-btn');
     el.hidden = !el.hidden;
     btn.textContent = el.hidden ? 'แสดงข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)' : 'ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)';
-    try{ localStorage.setItem('pslIntroHidden', el.hidden ? '1' : '0'); }catch(e){}
+    try{ localStorage.setItem(skey('introHidden'), el.hidden ? '1' : '0'); }catch(e){}
   }
   (function(){
     try{
-      if (localStorage.getItem('pslIntroHidden') === '1') { toggleIntro(); }
+      if (localStorage.getItem(skey('introHidden')) === '1') { toggleIntro(); }
     }catch(e){}
   })();
 
     (function(){
-      var connections = [
-        {from:'node-start', to:'node-stage1'},
-        {from:'node-stage1', to:'node-stage2'},
-        {from:'node-stage2', to:'node-stage3'},
-        {from:'node-stage3', to:'node-stage4'},
-        {from:'node-stage4', to:'node-stage5'},
-        {from:'node-stage5', to:'node-stage6'},
-        {from:'node-stage6', to:'node-stage7'},
-        {from:'node-stage7', to:'node-stage8'},
-        {from:'node-stage8', to:'node-stage9'},
-        {from:'node-stage9', to:'node-decision9'},
-        // Production's sub-culture line is entered only by the 10A loop at connector Ⓐ
-        {from:'node-pd-stage5', to:'node-pd-stage6'},
-        {from:'node-pd-stage6', to:'node-pd-stage7'},
-        {from:'node-pd-stage7', to:'node-pd-stage8'},
-        {from:'node-pd-stage8', to:'node-pd-stage9'},
-        {from:'node-pd-stage9', to:'node-pd-split'},
-        {from:'node-decision9', to:'node-rd-split', label:'40%'},
-        {from:'node-decision9', to:'node-pd-split', label:'60%'},
-        {from:'node-rd-split', to:'node-rd-10a', label:'50%', labelDx:-34},
-        {from:'node-rd-split', to:'node-rd-10b', label:'50%'},
-        {from:'node-pd-split', to:'node-pd-10a', label:'50%', labelDx:-34},
-        {from:'node-pd-split', to:'node-pd-10b', label:'50%'},
-        {from:'node-rd-10b', to:'node-hard-rd-11'},
-        {from:'node-pd-10b', to:'node-hard-pd-11'},
-        {from:'node-hard-rd-11', to:'node-hard-rd-12'},
-        {from:'node-hard-rd-12', to:'node-hard-rd-13'},
-        {from:'node-hard-pd-11', to:'node-hard-pd-12'},
-        {from:'node-hard-pd-12', to:'node-hard-pd-13'},
-        {from:'node-hard-rd-13', to:'node-stage14', label:'ส่งต่อ'},
-        {from:'node-hard-pd-13', to:'node-stage14', label:'ส่งต่อ'},
-        {from:'node-stage14', to:'node-stage15'},
-        {from:'node-stage15', to:'node-stage16'},
-        {from:'node-stage16', to:'node-end'}
-      ];
+      var connections = FLOW.connections || [];
       function draw(){
         var grid = document.getElementById('flow-grid');
         var svg = document.getElementById('connector-overlay');
@@ -120,7 +92,7 @@
     })();
 
     (function(){
-      var LAYOUT_KEY = 'pslLaneLayout';
+      var LAYOUT_KEY = skey('laneLayout');
       var grid = document.getElementById('flow-grid');
       if (!grid) return;
 
@@ -282,23 +254,53 @@
       document.querySelectorAll('.focus-tabs[data-group="dept"] .focus-tab').forEach(function(b){
         b.classList.toggle('active', b.dataset.focus === dept);
       });
-      try{ localStorage.setItem('pslFocus', dept); }catch(e){}
+      try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
     }
 
     function setPhase(phase){
       var grid = document.getElementById('flow-grid');
       if (phase === 'all') { grid.removeAttribute('data-phase-focus'); }
       else { grid.setAttribute('data-phase-focus', phase); }
+      // dimming is per-element so a BU can declare any number of zones
+      grid.querySelectorAll('[data-phase], .phase-head[data-zone]').forEach(function(el){
+        var zone = el.getAttribute('data-phase') || el.getAttribute('data-zone');
+        el.classList.toggle('is-zone-dim', phase !== 'all' && zone !== phase);
+      });
       document.querySelectorAll('.focus-tabs[data-group="phase"] .focus-tab').forEach(function(b){
         b.classList.toggle('active', b.dataset.phaseFocus === phase);
       });
-      try{ localStorage.setItem('pslPhase', phase); }catch(e){}
+      try{ localStorage.setItem(skey('phase'), phase); }catch(e){}
     }
+
+    // build the area filter from the zones this page actually declares
+    (function(){
+      var bar = document.querySelector('.focus-tabs[data-group="phase"]');
+      var grid = document.getElementById('flow-grid');
+      if (!bar || !grid) return;
+      var zones = [];
+      grid.querySelectorAll('.phase-head[data-zone]').forEach(function(h){
+        zones.push({
+          id: h.getAttribute('data-zone'),
+          name: h.getAttribute('data-zone-label') || (h.querySelector('.phase-head-title') || h).textContent.trim()
+        });
+      });
+      if (!zones.length) { bar.hidden = true; return; }
+      var html = '<span class="focus-tab-group-label">พื้นที่</span>' +
+                 '<button type="button" class="focus-tab active" data-phase-focus="all" onclick="setPhase(\'all\')">ทั้งหมด</button>';
+      zones.forEach(function(z){
+        var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
+        var colour = (head.getAttribute('style') || '').match(/--zone:\s*([^;]+)/);
+        html += '<button type="button" class="focus-tab tab-zone" data-phase-focus="' + z.id + '"' +
+                (colour ? ' style="--zone:' + colour[1] + '"' : '') +
+                ' onclick="setPhase(\'' + z.id + '\')">' + z.name + '</button>';
+      });
+      bar.innerHTML = html;
+    })();
 
     (function(){
       var savedDept = 'all', savedPhase = 'all';
-      try{ savedDept = localStorage.getItem('pslFocus') || 'all'; }catch(e){}
-      try{ savedPhase = localStorage.getItem('pslPhase') || 'all'; }catch(e){}
+      try{ savedDept = localStorage.getItem(skey('focus')) || 'all'; }catch(e){}
+      try{ savedPhase = localStorage.getItem(skey('phase')) || 'all'; }catch(e){}
       setFocus(savedDept);
       setPhase(savedPhase);
     })();
@@ -381,7 +383,7 @@
 
   /* ---------- editing a Process box ---------- */
 
-  var EDITS_KEY = 'pslStageEdits';
+  var EDITS_KEY = skey('stageEdits');
   var ORIGINAL_DETAILS = {};
   var editingNodeId = null;
 
@@ -657,6 +659,7 @@
     applyDetailToBox(nodeId, detail);
     markEdited(nodeId, true);
     closeEditModal();
+    if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
     if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
 
@@ -676,6 +679,7 @@
     saveEdits(edits);
     applyDetailToBox(nodeId, original);
     markEdited(nodeId, false);
+    if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
     if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
 
@@ -685,8 +689,8 @@
     var grid = document.getElementById('flow-grid');
     if (!grid) return;
 
-    var LANES_KEY = 'pslLanes';
-    var EDGES_KEY = 'pslEdgeLabels';
+    var LANES_KEY = skey('lanes');
+    var EDGES_KEY = skey('edgeLabels');
     var customSeq = 0;
 
     function esc(s){
@@ -987,4 +991,17 @@
     document.addEventListener('keydown', function(e){
       if (e.key === 'Escape' && !editor.hidden) closeEditor();
     });
+  })();
+
+  /* The report is still a fixed set of numbers, so say so once the flow has been edited. */
+  (function(){
+    var banner = document.getElementById('stale-banner');
+    if (!banner) return;
+    function refresh(){
+      var edited = false;
+      try{ edited = Object.keys(JSON.parse(localStorage.getItem(skey('stageEdits')) || '{}')).length > 0; }catch(e){}
+      banner.hidden = !edited;
+    }
+    refresh();
+    window.pslRefreshStaleBanner = refresh;
   })();
