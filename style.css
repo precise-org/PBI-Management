@@ -218,6 +218,10 @@ p{margin:0;}
 .shape-decision-lg .diamond-inner{aspect-ratio:2.2; padding:14px 28px; font-size:14px; gap:6px;}
 .shape-decision-lg .shape-split{font-size:13px;}
 .shape-meta{font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--ink-soft);}
+.loop-note{
+  font-size:10px; line-height:1.35; color:var(--loop); background:var(--loop-soft);
+  border-radius:4px; padding:3px 6px; margin-top:1px;
+}
 .shape-split{font-family:Kanit,sans-serif; font-size:11px; font-weight:700; color:var(--decision);}
 .connector-mark{
   position:absolute; top:-9px; right:-9px; width:20px; height:20px; border-radius:50%;
@@ -234,8 +238,8 @@ p{margin:0;}
   position:relative; z-index:-1; border-radius:12px;
   margin:-14px -30px; pointer-events:none;
 }
-.zone-lab{background:var(--lab-soft); box-shadow:inset 4px 0 0 var(--lab);}
-.zone-field{background:var(--field-soft); box-shadow:inset 4px 0 0 var(--field);}
+.zone-lab{background:var(--lab-soft);}
+.zone-field{background:var(--field-soft);}
 .phase-head{
   z-index:2; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
   padding:9px 16px; border-radius:8px; margin-bottom:-8px;
