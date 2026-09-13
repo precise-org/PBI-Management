@@ -484,6 +484,24 @@
   </div>
 </div>
 
+<div id="kebab-menu" class="kebab-menu" hidden role="menu"></div>
+
+<div id="edit-overlay" class="edit-overlay" hidden onclick="handleEditOverlayClick(event)">
+  <div class="edit-panel" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="edit-head">
+      <h2 id="edit-title">แก้ไขข้อมูล Process<span class="edit-head-sub" id="edit-node-id"></span></h2>
+      <button type="button" class="btn" onclick="closeEditModal()" aria-label="ปิด">&times;</button>
+    </div>
+    <div class="edit-body" id="edit-body"></div>
+    <div class="edit-foot">
+      <button type="button" class="btn btn-ghost-danger" id="edit-reset-btn" onclick="resetEditForm()">คืนค่าเดิม</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" onclick="closeEditModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditModal()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
 <script src="stage-details.js"></script>
 <script src="app.js"></script>
 
