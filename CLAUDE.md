@@ -29,5 +29,8 @@
 - ผัง swimlane ของ BU102 เป็น CSS Grid — คอลัมน์ 1 = เลขขั้นตอน, 2–8 = lane ตาม Role
   ตำแหน่งกำหนดด้วย inline `style="grid-row:N;grid-column:M;"` (JS อ่านค่าจากตรงนี้ตอน runtime)
 - แบ่งพื้นที่ปฏิบัติงาน 2 โซน: ในห้อง LAB (ขั้น 1–10B) / นอกห้อง LAB (ขั้น 11–16)
-- state ที่เก็บใน localStorage: `pslIntroHidden`, `pslFocus`, `pslPhase`, `pslLaneLayout`
+- state ที่เก็บใน localStorage: `pslIntroHidden`, `pslFocus`, `pslPhase`, `pslLaneLayout`,
+  `pslStageEdits` (ข้อมูล Process ที่แก้), `pslLanes` (ชื่อ/จำนวน Role), `pslEdgeLabels` (ตัวเลขบนเส้น)
+- เพิ่ม Role ได้ตอน runtime — คอลัมน์ที่อยู่ขวาของจุดแทรกจะถูกเลื่อนทั้งหมด อย่า hardcode เลข
+  คอลัมน์ในโค้ดใหม่ ให้อ่านจาก `window.pslLanes.roleHeads()` แทน
 - ถ้าเพิ่ม/ลบแถวในผัง ต้องไล่แก้ `grid-row` ทุกตัวให้ครบ รวม row-divider และขอบเขตแถบโซน

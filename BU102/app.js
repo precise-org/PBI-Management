@@ -90,18 +90,24 @@
             labelX = (x1+x2)/2 + (c.labelDx != null ? c.labelDx : 10);
             labelY = y1 + (y2 > y1 ? 13 : -13);
           }
+          var edgeKey = c.from + '|' + c.to;
+          var label = window.pslEdgeLabelFor ? window.pslEdgeLabelFor(edgeKey, c.label) : c.label;
           var path = document.createElementNS('http://www.w3.org/2000/svg','path');
           path.setAttribute('d', d);
           path.setAttribute('class', 'conn-path');
           path.setAttribute('marker-end', 'url(#conn-arrow)');
+          path.setAttribute('data-edge', edgeKey);
+          path.setAttribute('data-label-x', labelX);
+          path.setAttribute('data-label-y', labelY);
           svg.appendChild(path);
-          if (c.label) {
+          if (label) {
             var text = document.createElementNS('http://www.w3.org/2000/svg','text');
             text.setAttribute('x', labelX);
             text.setAttribute('y', labelY);
             text.setAttribute('class', 'conn-label');
+            text.setAttribute('data-edge', edgeKey);
             if (c.route === 'left' || c.route === 'right') { text.setAttribute('text-anchor', 'middle'); text.setAttribute('transform', 'rotate(-90 ' + labelX + ' ' + labelY + ')'); }
-            text.textContent = c.label;
+            text.textContent = label;
             svg.appendChild(text);
           }
         });
@@ -118,7 +124,11 @@
       var grid = document.getElementById('flow-grid');
       if (!grid) return;
 
-      function deptForColumn(col){ return col <= 4 ? 'rd' : 'prod'; }
+      // lanes can be renamed and added at runtime, so read the department off the lane head
+      function deptForColumn(col){
+        var head = grid.querySelector('.lane-head[style*="grid-column:' + col + ';"]');
+        return (head && head.classList.contains('lane-head-prod')) ? 'prod' : 'rd';
+      }
 
       function parseGridStyle(el){
         var style = el.getAttribute('style') || '';
@@ -150,14 +160,10 @@
       }
 
       function getLaneColumnBounds(){
-        var bounds = [];
-        for (var col = 2; col <= 8; col++) {
-          var head = grid.querySelector('.lane-head[style*="grid-column:' + col + ';"]');
-          if (!head) continue;
+        return window.pslLanes.roleHeads().map(function(head){
           var r = head.getBoundingClientRect();
-          bounds.push({ col: col, left: r.left, right: r.right });
-        }
-        return bounds;
+          return { col: window.pslLanes.columnOf(head), left: r.left, right: r.right };
+        });
       }
 
       function columnForClientX(x, bounds){
@@ -672,3 +678,313 @@
     markEdited(nodeId, false);
     if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
+
+  /* ---------- editable lanes, role names and edge labels ---------- */
+
+  (function(){
+    var grid = document.getElementById('flow-grid');
+    if (!grid) return;
+
+    var LANES_KEY = 'pslLanes';
+    var EDGES_KEY = 'pslEdgeLabels';
+    var customSeq = 0;
+
+    function esc(s){
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function colOf(el){
+      var m = (el.getAttribute('style') || '').match(/grid-column:\s*(-?\d+)/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+    function roleHeads(){
+      return Array.prototype.slice.call(grid.querySelectorAll('.lane-head'))
+        .filter(function(h){ return colOf(h) >= 2; })
+        .sort(function(a, b){ return colOf(a) - colOf(b); });
+    }
+    function deptOf(head){ return head.classList.contains('lane-head-prod') ? 'prod' : 'rd'; }
+    function nameOf(head){
+      var n = head.querySelector('.lane-head-name');
+      return n ? n.textContent.trim() : head.textContent.trim();
+    }
+    function setName(head, name){
+      var n = head.querySelector('.lane-head-name');
+      if (n) n.textContent = name;
+    }
+
+    window.pslLanes = { roleHeads: roleHeads, columnOf: colOf };
+
+    /* --- edge label overrides --- */
+    var edgeLabels = {};
+    try{ edgeLabels = JSON.parse(localStorage.getItem(EDGES_KEY) || '{}'); }catch(e){ edgeLabels = {}; }
+    window.pslEdgeLabelFor = function(key, fallback){
+      return Object.prototype.hasOwnProperty.call(edgeLabels, key) ? edgeLabels[key] : fallback;
+    };
+    function saveEdges(){
+      try{ localStorage.setItem(EDGES_KEY, JSON.stringify(edgeLabels)); }catch(e){}
+    }
+
+    /* --- column bookkeeping --- */
+
+    // shift every grid-column at or past `from` one track to the right (or left when dir is -1)
+    function shiftColumns(from, dir){
+      Array.prototype.forEach.call(grid.children, function(el){
+        if (el.classList.contains('dept-header')) return; // recomputed from the lanes instead
+        var style = el.getAttribute('style') || '';
+        var m = style.match(/grid-column:\s*([^;]+);/);
+        if (!m) return;
+        var parts = m[1].split('/').map(function(x){ return x.trim(); });
+        var next;
+        if (parts.length === 1) {
+          var n = parseInt(parts[0], 10);
+          if (isNaN(n) || n < from) return;
+          next = String(n + dir);
+        } else {
+          var a = parseInt(parts[0], 10), b = parseInt(parts[1], 10);
+          if (isNaN(a) || isNaN(b) || b < 0) return; // leave full-width spans (1 / -1) alone
+          if (b <= from) return;
+          if (a >= from) { a += dir; b += dir; } else { b += dir; }
+          next = a + ' / ' + b;
+        }
+        el.setAttribute('style', style.replace(/grid-column:\s*[^;]+;/, 'grid-column:' + next + ';'));
+      });
+    }
+
+    function laneHasPair(col){
+      return !!grid.querySelector('.lane-cell[style*="grid-column:' + col + ';"] .step-pair');
+    }
+    function laneIsEmpty(col){
+      return !Array.prototype.some.call(grid.querySelectorAll('.lane-cell, .callout'), function(el){
+        var m = (el.getAttribute('style') || '').match(/grid-column:\s*(\d+)(?:\s*\/\s*(\d+))?/);
+        if (!m) return false;
+        var a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) - 1 : a;
+        return a <= col && col <= b;
+      });
+    }
+
+    function applyTemplate(){
+      var heads = roleHeads();
+      var tracks = ['64px'], min = 64;
+      heads.forEach(function(h){
+        var wide = laneHasPair(colOf(h));
+        tracks.push(wide ? 'minmax(310px,2fr)' : 'minmax(140px,1fr)');
+        min += wide ? 310 : 140;
+      });
+      grid.style.gridTemplateColumns = tracks.join(' ');
+      grid.style.minWidth = (min + heads.length * 8 + 80) + 'px';
+    }
+
+    function syncDeptHeaders(){
+      [['rd', '.dept-rd'], ['prod', '.dept-prod']].forEach(function(pair){
+        var heads = roleHeads().filter(function(h){ return deptOf(h) === pair[0]; });
+        var el = grid.querySelector('.dept-header' + pair[1]);
+        if (!el) return;
+        if (!heads.length) { el.hidden = true; return; }
+        el.hidden = false;
+        el.setAttribute('style', 'grid-row:1;grid-column:' + colOf(heads[0]) + ' / ' + (colOf(heads[heads.length - 1]) + 1) + ';');
+      });
+    }
+
+    function redraw(){
+      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+    }
+
+    /* --- lane operations --- */
+
+    function addLane(dept, name, id, silent){
+      var heads = roleHeads();
+      var mine = heads.filter(function(h){ return deptOf(h) === dept; });
+      var at;
+      if (mine.length) at = colOf(mine[mine.length - 1]) + 1;
+      else if (dept === 'rd') at = 2;
+      else at = (heads.length ? colOf(heads[heads.length - 1]) + 1 : 2);
+
+      shiftColumns(at, 1);
+
+      var head = document.createElement('div');
+      head.className = 'lane-head lane-head-' + dept;
+      head.setAttribute('style', 'grid-row:2;grid-column:' + at + ';');
+      head.setAttribute('data-lane-id', id || ('lane-x' + (++customSeq)));
+      head.innerHTML = '<span class="lane-head-name">' + esc(name) + '</span>';
+      grid.appendChild(head);
+      decorate(head);
+      syncDeptHeaders();
+      applyTemplate();
+      if (!silent) { persist(); redraw(); }
+      return head;
+    }
+
+    function removeLane(head){
+      var col = colOf(head);
+      if (!laneIsEmpty(col)) {
+        alert('ลบไม่ได้ — เลนนี้ยังมีกล่อง Process อยู่ ให้ย้ายกล่องออกก่อน (ลากกล่องไปเลนอื่น)');
+        return;
+      }
+      head.remove();
+      shiftColumns(col + 1, -1);
+      syncDeptHeaders();
+      applyTemplate();
+      persist();
+      redraw();
+    }
+
+    function persist(){
+      try{
+        localStorage.setItem(LANES_KEY, JSON.stringify({
+          lanes: roleHeads().map(function(h){
+            return {
+              id: h.getAttribute('data-lane-id'),
+              dept: deptOf(h),
+              name: nameOf(h),
+              custom: h.getAttribute('data-lane-id').indexOf('lane-x') === 0
+            };
+          })
+        }));
+      }catch(e){}
+    }
+
+    /* --- edit affordances --- */
+
+    function decorate(head){
+      if (head.querySelector('.lane-head-tools')) return;
+      var tools = document.createElement('span');
+      tools.className = 'lane-head-tools';
+      tools.innerHTML = '<button type="button" class="lane-tool" data-act="rename" title="เปลี่ยนชื่อ Role">แก้ชื่อ</button>' +
+                        '<button type="button" class="lane-tool" data-act="remove" title="ลบเลนนี้">ลบ</button>';
+      head.appendChild(tools);
+    }
+
+    (function init(){
+      // wrap each role name so renaming does not disturb the tag or the tool buttons
+      roleHeads().forEach(function(h){
+        if (!h.getAttribute('data-lane-id')) h.setAttribute('data-lane-id', 'lane-b' + colOf(h));
+        if (!h.querySelector('.lane-head-name')) {
+          var tag = h.querySelector('.lane-head-tag');
+          var text = h.innerHTML.replace(/<span class="lane-head-tag">[\s\S]*?<\/span>/, '')
+                                .replace(/<br\s*\/?>/gi, ' ').trim();
+          h.innerHTML = '<span class="lane-head-name"></span>' + (tag ? tag.outerHTML : '');
+          h.querySelector('.lane-head-name').textContent = text.replace(/&amp;/g, '&');
+        }
+        decorate(h);
+      });
+
+      [['rd', '.dept-rd'], ['prod', '.dept-prod']].forEach(function(pair){
+        var el = grid.querySelector('.dept-header' + pair[1]);
+        if (!el || el.querySelector('.lane-add')) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lane-tool lane-add';
+        btn.setAttribute('data-dept', pair[0]);
+        btn.textContent = '+ เพิ่ม Role';
+        el.appendChild(btn);
+      });
+
+      // replay saved lanes: first the added ones, then every name
+      var saved = null;
+      try{ saved = JSON.parse(localStorage.getItem(LANES_KEY) || 'null'); }catch(e){}
+      if (saved && saved.lanes) {
+        saved.lanes.forEach(function(l){
+          if (!l.custom || grid.querySelector('[data-lane-id="' + l.id + '"]')) return;
+          var n = parseInt(String(l.id).replace('lane-x', ''), 10);
+          if (!isNaN(n) && n > customSeq) customSeq = n;
+          addLane(l.dept, l.name, l.id, true);
+        });
+        saved.lanes.forEach(function(l){
+          var h = grid.querySelector('[data-lane-id="' + l.id + '"]');
+          if (h) setName(h, l.name);
+        });
+      }
+      applyTemplate();
+      syncDeptHeaders();
+      redraw();
+    })();
+
+    /* --- the small inline editor --- */
+
+    var editor = document.getElementById('inline-editor');
+    var editorTarget = null;
+
+    function openEditor(x, y, value, hint, onSave){
+      editor.querySelector('.inline-editor-hint').textContent = hint;
+      var input = editor.querySelector('input');
+      input.value = value;
+      editorTarget = onSave;
+      editor.hidden = false;
+      editor.style.left = Math.max(8, Math.min(x, window.scrollX + document.documentElement.clientWidth - 250)) + 'px';
+      editor.style.top = y + 'px';
+      input.focus();
+      input.select();
+    }
+    function closeEditor(){ editor.hidden = true; editorTarget = null; }
+    function commitEditor(){
+      if (editorTarget) editorTarget(editor.querySelector('input').value.trim());
+      closeEditor();
+    }
+    editor.querySelector('[data-act="save"]').addEventListener('click', commitEditor);
+    editor.querySelector('[data-act="cancel"]').addEventListener('click', closeEditor);
+    editor.querySelector('input').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); commitEditor(); }
+      if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
+    });
+
+    window.pslCloseInlineEditor = closeEditor;
+
+    /* --- wiring --- */
+
+    grid.addEventListener('click', function(evt){
+      var btn = evt.target.closest('.lane-tool');
+      if (!btn) return;
+      evt.preventDefault();
+      evt.stopPropagation();
+      var r = btn.getBoundingClientRect();
+
+      if (btn.classList.contains('lane-add')) {
+        var dept = btn.getAttribute('data-dept');
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อ Role ใหม่', function(v){
+          if (v) addLane(dept, v);
+        });
+        return;
+      }
+      var head = btn.closest('.lane-head');
+      if (!head) return;
+      if (btn.getAttribute('data-act') === 'rename') {
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, nameOf(head), 'ชื่อ Role', function(v){
+          if (!v) return;
+          setName(head, v);
+          persist();
+          redraw();
+        });
+      } else if (btn.getAttribute('data-act') === 'remove') {
+        removeLane(head);
+      }
+    });
+
+    // edge labels: click the number, or the line itself to add one
+    document.getElementById('connector-overlay').addEventListener('click', function(evt){
+      if (!grid.hasAttribute('data-editing')) return;
+      var el = evt.target.closest('[data-edge]');
+      if (!el) return;
+      var key = el.getAttribute('data-edge');
+      var path = document.querySelector('#connector-overlay path[data-edge="' + key + '"]');
+      var gr = grid.getBoundingClientRect();
+      var x = gr.left + window.scrollX + parseFloat(path.getAttribute('data-label-x'));
+      var y = gr.top + window.scrollY + parseFloat(path.getAttribute('data-label-y'));
+      var current = window.pslEdgeLabelFor(key, '') || '';
+      openEditor(x, y + 8, current, 'ตัวเลข/ข้อความบนเส้น (เว้นว่าง = ไม่แสดง)', function(v){
+        edgeLabels[key] = v;
+        saveEdges();
+        redraw();
+      });
+    });
+
+    document.getElementById('edit-flow-btn').addEventListener('click', function(){
+      var on = grid.hasAttribute('data-editing');
+      if (on) { grid.removeAttribute('data-editing'); closeEditor(); }
+      else grid.setAttribute('data-editing', '1');
+      this.classList.toggle('is-on', !on);
+      this.textContent = on ? 'แก้ไขผัง' : 'เสร็จสิ้นการแก้ไข';
+    });
+
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && !editor.hidden) closeEditor();
+    });
+  })();
