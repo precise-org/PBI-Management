@@ -252,6 +252,21 @@
     <p class="sub">สรุปตัวเลขจากผังกระบวนการ: ระยะเวลา ผลผลิตต่อขั้นตอน และเป้าหมาย KPI</p>
   </header>
 
+  <section class="section" id="actual-section">
+    <div class="section-head"><span class="num">00</span><h2>ตามหลักการ vs ความเป็นจริง</h2></div>
+    <p class="section-note" id="actual-source"></p>
+    <div class="compare-grid" id="actual-compare"></div>
+    <div class="chart-card" style="margin-top:18px;">
+      <h3 class="chart-card-title">ล็อตที่เดินได้ถึงแต่ละช่วง</h3>
+      <div class="funnel" id="actual-funnel"></div>
+    </div>
+    <div class="chart-card" style="margin-top:18px;">
+      <h3 class="chart-card-title">ความสูญเสียเกิดที่ไหน</h3>
+      <div class="loss-bars" id="actual-losses"></div>
+    </div>
+    <p class="section-note" id="actual-issues"></p>
+  </section>
+
   <section class="section">
     <div class="stat-tiles">
       <div class="stat-tile">
@@ -518,6 +533,7 @@
 
 <script src="flow-data.js"></script>
 <script src="stage-details.js"></script>
+<script src="actuals.js"></script>
 <script src="../flow-engine.js"></script>
 
 </body>

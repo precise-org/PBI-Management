@@ -1011,3 +1011,97 @@
     refresh();
     window.pslRefreshStaleBanner = refresh;
   })();
+
+  /* ---------- plan against actual, on the report ---------- */
+
+  (function(){
+    var A = window.BU102_ACTUALS;
+    var host = document.getElementById('actual-compare');
+    if (!A || !host) return;
+
+    function num(v){ return Number(v).toLocaleString('en-US'); }
+    function el(tag, cls, html){
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (html != null) e.innerHTML = html;
+      return e;
+    }
+
+    document.getElementById('actual-source').innerHTML =
+      'ตัวเลขจริงช่วง <b>' + A.period.from + '</b> ถึง <b>' + A.period.to + '</b> สรุปจาก' + A.source +
+      ' — ' + A.note;
+
+    // Each row states what the plan assumed and what the record shows. Where the two are
+    // measured differently the row says so rather than scoring it pass/fail.
+    var rows = [
+      { label: 'ระยะเวลาถึงขั้นที่ 10B (เร่งราก)',
+        plan: A.leadTime.planned + ' วัน',
+        actual: A.leadTime.median + ' วัน',
+        detail: 'เร็วสุด ' + A.leadTime.min + ' · ช้าสุด ' + A.leadTime.max + ' วัน จาก ' + A.leadTime.lots + ' ล็อต',
+        verdict: A.leadTime.median <= A.leadTime.planned ? 'ok' : 'off' },
+      { label: 'อัตราขยายพันธุ์ต่อรอบ Sub-culture',
+        plan: '≥ 4×', actual: A.transfer.rate + '×',
+        detail: num(A.transfer.ratedBefore) + ' ขวด → ' + num(A.transfer.ratedAfter) +
+                ' ขวด (นับเฉพาะรอบที่กรอกผลแล้ว)',
+        verdict: A.transfer.rate >= 4 ? 'ok' : 'off' },
+      { label: 'Contamination สะสมทั้งกระบวนการ',
+        plan: '≤ 5%', actual: A.losses.pctLost + '%',
+        detail: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) +
+                ' ขวดที่ผ่านมือ · อีกฐานหนึ่ง (คูณอัตรารอดต่อเนื่อง) เสีย ' +
+                (100 - A.chainedSurvival.overall).toFixed(1) + '%',
+        verdict: 'check',
+        note: 'ฐานการวัดยังรอยืนยัน — ดูหมายเหตุใต้ตาราง' },
+      { label: 'ผลผลิตกล้าที่บันทึกได้',
+        plan: '35,200 กล้า/รอบ', actual: num(A.rooting.plantlets) + ' กล้า',
+        detail: 'ส่งมอบแล้ว ' + num(A.rooting.deliveredBottles) + ' ขวด · ยังเดินไม่ครบรอบการผลิต',
+        verdict: 'check' }
+    ];
+
+    rows.forEach(function(r){
+      var card = el('div', 'compare-card is-' + r.verdict);
+      card.appendChild(el('span', 'compare-label', r.label));
+      var pair = el('div', 'compare-pair');
+      pair.appendChild(el('span', 'compare-plan', '<i>ตามหลักการ</i>' + r.plan));
+      pair.appendChild(el('span', 'compare-actual', '<i>ความเป็นจริง</i>' + r.actual));
+      card.appendChild(pair);
+      card.appendChild(el('span', 'compare-detail', r.detail));
+      if (r.note) card.appendChild(el('span', 'compare-note', r.note));
+      host.appendChild(card);
+    });
+
+    var funnel = document.getElementById('actual-funnel');
+    var top = A.funnel[0].lots;
+    A.funnel.forEach(function(f){
+      var row = el('div', 'funnel-row');
+      row.appendChild(el('span', 'funnel-label', f.label));
+      var track = el('span', 'funnel-track');
+      var bar = el('span', 'funnel-bar');
+      bar.style.width = (100 * f.lots / top) + '%';
+      track.appendChild(bar);
+      row.appendChild(track);
+      row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต (' + Math.round(100 * f.lots / top) + '%)'));
+      funnel.appendChild(row);
+    });
+
+    var losses = document.getElementById('actual-losses');
+    var worst = Math.max.apply(null, A.losses.breakdown.map(function(b){ return b.bottles; }));
+    A.losses.breakdown.forEach(function(b){
+      var row = el('div', 'funnel-row');
+      row.appendChild(el('span', 'funnel-label', b.label));
+      var track = el('span', 'funnel-track');
+      var bar = el('span', 'funnel-bar is-loss');
+      bar.style.width = (100 * b.bottles / worst) + '%';
+      track.appendChild(bar);
+      row.appendChild(track);
+      row.appendChild(el('span', 'funnel-value', num(b.bottles) + ' ขวด (' +
+        Math.round(100 * b.bottles / A.losses.totalLost) + '% ของที่เสีย)'));
+      losses.appendChild(row);
+    });
+
+    document.getElementById('actual-issues').innerHTML =
+      '<b>หมายเหตุเรื่องฐานการวัด:</b> ขั้นที่ 1 เสียไป ' +
+      (100 * A.init.contaminated / A.init.started).toFixed(1) + '% ของขวดที่ตั้งต้นเพียงขั้นเดียว ' +
+      'ต่อให้ขั้นที่เหลือไม่เสียเลย ยอดสะสมก็ลงต่ำกว่านั้นไม่ได้ — เป้า ≤5% จึงยังเทียบกันตรงๆ ไม่ได้ ' +
+      'จนกว่าจะยืนยันว่าเป้านี้นับรวมการสูญเสียตอนฆ่าเชื้อชิ้นส่วนจากแปลงด้วยหรือไม่<br>' +
+      '<b>ข้อมูลที่ควรแก้ที่ต้นทาง:</b> ' + A.dataIssues.join(' · ');
+  })();
