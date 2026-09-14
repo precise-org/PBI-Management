@@ -14,7 +14,10 @@
     <a href="../index.html" class="view-nav-btn back-btn">← Portal</a>
     <span class="view-nav-title">Business 101 · Pulp &amp; Packaging</span>
   </div>
-  <button type="button" class="view-nav-btn" id="report-nav-btn" onclick="showView('report')">ดูรายงานผลเชิงตัวเลข →</button>
+  <div class="view-nav-right">
+    <button type="button" class="view-nav-btn" id="report-nav-btn" onclick="showView('report')">ดูรายงานผลเชิงตัวเลข →</button>
+    <button type="button" class="view-nav-btn auth-btn" id="auth-btn">เข้าสู่ระบบเพื่อแก้ไข</button>
+  </div>
 </div>
 
 <div id="process-view">
@@ -58,7 +61,7 @@
     <button type="button" class="focus-tab tab-prod" data-focus="prod" onclick="setFocus('prod')">Production</button>
   </div>
   <div class="focus-tabs" role="tablist" data-group="phase" aria-label="โฟกัสดูเฉพาะพื้นที่ปฏิบัติงาน"></div>
-  <button type="button" class="edit-flow-btn" id="edit-flow-btn">แก้ไขผัง</button>
+  <button type="button" class="edit-flow-btn" id="edit-flow-btn" data-editor-only hidden>แก้ไขผัง</button>
   </div>
   <div class="flow-scroll">
     <div class="flow-grid" id="flow-grid">
@@ -135,17 +138,37 @@
 <div id="publish-dialog" class="side-dialog" hidden>
   <h3>บันทึกขึ้นเว็บ</h3>
   <p class="side-dialog-note">
-    บันทึกสิ่งที่แก้ไว้ในเครื่องนี้ขึ้น repository เพื่อให้ทุกคนที่เปิดเว็บเห็นตรงกัน —
-    ใช้ <b>Fine-grained token</b> ที่ให้สิทธิ์เฉพาะ repo นี้ และเฉพาะ Contents: Read and write เท่านั้น
-    อย่าใช้ Classic token เพราะเปิดสิทธิ์ทุก repo ของคุณ
+    บันทึกสิ่งที่แก้ไว้ในเครื่องนี้ขึ้น repository เพื่อให้ทุกคนที่เปิดเว็บเห็นตรงกัน — ใช้ Token ที่ปลดล็อกไว้ตอนเข้าสู่ระบบ
   </p>
-  <label>GitHub token<input type="password" data-f="token" autocomplete="off" placeholder="github_pat_..."></label>
   <label>ข้อความ commit<input type="text" data-f="msg"></label>
-  <p class="side-dialog-note">Token เก็บไว้เฉพาะในแท็บนี้ ปิดแท็บแล้วหาย และไม่ถูกเขียนลงไฟล์ที่ commit</p>
   <span class="publish-status"></span>
   <div class="side-dialog-actions">
     <button type="button" class="btn" data-act="cancel">ปิด</button>
     <button type="button" class="btn btn-primary" data-act="publish">บันทึก</button>
+  </div>
+</div>
+
+<div id="auth-dialog" class="side-dialog" hidden>
+  <h3 data-auth-title>เข้าสู่ระบบเพื่อแก้ไข</h3>
+  <p class="side-dialog-note" data-auth-note></p>
+  <div data-auth-setup-fields>
+    <p class="side-dialog-note">
+      ใช้ <b>Fine-grained token</b> ที่ให้สิทธิ์เฉพาะ repo นี้ และเฉพาะ Contents: Read and write เท่านั้น
+      อย่าใช้ Classic token เพราะเปิดสิทธิ์ทุก repo ของคุณ — รหัสผ่านที่ตั้งจะใช้เข้ารหัส Token นี้
+      เก็บไว้ในเครื่อง (ไม่ส่งไปที่ไหน) ครั้งต่อไปใส่แค่รหัสผ่านก็พอ ไม่ต้องหา Token มาใส่ใหม่
+    </p>
+    <label>GitHub token<input type="password" data-f="token" autocomplete="off" placeholder="github_pat_..."></label>
+    <label>ตั้งรหัสผ่าน<input type="password" data-f="password" autocomplete="new-password" placeholder="อย่างน้อย 6 ตัวอักษร"></label>
+    <label>ยืนยันรหัสผ่าน<input type="password" data-f="password2" autocomplete="new-password"></label>
+  </div>
+  <div data-auth-login-fields hidden>
+    <label>รหัสผ่าน<input type="password" data-f="loginPassword" autocomplete="current-password"></label>
+  </div>
+  <span class="publish-status" data-auth-status></span>
+  <div class="side-dialog-actions">
+    <button type="button" class="side-dialog-link" data-act="reset" hidden>ลืมรหัสผ่าน / เริ่มใหม่</button>
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="submit">เข้าสู่ระบบ</button>
   </div>
 </div>
 

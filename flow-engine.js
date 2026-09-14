@@ -16,6 +16,132 @@
     return OVERRIDES[name] ? JSON.parse(JSON.stringify(OVERRIDES[name])) : null;
   }
 
+  /* ---------- editor login: a password unlocks a GitHub token stashed (encrypted) on this
+     browser, so an editor only ever has to remember a short password, not paste a token every
+     time. The vault is shared site-wide (not namespaced per BU) since one token covers the whole
+     repo. Nothing here is a real access-control boundary — the actual permission check happens
+     on GitHub's side, against whatever the stored token can do — this only saves retyping it. */
+  (function(){
+    var VAULT_KEY = 'psl:githubVault';
+    var unlockedToken = null;
+
+    function b64(bytes){ var s = ''; bytes.forEach(function(b){ s += String.fromCharCode(b); }); return btoa(s); }
+    function unb64(str){ return Uint8Array.from(atob(str), function(c){ return c.charCodeAt(0); }); }
+
+    function deriveKey(password, salt){
+      return crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'])
+        .then(function(base){
+          return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' },
+            base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+          );
+        });
+    }
+    function vaultExists(){ try{ return !!localStorage.getItem(VAULT_KEY); }catch(e){ return false; } }
+    function vaultSave(password, tok){
+      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return deriveKey(password, salt).then(function(key){
+        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(tok));
+      }).then(function(ct){
+        localStorage.setItem(VAULT_KEY, JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(new Uint8Array(ct)) }));
+      });
+    }
+    function vaultUnlock(password){
+      var raw = localStorage.getItem(VAULT_KEY);
+      if (!raw) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
+      var v = JSON.parse(raw);
+      return deriveKey(password, unb64(v.salt)).then(function(key){
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct));
+      }).then(function(pt){ return new TextDecoder().decode(pt); });
+    }
+
+    function applyEditorState(on){
+      document.body.classList.toggle('is-editor', on);
+      document.querySelectorAll('[data-editor-only]').forEach(function(el){ el.hidden = !on; });
+      var btn = document.getElementById('auth-btn');
+      if (btn) {
+        btn.textContent = on ? 'ออกจากระบบ (แก้ไขได้)' : 'เข้าสู่ระบบเพื่อแก้ไข';
+        btn.classList.toggle('is-editor', on);
+      }
+      if (!on) {
+        var grid = document.getElementById('flow-grid');
+        if (grid) grid.removeAttribute('data-editing');
+        var efb = document.getElementById('edit-flow-btn');
+        if (efb) { efb.classList.remove('is-on'); efb.textContent = 'แก้ไขผัง'; }
+      }
+    }
+
+    window.pslIsEditor = function(){ return !!unlockedToken; };
+    window.pslGetToken = function(){ return unlockedToken; };
+    applyEditorState(false); // the decrypted token never survives a reload — only the vault does
+
+    var authBtn = document.getElementById('auth-btn');
+    var dlg = document.getElementById('auth-dialog');
+    if (!authBtn || !dlg) return;
+
+    var setupFields = dlg.querySelector('[data-auth-setup-fields]');
+    var loginFields = dlg.querySelector('[data-auth-login-fields]');
+    var title = dlg.querySelector('[data-auth-title]');
+    var resetBtn = dlg.querySelector('[data-act="reset"]');
+    var submitBtn = dlg.querySelector('[data-act="submit"]');
+    var status = dlg.querySelector('[data-auth-status]');
+
+    function say(msg, kind){
+      status.textContent = msg || '';
+      status.className = 'publish-status' + (kind ? ' is-' + kind : '');
+    }
+    function openDialog(){
+      var hasVault = vaultExists();
+      setupFields.hidden = hasVault;
+      loginFields.hidden = !hasVault;
+      resetBtn.hidden = !hasVault;
+      title.textContent = hasVault ? 'เข้าสู่ระบบเพื่อแก้ไข' : 'ตั้งค่าการแก้ไขครั้งแรก';
+      submitBtn.textContent = hasVault ? 'เข้าสู่ระบบ' : 'บันทึกและเข้าสู่ระบบ';
+      dlg.querySelectorAll('input').forEach(function(i){ i.value = ''; });
+      say('');
+      dlg.hidden = false;
+      (hasVault ? loginFields : setupFields).querySelector('input').focus();
+    }
+
+    authBtn.addEventListener('click', function(){
+      if (unlockedToken) { unlockedToken = null; applyEditorState(false); return; }
+      openDialog();
+    });
+    dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
+    resetBtn.addEventListener('click', function(){
+      if (!confirm('ลบ Token ที่จำไว้ในเครื่องนี้ทิ้ง แล้วเริ่มตั้งค่าใหม่? (ต้องหา Token มาใส่อีกครั้ง)')) return;
+      try{ localStorage.removeItem(VAULT_KEY); }catch(e){}
+      openDialog();
+    });
+    submitBtn.addEventListener('click', function(){
+      if (vaultExists()) {
+        var pw = dlg.querySelector('[data-f="loginPassword"]').value;
+        if (!pw) { say('ใส่รหัสผ่านก่อน', 'error'); return; }
+        say('กำลังตรวจสอบ…');
+        vaultUnlock(pw).then(function(tok){
+          unlockedToken = tok;
+          applyEditorState(true);
+          dlg.hidden = true;
+        }).catch(function(){ say('รหัสผ่านไม่ถูกต้อง', 'error'); });
+      } else {
+        var tok = dlg.querySelector('[data-f="token"]').value.trim();
+        var p1 = dlg.querySelector('[data-f="password"]').value;
+        var p2 = dlg.querySelector('[data-f="password2"]').value;
+        if (!tok) { say('ใส่ GitHub token ก่อน', 'error'); return; }
+        if (p1.length < 6) { say('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร', 'error'); return; }
+        if (p1 !== p2) { say('รหัสผ่านสองช่องไม่ตรงกัน', 'error'); return; }
+        say('กำลังบันทึก…');
+        vaultSave(p1, tok).then(function(){
+          unlockedToken = tok;
+          applyEditorState(true);
+          dlg.hidden = true;
+        }).catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
+      }
+    });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') dlg.hidden = true; });
+  })();
+
   function introLabel(btn, hidden){
     var what = btn.getAttribute('data-intro-label');
     return (hidden ? 'แสดงข้อมูลนำ' : 'ซ่อนข้อมูลนำ') + (what ? ' (' + what + ')' : '');
@@ -201,6 +327,7 @@
         if (!isDraggableCell(cell)) return;
         cell.setAttribute('draggable', 'true');
         cell.addEventListener('dragstart', function(evt){
+          if (!window.pslIsEditor || !window.pslIsEditor()) { evt.preventDefault(); return; } // moving a box is an edit, same as anything else in the kebab menu
           draggedCell = cell;
           cell.classList.add('is-dragging');
           evt.dataTransfer.effectAllowed = 'move';
@@ -518,6 +645,8 @@
     kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
     kebab.setAttribute('aria-expanded', 'false');
     kebab.setAttribute('draggable', 'false');
+    kebab.setAttribute('data-editor-only', ''); // editing a step's data needs an unlocked token
+    kebab.hidden = !(window.pslIsEditor && window.pslIsEditor());
     kebab.innerHTML = '<span></span><span></span><span></span>';
     kebab.addEventListener('click', function(evt){
       evt.stopPropagation();
@@ -1363,6 +1492,8 @@
     function mkBtn(id, text){
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'edit-flow-btn is-extra'; b.id = id; b.textContent = text;
+      b.setAttribute('data-editor-only', '');
+      b.hidden = !(window.pslIsEditor && window.pslIsEditor());
       bar.appendChild(b);
       return b;
     }
@@ -1377,6 +1508,7 @@
     }
 
     addBtn.addEventListener('click', function(){
+      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
         return '<option value="' + l.col + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
       }).join('');
@@ -1404,12 +1536,8 @@
 
     if (!pubBtn) return;
 
-    /* The token is a fine-grained PAT limited to this one repository. It is kept in
-       sessionStorage so it dies with the tab, never goes into the file that gets committed,
-       and is never logged. */
-    var TOKEN_KEY = 'psl:githubToken';
-    function token(){ try{ return sessionStorage.getItem(TOKEN_KEY) || ''; }catch(e){ return ''; } }
-
+    // the real GitHub token itself comes from the vault this tab unlocked at login (see the
+    // editor-login block near the top of this file) — nothing token-shaped lives in this dialog
     function say(msg, kind){
       var box = pubDlg.querySelector('.publish-status');
       box.textContent = msg || '';
@@ -1417,7 +1545,7 @@
     }
 
     pubBtn.addEventListener('click', function(){
-      pubDlg.querySelector('[data-f="token"]').value = token();
+      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       pubDlg.querySelector('[data-f="msg"]').value = 'อัปเดตผัง ' + (FLOW.bu || '') + ' จากหน้าเว็บ';
       say('');
       pubDlg.hidden = false;
@@ -1438,16 +1566,14 @@
       opts = opts || {};
       opts.headers = Object.assign({
         'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + token(),
+        'Authorization': 'Bearer ' + (window.pslGetToken() || ''),
         'X-GitHub-Api-Version': '2022-11-28'
       }, opts.headers || {});
       return fetch('https://api.github.com/repos/' + FLOW.repo + '/contents/' + path, opts);
     }
 
     pubDlg.querySelector('[data-act="publish"]').addEventListener('click', function(){
-      var tok = pubDlg.querySelector('[data-f="token"]').value.trim();
-      if (!tok) { say('ต้องใส่ Token ก่อน', 'error'); return; }
-      try{ sessionStorage.setItem(TOKEN_KEY, tok); }catch(e){}
+      if (!window.pslIsEditor()) { say('ต้องเข้าสู่ระบบก่อน', 'error'); return; }
       var msg = pubDlg.querySelector('[data-f="msg"]').value.trim() || 'อัปเดตผังจากหน้าเว็บ';
       var branch = FLOW.branch || 'main';
       var path = (FLOW.bu || 'BU') + '/overrides.js';
