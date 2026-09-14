@@ -2,6 +2,8 @@
    The shared engine in ../flow-engine.js reads this; stage text lives in stage-details.js. */
 window.FLOW_CONFIG = {
   bu: 'BU102',
+  repo: 'chadapaffy/ProcessCap',
+  branch: 'main',
   connections: [
     {from:'node-start', to:'node-stage1'},
     {from:'node-stage1', to:'node-stage2'},

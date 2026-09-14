@@ -119,6 +119,36 @@
 
 <div id="kebab-menu" class="kebab-menu" hidden role="menu"></div>
 
+<div id="add-box-dialog" class="side-dialog" hidden>
+  <h3>เพิ่มกล่อง Process</h3>
+  <label>ชื่อกล่อง<input type="text" data-f="label" placeholder="เช่น รับวัตถุดิบเข้าโรงงาน"></label>
+  <label>ข้อมูลย่อ (ไม่บังคับ)<input type="text" data-f="meta" placeholder="เช่น 2 วัน"></label>
+  <label>เลขขั้นที่แสดง (ไม่บังคับ)<input type="text" data-f="step" placeholder="เช่น ขั้นที่ 1"></label>
+  <label>วางในเลน<select data-f="col"></select></label>
+  <label>วางถัดจาก<select data-f="after"></select></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="add">เพิ่มกล่อง</button>
+  </div>
+</div>
+
+<div id="publish-dialog" class="side-dialog" hidden>
+  <h3>บันทึกขึ้นเว็บ</h3>
+  <p class="side-dialog-note">
+    บันทึกสิ่งที่แก้ไว้ในเครื่องนี้ขึ้น repository เพื่อให้ทุกคนที่เปิดเว็บเห็นตรงกัน —
+    ใช้ <b>Fine-grained token</b> ที่ให้สิทธิ์เฉพาะ repo นี้ และเฉพาะ Contents: Read and write เท่านั้น
+    อย่าใช้ Classic token เพราะเปิดสิทธิ์ทุก repo ของคุณ
+  </p>
+  <label>GitHub token<input type="password" data-f="token" autocomplete="off" placeholder="github_pat_..."></label>
+  <label>ข้อความ commit<input type="text" data-f="msg"></label>
+  <p class="side-dialog-note">Token เก็บไว้เฉพาะในแท็บนี้ ปิดแท็บแล้วหาย และไม่ถูกเขียนลงไฟล์ที่ commit</p>
+  <span class="publish-status"></span>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ปิด</button>
+    <button type="button" class="btn btn-primary" data-act="publish">บันทึก</button>
+  </div>
+</div>
+
 <div id="inline-editor" class="inline-editor" hidden>
   <span class="inline-editor-hint"></span>
   <input type="text" aria-label="ค่าที่ต้องการแก้ไข">
@@ -153,6 +183,7 @@
 
 <script src="flow-data.js"></script>
 <script src="stage-details.js"></script>
+<script src="overrides.js"></script>
 <script src="../flow-engine.js"></script>
 
 </body>
