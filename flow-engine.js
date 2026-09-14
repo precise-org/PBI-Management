@@ -11,7 +11,7 @@
      draft is a "this browser, right now" thing, not something to leave lying around silently
      overriding the published copy forever. beforeunload warns before it would be lost. */
   var OVERRIDES = window.FLOW_OVERRIDES || {};
-  var DRAFT_KEYS = ['stageEdits', 'lanes', 'edgeLabels', 'laneLayout', 'addedBoxes', 'zones'];
+  var DRAFT_KEYS = ['stageEdits', 'lanes', 'edgeLabels', 'laneLayout', 'addedBoxes', 'zones', 'removedNodes', 'boxMoves', 'connEdits'];
   var DRAFT = {};
   var isDirty = false;
   DRAFT_KEYS.forEach(function(name){
@@ -130,10 +130,10 @@
       var grid = document.getElementById('flow-grid');
       var editing = !!(grid && grid.hasAttribute('data-editing'));
       var on = window.pslIsEditor && window.pslIsEditor();
-      var addBoxBtn = document.getElementById('add-box-btn');
-      var zoneBtn = document.getElementById('add-zone-btn');
-      if (addBoxBtn) addBoxBtn.hidden = !(on && editing);
-      if (zoneBtn) zoneBtn.hidden = !(on && editing);
+      ['add-box-btn', 'add-zone-btn', 'add-conn-btn'].forEach(function(id){
+        var btn = document.getElementById(id);
+        if (btn) btn.hidden = !(on && editing);
+      });
     };
 
     function applyEditorState(on){
@@ -141,7 +141,7 @@
       document.querySelectorAll('[data-editor-only]').forEach(function(el){ el.hidden = !on; });
       var btn = document.getElementById('auth-btn');
       if (btn) {
-        btn.textContent = on ? 'ออกจากระบบ (แก้ไขได้)' : 'เข้าสู่ระบบเพื่อแก้ไข';
+        btn.textContent = on ? 'ออกจากระบบ (แก้ไขได้)' : 'แก้ไข';
         btn.classList.toggle('is-editor', on);
       }
       if (!on) {
@@ -247,8 +247,67 @@
     btn.textContent = introLabel(btn, true);
   })();
 
+  // the sidebar and the focus-bar (dept/area filter tabs) both stick below the sticky header —
+  // measured, not hardcoded, since the header's own height changes when it wraps to two lines
+  // on a narrow screen
+  (function(){
+    var header = document.querySelector('.app-header');
+    if (!header) return;
+    function sync(){
+      document.documentElement.style.setProperty('--app-header-h', header.getBoundingClientRect().height + 'px');
+    }
+    sync();
+    window.addEventListener('load', sync);
+    window.addEventListener('resize', sync);
+  })();
+
     (function(){
-      var connections = FLOW.connections || [];
+      // the base connection table (FLOW.connections) plus whatever's been added/removed at
+      // runtime — recomputed on every redraw so edits take effect immediately
+      function loadConnEdits(){ return loadState('connEdits') || { added: [], removed: [] }; }
+      function saveConnEdits(ce){ saveState('connEdits', ce); }
+      function effectiveConnections(){
+        var ce = loadConnEdits();
+        var removedSet = {};
+        (ce.removed || []).forEach(function(k){ removedSet[k] = true; });
+        var base = (FLOW.connections || []).filter(function(c){ return !removedSet[c.from + '|' + c.to]; });
+        return base.concat(ce.added || []);
+      }
+      window.pslAddConnection = function(from, to, label){
+        if (!from || !to || from === to) return;
+        if (window.pslConnectionExists && window.pslConnectionExists(from, to)) return;
+        var ce = loadConnEdits();
+        ce.added = (ce.added || []).concat([{ from: from, to: to, label: label || '' }]);
+        saveConnEdits(ce);
+        if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+      };
+      window.pslRemoveConnection = function(from, to){
+        var ce = loadConnEdits();
+        var key = from + '|' + to;
+        var wasAdded = (ce.added || []).some(function(c){ return (c.from + '|' + c.to) === key; });
+        if (wasAdded) {
+          ce.added = ce.added.filter(function(c){ return (c.from + '|' + c.to) !== key; });
+        } else {
+          ce.removed = (ce.removed || []).concat([key]);
+        }
+        saveConnEdits(ce);
+        if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+      };
+      window.pslConnectionExists = function(from, to){
+        return effectiveConnections().some(function(c){ return c.from === from && c.to === to; });
+      };
+      // every box currently in the flow, for the add-connector dialog's from/to pickers
+      window.pslNodeList = function(){
+        var grid = document.getElementById('flow-grid');
+        var list = [];
+        if (!grid) return list;
+        grid.querySelectorAll('.shape-process[id], .shape-decision[id], .shape-terminator[id]').forEach(function(el){
+          var lbl = el.querySelector('strong');
+          list.push({ id: el.id, label: (lbl ? lbl.textContent : el.id).trim() });
+        });
+        return list;
+      };
+
       function draw(){
         var grid = document.getElementById('flow-grid');
         var svg = document.getElementById('connector-overlay');
@@ -257,7 +316,7 @@
         svg.setAttribute('height', gr.height);
         svg.setAttribute('viewBox', '0 0 ' + gr.width + ' ' + gr.height);
         Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-label')).forEach(function(el){ el.remove(); });
-        connections.forEach(function(c){
+        effectiveConnections().forEach(function(c){
           var a = document.getElementById(c.from), b = document.getElementById(c.to);
           if(!a || !b) return;
           var ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -665,10 +724,21 @@
   var ORIGINAL_DETAILS = {};
   var editingNodeId = null;
 
+  var SHAPES = ['process', 'terminator', 'decision'];
+  var SHAPE_OPTIONS = [
+    { value:'process', label:'กล่องกระบวนการ (Process)' },
+    { value:'terminator', label:'จุดเริ่มต้น/สิ้นสุด (Terminator)' },
+    { value:'decision', label:'จุดตัดสินใจ (Decision)' }
+  ];
+  window.pslShapeOptions = SHAPE_OPTIONS;
+
   var EDIT_GROUPS = [
+    { title:'รูปแบบสัญลักษณ์', fields:[
+      { key:'shape', label:'รูปแบบสัญลักษณ์', type:'select', options:SHAPE_OPTIONS }
+    ]},
     { title:'แสดงบนผังกระบวนการ', fields:[
       { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true },
-      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz' }
+      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz' }
     ]},
     { title:'ข้อมูลทั่วไป', fields:[
       { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
@@ -704,6 +774,29 @@
   function labelEl(node){ return node.querySelector('strong'); }
   function metaEl(node){ return node.querySelector('.shape-meta, .shape-split'); }
 
+  function currentShape(node){
+    for (var i = 0; i < SHAPES.length; i++){ if (node.classList.contains('shape-' + SHAPES[i])) return SHAPES[i]; }
+    return 'process';
+  }
+  // rebuilds a box's inner skeleton for a different symbol (Process/Terminator/Decision),
+  // preserving the info/kebab action buttons. Operates on a node reference directly so it also
+  // works on a box that's momentarily detached from the document (mid-reposition).
+  function applyShapeTemplateToNode(node, shape){
+    if (!node || SHAPES.indexOf(shape) === -1 || currentShape(node) === shape) return;
+    var actions = node.querySelector('.box-actions');
+    SHAPES.forEach(function(s){ node.classList.remove('shape-' + s); });
+    node.classList.add('shape-' + shape);
+    node.innerHTML = shape === 'decision'
+      ? '<div class="diamond-inner"><strong></strong><span class="shape-split"></span></div>'
+      : '<strong></strong><span class="shape-meta"></span>';
+    if (actions) node.appendChild(actions);
+  }
+  // label/meta text is re-applied by applyDetailToBox right after this runs, from STAGE_DETAILS,
+  // so switching shapes never loses the underlying data even though the DOM is rebuilt from scratch
+  function applyShapeTemplate(nodeId, shape){
+    applyShapeTemplateToNode(document.getElementById(nodeId), shape);
+  }
+
   function getPath(obj, path){
     return path.split('.').reduce(function(o, k){ return (o == null) ? null : o[k]; }, obj);
   }
@@ -723,6 +816,7 @@
   function applyDetailToBox(nodeId, detail){
     var node = document.getElementById(nodeId);
     if (!node) return;
+    if (detail.shape) applyShapeTemplate(nodeId, detail.shape);
     var lbl = labelEl(node);
     if (lbl && detail.boxLabel != null) lbl.textContent = detail.boxLabel;
     var meta = metaEl(node);
@@ -751,6 +845,7 @@
     var lbl = labelEl(node), meta = metaEl(node);
     base.boxLabel = lbl ? lbl.textContent : '';
     base.boxMeta = meta ? meta.textContent : '';
+    base.shape = currentShape(node);
     ORIGINAL_DETAILS[nodeId] = base;
     STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(base));
 
@@ -837,17 +932,17 @@
       b.addEventListener('click', function(){ closeKebabMenu(); handler(); });
       menu.appendChild(b);
     }
-    var isCustom = nodeId.indexOf('node-custom-') === 0;
     item('ดูรายละเอียด', function(){ openBoxDetail(nodeId); });
     item('แก้ไขข้อมูล', function(){ openEditModal(nodeId); });
-    if (isEdited || isCustom) menu.appendChild(document.createElement('hr'));
+    item('ย้ายตำแหน่ง (Role/Zone/ขั้นตอน)', function(){
+      if (window.pslOpenMoveDialog) window.pslOpenMoveDialog(nodeId);
+    });
+    if (isEdited) menu.appendChild(document.createElement('hr'));
     if (isEdited) item('คืนค่าเดิม', function(){ revertNode(nodeId); }, true);
-    // only a box added through "+ เพิ่มกล่อง Process" can be removed — the flow's own steps stay fixed
-    if (isCustom) {
-      item('ลบกล่องนี้', function(){
-        if (confirm('ลบกล่องนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) window.pslRemoveBox(nodeId);
-      }, true);
-    }
+    menu.appendChild(document.createElement('hr'));
+    item('ลบกล่องนี้', function(){
+      if (confirm('ลบกล่องนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) window.pslRemoveBox(nodeId);
+    }, true);
 
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
@@ -883,12 +978,16 @@
         var raw = getPath(d, f.key);
         var value;
         if (f.key === 'steps') value = (raw || []).join('\n');
+        else if (f.type === 'select') value = raw || f.options[0].value;
         else value = (raw == null) ? '' : String(raw);
         var esc = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         var id = fieldInputId(f.key);
-        var control = f.type === 'textarea'
-          ? '<textarea id="' + id + '" data-key="' + f.key + '">' + esc + '</textarea>'
-          : '<input id="' + id + '" data-key="' + f.key + '" type="' + f.type + '" value="' + esc + '">';
+        var control;
+        if (f.type === 'textarea') control = '<textarea id="' + id + '" data-key="' + f.key + '">' + esc + '</textarea>';
+        else if (f.type === 'select') control = '<select id="' + id + '" data-key="' + f.key + '">' + f.options.map(function(o){
+          return '<option value="' + o.value + '"' + (o.value === value ? ' selected' : '') + '>' + o.label + '</option>';
+        }).join('') + '</select>';
+        else control = '<input id="' + id + '" data-key="' + f.key + '" type="' + f.type + '" value="' + esc + '">';
         return '<div class="edit-field' + (f.wide ? ' is-wide' : '') + '">' +
           '<label for="' + id + '">' + f.label + '</label>' + control +
           (f.hint ? '<span class="hint">' + f.hint + '</span>' : '') + '</div>';
@@ -1162,7 +1261,8 @@
       if (head.querySelector('.phase-head-tools')) return;
       var tools = document.createElement('span');
       tools.className = 'phase-head-tools';
-      tools.innerHTML = '<button type="button" class="lane-tool phase-tool" data-act="rename-zone" title="เปลี่ยนชื่อ Section">แก้ชื่อ</button>';
+      tools.innerHTML = '<button type="button" class="lane-tool phase-tool" data-act="rename-zone" title="เปลี่ยนชื่อ Section">แก้ชื่อ</button>' +
+                        '<button type="button" class="lane-tool phase-tool" data-act="remove-zone" title="ลบ Section นี้">ลบ</button>';
       head.appendChild(tools);
     }
     window.pslDecoratePhaseHead = decoratePhaseHead;
@@ -1217,25 +1317,38 @@
 
     var editor = document.getElementById('inline-editor');
     var editorTarget = null;
+    var editorOnDelete = null;
 
-    function openEditor(x, y, value, hint, onSave){
+    // onDelete is optional — pass it to also offer a "ลบ" action (used for connector lines,
+    // not for lane/Section renames, which never delete anything from here)
+    function openEditor(x, y, value, hint, onSave, onDelete){
       editor.querySelector('.inline-editor-hint').textContent = hint;
       var input = editor.querySelector('input');
       input.value = value;
       editorTarget = onSave;
+      editorOnDelete = onDelete || null;
+      var delBtn = editor.querySelector('[data-act="delete"]');
+      if (delBtn) delBtn.hidden = !onDelete;
       editor.hidden = false;
       editor.style.left = Math.max(8, Math.min(x, window.scrollX + document.documentElement.clientWidth - 250)) + 'px';
       editor.style.top = y + 'px';
       input.focus();
       input.select();
     }
-    function closeEditor(){ editor.hidden = true; editorTarget = null; }
+    function closeEditor(){ editor.hidden = true; editorTarget = null; editorOnDelete = null; }
     function commitEditor(){
       if (editorTarget) editorTarget(editor.querySelector('input').value.trim());
       closeEditor();
     }
+    function deleteViaEditor(){
+      var fn = editorOnDelete;
+      closeEditor();
+      if (fn) fn();
+    }
     editor.querySelector('[data-act="save"]').addEventListener('click', commitEditor);
     editor.querySelector('[data-act="cancel"]').addEventListener('click', closeEditor);
+    var editorDeleteBtn = editor.querySelector('[data-act="delete"]');
+    if (editorDeleteBtn) editorDeleteBtn.addEventListener('click', deleteViaEditor);
     editor.querySelector('input').addEventListener('keydown', function(e){
       if (e.key === 'Enter') { e.preventDefault(); commitEditor(); }
       if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
@@ -1264,6 +1377,10 @@
         var phead = btn.closest('.phase-head');
         if (!phead) return;
         var zoneId = phead.getAttribute('data-zone');
+        if (btn.getAttribute('data-act') === 'remove-zone') {
+          if (window.pslRemoveZone) window.pslRemoveZone(zoneId);
+          return;
+        }
         var current = phead.getAttribute('data-zone-label') ||
           (phead.querySelector('.phase-head-title') || phead).textContent.trim();
         openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, current, 'ชื่อ Section', function(v){
@@ -1296,10 +1413,14 @@
       var x = gr.left + window.scrollX + parseFloat(path.getAttribute('data-label-x'));
       var y = gr.top + window.scrollY + parseFloat(path.getAttribute('data-label-y'));
       var current = window.pslEdgeLabelFor(key, '') || '';
+      var parts = key.split('|');
       openEditor(x, y + 8, current, 'ตัวเลข/ข้อความบนเส้น (เว้นว่าง = ไม่แสดง)', function(v){
         edgeLabels[key] = v;
         saveEdges();
         redraw();
+      }, function(){
+        if (!confirm('ลบเส้นเชื่อมนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) return;
+        if (window.pslRemoveConnection) window.pslRemoveConnection(parts[0], parts[1]);
       });
     });
 
@@ -1472,6 +1593,22 @@
       return max;
     }
 
+    // true if some OTHER cell still occupies this row — a row commonly holds parallel R&D/
+    // Production boxes side by side, so removing one box must not assume the row is now empty
+    function rowHasContent(row, excludeCell){
+      return Array.prototype.some.call(grid.querySelectorAll('.lane-cell, .callout'), function(el){
+        if (el === excludeCell) return false;
+        return rowOf(el) === row;
+      });
+    }
+
+    function boxInnerHTML(shape, label, meta){
+      if (shape === 'decision') {
+        return '<div class="diamond-inner"><strong>' + esc(label) + '</strong><span class="shape-split">' + esc(meta || '') + '</span></div>';
+      }
+      return '<strong>' + esc(label) + '</strong><span class="shape-meta">' + esc(meta || '') + '</span>';
+    }
+
     // which zone a row falls in, so a new box inherits the right area filter
     function zoneForRow(row){
       var found = null;
@@ -1488,6 +1625,7 @@
 
       var id = 'node-custom-' + Date.now().toString(36);
       var dept = window.pslLanes.deptOfColumn(opts.col);
+      var shape = opts.shape || 'process';
 
       var badge = document.createElement('div');
       badge.className = 'step-badge';
@@ -1498,10 +1636,7 @@
       cell.className = 'lane-cell';
       cell.setAttribute('data-dept', dept);
       cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + opts.col + ';');
-      cell.innerHTML = '<div class="shape-process" id="' + id + '">' +
-        '<strong>' + esc(opts.label) + '</strong>' +
-        (opts.meta ? '<span class="shape-meta">' + esc(opts.meta) + '</span>' : '<span class="shape-meta"></span>') +
-        '</div>';
+      cell.innerHTML = '<div class="shape-' + shape + '" id="' + id + '">' + boxInnerHTML(shape, opts.label, opts.meta) + '</div>';
 
       var divider = document.createElement('div');
       divider.className = 'row-divider';
@@ -1519,7 +1654,7 @@
         dayStart: null, duration: null, formula: null, steps: [],
         equipment: null, layout: null, rate: null, unit: null,
         bottlesFrom: null, qtyTo: null, note: null, doc: null, control: null,
-        boxLabel: opts.label, boxMeta: opts.meta || ''
+        boxLabel: opts.label, boxMeta: opts.meta || '', shape: shape
       };
       if (window.pslRegisterNode) window.pslRegisterNode(id);
 
@@ -1528,7 +1663,7 @@
       saveEdits(edits);
       saveAddedBoxes(getAddedBoxes().concat([{
         id: id, step: badge.textContent, label: opts.label, meta: opts.meta || '',
-        col: opts.col, afterRow: opts.afterRow
+        col: opts.col, afterRow: opts.afterRow, shape: shape
       }]));
 
       if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
@@ -1611,6 +1746,40 @@
     // replay Sections that were added or renamed in an earlier session or published to the
     // site — this has to run before boxes replay below, since a box's zone (and whether it
     // clears that zone's "still empty" placeholder) depends on the zone already existing
+    // pure DOM removal of a Section (no persistence) — shared by the interactive delete and by
+    // replaying a Section that was deleted in an earlier session (present in the static markup,
+    // but no longer listed in the saved zones snapshot)
+    function removeZoneDOM(id){
+      var head = grid.querySelector('.phase-head[data-zone="' + id + '"]');
+      var zoneDiv = grid.querySelector('.phase-zone[data-zone="' + id + '"]');
+      if (!head || !zoneDiv) return false;
+      var m = (zoneDiv.getAttribute('style') || '').match(/grid-row:\s*(\d+)\s*\/\s*(\d+)/);
+      if (!m) return false;
+      var headRow = +m[1], span = +m[2] - +m[1];
+      var placeholder = grid.querySelector('.zone-placeholder[data-phase="' + id + '"]');
+      head.remove();
+      if (placeholder) placeholder.remove();
+      zoneDiv.remove();
+      shiftRows(headRow + span, -span);
+      return true;
+    }
+
+    function removeZone(id){
+      var hasContent = Array.prototype.some.call(
+        grid.querySelectorAll('.lane-cell[data-phase="' + id + '"], .callout[data-phase="' + id + '"]'),
+        function(){ return true; }
+      );
+      if (hasContent) {
+        alert('ลบไม่ได้ — Section นี้ยังมีขั้นตอนอยู่ ให้ย้ายหรือลบขั้นตอนออกก่อน');
+        return;
+      }
+      if (!removeZoneDOM(id)) return;
+      persistZones();
+      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+    }
+    window.pslRemoveZone = removeZone;
+
     (function replayZones(){
       var saved = loadState('zones');
       if (!saved) return;
@@ -1628,7 +1797,127 @@
         var title = head.querySelector('.phase-head-title');
         if (title) title.textContent = z.label;
       });
+      // a Section present in the static markup but missing from this (non-null, so authoritative)
+      // saved snapshot was deleted in an earlier session and published — remove it here too
+      var keepIds = {};
+      saved.forEach(function(z){ keepIds[z.id] = true; });
+      Array.prototype.slice.call(grid.querySelectorAll('.phase-head[data-zone]')).forEach(function(head){
+        var zid = head.getAttribute('data-zone');
+        if (!keepIds[zid]) removeZoneDOM(zid);
+      });
       if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+    })();
+
+    // pure DOM removal of a Process box (no persistence) — shared by the interactive delete and
+    // by replaying a box that was deleted in an earlier session
+    function removeBoxDOM(id){
+      var node = document.getElementById(id);
+      if (!node) return false;
+      var cell = node.closest('.lane-cell');
+      if (!cell) return false;
+      var at = rowOf(cell);
+      if (at == null) return false;
+      var pair = node.closest('.step-pair');
+      var sharesCell = pair && pair.querySelectorAll('.shape-process, .shape-decision, .shape-terminator').length > 1;
+      if (sharesCell) {
+        node.remove();
+      } else {
+        cell.remove();
+        if (!rowHasContent(at)) {
+          var badge = grid.querySelector('.step-badge[style*="grid-row:' + at + ';"]');
+          if (badge) badge.remove();
+          var divider = grid.querySelector('.row-divider[style*="grid-row:' + at + ';"]');
+          if (divider) divider.remove();
+          shiftRows(at + 1, -1);
+        }
+      }
+      delete STAGE_DETAILS[id];
+      delete ORIGINAL_DETAILS[id];
+      return true;
+    }
+
+    (function replayRemovedNodes(){
+      (loadState('removedNodes') || []).forEach(function(id){ removeBoxDOM(id); });
+    })();
+
+    // pure DOM reposition of a Process box (no persistence) — shared by the interactive move
+    // and by replaying a box that was moved in an earlier session. Returns the box's new
+    // afterRow/shape/step/label/meta (as actually applied) for the caller to persist, or null
+    // if the box no longer exists.
+    function moveBoxDOM(id, opts){
+      var node = document.getElementById(id);
+      if (!node) return null;
+      var oldCell = node.closest('.lane-cell');
+      if (!oldCell) return null;
+      var oldRow = rowOf(oldCell);
+      var pair = node.closest('.step-pair');
+      var sharesCell = pair && pair.querySelectorAll('.shape-process, .shape-decision, .shape-terminator').length > 1;
+
+      var oldBadgeEl = grid.querySelector('.step-badge[style*="grid-row:' + oldRow + ';"]');
+      var oldBadgeText = oldBadgeEl ? oldBadgeEl.textContent : 'ขั้นใหม่';
+      var label = (labelEl(node) || {}).textContent || '';
+      var metaText = (metaEl(node) || {}).textContent || '';
+      var shape = opts.shape || currentShape(node);
+
+      var removedRow = false;
+      if (sharesCell) {
+        node.remove();
+      } else {
+        oldCell.remove();
+        if (!rowHasContent(oldRow)) {
+          if (oldBadgeEl) oldBadgeEl.remove();
+          var oldDivider = grid.querySelector('.row-divider[style*="grid-row:' + oldRow + ';"]');
+          if (oldDivider) oldDivider.remove();
+          shiftRows(oldRow + 1, -1);
+          removedRow = true;
+        }
+      }
+
+      // the target row the caller computed may itself have shifted if the old position's row
+      // was removed above and sat before it
+      var targetAfterRow = opts.afterRow;
+      if (removedRow && targetAfterRow > oldRow) targetAfterRow -= 1;
+      var at = targetAfterRow + 1;
+      shiftRows(at, 1);
+
+      applyShapeTemplateToNode(node, shape);
+      var lbl = labelEl(node); if (lbl) lbl.textContent = label;
+      var meta = metaEl(node); if (meta) meta.textContent = metaText;
+
+      var dept = window.pslLanes.deptOfColumn(opts.col);
+      var cell = document.createElement('div');
+      cell.className = 'lane-cell';
+      cell.setAttribute('data-dept', dept);
+      cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + opts.col + ';');
+      cell.appendChild(node);
+
+      var badge = document.createElement('div');
+      badge.className = 'step-badge';
+      badge.setAttribute('style', 'grid-row:' + at + ';grid-column:1;');
+      badge.textContent = opts.step || oldBadgeText;
+
+      var divider = document.createElement('div');
+      divider.className = 'row-divider';
+      divider.setAttribute('style', 'grid-row:' + at + ';');
+
+      grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
+      if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
+
+      var zone = zoneForRow(at);
+      if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
+      removeZonePlaceholder(zone);
+
+      if (STAGE_DETAILS[id]) STAGE_DETAILS[id].shape = shape;
+
+      return { afterRow: targetAfterRow, col: opts.col, shape: shape, step: badge.textContent, label: label, meta: metaText };
+    }
+
+    (function replayBoxMoves(){
+      var moves = loadState('boxMoves') || {};
+      Object.keys(moves).forEach(function(id){
+        if (!document.getElementById(id)) return;
+        moveBoxDOM(id, moves[id]);
+      });
     })();
 
     function getAddedBoxes(){ return loadState('addedBoxes') || []; }
@@ -1643,6 +1932,7 @@
         if (document.getElementById(b.id)) return;
         var col = savedLayout[b.id] || b.col;
         var at = b.afterRow + 1;
+        var shape = b.shape || 'process';
         shiftRows(at, 1);
         var badge = document.createElement('div');
         badge.className = 'step-badge';
@@ -1652,8 +1942,7 @@
         cell.className = 'lane-cell';
         cell.setAttribute('data-dept', window.pslLanes.deptOfColumn(col));
         cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + col + ';');
-        cell.innerHTML = '<div class="shape-process" id="' + b.id + '">' +
-          '<strong>' + esc(b.label) + '</strong><span class="shape-meta">' + esc(b.meta || '') + '</span></div>';
+        cell.innerHTML = '<div class="shape-' + shape + '" id="' + b.id + '">' + boxInnerHTML(shape, b.label, b.meta) + '</div>';
         var divider = document.createElement('div');
         divider.className = 'row-divider';
         divider.setAttribute('style', 'grid-row:' + at + ';');
@@ -1666,34 +1955,60 @@
           STAGE_DETAILS[b.id] = { title: b.label, dept: 'R&D', dayStart: null, duration: null,
             formula: null, steps: [], equipment: null, layout: null, rate: null, unit: null,
             bottlesFrom: null, qtyTo: null, note: null, doc: null, control: null,
-            boxLabel: b.label, boxMeta: b.meta || '' };
+            boxLabel: b.label, boxMeta: b.meta || '', shape: shape };
         }
         if (window.pslRegisterNode) window.pslRegisterNode(b.id);
       });
     })();
 
-    // only ever offered for boxes this same feature added — the flow's original steps aren't removable this way
+    // any Process box can be deleted now, not just ones added through this same feature —
+    // removeBoxDOM already tells apart a shared row/step-pair from a box that's the row's sole
+    // occupant, so the row only actually closes up when nothing else needs it
     function removeBox(id){
-      if (id.indexOf('node-custom-') !== 0) return;
-      var node = document.getElementById(id);
-      if (!node) return;
-      var cell = node.closest('.lane-cell');
-      var at = rowOf(cell);
-      if (at == null) return;
-
-      cell.remove();
-      var badge = grid.querySelector('.step-badge[style*="grid-row:' + at + ';"]');
-      if (badge) badge.remove();
-      var divider = grid.querySelector('.row-divider[style*="grid-row:' + at + ';"]');
-      if (divider) divider.remove();
-      shiftRows(at + 1, -1);
-
-      delete STAGE_DETAILS[id];
+      if (!removeBoxDOM(id)) return;
+      var isCustom = id.indexOf('node-custom-') === 0;
       var edits = loadEdits();
       if (edits[id]) { delete edits[id]; saveEdits(edits); }
       var layout = loadState('laneLayout') || {};
       if (layout[id]) { delete layout[id]; saveState('laneLayout', layout); }
-      saveAddedBoxes(getAddedBoxes().filter(function(b){ return b.id !== id; }));
+      var moves = loadState('boxMoves') || {};
+      if (moves[id]) { delete moves[id]; saveState('boxMoves', moves); }
+      if (isCustom) {
+        saveAddedBoxes(getAddedBoxes().filter(function(b){ return b.id !== id; }));
+      } else {
+        var removed = loadState('removedNodes') || [];
+        if (removed.indexOf(id) === -1) saveState('removedNodes', removed.concat([id]));
+      }
+
+      if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
+      });
+    }
+
+    // reassigns a box's Role (lane/column), Stage (row position) and/or Section (via the target
+    // row's zone), and optionally its symbol — the same three things the add-box dialog asks for
+    function moveBox(id, opts){
+      var result = moveBoxDOM(id, opts);
+      if (!result) return;
+      var isCustom = id.indexOf('node-custom-') === 0;
+
+      var edits = loadEdits();
+      if (edits[id]) { edits[id].shape = result.shape; saveEdits(edits); }
+
+      var layout = loadState('laneLayout') || {};
+      if (layout[id]) { delete layout[id]; saveState('laneLayout', layout); }
+
+      if (isCustom) {
+        var list = getAddedBoxes().filter(function(b){ return b.id !== id; });
+        list.push({ id: id, step: result.step, label: result.label, meta: result.meta,
+          col: result.col, afterRow: result.afterRow, shape: result.shape });
+        saveAddedBoxes(list);
+      } else {
+        var moves = loadState('boxMoves') || {};
+        moves[id] = { col: result.col, afterRow: result.afterRow, shape: result.shape, step: result.step };
+        saveState('boxMoves', moves);
+      }
 
       if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
       requestAnimationFrame(function(){
@@ -1703,6 +2018,7 @@
 
     window.pslAddBox = addBox;
     window.pslRemoveBox = removeBox;
+    window.pslMoveBox = moveBox;
     window.pslFlowState = function(){
       return {
         stageEdits: loadEdits(),
@@ -1710,7 +2026,10 @@
         edgeLabels: loadState('edgeLabels'),
         laneLayout: loadState('laneLayout'),
         addedBoxes: getAddedBoxes(),
-        zones: loadState('zones')
+        zones: loadState('zones'),
+        removedNodes: loadState('removedNodes'),
+        boxMoves: loadState('boxMoves'),
+        connEdits: loadState('connEdits')
       };
     };
     window.pslNextRowChoices = function(zoneId){
@@ -1756,9 +2075,12 @@
     }
     var addBtn = mkBtn('add-box-btn', '+ เพิ่มกล่อง Process');
     var zoneBtn = mkBtn('add-zone-btn', '+ เพิ่ม Section');
-    // a Process box only ever exists under a Role, a Stage and a Section — so both of these
+    var connDlg = document.getElementById('add-conn-dialog');
+    var connBtn = connDlg ? mkBtn('add-conn-btn', '+ เพิ่มเส้นเชื่อม') : null;
+    // a Process box only ever exists under a Role, a Stage and a Section — so all of these
     // need "แก้ไขผัง" (edit mode) on, same as the lane tools, not just being logged in
     addBtn.hidden = zoneBtn.hidden = !(window.pslIsEditor && window.pslIsEditor() && grid.hasAttribute('data-editing'));
+    if (connBtn) connBtn.hidden = addBtn.hidden;
     var pubBtn = FLOW.repo ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
 
     // role names and step labels are editable, so they reach this markup as untrusted text
@@ -1769,6 +2091,10 @@
     }
 
     var zoneField = dlg.querySelector('[data-f="zone"]');
+    var shapeField = dlg.querySelector('[data-f="shape"]');
+    shapeField.innerHTML = (window.pslShapeOptions || []).map(function(o){
+      return '<option value="' + o.value + '">' + esc(o.label) + '</option>';
+    }).join('');
     function populateAfterChoices(zoneId){
       dlg.querySelector('[data-f="after"]').innerHTML = window.pslNextRowChoices(zoneId).map(function(r){
         return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
@@ -1776,8 +2102,7 @@
     }
     zoneField.addEventListener('change', function(){ populateAfterChoices(this.value || null); });
 
-    addBtn.addEventListener('click', function(){
-      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+    function populateColZone(defaultZoneId){
       dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
         return '<option value="' + l.col + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
       }).join('');
@@ -1785,18 +2110,56 @@
       if (zones.length) {
         zoneField.closest('label').hidden = false;
         zoneField.innerHTML = zones.map(function(z){ return '<option value="' + z.id + '">' + esc(z.name) + '</option>'; }).join('');
-        // default to whichever zone is declared last (the bottom of the flow) — same
-        // "append at the end" feel as before this dialog had an explicit zone picker
-        zoneField.value = zones[zones.length - 1].id;
+        // default to whichever zone is declared last (the bottom of the flow), unless the
+        // caller wants a specific zone selected (e.g. the box's current one, when moving it)
+        zoneField.value = defaultZoneId && zones.some(function(z){ return z.id === defaultZoneId; })
+          ? defaultZoneId : zones[zones.length - 1].id;
         populateAfterChoices(zoneField.value || null);
       } else {
         zoneField.closest('label').hidden = true;
         populateAfterChoices(null);
       }
+    }
+
+    addBtn.addEventListener('click', function(){
+      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      dlg.dataset.mode = 'add';
+      dlg.dataset.editId = '';
+      dlg.querySelector('[data-dialog-title]').textContent = 'เพิ่มกล่อง Process';
+      dlg.querySelector('[data-act="add"]').textContent = 'เพิ่มกล่อง';
+      dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = false; });
+      populateColZone(null);
+      shapeField.value = 'process';
       ['label', 'meta', 'step'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
       dlg.hidden = false;
       dlg.querySelector('[data-f="label"]').focus();
     });
+
+    // reuses the same dialog to reassign an EXISTING box's Role/Zone/Stage and/or symbol —
+    // content (label/meta) is edited separately, through "แก้ไขข้อมูล", so those fields stay hidden here
+    window.pslOpenMoveDialog = function(nodeId){
+      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      var node = document.getElementById(nodeId);
+      if (!node) return;
+      var cell = node.closest('.lane-cell');
+      var colM = (cell.getAttribute('style') || '').match(/grid-column:\s*(\d+)/);
+      var curCol = colM ? colM[1] : null;
+      var curZone = cell.getAttribute('data-phase') || null;
+      var curShape = ['process', 'terminator', 'decision'].filter(function(s){
+        return node.classList.contains('shape-' + s);
+      })[0] || 'process';
+
+      dlg.dataset.mode = 'move';
+      dlg.dataset.editId = nodeId;
+      dlg.querySelector('[data-dialog-title]').textContent = 'ย้ายตำแหน่ง / เปลี่ยนรูปแบบ';
+      dlg.querySelector('[data-act="add"]').textContent = 'ย้าย/บันทึก';
+      dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = true; });
+      populateColZone(curZone);
+      if (curCol) dlg.querySelector('[data-f="col"]').value = curCol;
+      shapeField.value = curShape;
+      dlg.querySelector('[data-f="step"]').value = '';
+      dlg.hidden = false;
+    };
 
     zoneBtn.addEventListener('click', function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
@@ -1807,16 +2170,50 @@
         });
     });
 
+    if (connBtn) {
+      connBtn.addEventListener('click', function(){
+        if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+        var opts = window.pslNodeList().map(function(n){
+          return '<option value="' + n.id + '">' + esc(n.label) + '</option>';
+        }).join('');
+        connDlg.querySelector('[data-f="from"]').innerHTML = opts;
+        connDlg.querySelector('[data-f="to"]').innerHTML = opts;
+        connDlg.querySelector('[data-f="label"]').value = '';
+        connDlg.hidden = false;
+      });
+      connDlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ connDlg.hidden = true; });
+      connDlg.querySelector('[data-act="add"]').addEventListener('click', function(){
+        var from = connDlg.querySelector('[data-f="from"]').value;
+        var to = connDlg.querySelector('[data-f="to"]').value;
+        if (!from || !to || from === to) return;
+        var label = connDlg.querySelector('[data-f="label"]').value.trim();
+        if (window.pslAddConnection) window.pslAddConnection(from, to, label);
+        connDlg.hidden = true;
+      });
+    }
+
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
     dlg.querySelector('[data-act="add"]').addEventListener('click', function(){
+      var shape = shapeField.value || 'process';
+      var col = parseInt(dlg.querySelector('[data-f="col"]').value, 10);
+      var afterRow = parseInt(dlg.querySelector('[data-f="after"]').value, 10);
+      var step = dlg.querySelector('[data-f="step"]').value.trim();
+
+      if (dlg.dataset.mode === 'move') {
+        window.pslMoveBox(dlg.dataset.editId, { col: col, afterRow: afterRow, shape: shape, step: step || undefined });
+        dlg.hidden = true;
+        return;
+      }
+
       var label = dlg.querySelector('[data-f="label"]').value.trim();
       if (!label) { dlg.querySelector('[data-f="label"]').focus(); return; }
       window.pslAddBox({
         label: label,
         meta: dlg.querySelector('[data-f="meta"]').value.trim(),
-        step: dlg.querySelector('[data-f="step"]').value.trim(),
-        col: parseInt(dlg.querySelector('[data-f="col"]').value, 10),
-        afterRow: parseInt(dlg.querySelector('[data-f="after"]').value, 10)
+        step: step,
+        col: col,
+        afterRow: afterRow,
+        shape: shape
       });
       dlg.hidden = true;
     });
