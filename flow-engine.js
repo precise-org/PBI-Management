@@ -5,16 +5,48 @@
   function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
 
   /* Edits live in two places: overrides.js holds what has been published to the site for
-     everyone, localStorage holds what this browser has changed since. Local always wins so
-     work in progress is never hidden by the published copy. */
+     everyone; an in-memory draft holds what this browser has changed since. The draft always
+     wins over the published copy so work in progress is never hidden — but it is only ever
+     in memory, never written to localStorage, so it does not survive a refresh: an unpublished
+     draft is a "this browser, right now" thing, not something to leave lying around silently
+     overriding the published copy forever. beforeunload warns before it would be lost. */
   var OVERRIDES = window.FLOW_OVERRIDES || {};
+  var DRAFT_KEYS = ['stageEdits', 'lanes', 'edgeLabels', 'laneLayout', 'addedBoxes'];
+  var DRAFT = {};
+  var isDirty = false;
+  DRAFT_KEYS.forEach(function(name){
+    // a draft saved before this browser understood "unpublished = discarded on refresh"
+    // would otherwise sit in localStorage forever, silently overriding the published copy
+    try{ localStorage.removeItem(skey(name)); }catch(e){}
+  });
   function loadState(name){
-    try{
-      var raw = localStorage.getItem(skey(name));
-      if (raw) return JSON.parse(raw);
-    }catch(e){}
+    if (Object.prototype.hasOwnProperty.call(DRAFT, name)) {
+      return DRAFT[name] == null ? null : JSON.parse(JSON.stringify(DRAFT[name]));
+    }
     return OVERRIDES[name] ? JSON.parse(JSON.stringify(OVERRIDES[name])) : null;
   }
+  function saveState(name, value){
+    DRAFT[name] = value;
+    isDirty = true;
+  }
+  window.pslIsDirty = function(){ return isDirty; };
+  window.pslHasLocalDraft = function(name){
+    return Object.prototype.hasOwnProperty.call(DRAFT, name) &&
+      DRAFT[name] && Object.keys(DRAFT[name]).length > 0;
+  };
+  // called once a publish succeeds: the draft is now exactly what's on the server, so it
+  // becomes the new published baseline instead of just vanishing — anything edited after
+  // this point still has something correct underneath it to merge with
+  window.pslClearDraft = function(newBaseline){
+    OVERRIDES = newBaseline ? JSON.parse(JSON.stringify(newBaseline)) : {};
+    DRAFT = {};
+    isDirty = false;
+  };
+  window.addEventListener('beforeunload', function(e){
+    if (!isDirty) return;
+    e.preventDefault();
+    e.returnValue = ''; // the browser shows its own generic text regardless of this value
+  });
 
   /* ---------- editor login: a password unlocks a GitHub token stashed (encrypted) on this
      browser, so an editor only ever has to remember a short password, not paste a token every
@@ -236,7 +268,6 @@
     })();
 
     (function(){
-      var LAYOUT_KEY = skey('laneLayout');
       var grid = document.getElementById('flow-grid');
       if (!grid) return;
 
@@ -299,9 +330,7 @@
       }
 
       function loadLayout(){ return loadState('laneLayout') || {}; }
-      function saveLayout(layout){
-        try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); }catch(e){}
-      }
+      function saveLayout(layout){ saveState('laneLayout', layout); }
 
       function applySavedLayout(){
         var layout = loadLayout();
@@ -528,7 +557,6 @@
 
   /* ---------- editing a Process box ---------- */
 
-  var EDITS_KEY = skey('stageEdits');
   var ORIGINAL_DETAILS = {};
   var editingNodeId = null;
 
@@ -585,9 +613,7 @@
   }
 
   function loadEdits(){ return loadState('stageEdits') || {}; }
-  function saveEdits(edits){
-    try{ localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); }catch(e){}
-  }
+  function saveEdits(edits){ saveState('stageEdits', edits); }
 
   function applyDetailToBox(nodeId, detail){
     var node = document.getElementById(nodeId);
@@ -851,8 +877,6 @@
     var grid = document.getElementById('flow-grid');
     if (!grid) return;
 
-    var LANES_KEY = skey('lanes');
-    var EDGES_KEY = skey('edgeLabels');
     var customSeq = 0;
 
     function esc(s){
@@ -895,9 +919,7 @@
     window.pslEdgeLabelFor = function(key, fallback){
       return Object.prototype.hasOwnProperty.call(edgeLabels, key) ? edgeLabels[key] : fallback;
     };
-    function saveEdges(){
-      try{ localStorage.setItem(EDGES_KEY, JSON.stringify(edgeLabels)); }catch(e){}
-    }
+    function saveEdges(){ saveState('edgeLabels', edgeLabels); }
 
     /* --- column bookkeeping --- */
 
@@ -929,7 +951,9 @@
       return !!grid.querySelector('.lane-cell[style*="grid-column:' + col + ';"] .step-pair');
     }
     function laneIsEmpty(col){
-      return !Array.prototype.some.call(grid.querySelectorAll('.lane-cell, .callout'), function(el){
+      // .callout markers (e.g. "merge the two lines") are decorative spans, not Process boxes —
+      // they widen to cover a newly-inserted lane automatically, so they must not count as content
+      return !Array.prototype.some.call(grid.querySelectorAll('.lane-cell'), function(el){
         var m = (el.getAttribute('style') || '').match(/grid-column:\s*(\d+)(?:\s*\/\s*(\d+))?/);
         if (!m) return false;
         var a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) - 1 : a;
@@ -1004,18 +1028,16 @@
     }
 
     function persist(){
-      try{
-        localStorage.setItem(LANES_KEY, JSON.stringify({
-          lanes: roleHeads().map(function(h){
-            return {
-              id: h.getAttribute('data-lane-id'),
-              dept: deptOf(h),
-              name: nameOf(h),
-              custom: h.getAttribute('data-lane-id').indexOf('lane-x') === 0
-            };
-          })
-        }));
-      }catch(e){}
+      saveState('lanes', {
+        lanes: roleHeads().map(function(h){
+          return {
+            id: h.getAttribute('data-lane-id'),
+            dept: deptOf(h),
+            name: nameOf(h),
+            custom: h.getAttribute('data-lane-id').indexOf('lane-x') === 0
+          };
+        })
+      });
     }
 
     /* --- edit affordances --- */
@@ -1169,9 +1191,7 @@
     var banner = document.getElementById('stale-banner');
     if (!banner) return;
     function refresh(){
-      var edited = false;
-      try{ edited = Object.keys(JSON.parse(localStorage.getItem(skey('stageEdits')) || '{}')).length > 0; }catch(e){}
-      banner.hidden = !edited;
+      banner.hidden = !window.pslHasLocalDraft('stageEdits');
     }
     refresh();
     window.pslRefreshStaleBanner = refresh;
@@ -1384,9 +1404,7 @@
     }
 
     function getAddedBoxes(){ return loadState('addedBoxes') || []; }
-    function saveAddedBoxes(list){
-      try{ localStorage.setItem(skey('addedBoxes'), JSON.stringify(list)); }catch(e){}
-    }
+    function saveAddedBoxes(list){ saveState('addedBoxes', list); }
 
     // replay boxes that were added in an earlier session or published to the site
     (function replay(){
@@ -1444,10 +1462,8 @@
       delete STAGE_DETAILS[id];
       var edits = loadEdits();
       if (edits[id]) { delete edits[id]; saveEdits(edits); }
-      try{
-        var layout = JSON.parse(localStorage.getItem(skey('laneLayout')) || '{}');
-        if (layout[id]) { delete layout[id]; localStorage.setItem(skey('laneLayout'), JSON.stringify(layout)); }
-      }catch(e){}
+      var layout = loadState('laneLayout') || {};
+      if (layout[id]) { delete layout[id]; saveState('laneLayout', layout); }
       saveAddedBoxes(getAddedBoxes().filter(function(b){ return b.id !== id; }));
 
       if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
@@ -1599,6 +1615,9 @@
           // this tab already has these edits applied locally — don't let the
           // live-update watcher below mistake the server catching up for someone else's edit
           if (window.pslMarkOverridesFresh) window.pslMarkOverridesFresh(content);
+          // the draft just became the published baseline — no more "unsaved changes" warning,
+          // and anything edited from here has something correct underneath it to merge with
+          window.pslClearDraft(window.pslFlowState());
         })
         .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
     });
@@ -1625,6 +1644,8 @@
 
     // don't yank the page away from someone mid-action — wait for a natural pause instead
     function midEdit(){
+      // an unpublished draft never survives a refresh — never auto-reload it away silently
+      if (window.pslIsDirty && window.pslIsDirty()) return true;
       var grid = document.getElementById('flow-grid');
       if (grid && grid.hasAttribute('data-editing')) return true;
       return ['add-box-dialog', 'publish-dialog', 'edit-overlay', 'kebab-menu', 'box-detail-overlay']
