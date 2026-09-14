@@ -1,3 +1,11 @@
 /* บันทึกจากหน้าเว็บ — เก็บเฉพาะส่วนที่แก้ไปจากผังต้นฉบับ
    ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */
-window.FLOW_OVERRIDES = {};
+window.FLOW_OVERRIDES = {
+  "stageEdits": {},
+  "lanes": null,
+  "edgeLabels": null,
+  "laneLayout": {
+    "node-stage1": 2
+  },
+  "addedBoxes": []
+};
