@@ -4,6 +4,18 @@
   var STAGE_DETAILS = window.STAGE_DETAILS || {};
   function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
 
+  /* Edits live in two places: overrides.js holds what has been published to the site for
+     everyone, localStorage holds what this browser has changed since. Local always wins so
+     work in progress is never hidden by the published copy. */
+  var OVERRIDES = window.FLOW_OVERRIDES || {};
+  function loadState(name){
+    try{
+      var raw = localStorage.getItem(skey(name));
+      if (raw) return JSON.parse(raw);
+    }catch(e){}
+    return OVERRIDES[name] ? JSON.parse(JSON.stringify(OVERRIDES[name])) : null;
+  }
+
   function introLabel(btn, hidden){
     var what = btn.getAttribute('data-intro-label');
     return (hidden ? 'แสดงข้อมูลนำ' : 'ซ่อนข้อมูลนำ') + (what ? ' (' + what + ')' : '');
@@ -160,11 +172,7 @@
         return !!el.querySelector('.shape-process');
       }
 
-      function loadLayout(){
-        try{
-          return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}');
-        }catch(e){ return {}; }
-      }
+      function loadLayout(){ return loadState('laneLayout') || {}; }
       function saveLayout(layout){
         try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); }catch(e){}
       }
@@ -445,9 +453,7 @@
     target[last] = value;
   }
 
-  function loadEdits(){
-    try{ return JSON.parse(localStorage.getItem(EDITS_KEY) || '{}'); }catch(e){ return {}; }
-  }
+  function loadEdits(){ return loadState('stageEdits') || {}; }
   function saveEdits(edits){
     try{ localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); }catch(e){}
   }
@@ -476,37 +482,49 @@
     }
   }
 
-  (function initEditing(){
-    Object.keys(STAGE_DETAILS).forEach(function(nodeId){
-      var node = document.getElementById(nodeId);
-      if (!node) return;
-      var base = JSON.parse(JSON.stringify(STAGE_DETAILS[nodeId]));
-      var lbl = labelEl(node), meta = metaEl(node);
-      base.boxLabel = lbl ? lbl.textContent : '';
-      base.boxMeta = meta ? meta.textContent : '';
-      ORIGINAL_DETAILS[nodeId] = base;
-      STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(base));
+  function registerNode(nodeId){
+    var node = document.getElementById(nodeId);
+    if (!node || node.querySelector('.box-actions')) return;
+    var base = JSON.parse(JSON.stringify(STAGE_DETAILS[nodeId]));
+    var lbl = labelEl(node), meta = metaEl(node);
+    base.boxLabel = lbl ? lbl.textContent : '';
+    base.boxMeta = meta ? meta.textContent : '';
+    ORIGINAL_DETAILS[nodeId] = base;
+    STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(base));
 
-      // wrap the existing info button so the kebab sits beside it
-      var info = node.querySelector('.info-btn');
-      var actions = document.createElement('div');
-      actions.className = 'box-actions';
-      if (info) { node.insertBefore(actions, info); actions.appendChild(info); }
-      else { node.appendChild(actions); }
+    // a box added at runtime has no info button yet, so make one
+    var info = node.querySelector('.info-btn');
+    if (!info) {
+      info = document.createElement('button');
+      info.type = 'button';
+      info.className = 'info-btn';
+      info.setAttribute('aria-label', 'ดูข้อมูลอ้างอิงโดยละเอียด');
+      info.textContent = 'ⓘ';
+      info.addEventListener('click', function(){ openBoxDetail(nodeId); });
+      node.appendChild(info);
+    }
+    var actions = document.createElement('div');
+    actions.className = 'box-actions';
+    node.insertBefore(actions, info);
+    actions.appendChild(info);
 
-      var kebab = document.createElement('button');
-      kebab.type = 'button';
-      kebab.className = 'kebab-btn';
-      kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
-      kebab.setAttribute('aria-expanded', 'false');
-      kebab.setAttribute('draggable', 'false');
-      kebab.innerHTML = '<span></span><span></span><span></span>';
-      kebab.addEventListener('click', function(evt){
-        evt.stopPropagation();
-        toggleKebabMenu(nodeId, kebab);
-      });
-      actions.appendChild(kebab);
+    var kebab = document.createElement('button');
+    kebab.type = 'button';
+    kebab.className = 'kebab-btn';
+    kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
+    kebab.setAttribute('aria-expanded', 'false');
+    kebab.setAttribute('draggable', 'false');
+    kebab.innerHTML = '<span></span><span></span><span></span>';
+    kebab.addEventListener('click', function(evt){
+      evt.stopPropagation();
+      toggleKebabMenu(nodeId, kebab);
     });
+    actions.appendChild(kebab);
+  }
+  window.pslRegisterNode = registerNode;
+
+  (function initEditing(){
+    Object.keys(STAGE_DETAILS).forEach(registerNode);
 
     var edits = loadEdits();
     Object.keys(edits).forEach(function(nodeId){
@@ -721,11 +739,21 @@
       if (n) n.textContent = name;
     }
 
-    window.pslLanes = { roleHeads: roleHeads, columnOf: colOf };
+    window.pslLanes = {
+      roleHeads: roleHeads, columnOf: colOf,
+      deptOfColumn: function(col){
+        var h = grid.querySelector('.lane-head[style*="grid-column:' + col + ';"]');
+        return h && h.classList.contains('lane-head-prod') ? 'prod' : 'rd';
+      },
+      list: function(){
+        return roleHeads().map(function(h){
+          return { col: colOf(h), name: nameOf(h), dept: deptOf(h) };
+        });
+      }
+    };
 
     /* --- edge label overrides --- */
-    var edgeLabels = {};
-    try{ edgeLabels = JSON.parse(localStorage.getItem(EDGES_KEY) || '{}'); }catch(e){ edgeLabels = {}; }
+    var edgeLabels = loadState('edgeLabels') || {};
     window.pslEdgeLabelFor = function(key, fallback){
       return Object.prototype.hasOwnProperty.call(edgeLabels, key) ? edgeLabels[key] : fallback;
     };
@@ -889,8 +917,7 @@
       });
 
       // replay saved lanes: first the added ones, then every name
-      var saved = null;
-      try{ saved = JSON.parse(localStorage.getItem(LANES_KEY) || 'null'); }catch(e){}
+      var saved = loadState('lanes');
       if (saved && saved.lanes) {
         saved.lanes.forEach(function(l){
           if (!l.custom || grid.querySelector('[data-lane-id="' + l.id + '"]')) return;
@@ -1104,4 +1131,302 @@
       'ต่อให้ขั้นที่เหลือไม่เสียเลย ยอดสะสมก็ลงต่ำกว่านั้นไม่ได้ — เป้า ≤5% จึงยังเทียบกันตรงๆ ไม่ได้ ' +
       'จนกว่าจะยืนยันว่าเป้านี้นับรวมการสูญเสียตอนฆ่าเชื้อชิ้นส่วนจากแปลงด้วยหรือไม่<br>' +
       '<b>ข้อมูลที่ควรแก้ที่ต้นทาง:</b> ' + A.dataIssues.join(' · ');
+  })();
+
+  /* ---------- adding a Process box, and publishing edits to the site ---------- */
+
+  (function(){
+    var grid = document.getElementById('flow-grid');
+    if (!grid) return;
+
+    function esc(s){
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function rowOf(el){
+      var m = (el.getAttribute('style') || '').match(/grid-row:\s*(-?\d+)/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+    function colOf(el){
+      var m = (el.getAttribute('style') || '').match(/grid-column:\s*(-?\d+)/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+
+    // mirror of the column shifter: open a gap at `from` so a new step can sit there
+    function shiftRows(from, dir){
+      Array.prototype.forEach.call(grid.children, function(el){
+        var style = el.getAttribute('style') || '';
+        var m = style.match(/grid-row:\s*([^;]+);/);
+        if (!m) return;
+        var parts = m[1].split('/').map(function(x){ return x.trim(); });
+        var next;
+        if (parts.length === 1) {
+          var n = parseInt(parts[0], 10);
+          if (isNaN(n) || n < from) return;
+          next = String(n + dir);
+        } else {
+          var a = parseInt(parts[0], 10), b = parseInt(parts[1], 10);
+          if (isNaN(a) || isNaN(b) || b < 0) return;  // leave full-height spans alone
+          if (b <= from) return;
+          if (a >= from) { a += dir; b += dir; } else { b += dir; }
+          next = a + ' / ' + b;
+        }
+        el.setAttribute('style', style.replace(/grid-row:\s*[^;]+;/, 'grid-row:' + next + ';'));
+      });
+    }
+
+    function lastContentRow(){
+      var max = 0;
+      Array.prototype.forEach.call(grid.querySelectorAll('.lane-cell, .step-badge, .callout'), function(el){
+        var r = rowOf(el);
+        if (r != null && r > max) max = r;
+      });
+      return max;
+    }
+
+    // which zone a row falls in, so a new box inherits the right area filter
+    function zoneForRow(row){
+      var found = null;
+      grid.querySelectorAll('.phase-zone[data-zone]').forEach(function(z){
+        var m = (z.getAttribute('style') || '').match(/grid-row:\s*(\d+)\s*\/\s*(\d+)/);
+        if (m && row >= +m[1] && row < +m[2]) found = z.getAttribute('data-zone');
+      });
+      return found;
+    }
+
+    function addBox(opts){
+      var at = opts.afterRow + 1;
+      shiftRows(at, 1);
+
+      var id = 'node-custom-' + Date.now().toString(36);
+      var dept = window.pslLanes.deptOfColumn(opts.col);
+
+      var badge = document.createElement('div');
+      badge.className = 'step-badge';
+      badge.setAttribute('style', 'grid-row:' + at + ';grid-column:1;');
+      badge.textContent = opts.step || 'ขั้นใหม่';
+
+      var cell = document.createElement('div');
+      cell.className = 'lane-cell';
+      cell.setAttribute('data-dept', dept);
+      cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + opts.col + ';');
+      cell.innerHTML = '<div class="shape-process" id="' + id + '">' +
+        '<strong>' + esc(opts.label) + '</strong>' +
+        (opts.meta ? '<span class="shape-meta">' + esc(opts.meta) + '</span>' : '<span class="shape-meta"></span>') +
+        '</div>';
+
+      var divider = document.createElement('div');
+      divider.className = 'row-divider';
+      divider.setAttribute('style', 'grid-row:' + at + ';');
+
+      grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
+
+      var zone = zoneForRow(at);
+      if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
+
+      STAGE_DETAILS[id] = {
+        title: opts.label, dept: dept === 'prod' ? 'Production' : 'R&D',
+        dayStart: null, duration: null, formula: null, steps: [],
+        equipment: null, layout: null, rate: null, unit: null,
+        bottlesFrom: null, qtyTo: null, note: null, doc: null, control: null,
+        boxLabel: opts.label, boxMeta: opts.meta || ''
+      };
+      if (window.pslRegisterNode) window.pslRegisterNode(id);
+
+      var edits = loadEdits();
+      edits[id] = STAGE_DETAILS[id];
+      saveEdits(edits);
+      saveAddedBoxes(getAddedBoxes().concat([{
+        id: id, step: badge.textContent, label: opts.label, meta: opts.meta || '',
+        col: opts.col, afterRow: opts.afterRow
+      }]));
+
+      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+      return id;
+    }
+
+    function getAddedBoxes(){ return loadState('addedBoxes') || []; }
+    function saveAddedBoxes(list){
+      try{ localStorage.setItem(skey('addedBoxes'), JSON.stringify(list)); }catch(e){}
+    }
+
+    // replay boxes that were added in an earlier session or published to the site
+    (function replay(){
+      getAddedBoxes().forEach(function(b){
+        if (document.getElementById(b.id)) return;
+        var at = b.afterRow + 1;
+        shiftRows(at, 1);
+        var badge = document.createElement('div');
+        badge.className = 'step-badge';
+        badge.setAttribute('style', 'grid-row:' + at + ';grid-column:1;');
+        badge.textContent = b.step;
+        var cell = document.createElement('div');
+        cell.className = 'lane-cell';
+        cell.setAttribute('data-dept', window.pslLanes.deptOfColumn(b.col));
+        cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + b.col + ';');
+        cell.innerHTML = '<div class="shape-process" id="' + b.id + '">' +
+          '<strong>' + esc(b.label) + '</strong><span class="shape-meta">' + esc(b.meta || '') + '</span></div>';
+        var divider = document.createElement('div');
+        divider.className = 'row-divider';
+        divider.setAttribute('style', 'grid-row:' + at + ';');
+        grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
+        var zone = zoneForRow(at);
+        if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
+        if (!STAGE_DETAILS[b.id]) {
+          STAGE_DETAILS[b.id] = { title: b.label, dept: 'R&D', dayStart: null, duration: null,
+            formula: null, steps: [], equipment: null, layout: null, rate: null, unit: null,
+            bottlesFrom: null, qtyTo: null, note: null, doc: null, control: null,
+            boxLabel: b.label, boxMeta: b.meta || '' };
+        }
+        if (window.pslRegisterNode) window.pslRegisterNode(b.id);
+      });
+    })();
+
+    window.pslAddBox = addBox;
+    window.pslFlowState = function(){
+      return {
+        stageEdits: loadEdits(),
+        lanes: loadState('lanes'),
+        edgeLabels: loadState('edgeLabels'),
+        laneLayout: loadState('laneLayout'),
+        addedBoxes: getAddedBoxes()
+      };
+    };
+    window.pslNextRowChoices = function(){
+      var seen = {};
+      Array.prototype.forEach.call(grid.querySelectorAll('.step-badge'), function(b){
+        var r = rowOf(b);
+        if (r != null) seen[r] = b.textContent.trim();
+      });
+      var out = Object.keys(seen).map(Number).sort(function(a, b){ return a - b; })
+        .map(function(r){ return { row: r, label: seen[r] }; });
+      out.push({ row: lastContentRow(), label: 'ท้ายสุดของผัง' });
+      return out;
+    };
+  })();
+
+  /* ---------- the add-box form, and publishing edits back to the repository ---------- */
+
+  (function(){
+    var bar = document.querySelector('.focus-bar');
+    var grid = document.getElementById('flow-grid');
+    var dlg = document.getElementById('add-box-dialog');
+    var pubDlg = document.getElementById('publish-dialog');
+    if (!bar || !grid || !dlg || !pubDlg) return;
+
+    function mkBtn(id, text){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'edit-flow-btn is-extra'; b.id = id; b.textContent = text;
+      bar.appendChild(b);
+      return b;
+    }
+    var addBtn = mkBtn('add-box-btn', '+ เพิ่มกล่อง Process');
+    var pubBtn = FLOW.repo ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
+
+    // role names and step labels are editable, so they reach this markup as untrusted text
+    function esc(s){
+      return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    }
+
+    addBtn.addEventListener('click', function(){
+      dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
+        return '<option value="' + l.col + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
+      }).join('');
+      dlg.querySelector('[data-f="after"]').innerHTML = window.pslNextRowChoices().map(function(r){
+        return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
+      }).join('');
+      ['label', 'meta', 'step'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
+      dlg.hidden = false;
+      dlg.querySelector('[data-f="label"]').focus();
+    });
+
+    dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
+    dlg.querySelector('[data-act="add"]').addEventListener('click', function(){
+      var label = dlg.querySelector('[data-f="label"]').value.trim();
+      if (!label) { dlg.querySelector('[data-f="label"]').focus(); return; }
+      window.pslAddBox({
+        label: label,
+        meta: dlg.querySelector('[data-f="meta"]').value.trim(),
+        step: dlg.querySelector('[data-f="step"]').value.trim(),
+        col: parseInt(dlg.querySelector('[data-f="col"]').value, 10),
+        afterRow: parseInt(dlg.querySelector('[data-f="after"]').value, 10)
+      });
+      dlg.hidden = true;
+    });
+
+    if (!pubBtn) return;
+
+    /* The token is a fine-grained PAT limited to this one repository. It is kept in
+       sessionStorage so it dies with the tab, never goes into the file that gets committed,
+       and is never logged. */
+    var TOKEN_KEY = 'psl:githubToken';
+    function token(){ try{ return sessionStorage.getItem(TOKEN_KEY) || ''; }catch(e){ return ''; } }
+
+    function say(msg, kind){
+      var box = pubDlg.querySelector('.publish-status');
+      box.textContent = msg || '';
+      box.className = 'publish-status' + (kind ? ' is-' + kind : '');
+    }
+
+    pubBtn.addEventListener('click', function(){
+      pubDlg.querySelector('[data-f="token"]').value = token();
+      pubDlg.querySelector('[data-f="msg"]').value = 'อัปเดตผัง ' + (FLOW.bu || '') + ' จากหน้าเว็บ';
+      say('');
+      pubDlg.hidden = false;
+    });
+    pubDlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ pubDlg.hidden = true; });
+
+    function fileBody(){
+      return '/* บันทึกจากหน้าเว็บ — เก็บเฉพาะส่วนที่แก้ไปจากผังต้นฉบับ\n' +
+             '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
+             'window.FLOW_OVERRIDES = ' + JSON.stringify(window.pslFlowState(), null, 2) + ';\n';
+    }
+    function b64(str){
+      var bytes = new TextEncoder().encode(str), bin = '';
+      bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+    function api(path, opts){
+      opts = opts || {};
+      opts.headers = Object.assign({
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token(),
+        'X-GitHub-Api-Version': '2022-11-28'
+      }, opts.headers || {});
+      return fetch('https://api.github.com/repos/' + FLOW.repo + '/contents/' + path, opts);
+    }
+
+    pubDlg.querySelector('[data-act="publish"]').addEventListener('click', function(){
+      var tok = pubDlg.querySelector('[data-f="token"]').value.trim();
+      if (!tok) { say('ต้องใส่ Token ก่อน', 'error'); return; }
+      try{ sessionStorage.setItem(TOKEN_KEY, tok); }catch(e){}
+      var msg = pubDlg.querySelector('[data-f="msg"]').value.trim() || 'อัปเดตผังจากหน้าเว็บ';
+      var branch = FLOW.branch || 'main';
+      var path = (FLOW.bu || 'BU') + '/overrides.js';
+
+      say('กำลังบันทึก…');
+      // replacing an existing file needs its current blob sha
+      api(path + '?ref=' + encodeURIComponent(branch))
+        .then(function(r){ return r.status === 404 ? null : r.json(); })
+        .then(function(existing){
+          var body = { message: msg, content: b64(fileBody()), branch: branch };
+          if (existing && existing.sha) body.sha = existing.sha;
+          return api(path, { method: 'PUT', body: JSON.stringify(body) });
+        })
+        .then(function(r){
+          if (r.ok) return r.json();
+          return r.json().then(function(e){
+            throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ'));
+          });
+        })
+        .then(function(){ say('บันทึกแล้ว — GitHub Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok'); })
+        .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
+    });
+
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') return;
+      dlg.hidden = true;
+      pubDlg.hidden = true;
+    });
   })();
