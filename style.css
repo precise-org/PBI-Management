@@ -130,7 +130,7 @@ p{margin:0;}
 .section-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px;}
 .section-head .num{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); font-size:13px;}
 .section-head h2{font-size:18px; font-weight:600;}
-.section-note{color:var(--ink-soft); font-size:13px; margin-top:8px;}
+.section-note{color:var(--ink-soft); font-size:13px; margin-top:8px; max-width:90ch;}
 
 /* ---------- narrative fields (matches WI narrative page) ---------- */
 .narrative{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 22px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:14px;}
@@ -550,18 +550,33 @@ p{margin:0;}
 }
 
 /* ---------- app shell: header + side menu (BU pages with a Process/Report view to switch) ---------- */
-.app-shell{margin-inline:calc(-1 * clamp(16px,4vw,48px)); margin-bottom:24px;}
+/* the header/sidebar bars stay flush with the browser window's own edges at every width, not
+   just body's centered max-width column — only pages that use the app-shell get this; Portal/
+   BU103/BU104 keep their normal centered, max-width layout */
+body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding-block:0; }
 .app-header{
   display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
   padding:14px clamp(16px,4vw,48px); background:var(--surface); border-bottom:1px solid var(--line);
   position:sticky; top:0; z-index:30;
 }
-.app-header-left{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; min-width:0;}
+.app-header-left{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;}
 .app-logo{font-family:Kanit,sans-serif; font-weight:700; font-size:15px; color:var(--brand); text-decoration:none; white-space:nowrap;}
 .app-logo:hover{text-decoration:underline;}
 .app-header-sep{color:var(--line-strong);}
 .app-header-bu{font-family:Kanit,sans-serif; font-weight:600; font-size:16px; color:var(--ink);}
 .app-header-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+
+.app-hamburger{
+  display:none; flex-direction:column; justify-content:center; align-items:center; gap:4px;
+  width:34px; height:34px; flex:none; border-radius:8px; border:1.5px solid var(--line-strong);
+  background:var(--surface); cursor:pointer; padding:0;
+}
+.app-hamburger:hover{border-color:var(--brand);}
+.app-hamburger span{width:16px; height:2px; background:var(--ink-soft); border-radius:1px; transition:transform .15s ease, opacity .15s ease;}
+.app-hamburger[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg);}
+.app-hamburger[aria-expanded="true"] span:nth-child(2){opacity:0;}
+.app-hamburger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg);}
+
 .app-body{display:flex; align-items:flex-start;}
 .app-sidebar{
   display:flex; flex-direction:column; gap:2px; width:216px; flex:none;
@@ -574,15 +589,18 @@ p{margin:0;}
 }
 .app-nav-item:hover{background:var(--surface-2); color:var(--ink);}
 .app-nav-item.is-active{background:var(--brand-soft); color:var(--brand);}
-.app-main{flex:1; min-width:0; padding:20px clamp(16px,4vw,48px);}
+.app-main{flex:1; min-width:0; padding:20px clamp(16px,4vw,48px) 56px;}
 
 @media (max-width:760px){
-  .app-body{flex-direction:column;}
+  .app-hamburger{display:inline-flex;}
+  .app-body{flex-direction:column; position:relative;}
   .app-sidebar{
-    flex-direction:row; width:auto; min-height:0; position:static;
-    border-right:none; border-bottom:1px solid var(--line); overflow-x:auto; padding:8px 12px;
+    display:none; width:auto; min-height:0; position:absolute; top:0; left:0; right:0; z-index:25;
+    border-right:none; border-bottom:1px solid var(--line); background:var(--surface);
+    box-shadow:0 12px 28px rgba(15,23,42,.14); padding:8px;
   }
-  .app-main{padding:16px;}
+  .app-sidebar.is-open{display:flex;}
+  .app-main{padding:16px 16px 48px;}
 }
 .side-dialog-link:hover{color:var(--brand);}
 

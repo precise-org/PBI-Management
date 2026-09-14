@@ -563,7 +563,34 @@
       el.classList.toggle('is-active', el.getAttribute('data-view') === view);
     });
     window.scrollTo(0,0);
+    if (window.pslCloseMobileMenu) window.pslCloseMobileMenu();
   }
+
+  // small-screen "hamburger" toggle for the sidebar menu — the sidebar itself becomes a
+  // dropdown panel at that width (see the max-width:760px rules in style.css)
+  (function(){
+    var btn = document.getElementById('app-hamburger-btn');
+    var sidebar = document.getElementById('app-sidebar-nav');
+    if (!btn || !sidebar) return;
+    function close(){
+      sidebar.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    window.pslCloseMobileMenu = close;
+    btn.addEventListener('click', function(evt){
+      evt.stopPropagation();
+      var open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function(evt){
+      if (!sidebar.classList.contains('is-open')) return;
+      if (sidebar.contains(evt.target) || btn.contains(evt.target)) return;
+      close();
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') close();
+    });
+  })();
 
   var DOC_ICON_SVG = '<svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg>';
 
