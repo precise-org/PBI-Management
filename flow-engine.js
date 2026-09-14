@@ -141,7 +141,7 @@
       document.querySelectorAll('[data-editor-only]').forEach(function(el){ el.hidden = !on; });
       var btn = document.getElementById('auth-btn');
       if (btn) {
-        btn.textContent = on ? 'ออกจากระบบ (แก้ไขได้)' : 'แก้ไข';
+        btn.textContent = on ? 'ออกจากการแก้ไข' : 'แก้ไข';
         btn.classList.toggle('is-editor', on);
       }
       if (!on) {
@@ -181,7 +181,7 @@
       resetBtn.hidden = !hasVault;
       title.textContent = hasVault ? 'เข้าสู่ระบบเพื่อแก้ไข' :
         (vaultExists() ? 'ตั้งรหัสผ่านใหม่ (แทนที่รหัสเดิมทั้งเว็บ)' : 'ตั้งรหัสผ่านสำหรับแก้ไข (ครั้งแรกของเว็บนี้)');
-      submitBtn.textContent = hasVault ? 'เข้าสู่ระบบ' : 'ตั้งรหัสและเข้าสู่ระบบ';
+      submitBtn.textContent = hasVault ? 'ยืนยัน' : 'ตั้งรหัสและเข้าสู่ระบบ';
       dlg.querySelectorAll('input').forEach(function(i){ i.value = ''; });
       say('');
       dlg.hidden = false;
