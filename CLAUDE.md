@@ -87,3 +87,36 @@
 - `laneIsEmpty()` เช็คเฉพาะ `.lane-cell` เท่านั้น — ห้ามเพิ่ม `.callout` กลับเข้าไปใน selector เพราะ
   callout (เช่น "รวมผลผลิตทั้ง 2 สาย") เป็นแถบตกแต่งที่ขยายคลุมเลนใหม่ได้เอง ไม่ใช่กล่อง Process
   ถ้านับ callout ด้วยจะทำให้ลบเลนที่เพิ่งเพิ่มไม่ได้ทั้งที่ไม่มีกล่องอยู่จริง
+- **กล่อง Process ทุกกล่องลบ/ย้าย/เปลี่ยนสัญลักษณ์ได้แล้ว ไม่ใช่แค่กล่องที่เพิ่มเอง** (เมนูเคบับ: "ย้ายตำแหน่ง
+  (Role/Zone/ขั้นตอน)" + "ลบกล่องนี้") — กล่องเดิม (original) ที่ถูกลบ/ย้ายเก็บ diff ไว้ที่ key ใหม่
+  `removedNodes` (array ของ id) / `boxMoves` ({id: {col, afterRow, shape, step}}) เพราะกล่องเดิมมาจาก
+  static HTML ไม่มี entry ใน `addedBoxes` ให้แก้ตรงๆ — ส่วนกล่องที่เพิ่มเอง (custom) ยังคงแก้ที่
+  `addedBoxes` entry เดิม ตอน replay ต้องรันตามลำดับ **zones → removedNodes → boxMoves → addedBoxes**
+  เท่านั้น (ลบ/ย้ายกล่องเดิมต้องเกิดก่อนกล่องใหม่ replay เพราะเลข row จะอ้างอิงกันเป็นทอดๆ)
+  ลบ/ย้ายกล่องใช้ `removeBoxDOM()`/`moveBoxDOM()` (DOM ล้วน ไม่ persist) เป็นแกนกลาง — ฟังก์ชัน interactive
+  (`removeBox`/`moveBox`) ห่อ persist ไว้อีกชั้น ส่วน replay เรียก DOM-only ตรงๆ กัน `isDirty` เพี้ยนตอนโหลด
+- **ลบ/ย้ายกล่องต้องเช็คว่าแถวนั้นมีกล่องอื่นแชร์อยู่ไหมก่อนปิดช่อง** — 1 แถวอาจมีกล่อง R&D/Production
+  คู่ขนานคนละคอลัมน์ (ใช้ `rowHasContent(row, excludeCell)` เช็ค) หรือกล่อง 2 กล่องอยู่ใน `.step-pair`
+  เดียวกัน (คอลัมน์เดียวกัน ซ้อนแนวตั้งในเซลล์เดียว) — ลบกล่องเดียวต้องไม่ไปลบ badge/divider/shiftRows
+  ถ้ายังมีกล่องอื่นในแถวเดียวกันอยู่ ไม่งั้นเลขขั้นตอนของกล่องที่เหลือจะเพี้ยน
+- **เปลี่ยนสัญลักษณ์ (shape):** `process`/`terminator`/`decision` สลับกันได้ผ่านฟอร์มแก้ไขกล่อง
+  (group แรกใน `EDIT_GROUPS`, field `shape`) เก็บที่ `stageEdits[id].shape` เหมือน field อื่น —
+  `applyShapeTemplateToNode()` สร้างโครง DOM ใหม่ตาม shape (เก็บ `.box-actions` ปุ่ม info/kebab ไว้เดิม)
+  แล้ว `applyDetailToBox()` ค่อยเติม label/meta กลับจาก STAGE_DETAILS เสมอ — label/meta ไม่หายตอนสลับ
+  shape ไปมา เพราะอ่านจาก STAGE_DETAILS ไม่ใช่จาก DOM เดิม
+- **Section ลบได้แล้ว** (ปุ่ม "ลบ" คู่กับ "แก้ชื่อ" บน `.phase-head`, `window.pslRemoveZone`) — บล็อกถ้ายังมี
+  กล่อง/callout ใน zone นั้น วัด row-span จาก `.phase-zone` ตอนลบจริงเสมอ (ไม่ hardcode 2 แถว) เผื่อ zone
+  เคยมีกล่องมาก่อน — ลบ Section ที่เป็น **built-in** (ไม่ใช่ custom) ได้ด้วย ตอน replay ถ้า zone อยู่ใน static
+  HTML แต่ไม่อยู่ใน `zones` ที่ persist ไว้ (และ `zones` ไม่ใช่ null) แปลว่าเคยถูกลบ ต้องลบ DOM ทิ้งด้วย
+  (`removeZoneDOM()` ใน `replayZones()`)
+- **เส้นเชื่อม (connector) เพิ่ม/ลบได้แล้ว** — ปุ่ม "+ เพิ่มเส้นเชื่อม" (ต้องอยู่ในโหมด "แก้ไขผัง" เหมือนกัน)
+  เปิด dialog เลือกจาก/ไป (`window.pslNodeList()` = ทุกกล่องในผัง) แล้วเรียก `window.pslAddConnection()`
+  — ลบเส้นทำผ่านกดที่เส้น/label เดิม (ต้องอยู่ในโหมดแก้ไขผังเหมือนแก้ตัวเลขบนเส้น) แล้วกดปุ่ม "ลบ" ใน
+  inline-editor (`openEditor()` มี arg ที่ 6 เป็น `onDelete` ไม่บังคับ — ใส่เฉพาะตอนเรียกจาก connector,
+  ไม่ใส่ตอนแก้ชื่อ Role/Section) เก็บ diff ที่ `connEdits.added`/`connEdits.removed` (key `"from|to"`) บวก
+  กับ `FLOW.connections` (ฐานจาก flow-data.js) ตอนวาดเส้นทุกครั้ง — เส้นที่ลบเป็นได้ทั้งเส้นที่เคยมีอยู่แล้ว
+  (built-in) หรือเส้นที่เพิ่งเพิ่มเอง (ลบออกจาก `added` เฉยๆ ไม่ต้องไปเก็บใน `removed`)
+- **`--app-header-h` (CSS var):** ความสูงจริงของ `.app-header` วัดด้วย JS แล้ว set ผ่าน
+  `document.documentElement.style.setProperty('--app-header-h', ...)` (รันตอนโหลด + resize เพราะ
+  header มี hamburger/โลโก้ที่ตกบรรทัดได้บนจอแคบ ความสูงไม่คงที่) — `.app-sidebar`/`.focus-bar` (แท็บ
+  เลือกแผนก/พื้นที่) sticky ชิดใต้ header โดยอ้างอิงตัวแปรนี้เสมอ ห้าม hardcode ค่า top เป็นตัวเลขตายตัว

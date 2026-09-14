@@ -137,16 +137,28 @@
 <div id="kebab-menu" class="kebab-menu" hidden role="menu"></div>
 
 <div id="add-box-dialog" class="side-dialog" hidden>
-  <h3>เพิ่มกล่อง Process</h3>
-  <label>ชื่อกล่อง<input type="text" data-f="label" placeholder="เช่น รับวัตถุดิบเข้าโรงงาน"></label>
-  <label>ข้อมูลย่อ (ไม่บังคับ)<input type="text" data-f="meta" placeholder="เช่น 2 วัน"></label>
+  <h3 data-dialog-title>เพิ่มกล่อง Process</h3>
+  <label data-f-group="content">ชื่อกล่อง<input type="text" data-f="label" placeholder="เช่น รับวัตถุดิบเข้าโรงงาน"></label>
+  <label data-f-group="content">ข้อมูลย่อ (ไม่บังคับ)<input type="text" data-f="meta" placeholder="เช่น 2 วัน"></label>
   <label>เลขขั้นที่แสดง (ไม่บังคับ)<input type="text" data-f="step" placeholder="เช่น ขั้นที่ 1"></label>
+  <label>รูปแบบสัญลักษณ์<select data-f="shape"></select></label>
   <label>วางในเลน<select data-f="col"></select></label>
   <label>โซน<select data-f="zone"></select></label>
   <label>วางถัดจาก<select data-f="after"></select></label>
   <div class="side-dialog-actions">
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
     <button type="button" class="btn btn-primary" data-act="add">เพิ่มกล่อง</button>
+  </div>
+</div>
+
+<div id="add-conn-dialog" class="side-dialog" hidden>
+  <h3>เพิ่มเส้นเชื่อม Process</h3>
+  <label>จาก (ต้นทาง)<select data-f="from"></select></label>
+  <label>ไป (ปลายทาง)<select data-f="to"></select></label>
+  <label>ข้อความบนเส้น (ไม่บังคับ)<input type="text" data-f="label" placeholder="เช่น 40%"></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="add">เพิ่มเส้นเชื่อม</button>
   </div>
 </div>
 
@@ -192,6 +204,7 @@
   <span class="inline-editor-hint"></span>
   <input type="text" aria-label="ค่าที่ต้องการแก้ไข">
   <div class="inline-editor-actions">
+    <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบเส้นนี้</button>
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
     <button type="button" class="btn btn-primary" data-act="save">ตกลง</button>
   </div>
