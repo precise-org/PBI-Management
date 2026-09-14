@@ -4,17 +4,23 @@
   var STAGE_DETAILS = window.STAGE_DETAILS || {};
   function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
 
+  function introLabel(btn, hidden){
+    var what = btn.getAttribute('data-intro-label');
+    return (hidden ? 'แสดงข้อมูลนำ' : 'ซ่อนข้อมูลนำ') + (what ? ' (' + what + ')' : '');
+  }
   function toggleIntro(){
     var el = document.getElementById('intro-collapsible');
     var btn = document.getElementById('intro-toggle-btn');
     el.hidden = !el.hidden;
-    btn.textContent = el.hidden ? 'แสดงข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)' : 'ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)';
-    try{ localStorage.setItem(skey('introHidden'), el.hidden ? '1' : '0'); }catch(e){}
+    btn.textContent = introLabel(btn, el.hidden);
   }
+  // the intro is reference material, so every visit opens on the flow itself
   (function(){
-    try{
-      if (localStorage.getItem(skey('introHidden')) === '1') { toggleIntro(); }
-    }catch(e){}
+    var el = document.getElementById('intro-collapsible');
+    var btn = document.getElementById('intro-toggle-btn');
+    if (!el || !btn) return;
+    el.hidden = true;
+    btn.textContent = introLabel(btn, true);
   })();
 
     (function(){
