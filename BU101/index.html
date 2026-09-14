@@ -12,16 +12,23 @@
 </head>
 <body>
 
-<div class="view-nav">
-  <div class="view-nav-left">
-    <a href="../index.html" class="view-nav-btn back-btn">← Portal</a>
-    <span class="view-nav-title">Business 101 · Pulp &amp; Packaging</span>
-  </div>
-  <div class="view-nav-right">
-    <button type="button" class="view-nav-btn" id="report-nav-btn" onclick="showView('report')">ดูรายงานผลเชิงตัวเลข →</button>
-    <button type="button" class="view-nav-btn auth-btn" id="auth-btn">เข้าสู่ระบบเพื่อแก้ไข</button>
-  </div>
-</div>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <a href="../index.html" class="app-logo">PSL Bamboo Industry</a>
+      <span class="app-header-sep">/</span>
+      <span class="app-header-bu">Business 101 · Pulp &amp; Packaging</span>
+    </div>
+    <div class="app-header-right">
+      <button type="button" class="view-nav-btn auth-btn" id="auth-btn">เข้าสู่ระบบเพื่อแก้ไข</button>
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar">
+      <button type="button" class="app-nav-item is-active" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
+      <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">รายงานผลเชิงตัวเลข</button>
+    </nav>
+    <main class="app-main">
 
 <div id="process-view">
 <div class="intro-toggle-row">
@@ -108,9 +115,6 @@
 </div>
 
 <div id="report-view" hidden>
-  <div class="view-nav view-nav-end">
-    <button type="button" class="view-nav-btn back-btn" onclick="showView('process')">← กลับไปหน้า Process</button>
-  </div>
   <header class="report-header">
     <span class="eyebrow">Numeric Report</span>
     <h1>รายงานผลเชิงตัวเลข — Pulp &amp; Packaging Business 101</h1>
@@ -123,6 +127,10 @@
   </div>
 </div>
 
+    </main>
+  </div>
+</div>
+
 <div id="kebab-menu" class="kebab-menu" hidden role="menu"></div>
 
 <div id="add-box-dialog" class="side-dialog" hidden>
@@ -131,6 +139,7 @@
   <label>ข้อมูลย่อ (ไม่บังคับ)<input type="text" data-f="meta" placeholder="เช่น 2 วัน"></label>
   <label>เลขขั้นที่แสดง (ไม่บังคับ)<input type="text" data-f="step" placeholder="เช่น ขั้นที่ 1"></label>
   <label>วางในเลน<select data-f="col"></select></label>
+  <label>โซน<select data-f="zone"></select></label>
   <label>วางถัดจาก<select data-f="after"></select></label>
   <div class="side-dialog-actions">
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
@@ -157,8 +166,9 @@
   <div data-auth-setup-fields>
     <p class="side-dialog-note">
       ใช้ <b>Fine-grained token</b> ที่ให้สิทธิ์เฉพาะ repo นี้ และเฉพาะ Contents: Read and write เท่านั้น
-      อย่าใช้ Classic token เพราะเปิดสิทธิ์ทุก repo ของคุณ — รหัสผ่านที่ตั้งจะใช้เข้ารหัส Token นี้
-      เก็บไว้ในเครื่อง (ไม่ส่งไปที่ไหน) ครั้งต่อไปใส่แค่รหัสผ่านก็พอ ไม่ต้องหา Token มาใส่ใหม่
+      อย่าใช้ Classic token เพราะเปิดสิทธิ์ทุก repo ของคุณ — รหัสผ่านที่ตั้งจะใช้เข้ารหัส Token นี้ไว้
+      แล้วเผยแพร่ขึ้นเว็บ (เข้ารหัสอยู่ ไม่มีใครเห็น Token ตรงๆ) จากนั้น <b>ทุกคน</b> ที่รู้รหัสผ่านนี้ใช้แก้ไขเว็บได้เลย
+      โดยไม่ต้องหา Token มาใส่เอง — ตั้งรหัสผ่านที่คาดเดายากไว้ เพราะใครก็ตามที่รู้รหัสนี้จะปลดล็อก Token ได้
     </p>
     <label>GitHub token<input type="password" data-f="token" autocomplete="off" placeholder="github_pat_..."></label>
     <label>ตั้งรหัสผ่าน<input type="password" data-f="password" autocomplete="new-password" placeholder="อย่างน้อย 6 ตัวอักษร"></label>
@@ -169,7 +179,7 @@
   </div>
   <span class="publish-status" data-auth-status></span>
   <div class="side-dialog-actions">
-    <button type="button" class="side-dialog-link" data-act="reset" hidden>ลืมรหัสผ่าน / เริ่มใหม่</button>
+    <button type="button" class="side-dialog-link" data-act="reset" hidden>ตั้งรหัสผ่านใหม่ (แทนที่รหัสเดิมทั้งเว็บ)</button>
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
     <button type="button" class="btn btn-primary" data-act="submit">เข้าสู่ระบบ</button>
   </div>
@@ -222,6 +232,7 @@
 <script>pslLoadScript('flow-data.js');</script>
 <script>pslLoadScript('stage-details.js');</script>
 <script>pslLoadScript('overrides.js');</script>
+<script>pslLoadScript('../vault.js');</script>
 <script>pslLoadScript('../flow-engine.js');</script>
 
 </body>

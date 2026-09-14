@@ -11,7 +11,7 @@
      draft is a "this browser, right now" thing, not something to leave lying around silently
      overriding the published copy forever. beforeunload warns before it would be lost. */
   var OVERRIDES = window.FLOW_OVERRIDES || {};
-  var DRAFT_KEYS = ['stageEdits', 'lanes', 'edgeLabels', 'laneLayout', 'addedBoxes'];
+  var DRAFT_KEYS = ['stageEdits', 'lanes', 'edgeLabels', 'laneLayout', 'addedBoxes', 'zones'];
   var DRAFT = {};
   var isDirty = false;
   DRAFT_KEYS.forEach(function(name){
@@ -48,13 +48,15 @@
     e.returnValue = ''; // the browser shows its own generic text regardless of this value
   });
 
-  /* ---------- editor login: a password unlocks a GitHub token stashed (encrypted) on this
-     browser, so an editor only ever has to remember a short password, not paste a token every
-     time. The vault is shared site-wide (not namespaced per BU) since one token covers the whole
-     repo. Nothing here is a real access-control boundary — the actual permission check happens
-     on GitHub's side, against whatever the stored token can do — this only saves retyping it. */
+  /* ---------- editor login: everyone who edits shares ONE password, chosen once by whoever
+     sets it up. The GitHub token is encrypted with that password and published to vault.js
+     (repo-wide, like overrides.js) so every visitor's browser unlocks the SAME vault — nobody
+     but whoever sets or resets it ever has to see the raw token again. Because the encrypted
+     vault ships with the public site, the password is the only thing standing between a visitor
+     and write access to the repo, so it needs to actually be hard to guess. Nothing here is a
+     real access-control boundary beyond that; the actual permission check happens on GitHub's
+     side, against whatever the stored token can do. */
   (function(){
-    var VAULT_KEY = 'psl:githubVault';
     var unlockedToken = null;
 
     function b64(bytes){ var s = ''; bytes.forEach(function(b){ s += String.fromCharCode(b); }); return btoa(s); }
@@ -69,24 +71,70 @@
           );
         });
     }
-    function vaultExists(){ try{ return !!localStorage.getItem(VAULT_KEY); }catch(e){ return false; } }
-    function vaultSave(password, tok){
+    function vaultExists(){ var v = window.PSL_VAULT; return !!(v && v.ct); }
+    function encryptVault(password, tok){
       var salt = crypto.getRandomValues(new Uint8Array(16));
       var iv = crypto.getRandomValues(new Uint8Array(12));
       return deriveKey(password, salt).then(function(key){
         return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(tok));
       }).then(function(ct){
-        localStorage.setItem(VAULT_KEY, JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(new Uint8Array(ct)) }));
+        return { salt: b64(salt), iv: b64(iv), ct: b64(new Uint8Array(ct)) };
       });
     }
     function vaultUnlock(password){
-      var raw = localStorage.getItem(VAULT_KEY);
-      if (!raw) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
-      var v = JSON.parse(raw);
+      var v = window.PSL_VAULT;
+      if (!v) return Promise.reject(new Error('ยังไม่ได้ตั้งรหัสผ่านสำหรับเว็บนี้'));
       return deriveKey(password, unb64(v.salt)).then(function(key){
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct));
       }).then(function(pt){ return new TextDecoder().decode(pt); });
     }
+
+    // publishing the vault reuses the same GitHub Contents API as publishing overrides.js —
+    // written out again here rather than shared, since this runs before any token is unlocked
+    function b64utf8(str){
+      var bytes = new TextEncoder().encode(str), bin = '';
+      bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+    function vaultApi(token, path, opts){
+      opts = opts || {};
+      opts.headers = Object.assign({
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28'
+      }, opts.headers || {});
+      return fetch('https://api.github.com/repos/' + FLOW.repo + '/contents/' + path, opts);
+    }
+    function publishVault(token, vaultPayload){
+      var branch = FLOW.branch || 'main';
+      var path = 'vault.js';
+      var content = '/* รหัสผ่านสำหรับแก้ไขเว็บนี้ (เข้ารหัสไว้) — ใครก็ตามที่รู้รหัสผ่านใช้ร่วมกันได้ทุกหน้า\n' +
+                     '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่ตั้ง/เปลี่ยนรหัสผ่าน */\n' +
+                     'window.PSL_VAULT = ' + JSON.stringify(vaultPayload) + ';\n';
+      return vaultApi(token, path + '?ref=' + encodeURIComponent(branch))
+        .then(function(r){ return r.status === 404 ? null : r.json(); })
+        .then(function(existing){
+          var body = { message: 'ตั้งรหัสผ่านแก้ไขเว็บ', content: b64utf8(content), branch: branch };
+          if (existing && existing.sha) body.sha = existing.sha;
+          return vaultApi(token, path, { method: 'PUT', body: JSON.stringify(body) });
+        })
+        .then(function(r){
+          if (r.ok) return r.json();
+          return r.json().then(function(e){ throw new Error(e.message || ('HTTP ' + r.status)); });
+        });
+    }
+
+    // add/remove-Process-box tools and the Section tools only make sense once "แก้ไขผัง" is
+    // on — being logged in alone (`on`) is not enough, matching how lane tools already work
+    window.pslSyncEditToolbar = function(){
+      var grid = document.getElementById('flow-grid');
+      var editing = !!(grid && grid.hasAttribute('data-editing'));
+      var on = window.pslIsEditor && window.pslIsEditor();
+      var addBoxBtn = document.getElementById('add-box-btn');
+      var zoneBtn = document.getElementById('add-zone-btn');
+      if (addBoxBtn) addBoxBtn.hidden = !(on && editing);
+      if (zoneBtn) zoneBtn.hidden = !(on && editing);
+    };
 
     function applyEditorState(on){
       document.body.classList.toggle('is-editor', on);
@@ -102,6 +150,7 @@
         var efb = document.getElementById('edit-flow-btn');
         if (efb) { efb.classList.remove('is-on'); efb.textContent = 'แก้ไขผัง'; }
       }
+      window.pslSyncEditToolbar();
     }
 
     window.pslIsEditor = function(){ return !!unlockedToken; };
@@ -123,13 +172,16 @@
       status.textContent = msg || '';
       status.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
-    function openDialog(){
-      var hasVault = vaultExists();
+    // forceSetup re-opens the token+password form even though a shared vault already exists —
+    // used only to replace the site's password with a brand new one
+    function openDialog(forceSetup){
+      var hasVault = vaultExists() && !forceSetup;
       setupFields.hidden = hasVault;
       loginFields.hidden = !hasVault;
       resetBtn.hidden = !hasVault;
-      title.textContent = hasVault ? 'เข้าสู่ระบบเพื่อแก้ไข' : 'ตั้งค่าการแก้ไขครั้งแรก';
-      submitBtn.textContent = hasVault ? 'เข้าสู่ระบบ' : 'บันทึกและเข้าสู่ระบบ';
+      title.textContent = hasVault ? 'เข้าสู่ระบบเพื่อแก้ไข' :
+        (vaultExists() ? 'ตั้งรหัสผ่านใหม่ (แทนที่รหัสเดิมทั้งเว็บ)' : 'ตั้งรหัสผ่านสำหรับแก้ไข (ครั้งแรกของเว็บนี้)');
+      submitBtn.textContent = hasVault ? 'เข้าสู่ระบบ' : 'ตั้งรหัสและเข้าสู่ระบบ';
       dlg.querySelectorAll('input').forEach(function(i){ i.value = ''; });
       say('');
       dlg.hidden = false;
@@ -138,16 +190,31 @@
 
     authBtn.addEventListener('click', function(){
       if (unlockedToken) { unlockedToken = null; applyEditorState(false); return; }
-      openDialog();
+      openDialog(false);
     });
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
     resetBtn.addEventListener('click', function(){
-      if (!confirm('ลบ Token ที่จำไว้ในเครื่องนี้ทิ้ง แล้วเริ่มตั้งค่าใหม่? (ต้องหา Token มาใส่อีกครั้ง)')) return;
-      try{ localStorage.removeItem(VAULT_KEY); }catch(e){}
-      openDialog();
+      if (!confirm('ตั้งรหัสผ่านใหม่จะทำให้รหัสผ่านเดิมใช้ไม่ได้ทันที ทุกคนที่เคยรู้รหัสเดิมต้องขอรหัสใหม่ — ดำเนินการต่อ?')) return;
+      openDialog(true);
     });
     submitBtn.addEventListener('click', function(){
-      if (vaultExists()) {
+      if (!setupFields.hidden) {
+        var tok = dlg.querySelector('[data-f="token"]').value.trim();
+        var p1 = dlg.querySelector('[data-f="password"]').value;
+        var p2 = dlg.querySelector('[data-f="password2"]').value;
+        if (!tok) { say('ใส่ GitHub token ก่อน', 'error'); return; }
+        if (p1.length < 6) { say('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร', 'error'); return; }
+        if (p1 !== p2) { say('รหัสผ่านสองช่องไม่ตรงกัน', 'error'); return; }
+        say('กำลังเข้ารหัสและตั้งรหัสผ่าน…');
+        encryptVault(p1, tok).then(function(payload){
+          return publishVault(tok, payload).then(function(){ return payload; });
+        }).then(function(payload){
+          window.PSL_VAULT = payload; // let this same tab log in right away, without a reload
+          unlockedToken = tok;
+          applyEditorState(true);
+          dlg.hidden = true;
+        }).catch(function(err){ say('ตั้งรหัสผ่านไม่สำเร็จ: ' + err.message, 'error'); });
+      } else {
         var pw = dlg.querySelector('[data-f="loginPassword"]').value;
         if (!pw) { say('ใส่รหัสผ่านก่อน', 'error'); return; }
         say('กำลังตรวจสอบ…');
@@ -156,19 +223,6 @@
           applyEditorState(true);
           dlg.hidden = true;
         }).catch(function(){ say('รหัสผ่านไม่ถูกต้อง', 'error'); });
-      } else {
-        var tok = dlg.querySelector('[data-f="token"]').value.trim();
-        var p1 = dlg.querySelector('[data-f="password"]').value;
-        var p2 = dlg.querySelector('[data-f="password2"]').value;
-        if (!tok) { say('ใส่ GitHub token ก่อน', 'error'); return; }
-        if (p1.length < 6) { say('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร', 'error'); return; }
-        if (p1 !== p2) { say('รหัสผ่านสองช่องไม่ตรงกัน', 'error'); return; }
-        say('กำลังบันทึก…');
-        vaultSave(p1, tok).then(function(){
-          unlockedToken = tok;
-          applyEditorState(true);
-          dlg.hidden = true;
-        }).catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
       }
     });
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') dlg.hidden = true; });
@@ -446,19 +500,36 @@
       try{ localStorage.setItem(skey('phase'), phase); }catch(e){}
     }
 
-    // build the area filter from the zones this page actually declares
-    (function(){
-      var bar = document.querySelector('.focus-tabs[data-group="phase"]');
+    // the zones this page actually declares — shared with the add-box dialog's zone picker
+    window.pslZoneList = function(){
       var grid = document.getElementById('flow-grid');
-      if (!bar || !grid) return;
       var zones = [];
+      if (!grid) return zones;
       grid.querySelectorAll('.phase-head[data-zone]').forEach(function(h){
         zones.push({
           id: h.getAttribute('data-zone'),
           name: h.getAttribute('data-zone-label') || (h.querySelector('.phase-head-title') || h).textContent.trim()
         });
       });
+      return zones;
+    };
+
+    // Section names are user-editable text now, so they need escaping wherever they land in markup
+    function escZoneName(s){
+      return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    }
+
+    // build the area filter from the zones this page actually declares — re-run whenever a
+    // Section is added or renamed at runtime, not just once at load
+    function buildPhaseTabs(){
+      var bar = document.querySelector('.focus-tabs[data-group="phase"]');
+      var grid = document.getElementById('flow-grid');
+      if (!bar || !grid) return;
+      var zones = window.pslZoneList();
       if (!zones.length) { bar.hidden = true; return; }
+      bar.hidden = false;
       var html = '<span class="focus-tab-group-label">พื้นที่</span>' +
                  '<button type="button" class="focus-tab active" data-phase-focus="all" onclick="setPhase(\'all\')">ทั้งหมด</button>';
       zones.forEach(function(z){
@@ -466,25 +537,32 @@
         var colour = (head.getAttribute('style') || '').match(/--zone:\s*([^;]+)/);
         html += '<button type="button" class="focus-tab tab-zone" data-phase-focus="' + z.id + '"' +
                 (colour ? ' style="--zone:' + colour[1] + '"' : '') +
-                ' onclick="setPhase(\'' + z.id + '\')">' + z.name + '</button>';
+                ' onclick="setPhase(\'' + z.id + '\')">' + escZoneName(z.name) + '</button>';
       });
       bar.innerHTML = html;
-    })();
+      var savedPhase = 'all';
+      try{ savedPhase = localStorage.getItem(skey('phase')) || 'all'; }catch(e){}
+      setPhase(savedPhase);
+    }
+    window.pslRebuildPhaseTabs = buildPhaseTabs;
+    buildPhaseTabs();
 
     (function(){
-      var savedDept = 'all', savedPhase = 'all';
+      var savedDept = 'all';
       try{ savedDept = localStorage.getItem(skey('focus')) || 'all'; }catch(e){}
-      try{ savedPhase = localStorage.getItem(skey('phase')) || 'all'; }catch(e){}
       setFocus(savedDept);
-      setPhase(savedPhase);
     })();
 
   function showView(view){
     var pv = document.getElementById('process-view');
     var rv = document.getElementById('report-view');
-    var btn = document.getElementById('report-nav-btn');
-    if (view === 'report') { pv.hidden = true; rv.hidden = false; btn.hidden = true; window.scrollTo(0,0); }
-    else { pv.hidden = false; rv.hidden = true; btn.hidden = false; window.scrollTo(0,0); }
+    var btn = document.getElementById('report-nav-btn'); // older pages without the sidebar still have this
+    if (view === 'report') { pv.hidden = true; rv.hidden = false; if (btn) btn.hidden = true; }
+    else { pv.hidden = false; rv.hidden = true; if (btn) btn.hidden = false; }
+    document.querySelectorAll('.app-nav-item[data-view]').forEach(function(el){
+      el.classList.toggle('is-active', el.getAttribute('data-view') === view);
+    });
+    window.scrollTo(0,0);
   }
 
   var DOC_ICON_SVG = '<svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" class="doc-icon-body"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" class="doc-icon-wave"/></svg>';
@@ -1051,6 +1129,17 @@
       head.appendChild(tools);
     }
 
+    // Sections (phase-head/phase-zone pairs) get the same "แก้ชื่อ" affordance as a Role lane —
+    // called both for the zones already in the page markup and for ones added later at runtime
+    function decoratePhaseHead(head){
+      if (head.querySelector('.phase-head-tools')) return;
+      var tools = document.createElement('span');
+      tools.className = 'phase-head-tools';
+      tools.innerHTML = '<button type="button" class="lane-tool phase-tool" data-act="rename-zone" title="เปลี่ยนชื่อ Section">แก้ชื่อ</button>';
+      head.appendChild(tools);
+    }
+    window.pslDecoratePhaseHead = decoratePhaseHead;
+
     (function init(){
       // wrap each role name so renaming does not disturb the tag or the tool buttons
       roleHeads().forEach(function(h){
@@ -1064,6 +1153,8 @@
         }
         decorate(h);
       });
+
+      grid.querySelectorAll('.phase-head[data-zone]').forEach(decoratePhaseHead);
 
       [['rd', '.dept-rd'], ['prod', '.dept-prod']].forEach(function(pair){
         var el = grid.querySelector('.dept-header' + pair[1]);
@@ -1124,6 +1215,7 @@
     });
 
     window.pslCloseInlineEditor = closeEditor;
+    window.pslOpenInlineEditor = openEditor;
 
     /* --- wiring --- */
 
@@ -1138,6 +1230,17 @@
         var dept = btn.getAttribute('data-dept');
         openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อ Role ใหม่', function(v){
           if (v) addLane(dept, v);
+        });
+        return;
+      }
+      if (btn.classList.contains('phase-tool')) {
+        var phead = btn.closest('.phase-head');
+        if (!phead) return;
+        var zoneId = phead.getAttribute('data-zone');
+        var current = phead.getAttribute('data-zone-label') ||
+          (phead.querySelector('.phase-head-title') || phead).textContent.trim();
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, current, 'ชื่อ Section', function(v){
+          if (v && window.pslRenameZone) window.pslRenameZone(zoneId, v);
         });
         return;
       }
@@ -1179,6 +1282,7 @@
       else grid.setAttribute('data-editing', '1');
       this.classList.toggle('is-on', !on);
       this.textContent = on ? 'แก้ไขผัง' : 'เสร็จสิ้นการแก้ไข';
+      if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
     });
 
     document.addEventListener('keydown', function(e){
@@ -1324,7 +1428,7 @@
         } else {
           var a = parseInt(parts[0], 10), b = parseInt(parts[1], 10);
           if (isNaN(a) || isNaN(b) || b < 0) return;  // leave full-height spans alone
-          if (b <= from) return;
+          if (b < from) return; // a span ending exactly at `from` still needs to grow to include it
           if (a >= from) { a += dir; b += dir; } else { b += dir; }
           next = a + ' / ' + b;
         }
@@ -1381,6 +1485,7 @@
 
       var zone = zoneForRow(at);
       if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
+      removeZonePlaceholder(zone);
 
       STAGE_DETAILS[id] = {
         title: opts.label, dept: dept === 'prod' ? 'Production' : 'R&D',
@@ -1402,6 +1507,102 @@
       if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
       return id;
     }
+
+    // a zone that had no Process boxes yet (a brand-new BU) shows a "still empty" placeholder —
+    // once a real box lands there it isn't empty any more, so the placeholder has to go
+    function removeZonePlaceholder(zone){
+      if (!zone) return;
+      var ph = grid.querySelector('.zone-placeholder[data-phase="' + zone + '"]');
+      if (ph) ph.remove();
+    }
+
+    /* ---------- Sections (zones): a Process box only ever exists under a Role (lane), a
+       Stage (row position) and a Section — so a brand-new Section has to be a first-class,
+       addable/renameable thing too, not something baked into the page markup. A new Section
+       always appends at the very end of the flow: a phase-head row plus a still-empty
+       placeholder row, exactly the shape an empty built-in zone (e.g. BU101's) already has. */
+    var zoneSeq = 0;
+    var ZONE_PALETTE = ['decision', 'handover', 'loop', 'rd', 'prod'];
+
+    function addZoneDOM(id, label, colorVar){
+      var headRow = lastContentRow() + 1;
+      var phRow = headRow + 1;
+
+      var zoneDiv = document.createElement('div');
+      zoneDiv.className = 'phase-zone';
+      zoneDiv.setAttribute('data-zone', id);
+      zoneDiv.setAttribute('style', '--zone:var(--' + colorVar + ');--zone-soft:var(--' + colorVar + '-soft);' +
+        'grid-row:' + headRow + ' / ' + (headRow + 2) + ';grid-column:1 / -1;');
+
+      var head = document.createElement('div');
+      head.className = 'phase-head';
+      head.setAttribute('data-zone', id);
+      head.setAttribute('data-zone-label', label);
+      head.setAttribute('style', '--zone:var(--' + colorVar + ');grid-row:' + headRow + ';grid-column:1 / -1;');
+      head.innerHTML = '<span class="phase-head-dot"></span><span class="phase-head-title">' + esc(label) + '</span>';
+
+      var ph = document.createElement('div');
+      ph.className = 'zone-placeholder';
+      ph.setAttribute('data-phase', id);
+      ph.setAttribute('style', 'grid-row:' + phRow + ';grid-column:1 / -1;');
+      ph.textContent = 'ยังไม่มีขั้นตอนในโซนนี้';
+
+      grid.appendChild(zoneDiv); grid.appendChild(head); grid.appendChild(ph);
+      if (window.pslDecoratePhaseHead) window.pslDecoratePhaseHead(head);
+      return head;
+    }
+
+    function persistZones(){
+      saveState('zones', window.pslZoneList().map(function(z){
+        return { id: z.id, label: z.name, custom: z.id.indexOf('zone-x') === 0 };
+      }));
+    }
+
+    function addZone(label){
+      var id = 'zone-x' + (++zoneSeq);
+      var used = window.pslZoneList().length;
+      addZoneDOM(id, label, ZONE_PALETTE[used % ZONE_PALETTE.length]);
+      persistZones();
+      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+      return id;
+    }
+
+    function renameZone(id, label){
+      var head = grid.querySelector('.phase-head[data-zone="' + id + '"]');
+      if (!head) return;
+      head.setAttribute('data-zone-label', label);
+      var title = head.querySelector('.phase-head-title');
+      if (title) title.textContent = label;
+      persistZones();
+      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+    }
+
+    window.pslAddZone = addZone;
+    window.pslRenameZone = renameZone;
+
+    // replay Sections that were added or renamed in an earlier session or published to the
+    // site — this has to run before boxes replay below, since a box's zone (and whether it
+    // clears that zone's "still empty" placeholder) depends on the zone already existing
+    (function replayZones(){
+      var saved = loadState('zones');
+      if (!saved) return;
+      saved.forEach(function(z){
+        if (!z.custom || grid.querySelector('.phase-head[data-zone="' + z.id + '"]')) return;
+        var n = parseInt(String(z.id).replace('zone-x', ''), 10);
+        if (!isNaN(n) && n > zoneSeq) zoneSeq = n;
+        var used = grid.querySelectorAll('.phase-head[data-zone]').length;
+        addZoneDOM(z.id, z.label, ZONE_PALETTE[used % ZONE_PALETTE.length]);
+      });
+      saved.forEach(function(z){
+        var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
+        if (!head) return;
+        head.setAttribute('data-zone-label', z.label);
+        var title = head.querySelector('.phase-head-title');
+        if (title) title.textContent = z.label;
+      });
+      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+    })();
 
     function getAddedBoxes(){ return loadState('addedBoxes') || []; }
     function saveAddedBoxes(list){ saveState('addedBoxes', list); }
@@ -1433,6 +1634,7 @@
         if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
         var zone = zoneForRow(at);
         if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
+        removeZonePlaceholder(zone);
         if (!STAGE_DETAILS[b.id]) {
           STAGE_DETAILS[b.id] = { title: b.label, dept: 'R&D', dayStart: null, duration: null,
             formula: null, steps: [], equipment: null, layout: null, rate: null, unit: null,
@@ -1480,18 +1682,30 @@
         lanes: loadState('lanes'),
         edgeLabels: loadState('edgeLabels'),
         laneLayout: loadState('laneLayout'),
-        addedBoxes: getAddedBoxes()
+        addedBoxes: getAddedBoxes(),
+        zones: loadState('zones')
       };
     };
-    window.pslNextRowChoices = function(){
+    window.pslNextRowChoices = function(zoneId){
       var seen = {};
       Array.prototype.forEach.call(grid.querySelectorAll('.step-badge'), function(b){
         var r = rowOf(b);
         if (r != null) seen[r] = b.textContent.trim();
       });
-      var out = Object.keys(seen).map(Number).sort(function(a, b){ return a - b; })
-        .map(function(r){ return { row: r, label: seen[r] }; });
-      out.push({ row: lastContentRow(), label: 'ท้ายสุดของผัง' });
+      var out = [];
+      // every zone needs at least one valid anchor even with zero Process boxes in it yet
+      // (a brand-new BU's zones start out completely empty) — the zone's own header row does
+      window.pslZoneList().forEach(function(z){
+        var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
+        var r = head && rowOf(head);
+        if (r != null) out.push({ row: r, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)', zone: z.id });
+      });
+      Object.keys(seen).map(Number).sort(function(a, b){ return a - b; }).forEach(function(r){
+        out.push({ row: r, label: seen[r], zone: zoneForRow(r) });
+      });
+      var lastRow = lastContentRow();
+      out.push({ row: lastRow, label: 'ท้ายสุดของผัง', zone: zoneForRow(lastRow) });
+      if (zoneId) out = out.filter(function(r){ return r.zone === zoneId; });
       return out;
     };
   })();
@@ -1514,6 +1728,10 @@
       return b;
     }
     var addBtn = mkBtn('add-box-btn', '+ เพิ่มกล่อง Process');
+    var zoneBtn = mkBtn('add-zone-btn', '+ เพิ่ม Section');
+    // a Process box only ever exists under a Role, a Stage and a Section — so both of these
+    // need "แก้ไขผัง" (edit mode) on, same as the lane tools, not just being logged in
+    addBtn.hidden = zoneBtn.hidden = !(window.pslIsEditor && window.pslIsEditor() && grid.hasAttribute('data-editing'));
     var pubBtn = FLOW.repo ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
 
     // role names and step labels are editable, so they reach this markup as untrusted text
@@ -1523,17 +1741,43 @@
       });
     }
 
+    var zoneField = dlg.querySelector('[data-f="zone"]');
+    function populateAfterChoices(zoneId){
+      dlg.querySelector('[data-f="after"]').innerHTML = window.pslNextRowChoices(zoneId).map(function(r){
+        return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
+      }).join('');
+    }
+    zoneField.addEventListener('change', function(){ populateAfterChoices(this.value || null); });
+
     addBtn.addEventListener('click', function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
         return '<option value="' + l.col + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
       }).join('');
-      dlg.querySelector('[data-f="after"]').innerHTML = window.pslNextRowChoices().map(function(r){
-        return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
-      }).join('');
+      var zones = window.pslZoneList();
+      if (zones.length) {
+        zoneField.closest('label').hidden = false;
+        zoneField.innerHTML = zones.map(function(z){ return '<option value="' + z.id + '">' + esc(z.name) + '</option>'; }).join('');
+        // default to whichever zone is declared last (the bottom of the flow) — same
+        // "append at the end" feel as before this dialog had an explicit zone picker
+        zoneField.value = zones[zones.length - 1].id;
+        populateAfterChoices(zoneField.value || null);
+      } else {
+        zoneField.closest('label').hidden = true;
+        populateAfterChoices(null);
+      }
       ['label', 'meta', 'step'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
       dlg.hidden = false;
       dlg.querySelector('[data-f="label"]').focus();
+    });
+
+    zoneBtn.addEventListener('click', function(){
+      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      var r = zoneBtn.getBoundingClientRect();
+      window.pslOpenInlineEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
+        'ชื่อ Section ใหม่ (เช่น คลังสินค้า)', function(v){
+          if (v && window.pslAddZone) window.pslAddZone(v);
+        });
     });
 
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
