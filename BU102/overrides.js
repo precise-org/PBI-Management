@@ -5,7 +5,8 @@ window.FLOW_OVERRIDES = {
   "lanes": null,
   "edgeLabels": null,
   "laneLayout": {
-    "node-stage1": 2
+    "node-stage1": 2,
+    "node-stage2": 3
   },
   "addedBoxes": []
 };
