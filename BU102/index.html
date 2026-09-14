@@ -15,6 +15,9 @@
 <div class="app-shell">
   <header class="app-header">
     <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="app-hamburger-btn" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="app-sidebar-nav">
+        <span></span><span></span><span></span>
+      </button>
       <a href="../index.html" class="app-logo">PSL Bamboo Industry</a>
       <span class="app-header-sep">/</span>
       <span class="app-header-bu">Business 102 · Micropropagation</span>
@@ -24,7 +27,7 @@
     </div>
   </header>
   <div class="app-body">
-    <nav class="app-sidebar">
+    <nav class="app-sidebar" id="app-sidebar-nav">
       <button type="button" class="app-nav-item is-active" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
       <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">รายงานผลเชิงตัวเลข</button>
     </nav>
