@@ -196,7 +196,8 @@
       var draggedCell = null;
       var dropTargetEl = null;
 
-      Array.prototype.forEach.call(grid.querySelectorAll('.lane-cell'), function(cell){
+      // also called for any box added at runtime (pslAddBox), so it can be dragged like the rest
+      function wireDragForCell(cell){
         if (!isDraggableCell(cell)) return;
         cell.setAttribute('draggable', 'true');
         cell.addEventListener('dragstart', function(evt){
@@ -210,7 +211,10 @@
           if (dropTargetEl) { dropTargetEl.classList.remove('lane-cell-drop-target', 'is-blocked'); dropTargetEl = null; }
           draggedCell = null;
         });
-      });
+      }
+
+      Array.prototype.forEach.call(grid.querySelectorAll('.lane-cell'), wireDragForCell);
+      window.pslMakeDraggable = wireDragForCell;
 
       grid.addEventListener('dragover', function(evt){
         if (!draggedCell) return;
@@ -573,11 +577,16 @@
       b.addEventListener('click', function(){ closeKebabMenu(); handler(); });
       menu.appendChild(b);
     }
+    var isCustom = nodeId.indexOf('node-custom-') === 0;
     item('ดูรายละเอียด', function(){ openBoxDetail(nodeId); });
     item('แก้ไขข้อมูล', function(){ openEditModal(nodeId); });
-    if (isEdited) {
-      menu.appendChild(document.createElement('hr'));
-      item('คืนค่าเดิม', function(){ revertNode(nodeId); }, true);
+    if (isEdited || isCustom) menu.appendChild(document.createElement('hr'));
+    if (isEdited) item('คืนค่าเดิม', function(){ revertNode(nodeId); }, true);
+    // only a box added through "+ เพิ่มกล่อง Process" can be removed — the flow's own steps stay fixed
+    if (isCustom) {
+      item('ลบกล่องนี้', function(){
+        if (confirm('ลบกล่องนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) window.pslRemoveBox(nodeId);
+      }, true);
     }
 
     menu.hidden = false;
@@ -1219,6 +1228,7 @@
       divider.setAttribute('style', 'grid-row:' + at + ';');
 
       grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
+      if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
 
       var zone = zoneForRow(at);
       if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
@@ -1251,8 +1261,12 @@
 
     // replay boxes that were added in an earlier session or published to the site
     (function replay(){
+      // applySavedLayout() (in the drag-setup IIFE) already ran before this box existed, so a
+      // previous drag of this same box has to be re-applied here from the saved layout directly
+      var savedLayout = loadState('laneLayout') || {};
       getAddedBoxes().forEach(function(b){
         if (document.getElementById(b.id)) return;
+        var col = savedLayout[b.id] || b.col;
         var at = b.afterRow + 1;
         shiftRows(at, 1);
         var badge = document.createElement('div');
@@ -1261,14 +1275,15 @@
         badge.textContent = b.step;
         var cell = document.createElement('div');
         cell.className = 'lane-cell';
-        cell.setAttribute('data-dept', window.pslLanes.deptOfColumn(b.col));
-        cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + b.col + ';');
+        cell.setAttribute('data-dept', window.pslLanes.deptOfColumn(col));
+        cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + col + ';');
         cell.innerHTML = '<div class="shape-process" id="' + b.id + '">' +
           '<strong>' + esc(b.label) + '</strong><span class="shape-meta">' + esc(b.meta || '') + '</span></div>';
         var divider = document.createElement('div');
         divider.className = 'row-divider';
         divider.setAttribute('style', 'grid-row:' + at + ';');
         grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
+        if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
         var zone = zoneForRow(at);
         if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
         if (!STAGE_DETAILS[b.id]) {
@@ -1281,7 +1296,39 @@
       });
     })();
 
+    // only ever offered for boxes this same feature added — the flow's original steps aren't removable this way
+    function removeBox(id){
+      if (id.indexOf('node-custom-') !== 0) return;
+      var node = document.getElementById(id);
+      if (!node) return;
+      var cell = node.closest('.lane-cell');
+      var at = rowOf(cell);
+      if (at == null) return;
+
+      cell.remove();
+      var badge = grid.querySelector('.step-badge[style*="grid-row:' + at + ';"]');
+      if (badge) badge.remove();
+      var divider = grid.querySelector('.row-divider[style*="grid-row:' + at + ';"]');
+      if (divider) divider.remove();
+      shiftRows(at + 1, -1);
+
+      delete STAGE_DETAILS[id];
+      var edits = loadEdits();
+      if (edits[id]) { delete edits[id]; saveEdits(edits); }
+      try{
+        var layout = JSON.parse(localStorage.getItem(skey('laneLayout')) || '{}');
+        if (layout[id]) { delete layout[id]; localStorage.setItem(skey('laneLayout'), JSON.stringify(layout)); }
+      }catch(e){}
+      saveAddedBoxes(getAddedBoxes().filter(function(b){ return b.id !== id; }));
+
+      if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
+      });
+    }
+
     window.pslAddBox = addBox;
+    window.pslRemoveBox = removeBox;
     window.pslFlowState = function(){
       return {
         stageEdits: loadEdits(),
@@ -1406,11 +1453,12 @@
       var path = (FLOW.bu || 'BU') + '/overrides.js';
 
       say('กำลังบันทึก…');
+      var content = fileBody();
       // replacing an existing file needs its current blob sha
       api(path + '?ref=' + encodeURIComponent(branch))
         .then(function(r){ return r.status === 404 ? null : r.json(); })
         .then(function(existing){
-          var body = { message: msg, content: b64(fileBody()), branch: branch };
+          var body = { message: msg, content: b64(content), branch: branch };
           if (existing && existing.sha) body.sha = existing.sha;
           return api(path, { method: 'PUT', body: JSON.stringify(body) });
         })
@@ -1420,7 +1468,12 @@
             throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ'));
           });
         })
-        .then(function(){ say('บันทึกแล้ว — GitHub Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok'); })
+        .then(function(){
+          say('บันทึกแล้ว — GitHub Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
+          // this tab already has these edits applied locally — don't let the
+          // live-update watcher below mistake the server catching up for someone else's edit
+          if (window.pslMarkOverridesFresh) window.pslMarkOverridesFresh(content);
+        })
         .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
     });
 
@@ -1429,4 +1482,70 @@
       dlg.hidden = true;
       pubDlg.hidden = true;
     });
+  })();
+
+  /* ---------- live update: other open pages pick up a published change on their own ---------- */
+
+  (function(){
+    // only meaningful once the page is actually served (fetch of overrides.js needs a real origin)
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    // the tag is written with a cache-busting query string (see index.html), so match loosely
+    var scriptEl = document.querySelector('script[src*="overrides.js"]');
+    if (!scriptEl) return;
+    var url = scriptEl.src;
+    var baseline = null; // the overrides.js text this page was rendered from
+
+    function bust(u){ return u + (u.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(); }
+
+    // don't yank the page away from someone mid-action — wait for a natural pause instead
+    function midEdit(){
+      var grid = document.getElementById('flow-grid');
+      if (grid && grid.hasAttribute('data-editing')) return true;
+      return ['add-box-dialog', 'publish-dialog', 'edit-overlay', 'kebab-menu', 'box-detail-overlay']
+        .some(function(id){ var el = document.getElementById(id); return el && !el.hidden; });
+    }
+
+    function showBanner(){
+      var b = document.getElementById('live-update-banner');
+      if (b) { b.hidden = false; return; }
+      b = document.createElement('div');
+      b.id = 'live-update-banner';
+      b.className = 'stale-banner live-update-banner';
+      b.innerHTML = '<strong>มีผังเวอร์ชันใหม่จากเครื่องอื่น</strong>' +
+        '<span>มีคนบันทึกการแก้ไขขึ้นเว็บ — ทำงานที่ค้างอยู่ให้เสร็จก่อน แล้วกดปุ่มเพื่อโหลดเวอร์ชันล่าสุด</span>';
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'edit-flow-btn';
+      btn.style.alignSelf = 'flex-start';
+      btn.textContent = 'โหลดเวอร์ชันล่าสุด';
+      btn.addEventListener('click', function(){ location.reload(); });
+      b.appendChild(btn);
+      var host = document.getElementById('process-view') || document.body;
+      host.insertBefore(b, host.firstChild);
+    }
+
+    function check(){
+      if (document.visibilityState !== 'visible') return;
+      fetch(bust(url), { cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.text() : null; })
+        .then(function(text){
+          if (text == null) return;
+          if (baseline === null) { baseline = text; return; } // first read just establishes the baseline
+          if (text === baseline) return;
+          if (midEdit()) { showBanner(); return; }
+          location.reload();
+        })
+        .catch(function(){});
+    }
+
+    check();
+    setInterval(check, 30000);
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') check(); });
+
+    window.pslCheckLiveOverrides = check; // exposed for tests, not a normal call site
+    // the tab that just published already has these edits applied — treat its own write as the new baseline
+    window.pslMarkOverridesFresh = function(text){
+      baseline = text;
+      var b = document.getElementById('live-update-banner');
+      if (b) b.hidden = true;
+    };
   })();

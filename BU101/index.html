@@ -183,7 +183,16 @@
 
 <script src="flow-data.js"></script>
 <script src="stage-details.js"></script>
-<script src="overrides.js"></script>
+<script>
+  /* published edits should never come from the browser's HTTP cache — bust it on every
+     load. Only relevant when actually served over http(s): a file:// query string isn't a
+     real cache key and Chromium hangs trying to resolve it, so keep the plain tag there. */
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    document.write('<script src="overrides.js?v=' + Date.now() + '"><\/script>');
+  } else {
+    document.write('<script src="overrides.js"><\/script>');
+  }
+</script>
 <script src="../flow-engine.js"></script>
 
 </body>
