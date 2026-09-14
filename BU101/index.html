@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pulp &amp; Packaging Process</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../style.css">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css"' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
 </head>
 <body>
 
@@ -204,19 +207,22 @@
   </div>
 </div>
 
-<script src="flow-data.js"></script>
-<script src="stage-details.js"></script>
 <script>
-  /* published edits should never come from the browser's HTTP cache — bust it on every
-     load. Only relevant when actually served over http(s): a file:// query string isn't a
-     real cache key and Chromium hangs trying to resolve it, so keep the plain tag there. */
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
-    document.write('<script src="overrides.js?v=' + Date.now() + '"><\/script>');
-  } else {
-    document.write('<script src="overrides.js"><\/script>');
+  /* nothing here — engine code and published data alike — should ever come from the
+     browser's HTTP cache, or a code fix or a "บันทึกขึ้นเว็บ" publish could sit invisible
+     behind a stale cached copy until someone manually clears their cache. Only relevant when
+     actually served over http(s): a file:// query string isn't a real cache key and Chromium
+     hangs trying to resolve it, so file:// keeps plain, uncached-anyway tags. */
+  var pslBust = (location.protocol === 'http:' || location.protocol === 'https:');
+  function pslLoadScript(src){
+    var s = pslBust ? (src + (src.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now()) : src;
+    document.write('<script src="' + s + '"><\/script>');
   }
 </script>
-<script src="../flow-engine.js"></script>
+<script>pslLoadScript('flow-data.js');</script>
+<script>pslLoadScript('stage-details.js');</script>
+<script>pslLoadScript('overrides.js');</script>
+<script>pslLoadScript('../flow-engine.js');</script>
 
 </body>
 </html>
