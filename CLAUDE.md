@@ -10,6 +10,7 @@
 - `BU101/`, `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
 - `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`
 - `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`)
+- `vault.js` (root) — รหัสผ่านแก้ไขเว็บที่เข้ารหัสไว้ ใช้ร่วมกันทั้งเว็บ (ดูหัวข้อ "ระบบล็อกอิน" ด้านล่าง)
 
 ## ขั้นตอนการทำงาน (สำคัญ)
 
@@ -18,8 +19,10 @@
 1. ตรวจด้วย Playwright/Chromium ก่อน (`/opt/pw-browsers/chromium`,
    รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
-   พร้อม supporting files (`style.css`, `flow-engine.js`, `stage-details.js`, `flow-data.js`,
-   `overrides.js`, `actuals.js`) ผ่าน `files`
+   พร้อม supporting files (`style.css`, `flow-engine.js`, `vault.js`, `stage-details.js`,
+   `flow-data.js`, `overrides.js`, `actuals.js`) ผ่าน `files` — path ที่อ้างในหน้าเป็น `../flow-engine.js`
+   / `../vault.js` / `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path)
+   เพราะ Artifact publish ทุกไฟล์แบบ flat
 3. แตก branch ใหม่จาก `origin/main` ล่าสุดเสมอ → commit → push →
    เปิด PR (draft แล้วปลด draft) → merge → เช็คว่า workflow
    "pages build and deployment" สำเร็จ → แจ้งผลกลับพร้อม URL
@@ -33,9 +36,9 @@
 - ผัง swimlane ของ BU102 เป็น CSS Grid — คอลัมน์ 1 = เลขขั้นตอน, 2–8 = lane ตาม Role
   ตำแหน่งกำหนดด้วย inline `style="grid-row:N;grid-column:M;"` (JS อ่านค่าจากตรงนี้ตอน runtime)
 - แบ่งพื้นที่ปฏิบัติงาน 2 โซน: ในห้อง LAB (ขั้น 1–10B) / นอกห้อง LAB (ขั้น 11–16)
-- `focus`/`phase` (ตัวกรองมุมมอง) และ `psl:githubVault` (Token ที่เข้ารหัสแล้ว) ยังเก็บใน
-  localStorage แบบถาวรตามปกติ — แต่ `stageEdits`/`lanes`/`edgeLabels`/`laneLayout`/`addedBoxes`
-  (5 key ที่ประกอบเป็น `pslFlowState()`) **ไม่เก็บ localStorage อีกแล้ว** อยู่ในตัวแปร `DRAFT`
+- `focus`/`phase` (ตัวกรองมุมมอง) ยังเก็บใน localStorage แบบถาวรตามปกติ — แต่
+  `stageEdits`/`lanes`/`edgeLabels`/`laneLayout`/`addedBoxes`/`zones`
+  (6 key ที่ประกอบเป็น `pslFlowState()`) **ไม่เก็บ localStorage อีกแล้ว** อยู่ในตัวแปร `DRAFT`
   ในหน่วยความจำเท่านั้น — แก้ไขแล้วไม่กดบันทึกขึ้นเว็บ รีเฟรชแล้วหายกลับไปเป็นค่าที่เผยแพร่ล่าสุด
   (`beforeunload` เตือนก่อนเสมอถ้ามีแก้ค้างอยู่ `window.pslIsDirty()`) — กด "บันทึกขึ้นเว็บ" สำเร็จ
   จะเรียก `window.pslClearDraft(window.pslFlowState())` ทำให้ draft กลายเป็น baseline ใหม่ทันที
@@ -51,11 +54,36 @@
   visible) เทียบเนื้อหากับ baseline ตอนโหลด ถ้าต่างและผู้ใช้ไม่ได้กำลังแก้อะไรอยู่ (ไม่มี dialog/edit-mode
   เปิดค้าง) จะ auto-reload ให้เอง ถ้ากำลังแก้อยู่จะขึ้น banner ให้กดโหลดเองแทน — ฝั่งที่กด "บันทึกขึ้นเว็บ"
   เองจะเรียก `pslMarkOverridesFresh()` ตั้ง baseline ใหม่ทันทีเพื่อไม่ auto-reload ตัวเอง
-- ปุ่มแก้ไขทั้งหมด (เคบับเมนู, แก้ไขผัง, +เพิ่มกล่อง Process, บันทึกขึ้นเว็บ, ลากกล่องย้ายเลน) ถูกกัน
-  ไว้หลัง `window.pslIsEditor()` — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยรหัสผ่านก่อน (รหัสผ่านนี้ปลดล็อก
-  GitHub Token จริงที่เข้ารหัสเก็บไว้ใน `localStorage['psl:githubVault']` ด้วย AES-GCM/PBKDF2 — ไม่ใช่
-  ระบบสิทธิ์จริงจัง แค่ช่วยจำ Token) องค์ประกอบใหม่ที่ต้องมี `data-editor-only` ให้ถูกซ่อน/แสดงถูกต้อง
-  ต้องเรียก `applyEditorState()`-compatible sweep เอง หรือติด attribute แล้วปล่อยให้ sweep จัดการ
+- ปุ่มแก้ไขทั้งหมด (เคบับเมนู, แก้ไขผัง, บันทึกขึ้นเว็บ, ลากกล่องย้ายเลน) ถูกกันไว้หลัง
+  `window.pslIsEditor()` — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยรหัสผ่านก่อน องค์ประกอบใหม่ที่ต้องมี
+  `data-editor-only` ให้ถูกซ่อน/แสดงถูกต้อง ต้องเรียก `applyEditorState()`-compatible sweep เอง
+  หรือติด attribute แล้วปล่อยให้ sweep จัดการ — ส่วน **"+เพิ่มกล่อง Process" และ "+เพิ่ม Section"
+  ต้องกด "แก้ไขผัง" (เปิด `#flow-grid[data-editing]`) ก่อนด้วย ไม่ใช่แค่ล็อกอิน** เหมือนปุ่มแก้ไข/ลบ Role
+  ที่มีอยู่เดิม — ซิงก์สถานะซ่อน/แสดงของปุ่มทั้งสองผ่าน `window.pslSyncEditToolbar()` (เรียกจากทั้ง
+  `applyEditorState()` และปุ่ม `#edit-flow-btn`) อย่า toggle `.hidden` ตรงๆ ที่อื่น
+- **ระบบล็อกอิน (รหัสผ่านใช้ร่วมกันทั้งเว็บ):** `vault.js` (root) เก็บ `window.PSL_VAULT` (Token
+  เข้ารหัสด้วย AES-GCM/PBKDF2) — คนแรกที่ตั้งรหัส (ใส่ Token + ตั้งรหัสผ่าน) จะ publish ไฟล์นี้ขึ้น repo
+  ผ่าน GitHub Contents API เหมือน `overrides.js` จากนั้น **ใครก็ตามที่รู้รหัสผ่าน** ล็อกอินได้จากเบราว์เซอร์
+  ไหนก็ได้โดยไม่ต้องมี Token — รหัสผ่านคือด่านเดียวที่กันคนแปลกหน้าจากสิทธิ์เขียน repo เพราะไฟล์เข้ารหัส
+  เผยแพร่เป็นสาธารณะ **ต้องเลือกรหัสผ่านที่เดายาก** ปุ่ม "ตั้งรหัสผ่านใหม่" (เดิมชื่อ "ลืมรหัสผ่าน") เขียนทับ
+  `vault.js` ทั้งไฟล์ ทำให้รหัสเดิมใช้ไม่ได้ทันทีสำหรับทุกคน — ไม่ได้เก็บอะไรใน `localStorage` อีกแล้ว
+  (`unlockedToken` อยู่ในหน่วยความจำเท่านั้น ต้องล็อกอินใหม่ทุกครั้งที่รีเฟรช)
+- **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
+  auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report, sync active state ผ่าน `showView()`)
+  + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
+  โดยไม่จำเป็น (หน้าที่ยังไม่มี Process/Report จริงไม่ต้องมี sidebar)
+- **Section (โซน/พื้นที่ปฏิบัติงาน) เพิ่ม/แก้ไขได้ตอน runtime แล้ว** เหมือน Role — ปุ่ม "+ เพิ่ม Section"
+  (`window.pslAddZone`) เพิ่มโซนใหม่เสมอที่ท้ายผัง (`phase-head` + `phase-zone` + `zone-placeholder`
+  ว่างเปล่า) ปุ่ม "แก้ชื่อ" บน `.phase-head` (`window.pslRenameZone`) แก้ `data-zone-label` +
+  `.phase-head-title` พร้อมกัน ทั้งคู่เก็บ state ผ่าน key `zones` ใน `pslFlowState()`/DRAFT เหมือน
+  `lanes` — กล่อง Process ทุกกล่องต้องอยู่ภายใต้ Role (lane) + Stage (ตำแหน่งแถว) + Section (โซน)
+  เท่านั้น ฟอร์ม "+เพิ่มกล่อง Process" จึงบังคับเลือกทั้ง 3 อย่างเสมอ (`window.pslZoneList()` /
+  `window.pslNextRowChoices(zoneId)`) — ตัวเลือก "ต้นโซนนี้ (ก่อนขั้นตอนแรก)" มีให้ทุกโซนแม้ยังไม่มีกล่อง
+  เลยสักกล่อง (โซนว่างของ BU101/Section ใหม่) หลัง rebuild ต้อง `window.pslRebuildPhaseTabs()` เสมอ
+  เพื่อให้แท็บกรองพื้นที่ (`.focus-tabs[data-group="phase"]`) ตรงกับโซนปัจจุบัน
+- **`shiftRows(from, dir)`:** ช่วง `.phase-zone`/`.phase-head` ที่ปลายพอดีกับแถวที่แทรก (`b === from`)
+  ต้องขยายด้วย (`b < from` ถึงจะข้าม ไม่ใช่ `b <= from`) — ถ้าพลาดจุดนี้กล่องที่แทรกท้ายสุดของผังจะหลุด
+  ไม่มีโซนสังกัด (`zoneForRow()` คืน `null`) และ default zone ของฟอร์มเพิ่มกล่องจะเพี้ยนไปด้วย
 - `laneIsEmpty()` เช็คเฉพาะ `.lane-cell` เท่านั้น — ห้ามเพิ่ม `.callout` กลับเข้าไปใน selector เพราะ
   callout (เช่น "รวมผลผลิตทั้ง 2 สาย") เป็นแถบตกแต่งที่ขยายคลุมเลนใหม่ได้เอง ไม่ใช่กล่อง Process
   ถ้านับ callout ด้วยจะทำให้ลบเลนที่เพิ่งเพิ่มไม่ได้ทั้งที่ไม่มีกล่องอยู่จริง
