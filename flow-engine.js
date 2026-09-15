@@ -613,11 +613,11 @@
     })();
 
   function showView(view){
-    var pv = document.getElementById('process-view');
-    var rv = document.getElementById('report-view');
+    document.querySelectorAll('[id$="-view"]').forEach(function(el){
+      el.hidden = (el.id !== view + '-view');
+    });
     var btn = document.getElementById('report-nav-btn'); // older pages without the sidebar still have this
-    if (view === 'report') { pv.hidden = true; rv.hidden = false; if (btn) btn.hidden = true; }
-    else { pv.hidden = false; rv.hidden = true; if (btn) btn.hidden = false; }
+    if (btn) btn.hidden = (view !== 'process');
     document.querySelectorAll('.app-nav-item[data-view]').forEach(function(el){
       el.classList.toggle('is-active', el.getAttribute('data-view') === view);
     });

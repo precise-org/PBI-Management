@@ -69,9 +69,15 @@
   `vault.js` ทั้งไฟล์ ทำให้รหัสเดิมใช้ไม่ได้ทันทีสำหรับทุกคน — ไม่ได้เก็บอะไรใน `localStorage` อีกแล้ว
   (`unlockedToken` อยู่ในหน่วยความจำเท่านั้น ต้องล็อกอินใหม่ทุกครั้งที่รีเฟรช)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
-  auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report, sync active state ผ่าน `showView()`)
+  auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
   โดยไม่จำเป็น (หน้าที่ยังไม่มี Process/Report จริงไม่ต้องมี sidebar)
+- **`showView(view)` เป็น generic แล้ว** — ไม่ได้ hardcode แค่ process/report สองปุ่ม แต่ query
+  `[id$="-view"]` ทั้งหมดใน DOM แล้วโชว์เฉพาะ `#{view}-view` ที่ตรงกัน (ที่เหลือ hidden) เพิ่มเมนูใหม่ให้
+  BU ไหนแค่เพิ่มปุ่ม `.app-nav-item[data-view="xxx"]` ในเมนู `onclick="showView('xxx')"` คู่กับ
+  `<div id="xxx-view" hidden>...</div>` ใน `.app-main` ของหน้านั้น ไม่ต้องแก้ `showView()` เพิ่ม — id ที่ลง
+  ท้าย `-view` ต้องไม่ชนกับ element อื่นในหน้าเดียวกัน (ปุ่ม/เมนูที่ยังไม่มีข้อมูลจริงใส่เป็น `.pending-card`
+  แบบเดียวกับหน้า "เร็วๆ นี้" ของ BU103/BU104 ได้เลย)
 - **Section (โซน/พื้นที่ปฏิบัติงาน) เพิ่ม/แก้ไขได้ตอน runtime แล้ว** เหมือน Role — ปุ่ม "+ เพิ่ม Section"
   (`window.pslAddZone`) เพิ่มโซนใหม่เสมอที่ท้ายผัง (`phase-head` + `phase-zone` + `zone-placeholder`
   ว่างเปล่า) ปุ่ม "แก้ชื่อ" บน `.phase-head` (`window.pslRenameZone`) แก้ `data-zone-label` +
