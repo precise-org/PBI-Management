@@ -1,6 +1,7 @@
 # ProcessCap — PSL Bamboo Industry
 
-เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน GitHub Pages จาก branch `main` (root)
+เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน GitHub Pages ด้วย workflow ของเราเอง
+(`.github/workflows/deploy-pages.yml`) จาก branch `main` (root)
 → https://chadapaffy.github.io/ProcessCap/
 
 ## โครงสร้าง
@@ -28,10 +29,33 @@
    ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish ทุกไฟล์แบบ flat
 3. แตก branch ใหม่จาก `origin/main` ล่าสุดเสมอ → commit → push →
    เปิด PR (draft แล้วปลด draft) → merge → เช็คว่า workflow
-   "pages build and deployment" สำเร็จ → แจ้งผลกลับพร้อม URL
+   "Deploy site to Pages" สำเร็จ → แจ้งผลกลับพร้อม URL
+   (ถ้า workflow ไม่ trigger เอง สั่งมือได้ด้วย `mcp__github__actions_run_trigger`
+   method `run_workflow`, workflow_id `deploy-pages.yml`, ref `main` — ทำได้เพราะเป็น
+   workflow ของเราเอง ต่างจาก pipeline "pages build and deployment" ภายในของ GitHub
+   ที่สั่ง dispatch/rerun ผ่าน API ไม่ได้เลย ดูหัวข้อ "การ deploy" ด้านล่าง)
 
 (เดิมขั้นตอนนี้ต้องรอผู้ใช้อนุมัติ Artifact ก่อนจึงจะ PR/merge ได้ — ผู้ใช้ยกเลิกเงื่อนไขนี้แล้ว
 ตอนนี้ให้ publish preview เพื่อความโปร่งใสแล้ว merge ขึ้นเว็บได้เลยเมื่อตรวจสอบผ่าน Playwright แล้ว)
+
+## การ deploy
+
+Pages ใช้ **workflow ของเราเอง** (`.github/workflows/deploy-pages.yml`) ไม่ใช่โหมด "deploy from a
+branch" ของ GitHub แล้ว — trigger ทั้งจาก push เข้า `main` และสั่งมือได้ผ่าน `workflow_dispatch`
+
+เหตุผลที่เปลี่ยน: pipeline "pages build and deployment" แบบ built-in เป็น workflow ชนิด `dynamic`
+ที่ GitHub trigger เองภายใน **สั่ง rerun หรือ dispatch ผ่าน API ไม่ได้เลย** (ตอบ 404 ทุก endpoint)
+วันที่ 2026-09-15 GitHub มี outage วงกว้าง ทำให้ webhook ที่ควร trigger deploy หายไป ผลคือ merge
+เข้า `main` แล้วไม่มี deployment เกิดขึ้นเลย และ**ไม่มีวิธีกู้คืนจากฝั่ง repo ได้**เลยแม้แต่ทางเดียว
+(ลองครบแล้ว: merge push ซ้ำ, กด Save ที่ Settings → Pages, API rerun, API dispatch — ไม่ติดสักทาง)
+workflow ที่เราคุมเองแก้จุดนี้ได้ เพราะ dispatch ผ่าน API ได้ตลอด
+
+- `actions/configure-pages@v5` ใส่ `enablement: true` ไว้ ทำให้ workflow สลับ Pages source เป็น
+  "GitHub Actions" ให้เองโดยไม่ต้องเข้าไปตั้งใน Settings ด้วยมือ
+- `path: '.'` คืออัปโหลดทั้ง repo เป็น artifact ตรงๆ เพราะเว็บเป็น static ล้วนเสิร์ฟจาก root
+  (ดู `.nojekyll` ที่ root — บอก Pages ว่าไม่ต้องรัน Jekyll build)
+- `concurrency: pages` + `cancel-in-progress: false` ปล่อยให้ deploy ที่รันอยู่จบก่อนเสมอ
+  ไม่ตัดกลางคัน เพราะ deploy ที่ลงครึ่งๆ กลางๆ แย่กว่าของเก่าที่ยังใช้ได้
 
 ## หมายเหตุทางเทคนิค
 

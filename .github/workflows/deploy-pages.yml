@@ -1,0 +1,50 @@
+# Publishes the site to GitHub Pages ourselves instead of relying on the built-in
+# "deploy from a branch" pipeline. That pipeline is triggered internally by GitHub and
+# cannot be re-run or dispatched through the API, so when it stops firing — as it did
+# during the 2026-09-15 incident — there is no way to recover a deploy. This workflow is
+# ours: it runs on every push to main and can also be started by hand (workflow_dispatch).
+name: Deploy site to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish rather than cancelling it — a half-applied deploy is worse
+# than a slightly stale one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # enablement: true flips the repo's Pages source to "GitHub Actions" on its own, so
+      # this workflow can take over without anyone touching Settings by hand.
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      # The site is plain static files served from the repo root (see .nojekyll), so the
+      # whole tree is the artifact — no build step.
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
