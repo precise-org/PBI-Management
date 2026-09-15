@@ -1576,8 +1576,8 @@
       var card = el('div', 'compare-card is-' + r.verdict);
       card.appendChild(el('span', 'compare-label', r.label));
       var pair = el('div', 'compare-pair');
-      pair.appendChild(el('span', 'compare-plan', '<i>ตามหลักการ</i>' + r.plan));
-      pair.appendChild(el('span', 'compare-actual', '<i>ความเป็นจริง</i>' + r.actual));
+      pair.appendChild(el('span', 'compare-plan', '<i>ข้อมูลตาม Process</i>' + r.plan));
+      pair.appendChild(el('span', 'compare-actual', '<i>ข้อมูลตามการตรวจวัด</i>' + r.actual));
       card.appendChild(pair);
       card.appendChild(el('span', 'compare-detail', r.detail));
       if (r.note) card.appendChild(el('span', 'compare-note', r.note));
