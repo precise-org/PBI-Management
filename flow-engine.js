@@ -249,16 +249,20 @@
     btn.textContent = introLabel(btn, true);
   })();
 
-  // same collapse-by-default pattern as the intro, for the (optional, BU-specific) Oprins
-  // comparison table — pages without it (no #oprins-mapping-collapsible) just no-op. Styled
-  // as a small underline tab (see .mini-tab in style.css) rather than a button, so the label
-  // stays fixed and the open/closed state shows through aria-selected instead of label text
-  function toggleOprinsMapping(){
-    var el = document.getElementById('oprins-mapping-collapsible');
-    var btn = document.getElementById('oprins-toggle-btn');
-    if (!el || !btn) return;
-    el.hidden = !el.hidden;
-    btn.setAttribute('aria-selected', el.hidden ? 'false' : 'true');
+  // sub-tabs inside the process page ("Process กิ่งพันธุ์" vs "Oprins Mapping"), styled as small
+  // underline tabs (see .mini-tab in style.css) rather than buttons — mutually exclusive panels,
+  // matched by id convention #subtab-{name} / #tab-{name}-btn. Pages without this pair (no
+  // #subtab-cutting) just no-op, so this is safe to load on BUs that don't have the sub-tabs yet.
+  // Not persisted — like the intro toggle, every visit starts back on "cutting".
+  function showProcessTab(name){
+    var panels = document.querySelectorAll('[id^="subtab-"]');
+    if (!panels.length) return;
+    panels.forEach(function(p){
+      var isTarget = p.id === 'subtab-' + name;
+      p.hidden = !isTarget;
+      var btn = document.getElementById('tab-' + p.id.slice('subtab-'.length) + '-btn');
+      if (btn) btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+    });
   }
 
   // the sidebar and the focus-bar (dept/area filter tabs) both stick below the sticky header —

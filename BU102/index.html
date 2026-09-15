@@ -35,9 +35,11 @@
     <main class="app-main">
 
 <div id="process-view">
-<div class="mini-tab-row">
-  <button type="button" class="mini-tab" id="oprins-toggle-btn" role="tab" aria-selected="false" onclick="toggleOprinsMapping()">Oprins Mapping</button>
+<div class="mini-tab-row" role="tablist" aria-label="เลือกมุมมอง Process">
+  <button type="button" class="mini-tab" id="tab-cutting-btn" role="tab" aria-selected="true" onclick="showProcessTab('cutting')">Process กิ่งพันธุ์</button>
+  <button type="button" class="mini-tab" id="tab-oprins-btn" role="tab" aria-selected="false" onclick="showProcessTab('oprins')">Oprins Mapping</button>
 </div>
+<div id="subtab-cutting">
 <div class="intro-toggle-row">
   <button type="button" class="intro-toggle-btn" id="intro-toggle-btn" data-intro-label="หัวเอกสาร–สัญลักษณ์ผังงาน" onclick="toggleIntro()">ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)</button>
 </div>
@@ -256,34 +258,36 @@
     รหัสเอกสาร วันที่มีผลบังคับใช้ เอกสารอ้างอิง และผู้ลงนาม เป็นค่าตั้งต้น/ตัวอย่างที่ต้องได้รับการกำหนดและอนุมัติจริงก่อนนำไปใช้งาน
   </p>
 </section>
+</div>
 
-<div id="oprins-mapping-collapsible" hidden>
-<section class="section">
-  <div class="section-head"><span class="num">06</span><h2>เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h2></div>
-  <p class="section-note">
+<div id="subtab-oprins" hidden>
+<header class="report-header">
+  <span class="eyebrow">Reference Mapping</span>
+  <h1>เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h1>
+  <p class="sub">
     Oprins Plant NV (เบลเยียม) เป็นผู้พัฒนาโพรโทคอลการเพาะเลี้ยงเนื้อเยื่อไผ่เชิงพาณิชย์ต้นแบบ (Gielis &amp; Oprins, 2002)
     แบ่งกระบวนการเป็น 7 Stage (0–6) — ตารางนี้จับคู่แต่ละ Stage ของ Oprins กับขั้นตอนจริงของ Business 102
     โดยดูเฉพาะลำดับขั้นตอน ไม่เกี่ยวกับ Role/แผนกที่รับผิดชอบ เพื่อให้เห็นว่ากระบวนการจริงเดินตามต้นแบบในส่วนไหนบ้าง
   </p>
-  <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
-    <table class="rev-table">
-      <thead><tr><th>Oprins Stage</th><th>คำอธิบาย (Oprins)</th><th>ขั้นตอนจริงของ BU102</th><th>เหตุผลที่จับคู่</th></tr></thead>
-      <tbody>
-        <tr><td class="mono">0</td><td>Selection and Preparation</td><td class="placeholder">ก่อนขั้นที่ 1 (ยังไม่มีขั้นตอนแยกในผัง)</td><td>การคัดชิ้นส่วนไผ่ต้นแบบ เป็นงานเตรียมการก่อนตัดใส่ขวด</td></tr>
-        <tr><td class="mono">1</td><td>Initiation in Tissue Culture</td><td>ขั้นที่ 1–3</td><td>สูตร M2 ทั้งหมด — สร้างเนื้อเยื่อสะอาดปลอดเชื้อรอบแรก</td></tr>
-        <tr><td class="mono">2</td><td>In vitro propagation</td><td>ขั้นที่ 4–9 (รวมขั้นที่ 10A ที่วนกลับ)</td><td>สูตร M28 — Sub-culture เพิ่มจำนวนซ้ำหลายรอบ</td></tr>
-        <tr><td class="mono">3</td><td>Preparation for transplanting in greenhouse</td><td>ขั้นที่ 10B</td><td>สูตร M31 (เร่งราก) — เตรียมกล้าก่อนออกจากขวด ยังอยู่ในห้อง LAB</td></tr>
-        <tr><td class="mono">4</td><td>Planting in Lab Greenhouse</td><td>ขั้นที่ 11–13</td><td>ปรับอุณหภูมิ + ล้างราก + Hardening ลงตะกร้า (จุดเริ่มโซนนอกห้อง LAB)</td></tr>
-        <tr><td class="mono">5</td><td>Potting and Nursery Care</td><td>ขั้นที่ 14–15</td><td>ย้ายลงถุง 3 นิ้ว → เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</td></tr>
-        <tr><td class="mono">6</td><td>Finished Product</td><td>ขั้นที่ 16</td><td>เลี้ยงจนสูง 100 ซม. พร้อมส่งมอบ</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="section-note" style="margin-top:10px;">
-    Oprins Stage 0–3 (เตรียมชิ้นส่วน + เพาะเลี้ยงในขวด) ตรงกับโซน <b>ในห้อง LAB</b> ของผังนี้พอดี ส่วน Stage 4–6 (ปลูกลงวัสดุจริง) ตรงกับโซน <b>นอกห้อง LAB</b>
-    — การจับคู่นี้เป็นการวิเคราะห์เบื้องต้นจากสูตรอาหารที่เปลี่ยน (M2 → M28 → M31 → วัสดุปลูก) และตำแหน่งทางกายภาพของกล้าไผ่ ยังไม่ใช่เอกสารที่ได้รับการยืนยันจาก Oprins โดยตรง
-  </p>
-</section>
+</header>
+<div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+  <table class="rev-table">
+    <thead><tr><th>Oprins Stage</th><th>คำอธิบาย (Oprins)</th><th>ขั้นตอนจริงของ BU102</th><th>เหตุผลที่จับคู่</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">0</td><td>Selection and Preparation</td><td class="placeholder">ก่อนขั้นที่ 1 (ยังไม่มีขั้นตอนแยกในผัง)</td><td>การคัดชิ้นส่วนไผ่ต้นแบบ เป็นงานเตรียมการก่อนตัดใส่ขวด</td></tr>
+      <tr><td class="mono">1</td><td>Initiation in Tissue Culture</td><td>ขั้นที่ 1–3</td><td>สูตร M2 ทั้งหมด — สร้างเนื้อเยื่อสะอาดปลอดเชื้อรอบแรก</td></tr>
+      <tr><td class="mono">2</td><td>In vitro propagation</td><td>ขั้นที่ 4–9 (รวมขั้นที่ 10A ที่วนกลับ)</td><td>สูตร M28 — Sub-culture เพิ่มจำนวนซ้ำหลายรอบ</td></tr>
+      <tr><td class="mono">3</td><td>Preparation for transplanting in greenhouse</td><td>ขั้นที่ 10B</td><td>สูตร M31 (เร่งราก) — เตรียมกล้าก่อนออกจากขวด ยังอยู่ในห้อง LAB</td></tr>
+      <tr><td class="mono">4</td><td>Planting in Lab Greenhouse</td><td>ขั้นที่ 11–13</td><td>ปรับอุณหภูมิ + ล้างราก + Hardening ลงตะกร้า (จุดเริ่มโซนนอกห้อง LAB)</td></tr>
+      <tr><td class="mono">5</td><td>Potting and Nursery Care</td><td>ขั้นที่ 14–15</td><td>ย้ายลงถุง 3 นิ้ว → เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</td></tr>
+      <tr><td class="mono">6</td><td>Finished Product</td><td>ขั้นที่ 16</td><td>เลี้ยงจนสูง 100 ซม. พร้อมส่งมอบ</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="section-note" style="margin-top:10px;">
+  Oprins Stage 0–3 (เตรียมชิ้นส่วน + เพาะเลี้ยงในขวด) ตรงกับโซน <b>ในห้อง LAB</b> ของผังนี้พอดี ส่วน Stage 4–6 (ปลูกลงวัสดุจริง) ตรงกับโซน <b>นอกห้อง LAB</b>
+  — การจับคู่นี้เป็นการวิเคราะห์เบื้องต้นจากสูตรอาหารที่เปลี่ยน (M2 → M28 → M31 → วัสดุปลูก) และตำแหน่งทางกายภาพของกล้าไผ่ ยังไม่ใช่เอกสารที่ได้รับการยืนยันจาก Oprins โดยตรง
+</p>
 </div>
 </div>
 
