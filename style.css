@@ -646,7 +646,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .kpi-total-row td:nth-child(2){white-space:normal;}
 
 /* ---------- intro collapse toggle ---------- */
-.intro-toggle-row{display:flex; justify-content:flex-end; margin-bottom:10px;}
+.intro-toggle-row{display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
 .intro-toggle-btn{
   font:inherit; font-size:12.5px; font-weight:600; color:var(--handover);
   background:var(--handover-soft); border:1px solid var(--handover); border-radius:999px;

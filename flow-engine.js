@@ -249,6 +249,23 @@
     btn.textContent = introLabel(btn, true);
   })();
 
+  // same collapse-by-default pattern as the intro, for the (optional, BU-specific) Oprins
+  // comparison table — pages without it (no #oprins-mapping-collapsible) just no-op
+  function toggleOprinsMapping(){
+    var el = document.getElementById('oprins-mapping-collapsible');
+    var btn = document.getElementById('oprins-toggle-btn');
+    if (!el || !btn) return;
+    el.hidden = !el.hidden;
+    btn.textContent = el.hidden ? 'แสดงตาราง Oprins Mapping' : 'ซ่อนตาราง Oprins Mapping';
+  }
+  (function(){
+    var el = document.getElementById('oprins-mapping-collapsible');
+    var btn = document.getElementById('oprins-toggle-btn');
+    if (!el || !btn) return;
+    el.hidden = true;
+    btn.textContent = 'แสดงตาราง Oprins Mapping';
+  })();
+
   // the sidebar and the focus-bar (dept/area filter tabs) both stick below the sticky header —
   // measured, not hardcoded, since the header's own height changes when it wraps to two lines
   // on a narrow screen
@@ -2146,35 +2163,46 @@
       });
     }
 
-    var zoneField = dlg.querySelector('[data-f="zone"]');
     var shapeField = dlg.querySelector('[data-f="shape"]');
     shapeField.innerHTML = (window.pslShapeOptions || []).map(function(o){
       return '<option value="' + o.value + '">' + esc(o.label) + '</option>';
     }).join('');
-    function populateAfterChoices(zoneId){
-      dlg.querySelector('[data-f="after"]').innerHTML = window.pslNextRowChoices(zoneId).map(function(r){
-        return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
+
+    // one unified list spanning every Section, grouped under an <optgroup> per Section —
+    // the Section itself is never a separate field the user picks: it's implied by whichever
+    // anchor row they choose here, and `addBox`/`moveBox` derive it straight from that row
+    // (zoneForRow(at)) regardless. An earlier version filtered this list down to a single
+    // Section chosen from its own dropdown (defaulting to the LAST one), which meant every
+    // earlier Section's steps were invisible until you noticed and changed that dropdown first —
+    // in effect, inserting a step anywhere but the very end of the flow looked impossible.
+    function populateAfterChoices(){
+      var afterField = dlg.querySelector('[data-f="after"]');
+      var choices = window.pslNextRowChoices(null);
+      var zones = window.pslZoneList();
+      if (!zones.length) {
+        afterField.innerHTML = choices.map(function(r){
+          return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
+        }).join('');
+        return;
+      }
+      var byZone = {};
+      choices.forEach(function(r){
+        var key = r.zone || '';
+        (byZone[key] = byZone[key] || []).push(r);
+      });
+      afterField.innerHTML = zones.map(function(z){
+        var rows = (byZone[z.id] || []).sort(function(a, b){ return a.row - b.row; });
+        if (!rows.length) return '';
+        return '<optgroup label="' + esc(z.name) + '">' +
+          rows.map(function(r){ return '<option value="' + r.row + '">' + esc(r.label) + '</option>'; }).join('') +
+          '</optgroup>';
       }).join('');
     }
-    zoneField.addEventListener('change', function(){ populateAfterChoices(this.value || null); });
 
-    function populateColZone(defaultZoneId){
+    function populateCol(){
       dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
         return '<option value="' + l.col + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
       }).join('');
-      var zones = window.pslZoneList();
-      if (zones.length) {
-        zoneField.closest('label').hidden = false;
-        zoneField.innerHTML = zones.map(function(z){ return '<option value="' + z.id + '">' + esc(z.name) + '</option>'; }).join('');
-        // default to whichever zone is declared last (the bottom of the flow), unless the
-        // caller wants a specific zone selected (e.g. the box's current one, when moving it)
-        zoneField.value = defaultZoneId && zones.some(function(z){ return z.id === defaultZoneId; })
-          ? defaultZoneId : zones[zones.length - 1].id;
-        populateAfterChoices(zoneField.value || null);
-      } else {
-        zoneField.closest('label').hidden = true;
-        populateAfterChoices(null);
-      }
     }
 
     addBtn.addEventListener('click', function(){
@@ -2184,7 +2212,8 @@
       dlg.querySelector('[data-dialog-title]').textContent = 'เพิ่มกล่อง Process';
       dlg.querySelector('[data-act="add"]').textContent = 'เพิ่มกล่อง';
       dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = false; });
-      populateColZone(null);
+      populateCol();
+      populateAfterChoices();
       shapeField.value = 'process';
       ['label', 'meta', 'step'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
       dlg.hidden = false;
@@ -2200,7 +2229,8 @@
       var cell = node.closest('.lane-cell');
       var colM = (cell.getAttribute('style') || '').match(/grid-column:\s*(\d+)/);
       var curCol = colM ? colM[1] : null;
-      var curZone = cell.getAttribute('data-phase') || null;
+      var rowM = (cell.getAttribute('style') || '').match(/grid-row:\s*(\d+)/);
+      var curRow = rowM ? parseInt(rowM[1], 10) : null;
       var curShape = ['process', 'terminator', 'decision'].filter(function(s){
         return node.classList.contains('shape-' + s);
       })[0] || 'process';
@@ -2210,8 +2240,20 @@
       dlg.querySelector('[data-dialog-title]').textContent = 'ย้ายตำแหน่ง / เปลี่ยนรูปแบบ';
       dlg.querySelector('[data-act="add"]').textContent = 'ย้าย/บันทึก';
       dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = true; });
-      populateColZone(curZone);
+      populateCol();
+      populateAfterChoices();
       if (curCol) dlg.querySelector('[data-f="col"]').value = curCol;
+      if (curRow != null) {
+        // default "after" to the anchor immediately above the box's current spot, so opening
+        // the move dialog starts near where the box already is instead of the very first option
+        var afterField = dlg.querySelector('[data-f="after"]');
+        var best = null;
+        Array.prototype.forEach.call(afterField.options, function(o){
+          var r = parseInt(o.value, 10);
+          if (r < curRow && (best == null || r > best)) best = r;
+        });
+        if (best != null) afterField.value = String(best);
+      }
       shapeField.value = curShape;
       dlg.querySelector('[data-f="step"]').value = '';
       dlg.hidden = false;
