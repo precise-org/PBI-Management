@@ -361,6 +361,12 @@
     svg.innerHTML = paths.join('');
   }
   window.addEventListener('resize', function(){ requestAnimationFrame(drawConnectors); });
+  // the org view starts `hidden` (process is the default view), so the very first render()
+  // above measures every card's getBoundingClientRect() while [hidden]{display:none} makes
+  // them all zero-size — the connector lines come out degenerate until something redraws
+  // them later (switching edit mode on/off calls render() again while the view is visible).
+  // showView() calls this once the view is actually shown so the lines are right the first time.
+  window.pslOrg.redraw = drawConnectors;
 
   /* ---------- publish (same GitHub Contents API flow as overrides.js) ---------- */
 
