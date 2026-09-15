@@ -43,7 +43,7 @@
     isDirty = false;
   };
   window.addEventListener('beforeunload', function(e){
-    if (!isDirty) return;
+    if (!isDirty && !(window.pslOrgIsDirty && window.pslOrgIsDirty())) return;
     e.preventDefault();
     e.returnValue = ''; // the browser shows its own generic text regardless of this value
   });
@@ -134,6 +134,7 @@
         var btn = document.getElementById(id);
         if (btn) btn.hidden = !(on && editing);
       });
+      if (window.pslOrg && window.pslOrg.syncToolbar) window.pslOrg.syncToolbar();
     };
 
     function applyEditorState(on){
@@ -149,6 +150,7 @@
         if (grid) grid.removeAttribute('data-editing');
         var efb = document.getElementById('edit-flow-btn');
         if (efb) { efb.classList.remove('is-on'); efb.textContent = 'แก้ไขผัง'; }
+        if (window.pslOrg && window.pslOrg.forceEditOff) window.pslOrg.forceEditOff();
       }
       window.pslSyncEditToolbar();
     }
