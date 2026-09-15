@@ -206,7 +206,7 @@ p{margin:0;}
 .lane-cell-drop-target{outline:2px dashed var(--handover); outline-offset:2px; border-radius:6px;}
 .lane-cell-drop-target.is-blocked{outline-color:#c0392b;}
 .shape-terminator{
-  margin:auto; width:100%; text-align:center; background:var(--surface); border:2px solid var(--ink);
+  margin:auto; width:100%; text-align:center; background:var(--surface); border:1.6px solid var(--handover);
   border-radius:999px; padding:10px 14px; font-size:12.5px;
 }
 .shape-process{
@@ -216,7 +216,7 @@ p{margin:0;}
 .shape-decision{width:100%; display:flex; flex-direction:column; align-items:center;}
 .diamond-inner{
   margin:auto; width:100%; max-width:300px; aspect-ratio:1.5; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
-  background:var(--decision-soft); border:1.8px solid var(--decision);
+  background:var(--surface); border:1.6px solid var(--handover);
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   padding:8px 14px; text-align:center; font-size:11.5px;
 }
