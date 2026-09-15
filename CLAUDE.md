@@ -172,15 +172,21 @@
   ผ่าน GitHub Contents API แบบเดียวกับ `overrides.js` แต่เป็นปุ่ม/ไฟล์คนละตัว (`#org-publish-btn` เขียน
   `window.ORG_OVERRIDES`) — **ยังไม่มี live-reload watcher ข้ามแท็บ** สำหรับผัง Organization (ต่างจาก
   `pslCheckLiveOverrides` ของผัง Process) เป็น scope ที่ยังไม่ได้ทำในเวอร์ชันเบื้องต้นนี้
-- **ตาราง Oprins Mapping (BU102 เท่านั้น, `#oprins-mapping-collapsible` ใน `#process-view`):** เทียบ
-  Stage 0–6 ของ Oprins (ต้นแบบผลิตภัณฑ์ไผ่ Gielis &amp; Oprins 2002) กับขั้นที่ 1–16 จริงของ BU102 แบบ
-  ตารางล้วน ไม่มี Role/แผนกเข้ามาเกี่ยวข้อง — ซ่อนโดย default เหมือน `#intro-collapsible` แต่ตัวเปิด/ปิด
-  เป็น `.mini-tab` (`#oprins-toggle-btn`) ไม่ใช่ปุ่มทรงยา — คนละ row กับ `.intro-toggle-row` ของปุ่ม
-  "ซ่อนข้อมูลนำ" เจตนาให้แยกกันชัดเจน (ชิดซ้าย, สไตล์ underline tab, label คงที่ว่า "Oprins Mapping" ไม่
-  สลับข้อความ เปิด/ปิดบอกผ่าน `aria-selected` แทน — `.mini-tab[aria-selected="true"]` เท่านั้นที่ได้สี
-  `--brand`+เส้นใต้) `toggleOprinsMapping()` ใน flow-engine.js — no-op ถ้าไม่มี element เหล่านี้ในหน้า
-  จึงไม่กระทบ BU อื่น — `.mini-tab`/`.mini-tab-row` เป็น class ทั่วไป เผื่อมี "แท็บเล็ก" แบบนี้เพิ่มทีหลัง
-  (เช่นแผนผู้ใช้ที่จะแยกหน้า Oprins ออกเป็น tab คู่กับ Process กิ่งพันธุ์/Process เมล็ดในอนาคต) เนื้อหาตาราง
-  (การจับคู่ Stage) เป็น static HTML ล้วนใน `BU102/index.html` ไม่ใช่ค่าที่ประมวลผล/แก้ไขได้จาก UI — ถ้าจะแก้การจับคู่
-  ต้องแก้ตรง markup ตารางนี้โดยตรง เนื้อหาเป็นการวิเคราะห์เบื้องต้น (จากสูตรอาหาร M2→M28→M31→วัสดุปลูก
-  และโซนในห้อง/นอกห้อง LAB) ไม่ใช่เอกสารที่ยืนยันจาก Oprins โดยตรง — ผู้ใช้ทราบแล้วและจะเพิ่มเติม/แก้ไขเอง
+- **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process กิ่งพันธุ์" / "Oprins Mapping"** —
+  `.mini-tab-row` บนสุดของ `#process-view` มี 2 ปุ่ม `#tab-cutting-btn`/`#tab-oprins-btn` (`role="tab"`,
+  สไตล์ underline tab ชิดซ้ายแบบ `.mini-tab`) สลับ panel คู่กัน `#subtab-cutting` (เนื้อหาผังกระบวนการเดิม
+  ทั้งหมด — intro-toggle-row, intro-collapsible, ผัง swimlane, หัวข้อการอนุมัติเอกสาร) กับ `#subtab-oprins`
+  (ตาราง Oprins Mapping) — mutually exclusive, default เปิดที่ `cutting` เสมอทุกครั้งที่โหลดหน้า (ไม่จำสถานะ
+  เหมือน intro/focus) ผ่าน `hidden` attribute ที่ตั้งไว้ใน static HTML อยู่แล้ว (ไม่มี init script) —
+  สลับผ่าน `window.showProcessTab(name)` ใน flow-engine.js ซึ่งเป็น generic: query ทุก element ที่ id
+  ขึ้นต้นด้วย `subtab-` แล้วโชว์เฉพาะ `#subtab-{name}` (ที่เหลือ hidden) พร้อม sync `aria-selected` ของปุ่ม
+  `#tab-{name}-btn` ที่จับคู่กันด้วย id convention นี้ — เพิ่ม sub-tab ใหม่ (เช่น "Process เมล็ด" ตามแผนผู้ใช้)
+  แค่เพิ่มปุ่ม `.mini-tab` คู่กับ panel `#subtab-xxx` ตาม convention เดิม ไม่ต้องแก้ `showProcessTab()` —
+  no-op ถ้าหน้าไม่มี `#subtab-*` เลย (เช่น BU101/BU103/BU104) จึงไม่กระทบ BU อื่น — ตาราง Oprins Mapping
+  (เทียบ Stage 0–6 ของ Oprins ต้นแบบผลิตภัณฑ์ไผ่ Gielis &amp; Oprins 2002 กับขั้นที่ 1–16 จริงของ BU102
+  ไม่มี Role/แผนกเข้ามาเกี่ยวข้อง) อยู่ใน `#subtab-oprins` ใช้หัวข้อสไตล์ `.report-header` (eyebrow/h1/sub)
+  เหมือนหน้า "รายงานผลเชิงตัวเลข" แทนเลขหัวข้อ `.section-head` แบบเอกสาร QWP เพราะแยกเป็นหน้าของตัวเองแล้ว
+  ไม่ใช่ส่วนต่อท้ายเอกสารเดิมอีกต่อไป — เนื้อหาตาราง (การจับคู่ Stage) เป็น static HTML ล้วนใน
+  `BU102/index.html` ไม่ใช่ค่าที่ประมวลผล/แก้ไขได้จาก UI — ถ้าจะแก้การจับคู่ต้องแก้ตรง markup ตารางนี้โดยตรง
+  เนื้อหาเป็นการวิเคราะห์เบื้องต้น (จากสูตรอาหาร M2→M28→M31→วัสดุปลูก และโซนในห้อง/นอกห้อง LAB) ไม่ใช่เอกสาร
+  ที่ยืนยันจาก Oprins โดยตรง — ผู้ใช้ทราบแล้วและจะเพิ่มเติม/แก้ไขเอง
