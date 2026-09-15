@@ -1106,6 +1106,24 @@
       var n = head.querySelector('.lane-head-name');
       if (n) n.textContent = name;
     }
+    // the small badge under a Role's name (e.g. "IN-LAB" / "NON-LAB") — free text, optional
+    function tagOf(head){
+      var t = head.querySelector('.lane-head-tag');
+      return t ? t.textContent.trim() : '';
+    }
+    function setTag(head, tag){
+      var t = head.querySelector('.lane-head-tag');
+      if (!tag) { if (t) t.remove(); return; }
+      if (!t) {
+        t = document.createElement('span');
+        t.className = 'lane-head-tag';
+        // keep the badge between the name and the (edit-mode-only) tool buttons, matching
+        // the static markup order — appending after the tools would sit the badge below them
+        var tools = head.querySelector('.lane-head-tools');
+        if (tools) head.insertBefore(t, tools); else head.appendChild(t);
+      }
+      t.textContent = tag;
+    }
 
     window.pslLanes = {
       roleHeads: roleHeads, columnOf: colOf,
@@ -1196,7 +1214,7 @@
 
     /* --- lane operations --- */
 
-    function addLane(dept, name, id, silent){
+    function addLane(dept, name, id, tag, silent){
       var heads = roleHeads();
       var mine = heads.filter(function(h){ return deptOf(h) === dept; });
       var at;
@@ -1213,6 +1231,7 @@
       head.innerHTML = '<span class="lane-head-name">' + esc(name) + '</span>';
       grid.appendChild(head);
       decorate(head);
+      if (tag) setTag(head, tag);
       syncDeptHeaders();
       applyTemplate();
       if (!silent) { persist(); redraw(); }
@@ -1240,6 +1259,7 @@
             id: h.getAttribute('data-lane-id'),
             dept: deptOf(h),
             name: nameOf(h),
+            tag: tagOf(h),
             custom: h.getAttribute('data-lane-id').indexOf('lane-x') === 0
           };
         })
@@ -1253,6 +1273,7 @@
       var tools = document.createElement('span');
       tools.className = 'lane-head-tools';
       tools.innerHTML = '<button type="button" class="lane-tool" data-act="rename" title="เปลี่ยนชื่อ Role">แก้ชื่อ</button>' +
+                        '<button type="button" class="lane-tool" data-act="rename-tag" title="เปลี่ยนข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB)">แก้ Tag</button>' +
                         '<button type="button" class="lane-tool" data-act="remove" title="ลบเลนนี้">ลบ</button>';
       head.appendChild(tools);
     }
@@ -1296,18 +1317,22 @@
         el.appendChild(btn);
       });
 
-      // replay saved lanes: first the added ones, then every name
+      // replay saved lanes: first the added ones, then every name + tag
       var saved = loadState('lanes');
       if (saved && saved.lanes) {
         saved.lanes.forEach(function(l){
           if (!l.custom || grid.querySelector('[data-lane-id="' + l.id + '"]')) return;
           var n = parseInt(String(l.id).replace('lane-x', ''), 10);
           if (!isNaN(n) && n > customSeq) customSeq = n;
-          addLane(l.dept, l.name, l.id, true);
+          addLane(l.dept, l.name, l.id, l.tag, true);
         });
         saved.lanes.forEach(function(l){
           var h = grid.querySelector('[data-lane-id="' + l.id + '"]');
-          if (h) setName(h, l.name);
+          if (!h) return;
+          setName(h, l.name);
+          // older saved lanes have no `tag` key at all — leave those role's badge untouched
+          // rather than reading it as "clear the tag" (only an explicit '' means "no tag")
+          if (Object.prototype.hasOwnProperty.call(l, 'tag')) setTag(h, l.tag);
         });
       }
       applyTemplate();
@@ -1371,7 +1396,23 @@
       if (btn.classList.contains('lane-add')) {
         var dept = btn.getAttribute('data-dept');
         openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อ Role ใหม่', function(v){
-          if (v) addLane(dept, v);
+          if (!v) return;
+          // added (and persisted) with the name alone first, so cancelling the tag step below
+          // never leaves a Role that exists on screen but was never actually saved
+          var head = addLane(dept, v);
+          // then chain straight into the tag prompt so a new Role gets the same "IN-LAB / NON-LAB"
+          // style badge the built-in Roles have, instead of only ever getting one via "แก้ Tag" later —
+          // deferred a tick because commitEditor() closes the (shared) editor right after this
+          // callback returns, which would instantly hide the very prompt we're about to open
+          setTimeout(function(){
+            openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
+              'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่างได้)', function(tag){
+                if (!tag) return;
+                setTag(head, tag);
+                persist();
+                redraw();
+              });
+          }, 0);
         });
         return;
       }
@@ -1399,6 +1440,15 @@
           persist();
           redraw();
         });
+      } else if (btn.getAttribute('data-act') === 'rename-tag') {
+        // unlike the name, an empty tag is a valid, deliberate choice (no badge shown) —
+        // only Cancel/Escape skips this callback entirely, so blank here means "clear it"
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, tagOf(head),
+          'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่าง = ไม่แสดง)', function(v){
+            setTag(head, v);
+            persist();
+            redraw();
+          });
       } else if (btn.getAttribute('data-act') === 'remove') {
         removeLane(head);
       }
