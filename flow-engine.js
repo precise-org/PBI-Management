@@ -250,21 +250,16 @@
   })();
 
   // same collapse-by-default pattern as the intro, for the (optional, BU-specific) Oprins
-  // comparison table — pages without it (no #oprins-mapping-collapsible) just no-op
+  // comparison table — pages without it (no #oprins-mapping-collapsible) just no-op. Styled
+  // as a small underline tab (see .mini-tab in style.css) rather than a button, so the label
+  // stays fixed and the open/closed state shows through aria-selected instead of label text
   function toggleOprinsMapping(){
     var el = document.getElementById('oprins-mapping-collapsible');
     var btn = document.getElementById('oprins-toggle-btn');
     if (!el || !btn) return;
     el.hidden = !el.hidden;
-    btn.textContent = el.hidden ? 'แสดงตาราง Oprins Mapping' : 'ซ่อนตาราง Oprins Mapping';
+    btn.setAttribute('aria-selected', el.hidden ? 'false' : 'true');
   }
-  (function(){
-    var el = document.getElementById('oprins-mapping-collapsible');
-    var btn = document.getElementById('oprins-toggle-btn');
-    if (!el || !btn) return;
-    el.hidden = true;
-    btn.textContent = 'แสดงตาราง Oprins Mapping';
-  })();
 
   // the sidebar and the focus-bar (dept/area filter tabs) both stick below the sticky header —
   // measured, not hardcoded, since the header's own height changes when it wraps to two lines

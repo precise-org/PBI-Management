@@ -654,6 +654,16 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 .intro-toggle-btn:hover{background:var(--handover); color:var(--surface);}
 
+/* ---------- small underline tab (e.g. Oprins Mapping) — plain text, not a button ---------- */
+.mini-tab-row{display:flex; justify-content:flex-start; gap:18px; border-bottom:1px solid var(--line); margin-bottom:14px;}
+.mini-tab{
+  font:inherit; font-size:13.5px; font-weight:600; color:var(--ink-soft);
+  background:none; border:none; border-bottom:2px solid transparent;
+  padding:9px 2px 8px; margin-bottom:-1px; cursor:pointer;
+}
+.mini-tab:hover{color:var(--ink);}
+.mini-tab[aria-selected="true"]{color:var(--brand); border-bottom-color:var(--brand);}
+
 .stale-banner{
   display:flex; flex-direction:column; gap:4px; margin-bottom:18px;
   background:var(--decision-soft); border:1px solid var(--decision); border-left-width:4px;
