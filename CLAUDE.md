@@ -228,3 +228,25 @@
   หลัง publish สำเร็จ (เหมือน `pslMarkOverridesFresh` ของผัง Process) กัน publish ของตัวเองไป trigger
   auto-reload ใส่ตัวเอง — เปิดเผยเป็น `window.pslOrg.checkLiveOverrides`/`window.pslOrg.markOverridesFresh`
   (คู่ชื่อเดียวกับฝั่ง Process แต่แยกฟังก์ชัน/แยก baseline คนละตัวกัน เพราะเป็นไฟล์คนละไฟล์)
+- **หน้ารายงานผลเชิงตัวเลข (`#report-view`, ส่วน "00" `#actual-section` ใน `BU102/index.html` + IIFE
+  "plan against actual" ใน flow-engine.js) เป็นข้อมูลของสาย "กิ่งพันธุ์" (Tissue Culture) เท่านั้น
+  ติดป้ายไว้ชัดเจนทั้งที่ `.report-header h1`/`.sub` และหัวข้อ section 00** — สาย "เมล็ด" ยังไม่มีรายงาน
+  (การ์ด `#seed-report-pending` แบบเดียวกับ `.pending-card` ของ BU101/103/104 อยู่ระหว่าง header กับ section
+  00 อธิบายเหตุผล: ข้อมูลเพาะเมล็ดในดินในไฟล์ต้นทางมีแค่ไม่กี่แถว ไม่มีรหัสล็อต/Stage กำกับ ยังสรุปเป็นรายงาน
+  ไม่ได้) — คำเทียบสองฝั่งเปลี่ยนชื่อจาก "ตามหลักการ"/"ความเป็นจริง" เป็น **"ข้อมูลตาม Process"/
+  "ข้อมูลตามการตรวจวัด"** ทั้งที่ section-head และทุก `.compare-plan`/`.compare-actual` card
+  — **`window.BU102_ACTUALS.funnelByStep`** (แทนที่ `funnel` แบบ 3 ช่วงกว้างเดิม) มี 1 entry ต่อขั้นตอนจริง
+  1 ตัว (1–10B + entry รวม "11-16") พร้อม `lots` เป็นจำนวนล็อตจริงที่นับจากไฟล์ต้นทาง (`Transfer.state`
+  สำหรับขั้น 2–10A, `Rooting.State` สำหรับขั้น 10B) — **`lots: null` ≠ `lots: 0`**: `null` แปลว่าไม่มีข้อมูล
+  ระดับล็อตในไฟล์เลย (ขั้นที่ 11–16) เรนเดอร์เป็นข้อความ "ยังไม่มีข้อมูล" ไม่ใช่แท่งกว้าง 0 — ส่วน `0` (ขั้นที่ 8)
+  แปลว่ามีการติดตาม Stage นี้จริงแต่ไม่มีล็อตไหนถูกระบุเข้าขั้นนี้เลย — **`funnelCoverageNote`** เตือนไว้เสมอว่า
+  ตัวเลขขั้น 2–10A มาจาก field `state` ที่กรอกไว้แค่ ~21% ของแถวที่มีเลขล็อตในชีท Transrf จึงเป็นค่าต่ำกว่าจริง
+  มาก ห้ามเข้าใจว่าเป็นยอดที่เดินครบทุกล็อต — **`byVariety`** (array เรียงจากล็อตมากไปน้อย) มาจากนับ
+  distinct `Preparation ID (PK)` ต่อ `Variety ID (FK)` ในชีท "การเพาะเลี้ยงเริ่มต้น" (ชีทเดียวที่ทุกล็อตต้องผ่าน
+  จึง coverage 100%) แต่ละ entry มี `inRegistry: false` ถ้ารหัสสายพันธุ์นั้นไม่พบในชีทหลัก "Bamboo Varity"
+  (จาก data-entry typo — สลับ Type Seed/Brace หรือพิมพ์รหัสผิด) แถบกราฟของ entry ที่ `inRegistry:false`
+  ใช้คลาส `.funnel-bar.is-loss` (สีแดงเหมือนกราฟความสูญเสีย) เพื่อให้เห็นชัดว่าเป็นข้อมูลที่ต้องตรวจสอบ —
+  ทั้ง `funnelByStep`/`byVariety`/`funnelCoverageNote`/`varietyDataIssues` คำนวณจากไฟล์ต้นทาง
+  `Bamboo_tissue_culture_reports.xlsx` (แท็บ Transfer/Rooting/การเพาะเลี้ยงเริ่มต้น/Bamboo Varity) ตรงๆ
+  ไม่ใช่ประมาณการ — ถ้าข้อมูลอัปเดต ต้องคำนวณ distinct-lot-per-stage/per-variety ใหม่จากไฟล์จริงเสมอ
+  (นับ `Preparation ID (PK)` แบบ distinct ไม่ใช่นับแถว เพราะ 1 ล็อตมีได้หลายแถว/รอบ)

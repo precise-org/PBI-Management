@@ -1584,19 +1584,51 @@
       host.appendChild(card);
     });
 
+    // one row per real step (not the old 3 collapsed checkpoints) — a step with `lots: null`
+    // has no per-lot data in the source file at all (steps 11-16), which reads very
+    // differently from "lots: 0" (step 8 — tracked, but no lot was ever tagged into it)
     var funnel = document.getElementById('actual-funnel');
-    var top = A.funnel[0].lots;
-    A.funnel.forEach(function(f){
+    var funnelTop = Math.max.apply(null, A.funnelByStep.map(function(f){ return f.lots || 0; }));
+    A.funnelByStep.forEach(function(f){
       var row = el('div', 'funnel-row');
       row.appendChild(el('span', 'funnel-label', f.label));
       var track = el('span', 'funnel-track');
-      var bar = el('span', 'funnel-bar');
-      bar.style.width = (100 * f.lots / top) + '%';
-      track.appendChild(bar);
-      row.appendChild(track);
-      row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต (' + Math.round(100 * f.lots / top) + '%)'));
+      if (f.lots == null) {
+        row.appendChild(track);
+        row.appendChild(el('span', 'funnel-value', 'ยังไม่มีข้อมูล'));
+      } else {
+        var bar = el('span', 'funnel-bar');
+        bar.style.width = (funnelTop ? 100 * f.lots / funnelTop : 0) + '%';
+        track.appendChild(bar);
+        row.appendChild(track);
+        row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต' +
+          (funnelTop ? ' (' + Math.round(100 * f.lots / funnelTop) + '%)' : '')));
+      }
       funnel.appendChild(row);
     });
+    document.getElementById('actual-funnel-note').textContent = A.funnelCoverageNote;
+
+    // lots broken down by real สายพันธุ์ (Variety ID) — an id not found in the master
+    // "Bamboo Varity" registry is flagged both in the label and with the loss-red bar color,
+    // since it's almost certainly a data-entry typo rather than a real, uncatalogued variety
+    var varietyHost = document.getElementById('actual-variety');
+    var varietyTop = Math.max.apply(null, A.byVariety.map(function(v){ return v.lots; }));
+    A.byVariety.forEach(function(v){
+      var row = el('div', 'funnel-row');
+      row.appendChild(el('span', 'funnel-label',
+        v.name + (v.inRegistry ? '' : ' ⚠') + ' <span class="mono" style="font-size:10px;">(' + v.id + ')</span>'));
+      var track = el('span', 'funnel-track');
+      var bar = el('span', 'funnel-bar' + (v.inRegistry ? '' : ' is-loss'));
+      bar.style.width = (100 * v.lots / varietyTop) + '%';
+      track.appendChild(bar);
+      row.appendChild(track);
+      row.appendChild(el('span', 'funnel-value', v.lots + ' ล็อต'));
+      varietyHost.appendChild(row);
+    });
+    document.getElementById('actual-variety-note').innerHTML =
+      '<b>รวม ' + A.byVariety.reduce(function(s, v){ return s + v.lots; }, 0) + ' ล็อต จาก ' +
+      A.byVariety.length + ' รหัสสายพันธุ์</b> — เครื่องหมาย ⚠ (แถบสีแดง) คือรหัสที่ไม่พบในทะเบียนสายพันธุ์หลัก<br>' +
+      A.varietyDataIssues.join(' · ');
 
     var losses = document.getElementById('actual-losses');
     var worst = Math.max.apply(null, A.losses.breakdown.map(function(b){ return b.bottles; }));

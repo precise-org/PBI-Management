@@ -1,6 +1,7 @@
 /* ตัวเลข Actual ของ BU102 สรุปจากสมุดบันทึกการเพาะเลี้ยง
    สร้างจากไฟล์ต้นทาง ไม่ได้พิมพ์มือ — ถ้าข้อมูลอัปเดต ให้ generate ไฟล์นี้ใหม่ทั้งไฟล์ */
 window.BU102_ACTUALS = {
+  "process": "กิ่งพันธุ์ (Tissue Culture)",
   "source": "Bamboo_tissue_culture_reports.xlsx — แท็บ การเพาะเลี้ยงเริ่มต้น / Transfer / Rooting",
   "generated": "2026-09-14",
   "period": {
@@ -120,19 +121,40 @@ window.BU102_ACTUALS = {
     ],
     "overall": 44.3
   },
-  "funnel": [
-    {
-      "label": "เริ่มเพาะเลี้ยง",
-      "lots": 99
-    },
-    {
-      "label": "เข้า Transfer",
-      "lots": 51
-    },
-    {
-      "label": "ถึง Rooting",
-      "lots": 9
-    }
+  "funnelByStep": [
+    { "step": "1", "label": "ขั้นที่ 1 — ตัดชิ้นส่วนไผ่ใส่ขวด", "lots": 98 },
+    { "step": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 10 },
+    { "step": "3", "label": "ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2", "lots": 2 },
+    { "step": "4", "label": "ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3", "lots": 4 },
+    { "step": "5", "label": "ขั้นที่ 5 — Sub-culture #1", "lots": 4 },
+    { "step": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 12 },
+    { "step": "7", "label": "ขั้นที่ 7 — Sub-culture #3", "lots": 2 },
+    { "step": "8", "label": "ขั้นที่ 8 — Sub-culture #4", "lots": 0 },
+    { "step": "9", "label": "ขั้นที่ 9 — Sub-culture #5", "lots": 1 },
+    { "step": "10A", "label": "ขั้นที่ 10A — คัดแม่พันธุ์", "lots": 1 },
+    { "step": "10B", "label": "ขั้นที่ 10B — เร่งราก (Rooting)", "lots": 9 },
+    { "step": "11-16", "label": "ขั้นที่ 11–16 — นอกห้อง LAB", "lots": null }
+  ],
+  "funnelCoverageNote": "นับเฉพาะล็อตที่มีการระบุ Stage ไว้จริงในไฟล์บันทึก (คอลัมน์ state ของแท็บ Transfer กรอกไว้เพียง 44 จาก 209 แถวที่มีเลขล็อต ≈21% — คอลัมน์ State ของแท็บ Rooting กรอกครบทุกแถว) ตัวเลขขั้นที่ 2–10A จึงเป็นค่าต่ำกว่าความจริงมาก ไม่ใช่จำนวนล็อตที่เดินครบทุกล็อต — ขั้นที่ 8 ไม่มีล็อตใดถูกระบุเข้าขั้นนี้เลยในไฟล์ที่มีอยู่ ส่วนขั้นที่ 11–16 (นอกห้อง LAB) ยังไม่มีข้อมูลระดับล็อตให้นับเลย",
+  "byVariety": [
+    { "id": "DS62-TH-B", "name": "ไผ่ซางหม่น 62", "lots": 48, "inRegistry": true },
+    { "id": "DG69-CN-S", "name": "ไผ่ยักษ์น่าน 69", "lots": 10, "inRegistry": true },
+    { "id": "BS69-CN-S", "name": "Bambusa Soldier", "lots": 9, "inRegistry": true },
+    { "id": "DA69-CN-S", "name": "ไผ่ตง 69", "lots": 8, "inRegistry": true },
+    { "id": "DY69-CN-S", "name": "ไผ่หยิ่งเจียง 69", "lots": 6, "inRegistry": true },
+    { "id": "DP-TH-B", "name": "ไผ่ฟ้าหม่น", "lots": 4, "inRegistry": true },
+    { "id": "DS69-TH-S", "name": "ไผ่ซางหม่น 69", "lots": 4, "inRegistry": true },
+    { "id": "BM-TH-B", "name": "ไผ่เลี้ยงลำ", "lots": 2, "inRegistry": true },
+    { "id": "DG69-CN-B", "name": "ไม่พบในทะเบียน (คล้าย DG69-CN-S)", "lots": 2, "inRegistry": false },
+    { "id": "BO-TH-B", "name": "ไผ่หอบ ไผ่หางช้าง", "lots": 1, "inRegistry": true },
+    { "id": "DM69-CN-S", "name": "ไม่พบในทะเบียน (คล้าย DM69-TH-S ไผ่ทอง)", "lots": 1, "inRegistry": false },
+    { "id": "DS62-TH-A1(12)-B", "name": "ไม่พบในทะเบียน", "lots": 1, "inRegistry": false },
+    { "id": "DS62-LP-TH-B", "name": "ไม่พบในทะเบียน", "lots": 1, "inRegistry": false },
+    { "id": "DA69-CN-B", "name": "ไม่พบในทะเบียน (คล้าย DA69-CN-S)", "lots": 1, "inRegistry": false }
+  ],
+  "varietyDataIssues": [
+    "รหัสสายพันธุ์ 5 รหัส (DG69-CN-B, DM69-CN-S, DS62-TH-A1(12)-B, DS62-LP-TH-B, DA69-CN-B) ไม่ตรงกับทะเบียนสายพันธุ์หลัก (แท็บ Bamboo Varity) น่าจะพิมพ์รหัสผิดหรือสลับ Type (Seed/Brace) ควรตรวจสอบกับผู้กรอกข้อมูลก่อนใช้งานจริง",
+    "ไผ่ทอง (DM69-TH-S) มีชื่ออยู่ในทะเบียนสายพันธุ์แล้ว แต่ยังไม่มีล็อตที่เริ่มเพาะเลี้ยงบันทึกไว้เลย"
   ],
   "leadTime": {
     "min": 118,
