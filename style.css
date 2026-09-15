@@ -296,11 +296,12 @@ p{margin:0;}
 }
 .side-dialog h3{font-family:Kanit,sans-serif; font-size:16px; font-weight:700; color:var(--ink);}
 .side-dialog label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-weight:600; color:var(--ink-soft);}
-.side-dialog input, .side-dialog select{
+.side-dialog input, .side-dialog select, .side-dialog textarea{
   font:inherit; font-size:13px; color:var(--ink); background:var(--surface);
   border:1px solid var(--line-strong); border-radius:6px; padding:7px 10px; width:100%;
 }
-.side-dialog input:focus, .side-dialog select:focus{
+.side-dialog textarea{resize:vertical; min-height:60px;}
+.side-dialog input:focus, .side-dialog select:focus, .side-dialog textarea:focus{
   outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);
 }
 .side-dialog-note{font-size:11.5px; line-height:1.55; color:var(--ink-soft);}
@@ -696,4 +697,52 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 @media (max-width:720px){
   .funnel-row{grid-template-columns:1fr; gap:4px;}
   .funnel-value{text-align:left;}
+}
+
+/* ---------- Organization chart (tree, editable levels) ---------- */
+.org-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;}
+.org-tree{position:relative; display:flex; flex-direction:column; gap:34px; padding:10px 0 30px;}
+.org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
+.org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
+
+.org-level{position:relative; z-index:1;}
+.org-level-head{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:16px; flex-wrap:wrap;}
+.org-level-title{
+  font-family:Kanit,sans-serif; font-weight:700; font-size:13px; letter-spacing:.02em;
+  color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 16px;
+}
+.org-level-tools{display:flex; gap:6px; flex-wrap:wrap;}
+.org-level-tools button{
+  font:inherit; font-size:11.5px; font-weight:600; color:var(--ink-soft);
+  background:var(--surface-2); border:1px solid var(--line-strong); border-radius:999px;
+  padding:4px 10px; cursor:pointer;
+}
+.org-level-tools button:hover{border-color:var(--brand); color:var(--brand);}
+.org-level-tools button.is-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
+.org-level-tools button.is-primary:hover{filter:brightness(1.1); color:#fff;}
+
+.org-level-row{display:flex; flex-wrap:wrap; justify-content:center; gap:34px 20px;}
+.org-level-row-root{gap:0;}
+.org-parent-group{display:flex; flex-wrap:wrap; gap:16px; padding:0 10px;}
+.org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center; width:100%;}
+
+.org-node-card{
+  position:relative; width:220px; background:var(--surface); border:1.6px solid var(--handover);
+  border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:4px;
+  box-shadow:var(--shadow);
+}
+.org-node-card[draggable="true"]{cursor:grab;}
+.org-node-title{font-family:Kanit,sans-serif; font-weight:700; font-size:13.5px; color:var(--ink);}
+.org-node-owner{font-size:11.5px; color:var(--ink-soft);}
+.org-node-detail{font-size:11.5px; color:var(--ink-soft); line-height:1.45;}
+.org-node-edit-btn{
+  align-self:flex-end; margin-top:4px; font:inherit; font-size:11px; font-weight:600;
+  color:var(--brand); background:none; border:none; cursor:pointer; padding:0;
+}
+.org-node-edit-btn:hover{text-decoration:underline;}
+
+.org-level-add-row{display:flex; justify-content:center; margin-top:-14px;}
+
+@media (max-width:600px){
+  .org-node-card{width:100%; max-width:280px;}
 }

@@ -8,8 +8,11 @@
 - `index.html` — Portal หน้าหลัก รวม 4 สายธุรกิจ
 - `style.css` — stylesheet เดียวของทั้งเว็บ (ทุกหน้าใช้ร่วมกัน)
 - `BU101/`, `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
-- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`
+- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`,
+  `org-data.js`, `org-overrides.js` (ผัง Organization — ดูหัวข้อด้านล่าง)
 - `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`)
+- `org-chart.js` (root) — เอนจินผัง Organization กลาง (แยกจาก flow-engine.js แต่ reuse
+  `pslIsEditor()`/`pslGetToken()`/`pslOpenInlineEditor` จากมัน — ต้องโหลดหลัง flow-engine.js เสมอ)
 - `vault.js` (root) — รหัสผ่านแก้ไขเว็บที่เข้ารหัสไว้ ใช้ร่วมกันทั้งเว็บ (ดูหัวข้อ "ระบบล็อกอิน" ด้านล่าง)
 
 ## ขั้นตอนการทำงาน (สำคัญ)
@@ -19,10 +22,10 @@
 1. ตรวจด้วย Playwright/Chromium ก่อน (`/opt/pw-browsers/chromium`,
    รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
-   พร้อม supporting files (`style.css`, `flow-engine.js`, `vault.js`, `stage-details.js`,
-   `flow-data.js`, `overrides.js`, `actuals.js`) ผ่าน `files` — path ที่อ้างในหน้าเป็น `../flow-engine.js`
-   / `../vault.js` / `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path)
-   เพราะ Artifact publish ทุกไฟล์แบบ flat
+   พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `vault.js`, `stage-details.js`,
+   `flow-data.js`, `overrides.js`, `actuals.js`, `org-data.js`, `org-overrides.js`) ผ่าน `files` —
+   path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../vault.js` / `../style.css`
+   ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish ทุกไฟล์แบบ flat
 3. แตก branch ใหม่จาก `origin/main` ล่าสุดเสมอ → commit → push →
    เปิด PR (draft แล้วปลด draft) → merge → เช็คว่า workflow
    "pages build and deployment" สำเร็จ → แจ้งผลกลับพร้อม URL
@@ -126,3 +129,30 @@
   `document.documentElement.style.setProperty('--app-header-h', ...)` (รันตอนโหลด + resize เพราะ
   header มี hamburger/โลโก้ที่ตกบรรทัดได้บนจอแคบ ความสูงไม่คงที่) — `.app-sidebar`/`.focus-bar` (แท็บ
   เลือกแผนก/พื้นที่) sticky ชิดใต้ header โดยอ้างอิงตัวแปรนี้เสมอ ห้าม hardcode ค่า top เป็นตัวเลขตายตัว
+- **ผัง Organization (`org-chart.js` + `<BU>/org-data.js` + `<BU>/org-overrides.js`):** ต่างจากผัง
+  Process ตรงที่ไม่มี static HTML skeleton ให้ diff ทับ — `ORG_OVERRIDES` (ถ้าเคย publish แล้ว) หรือ
+  `ORG_DATA` (seed ตั้งต้น) **คือ state ทั้งก้อนโดยตรง** ไม่ใช่ diff จึงไม่ต้องมี replay-order เหมือนผัง
+  Process โครงสร้างข้อมูล: `{levels:[{id,label}], nodes:[{id,levelId,parentId,title,owner,detail,order}]}`
+  — `parentId` ชี้ไปยัง node ใน `levels[i-1]` เสมอ (หรือ `null` สำหรับ node ใน `levels[0]`)
+  — **`levels[0]` (แถวบนสุด, "Top Management") พิเศษ:** มีกล่องได้แค่ 1 กล่องเท่านั้น แก้ไขได้แต่เพิ่ม/ลบ
+  กล่องไม่ได้ (ปุ่ม "+ เพิ่มกล่อง" ไม่โชว์ใน level-head ของแถวนี้ และปุ่ม "ลบกล่องนี้" ใน dialog ก็ถูกซ่อนถ้า
+  เป็นกล่องใน levels[0]) — ระดับอื่นเพิ่ม/ลบ/แก้ไขกล่องได้เต็มที่ ลบกล่องที่ยังมีลูก (node ใน level ถัดไปที่
+  `parentId` ชี้มา) ไม่ได้ต้องย้าย/ลบลูกก่อนเสมอ — invariant นี้ทำให้ "ลบ level ที่ไม่มีกล่องเลย" ปลอดภัย
+  เสมอ (level ที่มีกล่อง 0 ตัว รับประกันว่า level ถัดไปก็มีกล่อง 0 ตัวเช่นกัน ไม่มี parentId ค้าง)
+  — **แถวระดับ (level rows) เพิ่ม/ลบ/แก้ชื่อได้เอง** (`window.pslOrg.addLevel()` เพิ่มท้ายสุดเสมอ, ปุ่ม
+  "แก้ชื่อ" ใช้ `pslOpenInlineEditor` ตัวเดียวกับที่ผัง Process ใช้แก้ชื่อ Role/Section, ปุ่ม "ลบระดับ" บล็อก
+  ถ้ายังมีกล่องอยู่ในระดับนั้น) — **ย้ายกล่องข้าม parent** ทำผ่าน dropdown "สังกัดใต้" ใน edit dialog (เลือก
+  ได้เฉพาะ node ใน level ก่อนหน้าเท่านั้น ตรงตามที่โจทย์ต้องการ "ปรับกล่องที่อยู่ under เลเวลบนได้")
+  — **ลากสลับตำแหน่ง (drag reorder)** ทำได้เฉพาะกล่องที่ `levelId`+`parentId` ตรงกัน (พี่น้องกลุ่มเดียวกัน
+  เท่านั้น) โดยแก้ field `order` แล้ว re-render, ไม่รองรับลากข้าม parent (ย้าย parent ต้องใช้ dropdown แทน)
+  — เส้นเชื่อมระหว่างกล่อง-พ่อแม่วาดด้วย SVG overlay (`#org-connector-overlay`) คำนวณตำแหน่งจาก
+  `getBoundingClientRect()` แบบเดียวกับ `draw()` ของ connector ในผัง Process แต่เป็นไฟล์/เอนจินคนละตัว
+  — ปุ่มแก้ไขทั้งหมดกันไว้หลัง `window.pslIsEditor()` **และ** โหมด "แก้ไของค์กร" (`#org-tree[data-editing]`,
+  toggle โดย `#edit-org-btn`) เหมือนกับ `#flow-grid[data-editing]`/`#edit-flow-btn` ของผัง Process ทุก
+  ประการ — `pslSyncEditToolbar()` (ของผัง Process) เรียก `window.pslOrg.syncToolbar()` ต่อท้ายเสมอ และ
+  logout (`applyEditorState(false)`) เรียก `window.pslOrg.forceEditOff()` ด้วย เพื่อให้ปิดโหมดแก้ไของค์กร
+  พร้อมกันเสมอ ไม่มีทางเปิดค้างหลัง logout — `window.pslOrgIsDirty()` ถูกรวมเข้ากับ `beforeunload` เดิมของ
+  ผัง Process แล้ว (เตือนถ้าแก้ค้างฝั่งไหนก็ได้) — บันทึกขึ้นเว็บเขียนทับ `<BU>/org-overrides.js` ทั้งไฟล์
+  ผ่าน GitHub Contents API แบบเดียวกับ `overrides.js` แต่เป็นปุ่ม/ไฟล์คนละตัว (`#org-publish-btn` เขียน
+  `window.ORG_OVERRIDES`) — **ยังไม่มี live-reload watcher ข้ามแท็บ** สำหรับผัง Organization (ต่างจาก
+  `pslCheckLiveOverrides` ของผัง Process) เป็น scope ที่ยังไม่ได้ทำในเวอร์ชันเบื้องต้นนี้

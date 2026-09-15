@@ -510,11 +510,14 @@
 </div>
 
 <div id="org-view" hidden>
-  <div class="pending-card">
-    <span class="pending-card-badge">เร็วๆ นี้</span>
+  <header class="report-header">
+    <span class="eyebrow">Organization Chart</span>
     <h1>ผัง Organization — Business 102 · Micropropagation</h1>
-    <p>ยังไม่มีผังโครงสร้างองค์กร (ตำแหน่ง/สายบังคับบัญชา) สำหรับสายธุรกิจนี้ในระบบ — จะเพิ่มเข้ามาเมื่อได้รับข้อมูลตำแหน่งและสายบังคับบัญชาจริง</p>
-  </div>
+    <p class="sub">โครงสร้างองค์กร 3 ระดับ (เบื้องต้น) — เข้าสู่ระบบแล้วกด "แก้ไของค์กร" เพื่อเพิ่ม/ลบ/แก้ไขกล่องและระดับ ลากกล่องเพื่อสลับตำแหน่งกับกล่องอื่นในระดับเดียวกันได้</p>
+  </header>
+  <div class="org-toolbar" id="org-toolbar"></div>
+  <p class="publish-status" id="org-publish-status" hidden></p>
+  <div id="org-tree" class="org-tree"></div>
 </div>
 
     </main>
@@ -555,6 +558,19 @@
   <div class="side-dialog-actions">
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
     <button type="button" class="btn btn-primary" data-act="add">เพิ่มเส้นเชื่อม</button>
+  </div>
+</div>
+
+<div id="org-node-dialog" class="side-dialog" hidden>
+  <h3 data-dialog-title>เพิ่มกล่อง</h3>
+  <label>ชื่อตำแหน่ง/หน่วยงาน<input type="text" data-f="title" placeholder="เช่น ฝ่าย R&amp;D"></label>
+  <label>ชื่อผู้รับผิดชอบ<input type="text" data-f="owner" placeholder="ชื่อ-นามสกุล"></label>
+  <label>รายละเอียดงานที่รับผิดชอบ<textarea data-f="detail" rows="3" placeholder="สรุปขอบเขตงานที่รับผิดชอบ"></textarea></label>
+  <label data-f-group="parent">สังกัดใต้<select data-f="parent"></select></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบกล่องนี้</button>
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="save">บันทึก</button>
   </div>
 </div>
 
@@ -638,8 +654,11 @@
 <script>pslLoadScript('stage-details.js');</script>
 <script>pslLoadScript('overrides.js');</script>
 <script>pslLoadScript('actuals.js');</script>
+<script>pslLoadScript('org-data.js');</script>
+<script>pslLoadScript('org-overrides.js');</script>
 <script>pslLoadScript('../vault.js');</script>
 <script>pslLoadScript('../flow-engine.js');</script>
+<script>pslLoadScript('../org-chart.js');</script>
 
 </body>
 </html>
