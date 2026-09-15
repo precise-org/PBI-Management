@@ -49,6 +49,10 @@
   function editing(){ return tree.hasAttribute('data-editing'); }
 
   window.pslOrg = window.pslOrg || {};
+  // the currently PUBLISHED org snapshot (or the seed data, if never published) — untouched by
+  // in-session edits to LEVELS/NODES, so flow-engine's backup button always captures something
+  // actually live, never unpublished work in progress
+  window.pslOrg.publishedState = function(){ return clone(OVERRIDES || BASE); };
 
   /* ---------- edit-mode toggle (mirrors #edit-flow-btn: logged in isn't enough on its own) ---------- */
 
@@ -417,6 +421,12 @@
       .then(function(){
         say('บันทึกแล้ว — GitHub Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
         isDirty = false;
+        // this tab already has these edits applied locally — don't let the live-update watcher
+        // below mistake the server catching up for someone else's edit, same pattern as
+        // flow-engine's pslMarkOverridesFresh
+        if (window.pslOrg.markOverridesFresh) window.pslOrg.markOverridesFresh(content);
+        // the just-published snapshot is now the baseline a future backup should capture
+        OVERRIDES = clone({ levels: LEVELS, nodes: NODES });
       })
       .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
   };
@@ -444,6 +454,74 @@
       pubBtn.hidden = true;
       pubBtn.addEventListener('click', function(){ window.pslOrg.publish(); });
     }
+  })();
+
+  /* ---------- live update: other open pages pick up a published org change on their own —
+     same pattern as flow-engine's pslCheckLiveOverrides, kept as a separate watcher because
+     org-overrides.js is a different file with its own script tag ---------- */
+  (function(){
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    var scriptEl = document.querySelector('script[src*="org-overrides.js"]');
+    if (!scriptEl) return;
+    var url = scriptEl.src;
+    var baseline = null; // the org-overrides.js text this page was rendered from
+
+    function bust(u){ return u + (u.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(); }
+
+    // don't yank the page away from someone mid-action — wait for a natural pause instead
+    function midEdit(){
+      if (isDirty) return true;
+      if (editing()) return true;
+      var d = document.getElementById('org-node-dialog');
+      if (d && !d.hidden) return true;
+      var ie = document.getElementById('inline-editor');
+      if (ie && !ie.hidden) return true;
+      return false;
+    }
+
+    function showBanner(){
+      var b = document.getElementById('org-live-update-banner');
+      if (b) { b.hidden = false; return; }
+      b = document.createElement('div');
+      b.id = 'org-live-update-banner';
+      b.className = 'stale-banner live-update-banner';
+      b.innerHTML = '<strong>มีผัง Organization เวอร์ชันใหม่จากเครื่องอื่น</strong>' +
+        '<span>มีคนบันทึกการแก้ไขขึ้นเว็บ — ทำงานที่ค้างอยู่ให้เสร็จก่อน แล้วกดปุ่มเพื่อโหลดเวอร์ชันล่าสุด</span>';
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'edit-flow-btn';
+      btn.style.alignSelf = 'flex-start';
+      btn.textContent = 'โหลดเวอร์ชันล่าสุด';
+      btn.addEventListener('click', function(){ location.reload(); });
+      b.appendChild(btn);
+      var host = document.getElementById('org-view') || document.body;
+      host.insertBefore(b, host.firstChild);
+    }
+
+    function check(){
+      if (document.visibilityState !== 'visible') return;
+      fetch(bust(url), { cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.text() : null; })
+        .then(function(text){
+          if (text == null) return;
+          if (baseline === null) { baseline = text; return; } // first read just establishes the baseline
+          if (text === baseline) return;
+          if (midEdit()) { showBanner(); return; }
+          location.reload();
+        })
+        .catch(function(){});
+    }
+
+    check();
+    setInterval(check, 30000);
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') check(); });
+
+    window.pslOrg.checkLiveOverrides = check; // exposed for tests, not a normal call site
+    // the tab that just published already has these edits applied — treat its own write as the new baseline
+    window.pslOrg.markOverridesFresh = function(text){
+      baseline = text;
+      var b = document.getElementById('org-live-update-banner');
+      if (b) b.hidden = true;
+    };
   })();
 
   syncToolbar();

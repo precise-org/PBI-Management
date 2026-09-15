@@ -34,6 +34,12 @@
     return Object.prototype.hasOwnProperty.call(DRAFT, name) &&
       DRAFT[name] && Object.keys(DRAFT[name]).length > 0;
   };
+  // the currently PUBLISHED baseline (what overrides.js holds on the server right now, as far as
+  // this tab knows) — deliberately excludes the in-memory draft, so a backup always captures
+  // something that is actually live, never unpublished work in progress
+  window.pslPublishedFlowState = function(){
+    return JSON.parse(JSON.stringify(OVERRIDES));
+  };
   // called once a publish succeeds: the draft is now exactly what's on the server, so it
   // becomes the new published baseline instead of just vanishing — anything edited after
   // this point still has something correct underneath it to merge with
@@ -2154,6 +2160,10 @@
     addBtn.hidden = zoneBtn.hidden = !(window.pslIsEditor && window.pslIsEditor() && grid.hasAttribute('data-editing'));
     if (connBtn) connBtn.hidden = addBtn.hidden;
     var pubBtn = FLOW.repo ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
+    // backup/restore are safety nets around publishing, not part of editing the flow itself —
+    // visible whenever logged in, same as pubBtn, no need for "แก้ไขผัง" edit mode
+    var backupBtn = FLOW.repo ? mkBtn('backup-btn', 'สำรองข้อมูล') : null;
+    var restoreBtn = FLOW.repo ? mkBtn('restore-btn', 'คืนค่า') : null;
 
     // role names and step labels are editable, so they reach this markup as untrusted text
     function esc(s){
@@ -2386,6 +2396,109 @@
         })
         .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
     });
+
+    /* ---------- backup: download the currently-published state as a JSON file the editor
+       keeps themselves — there is otherwise no way to undo a publish once it has gone out, so
+       this is the safety net a person takes before making a risky edit ---------- */
+    if (backupBtn) backupBtn.addEventListener('click', function(){
+      var payload = {
+        type: 'psl-backup',
+        version: 1,
+        bu: FLOW.bu || '',
+        exportedAt: new Date().toISOString(),
+        flowOverrides: window.pslPublishedFlowState ? window.pslPublishedFlowState() : null,
+        orgOverrides: (window.pslOrg && window.pslOrg.publishedState) ? window.pslOrg.publishedState() : null
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'psl-backup-' + (FLOW.bu || 'BU') + '-' + payload.exportedAt.replace(/[:.]/g, '-') + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    /* ---------- restore: publish a previously-downloaded backup file back over the current
+       published state (both overrides.js and org-overrides.js, whichever the file has) — the
+       only undo path, since a publish otherwise cannot be reverted from the page itself ---------- */
+    if (restoreBtn) {
+      var restoreInput = document.createElement('input');
+      restoreInput.type = 'file';
+      restoreInput.accept = 'application/json,.json';
+      restoreInput.hidden = true;
+      document.body.appendChild(restoreInput);
+
+      function putFile(path, content, message){
+        return api(path + '?ref=' + encodeURIComponent(FLOW.branch || 'main'))
+          .then(function(r){ return r.status === 404 ? null : r.json(); })
+          .then(function(existing){
+            var body = { message: message, content: b64(content), branch: FLOW.branch || 'main' };
+            if (existing && existing.sha) body.sha = existing.sha;
+            return api(path, { method: 'PUT', body: JSON.stringify(body) });
+          })
+          .then(function(r){
+            if (r.ok) return r.json();
+            return r.json().then(function(e){
+              throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ'));
+            });
+          });
+      }
+
+      restoreBtn.addEventListener('click', function(){
+        if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+        restoreInput.value = '';
+        restoreInput.click();
+      });
+
+      restoreInput.addEventListener('change', function(){
+        var file = restoreInput.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          var data;
+          try { data = JSON.parse(String(reader.result)); }
+          catch (e) { alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองที่ถูกต้อง (เปิดอ่านเป็น JSON ไม่ได้)'); return; }
+          if (!data || data.type !== 'psl-backup' || (!data.flowOverrides && !data.orgOverrides)) {
+            alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลของเว็บนี้ หรือไม่มีข้อมูลให้คืนค่า');
+            return;
+          }
+          if (data.bu && FLOW.bu && data.bu !== FLOW.bu &&
+              !confirm('ไฟล์นี้สำรองมาจาก ' + data.bu + ' แต่หน้านี้คือ ' + FLOW.bu + ' — ยืนยันจะคืนค่าทับข้อมูลของ ' + FLOW.bu + ' หรือไม่?')) {
+            return;
+          }
+          var when = data.exportedAt ? new Date(data.exportedAt).toLocaleString('th-TH') : 'ไม่ทราบเวลา';
+          if (!confirm('จะคืนค่าเว็บกลับไปเป็นข้อมูลที่สำรองไว้เมื่อ ' + when + ' ทับข้อมูลปัจจุบันบนเว็บทันที — ต้องการดำเนินการต่อหรือไม่?')) return;
+
+          var jobs = [];
+          if (data.flowOverrides) {
+            var flowContent = '/* คืนค่าจากไฟล์สำรอง (' + when + ') ผ่านหน้าเว็บ\n' +
+              '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
+              'window.FLOW_OVERRIDES = ' + JSON.stringify(data.flowOverrides, null, 2) + ';\n';
+            jobs.push(putFile((FLOW.bu || 'BU') + '/overrides.js', flowContent, 'คืนค่าผังจากไฟล์สำรอง (' + when + ')'));
+          }
+          if (data.orgOverrides) {
+            var orgContent = '/* คืนค่าจากไฟล์สำรอง (' + when + ') ผ่านหน้าเว็บ — ผัง Organization ทั้งหมด (levels + nodes) ไม่ใช่ diff\n' +
+              '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
+              'window.ORG_OVERRIDES = ' + JSON.stringify(data.orgOverrides, null, 2) + ';\n';
+            jobs.push(putFile((FLOW.bu || 'BU') + '/org-overrides.js', orgContent, 'คืนค่าผัง Organization จากไฟล์สำรอง (' + when + ')'));
+          }
+
+          restoreBtn.disabled = true;
+          Promise.all(jobs)
+            .then(function(){
+              alert('คืนค่าสำเร็จ — กำลังโหลดหน้าล่าสุด');
+              location.reload();
+            })
+            .catch(function(err){
+              restoreBtn.disabled = false;
+              alert('คืนค่าไม่สำเร็จ: ' + err.message);
+            });
+        };
+        reader.readAsText(file);
+      });
+    }
 
     document.addEventListener('keydown', function(e){
       if (e.key !== 'Escape') return;

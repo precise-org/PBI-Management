@@ -190,3 +190,28 @@
   `BU102/index.html` ไม่ใช่ค่าที่ประมวลผล/แก้ไขได้จาก UI — ถ้าจะแก้การจับคู่ต้องแก้ตรง markup ตารางนี้โดยตรง
   เนื้อหาเป็นการวิเคราะห์เบื้องต้น (จากสูตรอาหาร M2→M28→M31→วัสดุปลูก และโซนในห้อง/นอกห้อง LAB) ไม่ใช่เอกสาร
   ที่ยืนยันจาก Oprins โดยตรง — ผู้ใช้ทราบแล้วและจะเพิ่มเติม/แก้ไขเอง
+- **สำรองข้อมูล/คืนค่า (`backup-btn`/`restore-btn` ใน flow-engine.js, วางคู่กับ `publish-btn` ใน
+  `.focus-bar`):** เดิมไม่มีทาง undo หลังกด "บันทึกขึ้นเว็บ" สำเร็จเลย ปุ่มคู่นี้คือ safety net —
+  แสดงเมื่อ login แล้วเท่านั้น (เหมือน publish-btn ไม่ต้องเปิด "แก้ไขผัง" ก่อน) — **สำรองข้อมูล** ดาวน์โหลด
+  ไฟล์ `.json` ลงเครื่องผู้กด (`<a download>`, ไม่มี dialog ยืนยัน เพราะเป็น read-only) เก็บทั้ง
+  `flowOverrides` (จาก `window.pslPublishedFlowState()`) และ `orgOverrides` (จาก
+  `window.pslOrg.publishedState()` ถ้าโหลด org-chart.js ไว้ — ไม่งั้นเป็น `null`) **ของ baseline ที่
+  เผยแพร่แล้วเท่านั้น ไม่รวม draft ที่ยังไม่กด publish** (จงใจ — draft เป็นของชั่วคราวเฉพาะเครื่อง ไม่ควรเข้าใจ
+  ผิดว่าเป็น "ข้อมูลเว็บ" ที่สำรองไว้ได้) — **คืนค่า** เปิด file picker ให้เลือกไฟล์สำรองที่เคยดาวน์โหลดไว้
+  (`<input type="file">` ซ่อนอยู่) parse เป็น JSON ตรวจ `type === 'psl-backup'`+มีข้อมูลอย่างน้อยฝั่งใดฝั่งหนึ่ง
+  แล้ว `confirm()` เตือนเวลาที่สำรองไว้ก่อนเขียนทับเสมอ (เตือนเพิ่มถ้า `bu` ในไฟล์ไม่ตรงกับหน้าปัจจุบัน) — คืนค่า
+  แล้วเขียนทับ **ทั้ง** `overrides.js` และ `org-overrides.js` (เฉพาะไฟล์ที่ backup มีข้อมูล) ผ่าน GitHub
+  Contents API เหมือน publish ปกติทุกประการ (fetch sha ก่อนเสมอ, ใช้ token จาก vault) เสร็จแล้ว
+  `location.reload()` ทันที (ไม่พยายาม patch state ในหน้าปัจจุบัน เพราะข้อมูลที่คืนค่าอาจเก่ากว่า DOM
+  ปัจจุบันมาก การ reload สะอาดกว่า) — ปุ่มทั้งคู่อ่าน/เขียนเฉพาะ BU ของหน้าที่เปิดอยู่เท่านั้น ไม่ใช่ backup รวม
+  ทั้งเว็บ
+- **Live-reload ของผัง Organization (`org-chart.js`, คู่กับ `pslCheckLiveOverrides` ของผัง Process ใน
+  flow-engine.js):** เดิมผัง Organization ไม่มี watcher เลย ต้อง refresh มือถึงจะเห็นของใหม่ ตอนนี้ทำแบบ
+  เดียวกันทุกจุด — poll `org-overrides.js` (query string กันแคชเดิม) ทุก 30 วิ (เฉพาะตอน tab visible)
+  เทียบกับ baseline ตอนโหลด ถ้าต่างและไม่มีใครกำลังแก้ (`isDirty`/`#org-tree[data-editing]`/
+  `#org-node-dialog`/`#inline-editor` เปิดค้างอยู่) จะ `location.reload()` ให้เอง ถ้ากำลังแก้อยู่ขึ้น banner
+  `#org-live-update-banner` (`.stale-banner.live-update-banner` คลาสเดียวกับผัง Process) ให้กดโหลดเอง —
+  ฝั่งที่กด "บันทึกขึ้นเว็บ" ของผัง Organization เองเรียก `window.pslOrg.markOverridesFresh(content)` ทันที
+  หลัง publish สำเร็จ (เหมือน `pslMarkOverridesFresh` ของผัง Process) กัน publish ของตัวเองไป trigger
+  auto-reload ใส่ตัวเอง — เปิดเผยเป็น `window.pslOrg.checkLiveOverrides`/`window.pslOrg.markOverridesFresh`
+  (คู่ชื่อเดียวกับฝั่ง Process แต่แยกฟังก์ชัน/แยก baseline คนละตัวกัน เพราะเป็นไฟล์คนละไฟล์)
