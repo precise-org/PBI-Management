@@ -150,8 +150,15 @@ p{margin:0;}
 /* ---------- revision history table ---------- */
 .rev-table{width:100%; border-collapse:collapse; font-size:12.5px;}
 .rev-table th{background:var(--ink); color:var(--paper); text-align:left; padding:8px 10px; font-weight:600; font-size:11px;}
-.rev-table td{padding:7px 10px; border-top:1px solid var(--line);}
+.rev-table td{padding:7px 10px; border-top:1px solid var(--line); vertical-align:top;}
 .rev-table tr:nth-child(even) td{background:var(--surface-2);}
+
+/* ---------- Oprins comparison table: grouped by Stage via rowspan, so striping follows the
+   Stage group (band-a/band-b) instead of the raw even/odd row index, and each new Stage gets a
+   slightly heavier top border to read as a group boundary rather than just another row ---------- */
+.oprins-compare-table tr:nth-child(even) td{background:none;}
+.oprins-compare-table tr.band-b td{background:var(--surface-2);}
+.oprins-compare-table tr.stage-start td{border-top:2px solid var(--ink);}
 
 /* ---------- legend ---------- */
 .legend{display:flex; flex-wrap:wrap; gap:16px 26px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 18px; box-shadow:var(--shadow); font-size:12.5px;}
