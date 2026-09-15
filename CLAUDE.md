@@ -47,7 +47,15 @@
   จะเรียก `window.pslClearDraft(window.pslFlowState())` ทำให้ draft กลายเป็น baseline ใหม่ทันที
 - ข้อมูลนำ (intro) ซ่อนเสมอตอนโหลด ไม่จำสถานะ — กดปุ่มเปิดดูได้ แต่รีเฟรชแล้วกลับมาซ่อน
 - เพิ่ม Role ได้ตอน runtime — คอลัมน์ที่อยู่ขวาของจุดแทรกจะถูกเลื่อนทั้งหมด อย่า hardcode เลข
-  คอลัมน์ในโค้ดใหม่ ให้อ่านจาก `window.pslLanes.roleHeads()` แทน
+  คอลัมน์ในโค้ดใหม่ ให้อ่านจาก `window.pslLanes.roleHeads()` แทน — Role ทุกตัว (เดิม+เพิ่มใหม่)
+  มีข้อความเล็กใต้ชื่อได้ (`.lane-head-tag` เช่น "IN-LAB"/"NON-LAB") แก้ผ่านปุ่ม "แก้ Tag" ใน
+  lane-head-tools (คู่กับ "แก้ชื่อ"/"ลบ") — ตอน "+ เพิ่ม Role" จะถามชื่อก่อนแล้ว **บันทึก Role ทันที**
+  จากนั้นค่อยเปิด prompt ที่สองถาม tag ต่อ (เว้นว่างได้ ไม่ผูกกับการบันทึกชื่อ) เพื่อไม่ให้กด "ยกเลิก"
+  ตอนถาม tag แล้ว Role ที่เพิ่งเพิ่มหายไปทั้งอัน — ฟิลด์ `tag` เก็บใน `lanes` state (`persist()`) คู่กับ
+  `name`/`dept` เหมือนกัน replay ต้องเช็ค `hasOwnProperty('tag')` ก่อน apply (state เก่าก่อนมีฟีเจอร์นี้
+  ไม่มี key `tag` เลย ต้องไม่ตีความว่า "ลบ tag ทิ้ง") — เปิด prompt ตัวที่สองต้องหน่วงด้วย `setTimeout(...,0)`
+  เพราะ `commitEditor()` ของ inline-editor ตัวเดียวกันจะเรียก `closeEditor()` ต่อท้ายเสมอ ถ้าเปิด prompt
+  ใหม่แบบ synchronous ในนั้นจะโดนปิดทันที
 - ถ้าเพิ่ม/ลบแถวในผัง ต้องไล่แก้ `grid-row` ทุกตัวให้ครบ รวม row-divider และขอบเขตแถบโซน
 - `<BU>/overrides.js` คือสิ่งที่ปุ่ม "บันทึกขึ้นเว็บ" เขียนทับ (ผ่าน GitHub Contents API) —
   โหลดด้วย `document.write` แบบใส่ query string กันแคชเสมอ (`?v=` + timestamp) ห้ามเปลี่ยนกลับเป็น
