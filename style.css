@@ -178,8 +178,8 @@ p{margin:0;}
 }
 .dept-header{
   position:sticky; top:0; z-index:3; text-align:center; font-family:Kanit,sans-serif;
-  font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:8px 8px 0 0;
-  margin-bottom:-1px; transition:opacity .2s ease;
+  font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:0;
+  margin-bottom:-26px; transition:opacity .2s ease;
 }
 .dept-rd{background:var(--rd); color:var(--surface);}
 .dept-prod{background:var(--prod); color:var(--surface);}
