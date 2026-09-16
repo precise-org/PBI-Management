@@ -28,23 +28,37 @@
    `flow-data.js`, `overrides.js`, `actuals.js`, `org-data.js`, `org-overrides.js`) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../vault.js` / `../style.css`
    ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish ทุกไฟล์แบบ flat
-3. commit → push เข้า `pages` ของ Codeberg (`git push codeberg pages`) → รอ ~1–2 นาที
-   → เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL
-   ไม่มี PR/workflow/deploy step อะไรทั้งนั้นแล้ว — Codeberg Pages เสิร์ฟ branch `pages` ตรงๆ
-   push ขึ้นไปคือขึ้นเว็บทันที (ดูหัวข้อ "การ deploy")
+3. commit → `git push codeberg pages` → รอสัก 10–30 วินาทีให้ webhook ทำงาน
+   → `curl` เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL
+   ไม่มี PR/workflow/deploy step แล้ว — push เข้า `pages` ยิง webhook ให้ git-pages deploy เอง
+   (ดูหัวข้อ "การ deploy" — ถ้าเว็บไม่ขึ้น ให้ไปดู Recent Deliveries ของ webhook ก่อน)
 
 (เดิมขั้นตอนนี้ต้องรอผู้ใช้อนุมัติ Artifact ก่อนจึงจะ PR/merge ได้ — ผู้ใช้ยกเลิกเงื่อนไขนี้แล้ว
 ตอนนี้ให้ publish preview เพื่อความโปร่งใสแล้ว merge ขึ้นเว็บได้เลยเมื่อตรวจสอบผ่าน Playwright แล้ว)
 
 ## การ deploy
 
-Codeberg Pages เสิร์ฟ branch ชื่อ `pages` ของ repo ตรงๆ ที่
-`https://<user>.codeberg.page/<repo>/` — **ไม่มี build ไม่มี workflow ไม่มีขั้น deploy**
-push เข้า `pages` = ขึ้นเว็บ ปุ่ม "บันทึกขึ้นเว็บ" ในหน้าเว็บก็เขียนเข้า branch เดียวกันนี้
-(`FLOW.branch = 'pages'`) เลยเห็นผลทันทีเหมือนกัน
+เว็บอยู่ที่ `https://chadaf.codeberg.page/ProcessCap/` เสิร์ฟจาก branch `pages` ของ
+`ChadaF/ProcessCap` (เป็น branch เดียวและเป็น default branch ของ repo)
 
-ใช้ `pages` เป็น branch เดียวของ repo (ตั้งเป็น default branch ด้วย) จงใจไม่แยก `main`/`pages`
-เพราะถ้าแยก ปุ่มบันทึกขึ้นเว็บจะเขียนคนละที่กับที่ Pages เสิร์ฟ แล้วต้อง sync สอง branch ตลอด
+**กลไก deploy:** Codeberg Pages รุ่นใหม่ใช้ **git-pages** ซึ่ง **ไม่ได้ดึงไฟล์จาก branch ให้เอง**
+ต้องมีคนไป "บอก" มันว่ามีของใหม่ — เราบอกผ่าน **webhook ชนิด Forgejo** ที่ตั้งไว้ใน repo
+(Settings → Webhooks, Target URL = `https://chadaf.codeberg.page/ProcessCap/`,
+Branch filter = `pages`, trigger = Push) พอมี push เข้า `pages` webhook ยิงไปหา git-pages
+แล้ว git-pages ค่อย clone branch นั้นมา deploy — ใช้เวลาไม่กี่วินาที **ไม่มี Actions/CI เข้ามาเกี่ยวเลย**
+
+ปุ่ม "บันทึกขึ้นเว็บ" ในหน้าเว็บเขียนผ่าน contents API เข้า branch `pages` เดียวกันนี้
+(`FLOW.branch = 'pages'`) ซึ่งนับเป็น push จึง trigger webhook เหมือนกัน — ทีมแก้จากหน้าเว็บแล้ว
+ขึ้นจริงเองโดยไม่ต้องมีใครมากดอะไรต่อ นี่คือเหตุผลที่จงใจไม่แยก `main`/`pages` เป็นสอง branch
+(ถ้าแยก ปุ่มบันทึกจะเขียนคนละที่กับที่ Pages เสิร์ฟ ต้องมานั่ง sync กันตลอด)
+
+⚠️ ถ้าเว็บไม่อัปเดตหลัง push ให้ไปดู **Settings → Webhooks → Recent Deliveries** ก่อนเสมอ
+นั่นคือจุดเดียวที่บอกได้ว่า deploy ทำงานหรือไม่ — ปุ่ม "Test Delivery" ของ Forgejo **จะ fail เสมอ
+เป็นเรื่องปกติ** (เอกสาร Codeberg ระบุไว้ชัด) อย่าใช้มันตัดสินว่า webhook เสีย ให้ push จริงแล้วดู delivery แทน
+
+**ข้อจำกัดของ git-pages ที่ต่างจาก Pages v2 เดิม:** เข้าถึง repo/branch ตรงๆ แบบ
+`/repository/@branch` ไม่ได้แล้ว, ไม่มี `raw.codeberg.page`, และ**ไม่มี auto-redirect จาก
+`path` ไป `path.html`** — ถ้าต้องการต้องเขียน redirect rule เองในไฟล์ `_redirects`
 
 **ทำไมถึงย้ายจาก GitHub มา:** 2026-09-15 บัญชี GitHub `chadapaffy` ถูกระบบตรวจจับอัตโนมัติ
 flag ว่าเป็น spam (API ตอบ `"Actions has been disabled for this user."` และ
