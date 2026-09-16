@@ -280,6 +280,19 @@
     btn.textContent = introLabel(btn, true);
   })();
 
+  // sections 01-03 of the Management Report (the Process-plan charts/tables shared by both
+  // departments) — collapsed behind a button rather than deleted, same "hidden until asked
+  // for" treatment as the intro block above. #process-data-collapsible is already `hidden` in
+  // the static HTML and the button's static label already matches that, so unlike toggleIntro()
+  // there is no init pass needed here — there is nothing to force closed on load.
+  function toggleProcessData(){
+    var el = document.getElementById('process-data-collapsible');
+    var btn = document.getElementById('process-data-toggle-btn');
+    if (!el || !btn) return;
+    el.hidden = !el.hidden;
+    btn.textContent = (el.hidden ? 'แสดง' : 'ซ่อน') + 'ข้อมูลตาม Process — 01–03';
+  }
+
   // sub-tabs inside the process page ("Process กิ่งพันธุ์" vs "Oprins Mapping"), styled as small
   // underline tabs (see .mini-tab in style.css) rather than buttons — mutually exclusive panels,
   // matched by id convention #subtab-{name} / #tab-{name}-btn. Pages without this pair (no

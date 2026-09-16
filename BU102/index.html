@@ -350,7 +350,12 @@
     </div>
   </section>
 
-  <section class="section" hidden>
+  <div class="intro-toggle-row">
+    <button type="button" class="intro-toggle-btn" id="process-data-toggle-btn" onclick="toggleProcessData()">แสดงข้อมูลตาม Process — 01–03</button>
+  </div>
+  <div id="process-data-collapsible" hidden>
+
+  <section class="section">
     <div class="section-head"><span class="num">01</span><h2>ระยะเวลาและผลผลิตแต่ละขั้นตอน</h2></div>
     <div class="chart-card">
       <h3 class="chart-card-title">ระยะเวลาแต่ละขั้นตอน (วัน)</h3>
@@ -489,7 +494,7 @@
     </div>
   </section>
 
-  <section class="section" hidden>
+  <section class="section">
     <div class="section-head"><span class="num">02</span><h2>ผลผลิตต่อขั้นตอน</h2></div>
     <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
       <table class="rev-table report-table">
@@ -516,7 +521,7 @@
     </div>
   </section>
 
-  <section class="section" hidden>
+  <section class="section">
     <div class="section-head"><span class="num">03</span><h2>เป้าหมาย KPI ควบคุมคุณภาพ และผลคูณสะสมต่อทั้งกระบวนการ</h2></div>
     <div class="kpi-strip">
       <div class="kpi-chip"><b>≤5%</b> Contamination</div>
@@ -544,6 +549,8 @@
       </table>
     </div>
   </section>
+
+  </div>
 
   <section class="section">
     <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
