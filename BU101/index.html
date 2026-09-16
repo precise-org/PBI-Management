@@ -179,8 +179,9 @@
   <p class="side-dialog-note" data-auth-note></p>
   <div data-auth-setup-fields>
     <p class="side-dialog-note">
-      ใช้ <b>Fine-grained token</b> ที่ให้สิทธิ์เฉพาะ repo นี้ และเฉพาะ Contents: Read and write เท่านั้น
-      อย่าใช้ Classic token เพราะเปิดสิทธิ์ทุก repo ของคุณ — รหัสผ่านที่ตั้งจะใช้เข้ารหัส Token นี้ไว้
+      ออก Token ที่ Codeberg → Settings → Applications → New access token โดยตั้ง
+      <b>Repository access = Specific repositories</b> (เลือกเฉพาะ repo นี้) และให้สิทธิ์เฉพาะ
+      <b>repository: Read and Write</b> เท่านั้น ที่เหลือปล่อยเป็น No access — รหัสผ่านที่ตั้งจะใช้เข้ารหัส Token นี้ไว้
       แล้วเผยแพร่ขึ้นเว็บ (เข้ารหัสอยู่ ไม่มีใครเห็น Token ตรงๆ) จากนั้น <b>ทุกคน</b> ที่รู้รหัสผ่านนี้ใช้แก้ไขเว็บได้เลย
       โดยไม่ต้องหา Token มาใส่เอง — ตั้งรหัสผ่านที่คาดเดายากไว้ เพราะใครก็ตามที่รู้รหัสนี้จะปลดล็อก Token ได้
     </p>

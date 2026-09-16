@@ -1,8 +1,9 @@
 # ProcessCap — PSL Bamboo Industry
 
-เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน GitHub Pages ด้วย workflow ของเราเอง
-(`.github/workflows/deploy-pages.yml`) จาก branch `main` (root)
-→ https://chadapaffy.github.io/ProcessCap/
+เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน **Codeberg Pages** จาก branch `pages` (root)
+ของ repo `ChadaF/ProcessCap` → https://chadaf.codeberg.page/ProcessCap/
+
+(เดิมอยู่ที่ GitHub Pages — ย้ายออกเมื่อ 2026-09-16 ดูหัวข้อ "การ deploy" ด้านล่าง)
 
 ## โครงสร้าง
 
@@ -27,35 +28,38 @@
    `flow-data.js`, `overrides.js`, `actuals.js`, `org-data.js`, `org-overrides.js`) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../vault.js` / `../style.css`
    ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish ทุกไฟล์แบบ flat
-3. แตก branch ใหม่จาก `origin/main` ล่าสุดเสมอ → commit → push →
-   เปิด PR (draft แล้วปลด draft) → merge → เช็คว่า workflow
-   "Deploy site to Pages" สำเร็จ → แจ้งผลกลับพร้อม URL
-   (ถ้า workflow ไม่ trigger เอง สั่งมือได้ด้วย `mcp__github__actions_run_trigger`
-   method `run_workflow`, workflow_id `deploy-pages.yml`, ref `main` — ทำได้เพราะเป็น
-   workflow ของเราเอง ต่างจาก pipeline "pages build and deployment" ภายในของ GitHub
-   ที่สั่ง dispatch/rerun ผ่าน API ไม่ได้เลย ดูหัวข้อ "การ deploy" ด้านล่าง)
+3. commit → push เข้า `pages` ของ Codeberg (`git push codeberg pages`) → รอ ~1–2 นาที
+   → เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL
+   ไม่มี PR/workflow/deploy step อะไรทั้งนั้นแล้ว — Codeberg Pages เสิร์ฟ branch `pages` ตรงๆ
+   push ขึ้นไปคือขึ้นเว็บทันที (ดูหัวข้อ "การ deploy")
 
 (เดิมขั้นตอนนี้ต้องรอผู้ใช้อนุมัติ Artifact ก่อนจึงจะ PR/merge ได้ — ผู้ใช้ยกเลิกเงื่อนไขนี้แล้ว
 ตอนนี้ให้ publish preview เพื่อความโปร่งใสแล้ว merge ขึ้นเว็บได้เลยเมื่อตรวจสอบผ่าน Playwright แล้ว)
 
 ## การ deploy
 
-Pages ใช้ **workflow ของเราเอง** (`.github/workflows/deploy-pages.yml`) ไม่ใช่โหมด "deploy from a
-branch" ของ GitHub แล้ว — trigger ทั้งจาก push เข้า `main` และสั่งมือได้ผ่าน `workflow_dispatch`
+Codeberg Pages เสิร์ฟ branch ชื่อ `pages` ของ repo ตรงๆ ที่
+`https://<user>.codeberg.page/<repo>/` — **ไม่มี build ไม่มี workflow ไม่มีขั้น deploy**
+push เข้า `pages` = ขึ้นเว็บ ปุ่ม "บันทึกขึ้นเว็บ" ในหน้าเว็บก็เขียนเข้า branch เดียวกันนี้
+(`FLOW.branch = 'pages'`) เลยเห็นผลทันทีเหมือนกัน
 
-เหตุผลที่เปลี่ยน: pipeline "pages build and deployment" แบบ built-in เป็น workflow ชนิด `dynamic`
-ที่ GitHub trigger เองภายใน **สั่ง rerun หรือ dispatch ผ่าน API ไม่ได้เลย** (ตอบ 404 ทุก endpoint)
-วันที่ 2026-09-15 GitHub มี outage วงกว้าง ทำให้ webhook ที่ควร trigger deploy หายไป ผลคือ merge
-เข้า `main` แล้วไม่มี deployment เกิดขึ้นเลย และ**ไม่มีวิธีกู้คืนจากฝั่ง repo ได้**เลยแม้แต่ทางเดียว
-(ลองครบแล้ว: merge push ซ้ำ, กด Save ที่ Settings → Pages, API rerun, API dispatch — ไม่ติดสักทาง)
-workflow ที่เราคุมเองแก้จุดนี้ได้ เพราะ dispatch ผ่าน API ได้ตลอด
+ใช้ `pages` เป็น branch เดียวของ repo (ตั้งเป็น default branch ด้วย) จงใจไม่แยก `main`/`pages`
+เพราะถ้าแยก ปุ่มบันทึกขึ้นเว็บจะเขียนคนละที่กับที่ Pages เสิร์ฟ แล้วต้อง sync สอง branch ตลอด
 
-- `actions/configure-pages@v5` ใส่ `enablement: true` ไว้ ทำให้ workflow สลับ Pages source เป็น
-  "GitHub Actions" ให้เองโดยไม่ต้องเข้าไปตั้งใน Settings ด้วยมือ
-- `path: '.'` คืออัปโหลดทั้ง repo เป็น artifact ตรงๆ เพราะเว็บเป็น static ล้วนเสิร์ฟจาก root
-  (ดู `.nojekyll` ที่ root — บอก Pages ว่าไม่ต้องรัน Jekyll build)
-- `concurrency: pages` + `cancel-in-progress: false` ปล่อยให้ deploy ที่รันอยู่จบก่อนเสมอ
-  ไม่ตัดกลางคัน เพราะ deploy ที่ลงครึ่งๆ กลางๆ แย่กว่าของเก่าที่ยังใช้ได้
+**ทำไมถึงย้ายจาก GitHub มา:** 2026-09-15 บัญชี GitHub `chadapaffy` ถูกระบบตรวจจับอัตโนมัติ
+flag ว่าเป็น spam (API ตอบ `"Actions has been disabled for this user."` และ
+`"User flagged as spammy."`) ทำให้ Actions ถูกปิด Pages หยุด deploy และเว็บขึ้น 404 —
+อ่าน/push/merge ยังทำได้ แต่**ไม่มีทางกู้ deploy จากฝั่ง repo ได้เลย** สาเหตุน่าจะมาจากรูปแบบ
+การทำงานเอง (46 PR ใน 5 วัน แต่ละใบเปิดแล้ว merge เองภายใน 7–22 วินาที บนบัญชีที่เงียบมา ~3 ปี)
+ยื่น reinstatement appeal ไว้แล้วแต่ไม่มี SLA จึงย้ายมา Codeberg แทนที่จะรอ
+
+Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเหมือน GitHub เป๊ะ
+(`GET/PUT /api/v1/repos/{owner}/{repo}/contents/{path}` body `{message, content(base64), branch, sha}`)
+การย้ายจึงเป็นการแก้ config ไม่ใช่เขียนใหม่ — ต่างกันแค่ base URL, header
+`Authorization: token <t>` (ไม่ใช่ `Bearer`) และไม่มี `X-GitHub-Api-Version`
+
+`.github/workflows/deploy-pages.yml` กับ `.nojekyll` ยังอยู่ในrepo แต่**ไม่มีผลกับ Codeberg**
+(Codeberg Actions ต้อง opt-in และไม่ได้เปิด) เก็บไว้เผื่อวันหน้ากลับไป GitHub ได้อีก
 
 ## หมายเหตุทางเทคนิค
 
@@ -81,10 +85,16 @@ workflow ที่เราคุมเองแก้จุดนี้ได�
   เพราะ `commitEditor()` ของ inline-editor ตัวเดียวกันจะเรียก `closeEditor()` ต่อท้ายเสมอ ถ้าเปิด prompt
   ใหม่แบบ synchronous ในนั้นจะโดนปิดทันที
 - ถ้าเพิ่ม/ลบแถวในผัง ต้องไล่แก้ `grid-row` ทุกตัวให้ครบ รวม row-divider และขอบเขตแถบโซน
-- `<BU>/overrides.js` คือสิ่งที่ปุ่ม "บันทึกขึ้นเว็บ" เขียนทับ (ผ่าน GitHub Contents API) —
+- **ทุกการเขียนไฟล์กลับขึ้น repo ไปผ่าน `window.pslGitApi(token, path, opts)` ที่เดียวเท่านั้น**
+  (นิยามท้ายๆ ต้น `flow-engine.js`) — `overrides.js`, `org-overrides.js`, `vault.js` และการคืนค่าจาก
+  backup ใช้ตัวนี้หมด host/scheme อ่านจาก `FLOW.apiBase` (default `https://codeberg.org/api/v1`)
+  กับ `FLOW.tokenScheme` (default `token`) ย้าย host อีกรอบให้แก้ที่นี่ที่เดียว **ห้ามเขียน `fetch()`
+  ไปหา API ของ git host ตรงๆ ที่อื่นเด็ดขาด** (เดิมมี 3 จุดที่ก๊อป header ชุดเดียวกันไว้คนละที่ ทำให้ตอน
+  ย้าย host ต้องไล่แก้ทีละจุด)
+- `<BU>/overrides.js` คือสิ่งที่ปุ่ม "บันทึกขึ้นเว็บ" เขียนทับ —
   โหลดด้วย `document.write` แบบใส่ query string กันแคชเสมอ (`?v=` + timestamp) ห้ามเปลี่ยนกลับเป็น
-  `<script src="overrides.js">` ตรงๆ เพราะ GitHub Pages ตั้ง `Cache-Control` แบบมี max-age
-  ให้ static asset — ถ้าไม่กันแคช หน้าที่เคยโหลดมาก่อนจะเห็นของเก่าแม้ reload แล้ว
+  `<script src="overrides.js">` ตรงๆ เพราะ Pages (ทั้ง GitHub และ Codeberg) ตั้ง `Cache-Control`
+  แบบมี max-age ให้ static asset — ถ้าไม่กันแคช หน้าที่เคยโหลดมาก่อนจะเห็นของเก่าแม้ reload แล้ว
 - flow-engine.js มี watcher (`pslCheckLiveOverrides`) poll `overrides.js` ทุก 30 วิ (เฉพาะตอน tab
   visible) เทียบเนื้อหากับ baseline ตอนโหลด ถ้าต่างและผู้ใช้ไม่ได้กำลังแก้อะไรอยู่ (ไม่มี dialog/edit-mode
   เปิดค้าง) จะ auto-reload ให้เอง ถ้ากำลังแก้อยู่จะขึ้น banner ให้กดโหลดเองแทน — ฝั่งที่กด "บันทึกขึ้นเว็บ"
@@ -98,7 +108,7 @@ workflow ที่เราคุมเองแก้จุดนี้ได�
   `applyEditorState()` และปุ่ม `#edit-flow-btn`) อย่า toggle `.hidden` ตรงๆ ที่อื่น
 - **ระบบล็อกอิน (รหัสผ่านใช้ร่วมกันทั้งเว็บ):** `vault.js` (root) เก็บ `window.PSL_VAULT` (Token
   เข้ารหัสด้วย AES-GCM/PBKDF2) — คนแรกที่ตั้งรหัส (ใส่ Token + ตั้งรหัสผ่าน) จะ publish ไฟล์นี้ขึ้น repo
-  ผ่าน GitHub Contents API เหมือน `overrides.js` จากนั้น **ใครก็ตามที่รู้รหัสผ่าน** ล็อกอินได้จากเบราว์เซอร์
+  ผ่าน `pslGitApi` เหมือน `overrides.js` จากนั้น **ใครก็ตามที่รู้รหัสผ่าน** ล็อกอินได้จากเบราว์เซอร์
   ไหนก็ได้โดยไม่ต้องมี Token — รหัสผ่านคือด่านเดียวที่กันคนแปลกหน้าจากสิทธิ์เขียน repo เพราะไฟล์เข้ารหัส
   เผยแพร่เป็นสาธารณะ **ต้องเลือกรหัสผ่านที่เดายาก** ปุ่ม "ตั้งรหัสผ่านใหม่" (เดิมชื่อ "ลืมรหัสผ่าน") เขียนทับ
   `vault.js` ทั้งไฟล์ ทำให้รหัสเดิมใช้ไม่ได้ทันทีสำหรับทุกคน — ไม่ได้เก็บอะไรใน `localStorage` อีกแล้ว
@@ -193,7 +203,7 @@ workflow ที่เราคุมเองแก้จุดนี้ได�
   logout (`applyEditorState(false)`) เรียก `window.pslOrg.forceEditOff()` ด้วย เพื่อให้ปิดโหมดแก้ไของค์กร
   พร้อมกันเสมอ ไม่มีทางเปิดค้างหลัง logout — `window.pslOrgIsDirty()` ถูกรวมเข้ากับ `beforeunload` เดิมของ
   ผัง Process แล้ว (เตือนถ้าแก้ค้างฝั่งไหนก็ได้) — บันทึกขึ้นเว็บเขียนทับ `<BU>/org-overrides.js` ทั้งไฟล์
-  ผ่าน GitHub Contents API แบบเดียวกับ `overrides.js` แต่เป็นปุ่ม/ไฟล์คนละตัว (`#org-publish-btn` เขียน
+  ผ่าน `pslGitApi` แบบเดียวกับ `overrides.js` แต่เป็นปุ่ม/ไฟล์คนละตัว (`#org-publish-btn` เขียน
   `window.ORG_OVERRIDES`) — **ยังไม่มี live-reload watcher ข้ามแท็บ** สำหรับผัง Organization (ต่างจาก
   `pslCheckLiveOverrides` ของผัง Process) เป็น scope ที่ยังไม่ได้ทำในเวอร์ชันเบื้องต้นนี้
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process กิ่งพันธุ์" / "Oprins Mapping"** —
@@ -237,8 +247,8 @@ workflow ที่เราคุมเองแก้จุดนี้ได�
   ผิดว่าเป็น "ข้อมูลเว็บ" ที่สำรองไว้ได้) — **คืนค่า** เปิด file picker ให้เลือกไฟล์สำรองที่เคยดาวน์โหลดไว้
   (`<input type="file">` ซ่อนอยู่) parse เป็น JSON ตรวจ `type === 'psl-backup'`+มีข้อมูลอย่างน้อยฝั่งใดฝั่งหนึ่ง
   แล้ว `confirm()` เตือนเวลาที่สำรองไว้ก่อนเขียนทับเสมอ (เตือนเพิ่มถ้า `bu` ในไฟล์ไม่ตรงกับหน้าปัจจุบัน) — คืนค่า
-  แล้วเขียนทับ **ทั้ง** `overrides.js` และ `org-overrides.js` (เฉพาะไฟล์ที่ backup มีข้อมูล) ผ่าน GitHub
-  Contents API เหมือน publish ปกติทุกประการ (fetch sha ก่อนเสมอ, ใช้ token จาก vault) เสร็จแล้ว
+  แล้วเขียนทับ **ทั้ง** `overrides.js` และ `org-overrides.js` (เฉพาะไฟล์ที่ backup มีข้อมูล) ผ่าน
+  `pslGitApi` เหมือน publish ปกติทุกประการ (fetch sha ก่อนเสมอ, ใช้ token จาก vault) เสร็จแล้ว
   `location.reload()` ทันที (ไม่พยายาม patch state ในหน้าปัจจุบัน เพราะข้อมูลที่คืนค่าอาจเก่ากว่า DOM
   ปัจจุบันมาก การ reload สะอาดกว่า) — ปุ่มทั้งคู่อ่าน/เขียนเฉพาะ BU ของหน้าที่เปิดอยู่เท่านั้น ไม่ใช่ backup รวม
   ทั้งเว็บ
