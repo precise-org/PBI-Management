@@ -277,10 +277,19 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   auto-reload ใส่ตัวเอง — เปิดเผยเป็น `window.pslOrg.checkLiveOverrides`/`window.pslOrg.markOverridesFresh`
   (คู่ชื่อเดียวกับฝั่ง Process แต่แยกฟังก์ชัน/แยก baseline คนละตัวกัน เพราะเป็นไฟล์คนละไฟล์)
 - **Management Report (`#report-view` ใน `BU102/index.html`) แบ่งเป็น 2 ส่วน:** ส่วนบน (overview
-  stat-tiles, section 01 กราฟระยะเวลา/ผลผลิตสะสม, section 02 ตารางผลผลิตต่อขั้นตอน, section 03 ตาราง
-  KPI) เป็น **แผน (Process) ล้วนๆ ใช้ร่วมกันทั้ง 2 แผนก ไม่ได้ผูกกับ `actuals.js`** ค่าตัวเลขเป็น static
-  markup ที่มาจาก `Process_PSL102_Data.xlsx` โดยตรง แก้ไขต้องแก้ที่ markup ตรงๆ ไม่มี UI ให้แก้ — ส่วนล่าง
-  (ต่อจากตาราง KPI section 03) เป็น **2 sub-tab แยกตามแผนก: "R&D Report" / "Production Report"**
+  stat-tiles ไม่มีเลขหัวข้อ, ตามด้วย section 01 กราฟระยะเวลา/ผลผลิตสะสม, section 02 ตารางผลผลิตต่อ
+  ขั้นตอน, section 03 ตาราง KPI) เป็น **แผน (Process) ล้วนๆ ใช้ร่วมกันทั้ง 2 แผนก ไม่ได้ผูกกับ
+  `actuals.js`** ค่าตัวเลขเป็น static markup ที่มาจาก `Process_PSL102_Data.xlsx` โดยตรง แก้ไขต้องแก้ที่
+  markup ตรงๆ ไม่มี UI ให้แก้ — **section 01/02/03 (ที่มีเลขหัวข้อ) ถูกซ่อนด้วย `hidden` attribute ตรงๆ
+  บน `<section>` ตามคำขอผู้ใช้** (ยังอยู่ใน DOM ไม่ได้ลบ กด view-source เห็นได้ ตั้งใจให้กู้กลับมาโชว์ได้ง่าย
+  แค่ลบ attribute — ต่างจาก section "00" เดิมที่ถูก**ลบทิ้งจริงๆ**ไปแล้วในงานก่อนหน้า) ส่วน overview
+  stat-tiles ที่ไม่มีเลขหัวข้อ**ยังโชว์อยู่ตามปกติ ไม่ได้ถูกซ่อนไปด้วย** (ผู้ใช้ระบุเจาะจงแค่ "01 02 03")
+  — stat-tile "ผลผลิตขั้นต่ำตาม KPI" เดิมมีข้อความ "(ดูตาราง KPI ด้านล่าง)" ต่อท้าย ถูกตัดออกแล้วเพราะตาราง
+  ที่อ้างถึง (section 03) ถูกซ่อนไปแล้ว ไม่มีอะไรให้ "ดูด้านล่าง" จริง — **การ์ด `#seed-report-pending`
+  (สายเมล็ด "ยังไม่มีรายงาน") ถูกลบออกจาก DOM จริงๆ แล้วด้วย** (ต่างจาก 01/02/03 ที่แค่ซ่อน) พร้อมตัด
+  " (ดูด้านล่าง)" ท้ายประโยคของ `.report-header .sub` ออกด้วย เพราะเดิมมันชี้ไปที่การ์ดนี้ — ส่วนที่เหลือของ
+  `.sub` (ที่บอกว่าสายเมล็ดยังไม่มีข้อมูลพอ) ยังคงไว้เหมือนเดิม เพราะยังเป็นความจริงอยู่แม้ไม่มีการ์ดอธิบายแล้ว
+  ก็ตาม — ส่วนล่าง (ต่อจาก section 03 ที่ซ่อนอยู่) เป็น **2 sub-tab แยกตามแผนก: "R&D Report" / "Production Report"**
   (`.mini-tab-row` เดียวกับ Process/Oprins Mapping ของหน้าผังกระบวนการ แต่ id คนละชุด: panel
   `#repsubtab-{name}`, ปุ่ม `#tab-{name}-btn`, สลับด้วย `window.showReportTab(name)` — query เฉพาะ
   `[id^="repsubtab-"]` **ไม่ใช้ query prefix เดียวกับ** `showProcessTab()`/`[id^="subtab-"]` ของหน้าผัง
