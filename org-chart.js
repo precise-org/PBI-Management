@@ -422,7 +422,7 @@
         // the just-published snapshot is now the baseline a future backup should capture
         OVERRIDES = clone({ levels: LEVELS, nodes: NODES });
       })
-      .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
+      .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
   };
 
   /* ---------- toolbar buttons (created here, same pattern as flow-engine's add-box/publish btns) ---------- */

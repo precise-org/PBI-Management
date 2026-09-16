@@ -12,6 +12,17 @@
      through pslGitApi, so there is exactly one place to change if the host moves again.
      Forgejo wants "Authorization: token <t>"; override apiBase/tokenScheme in FLOW_CONFIG
      to point a BU at a different host. */
+  /* Forge error bodies quote the token back at you verbatim — Forgejo's reply to a GitHub PAT
+     is "token is malformed: ... [sha: github_pat_...]", repeated three times. Those messages go
+     straight into the page, so a screenshot or a shoulder-glance leaks a live credential. Scrub
+     anything token-shaped before any of them is shown. */
+  window.pslScrubSecrets = function(msg){
+    return String(msg == null ? '' : msg)
+      .replace(/gh[pousr]_[A-Za-z0-9]{20,}/g, '[token ถูกซ่อนไว้]')
+      .replace(/github_pat_[A-Za-z0-9_]{20,}/g, '[token ถูกซ่อนไว้]')
+      .replace(/\b[0-9a-f]{40,64}\b/g, '[token ถูกซ่อนไว้]');
+  };
+
   var GIT_API_BASE = FLOW.apiBase || 'https://codeberg.org/api/v1';
   var GIT_TOKEN_SCHEME = FLOW.tokenScheme || 'token';
   window.pslGitApi = function(token, path, opts){
@@ -235,7 +246,7 @@
           unlockedToken = tok;
           applyEditorState(true);
           dlg.hidden = true;
-        }).catch(function(err){ say('ตั้งรหัสผ่านไม่สำเร็จ: ' + err.message, 'error'); });
+        }).catch(function(err){ say('ตั้งรหัสผ่านไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
       } else {
         var pw = dlg.querySelector('[data-f="loginPassword"]').value;
         if (!pw) { say('ใส่รหัสผ่านก่อน', 'error'); return; }
@@ -2435,7 +2446,7 @@
           // and anything edited from here has something correct underneath it to merge with
           window.pslClearDraft(window.pslFlowState());
         })
-        .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
+        .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
     });
 
     /* ---------- backup: download the currently-published state as a JSON file the editor
@@ -2534,7 +2545,7 @@
             })
             .catch(function(err){
               restoreBtn.disabled = false;
-              alert('คืนค่าไม่สำเร็จ: ' + err.message);
+              alert('คืนค่าไม่สำเร็จ: ' + window.pslScrubSecrets(err.message));
             });
         };
         reader.readAsText(file);
