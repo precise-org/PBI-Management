@@ -326,37 +326,6 @@
     <p>ข้อมูลการเพาะเมล็ดในดินที่บันทึกไว้ตอนนี้มีน้อยเกินไปและไม่มีรหัสล็อต/Stage กำกับ จึงยังสรุปเป็นรายงานไม่ได้ — จะเพิ่มเข้ามาเมื่อมีข้อมูลจริงครบถ้วนกว่านี้</p>
   </div>
 
-  <section class="section" id="actual-section">
-    <div class="section-head"><span class="num">00</span><h2>ข้อมูลตาม Process vs ข้อมูลตามการตรวจวัด (สายกิ่งพันธุ์)</h2></div>
-    <p class="section-note" id="actual-source"></p>
-    <div class="compare-grid" id="actual-compare"></div>
-    <div class="chart-card" style="margin-top:18px;">
-      <h3 class="chart-card-title">ล็อตที่เดินได้ถึงแต่ละขั้นตอนจริง แยก R&amp;D / Production</h3>
-      <div class="chart-legend">
-        <span class="legend-swatch sw-rd"></span>R&amp;D
-        <span class="legend-swatch sw-prod"></span>Production
-      </div>
-      <div class="funnel" id="actual-funnel"></div>
-      <p class="section-note" id="actual-funnel-note" style="margin-top:10px;"></p>
-      <p class="section-note" id="actual-funnel-dept-note" style="margin-top:6px;"></p>
-    </div>
-    <div class="chart-card" style="margin-top:18px;">
-      <h3 class="chart-card-title">ล็อตแยกตามสายพันธุ์</h3>
-      <div class="funnel" id="actual-variety"></div>
-      <p class="section-note" id="actual-variety-note" style="margin-top:10px;"></p>
-    </div>
-    <div class="chart-card" style="margin-top:18px;">
-      <h3 class="chart-card-title">อัตราล็อตเสียหายตามสายพันธุ์</h3>
-      <div class="funnel" id="actual-variety-loss"></div>
-      <p class="section-note" id="actual-variety-loss-note" style="margin-top:10px;"></p>
-    </div>
-    <div class="chart-card" style="margin-top:18px;">
-      <h3 class="chart-card-title">ความสูญเสียเกิดที่ไหน</h3>
-      <div class="loss-bars" id="actual-losses"></div>
-    </div>
-    <p class="section-note" id="actual-issues"></p>
-  </section>
-
   <section class="section">
     <div class="stat-tiles">
       <div class="stat-tile">
@@ -579,6 +548,54 @@
           <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ควรได้รับทั้งกระบวนการ</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35%</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
+      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D Report</button>
+      <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production Report</button>
+    </div>
+
+    <div id="repsubtab-rnd">
+      <p class="section-note" style="margin-top:12px;">รายงานเฉพาะฝั่ง R&amp;D — เป้าหมายตาม Process เทียบกับผลจริงที่วัดได้ (เฉพาะล็อตที่ Type = Brance)</p>
+      <div class="compare-grid" id="rnd-compare"></div>
+      <div class="chart-card" style="margin-top:18px;">
+        <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
+        <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+          <table class="rev-table report-table" id="rnd-duration-table">
+            <thead><tr><th>ขั้นที่</th><th>ตามแผน (สะสมวัน)</th><th>ตามจริง (มัธยฐาน)</th><th>ช่วง (min–max)</th><th>จำนวนตัวอย่าง (n)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="section-note" id="rnd-duration-note" style="margin-top:10px;"></p>
+      </div>
+      <div class="chart-card" style="margin-top:18px;">
+        <h3 class="chart-card-title">ส่งมอบให้ Production</h3>
+        <div class="compare-grid" id="rnd-delivery-compare"></div>
+        <p class="section-note" id="rnd-delivery-note" style="margin-top:10px;"></p>
+        <p class="section-note" id="rnd-lotsize-note" style="margin-top:6px;"></p>
+      </div>
+    </div>
+
+    <div id="repsubtab-production" hidden>
+      <p class="section-note" style="margin-top:12px;">รายงานเฉพาะฝั่ง Production — เป้าหมายตาม Process เทียบกับผลจริงที่วัดได้ (เฉพาะล็อตที่ Type = Brance)</p>
+      <div class="compare-grid" id="production-compare"></div>
+      <div class="chart-card" style="margin-top:18px;">
+        <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
+        <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+          <table class="rev-table report-table" id="production-duration-table">
+            <thead><tr><th>ขั้นที่</th><th>ตามแผน (สะสมวัน)</th><th>ตามจริง (มัธยฐาน)</th><th>ช่วง (min–max)</th><th>จำนวนตัวอย่าง (n)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="section-note" id="production-duration-note" style="margin-top:10px;"></p>
+      </div>
+      <div class="chart-card" style="margin-top:18px;">
+        <h3 class="chart-card-title">เป้าหมายจำนวนกล้าต่อ 1 ล็อตการผลิต (Stage สุดท้าย)</h3>
+        <div class="compare-grid" id="production-finalstage-compare"></div>
+        <p class="section-note" id="production-finalstage-note" style="margin-top:10px;"></p>
+      </div>
     </div>
   </section>
 

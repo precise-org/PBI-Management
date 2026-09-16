@@ -1552,12 +1552,34 @@
     window.pslRefreshStaleBanner = refresh;
   })();
 
-  /* ---------- plan against actual, on the report ---------- */
+  /* ---------- R&D Report / Production Report sub-tabs on the Management Report page ---------- */
+  // same id convention as showProcessTab (#repsubtab-{name} / #tab-{name}-btn) but its own prefix
+  // and its own function, so switching one tab group never touches the other's hidden/aria-selected
+  // state — the two live on different pages of the same site (report-view vs process-view) but
+  // both stay in the DOM at once, so a shared selector would cross-contaminate them.
+  function showReportTab(name){
+    var panels = document.querySelectorAll('[id^="repsubtab-"]');
+    if (!panels.length) return;
+    panels.forEach(function(p){
+      var isTarget = p.id === 'repsubtab-' + name;
+      p.hidden = !isTarget;
+      var btn = document.getElementById('tab-' + p.id.slice('repsubtab-'.length) + '-btn');
+      if (btn) btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+    });
+  }
 
+  /* ---------- R&D Report / Production Report content ---------- */
+  // Replaces the old single combined "plan vs actual" section (compare-grid + per-step funnel +
+  // per-variety funnels + loss bars), which mixed R&D and Production together and — after the
+  // Type=Brance filter below was applied for the first time — turned out to have been counting
+  // Seed-type lots too. See BU102/actuals.js's own header comment for what filtering to Brance
+  // actually found: real Stage-tagged data for the Brance line barely exists past initial
+  // culture, and none of it reaches Production's hand-off point yet. That absence is the report,
+  // not a rendering bug — every "ไม่มีข้อมูลจริง" cell below is deliberate, not a missing case.
   (function(){
     var A = window.BU102_ACTUALS;
-    var host = document.getElementById('actual-compare');
-    if (!A || !host) return;
+    var D = A && A.byDeptReport;
+    if (!A || !D) return;
 
     function num(v){ return Number(v).toLocaleString('en-US'); }
     function el(tag, cls, html){
@@ -1566,159 +1588,89 @@
       if (html != null) e.innerHTML = html;
       return e;
     }
-
-    document.getElementById('actual-source').innerHTML =
-      'ตัวเลขจริงช่วง <b>' + A.period.from + '</b> ถึง <b>' + A.period.to + '</b> สรุปจาก' + A.source +
-      ' — ' + A.note;
-
-    // Each row states what the plan assumed and what the record shows. Where the two are
-    // measured differently the row says so rather than scoring it pass/fail.
-    var rows = [
-      { label: 'ระยะเวลาถึงขั้นที่ 10B (เร่งราก)',
-        plan: A.leadTime.planned + ' วัน',
-        actual: A.leadTime.median + ' วัน',
-        detail: 'เร็วสุด ' + A.leadTime.min + ' · ช้าสุด ' + A.leadTime.max + ' วัน จาก ' + A.leadTime.lots + ' ล็อต',
-        verdict: A.leadTime.median <= A.leadTime.planned ? 'ok' : 'off' },
-      { label: 'อัตราขยายพันธุ์ต่อรอบ Sub-culture',
-        plan: '≥ 4×', actual: A.transfer.rate + '×',
-        detail: num(A.transfer.ratedBefore) + ' ขวด → ' + num(A.transfer.ratedAfter) +
-                ' ขวด (นับเฉพาะรอบที่กรอกผลแล้ว)',
-        verdict: A.transfer.rate >= 4 ? 'ok' : 'off' },
-      { label: 'Contamination สะสมทั้งกระบวนการ',
-        plan: '≤ 5%', actual: A.losses.pctLost + '%',
-        detail: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) +
-                ' ขวดที่ผ่านมือ · อีกฐานหนึ่ง (คูณอัตรารอดต่อเนื่อง) เสีย ' +
-                (100 - A.chainedSurvival.overall).toFixed(1) + '%',
-        verdict: 'check',
-        note: 'ฐานการวัดยังรอยืนยัน — ดูหมายเหตุใต้ตาราง' },
-      { label: 'ผลผลิตกล้าที่บันทึกได้',
-        plan: '35,200 กล้า/รอบ', actual: num(A.rooting.plantlets) + ' กล้า',
-        detail: 'ส่งมอบแล้ว ' + num(A.rooting.deliveredBottles) + ' ขวด · ยังเดินไม่ครบรอบการผลิต',
-        verdict: 'check' }
-    ];
-
-    rows.forEach(function(r){
-      var card = el('div', 'compare-card is-' + r.verdict);
-      card.appendChild(el('span', 'compare-label', r.label));
+    function compareCard(host, label, plan, actual, detail, note, verdict){
+      var card = el('div', 'compare-card is-' + (verdict || 'check'));
+      card.appendChild(el('span', 'compare-label', label));
       var pair = el('div', 'compare-pair');
-      pair.appendChild(el('span', 'compare-plan', '<i>ข้อมูลตาม Process</i>' + r.plan));
-      pair.appendChild(el('span', 'compare-actual', '<i>ข้อมูลตามการตรวจวัด</i>' + r.actual));
+      pair.appendChild(el('span', 'compare-plan', '<i>เป้าหมายตาม Process</i>' + plan));
+      pair.appendChild(el('span', 'compare-actual', '<i>ผลจริง</i>' + actual));
       card.appendChild(pair);
-      card.appendChild(el('span', 'compare-detail', r.detail));
-      if (r.note) card.appendChild(el('span', 'compare-note', r.note));
+      if (detail) card.appendChild(el('span', 'compare-detail', detail));
+      if (note) card.appendChild(el('span', 'compare-note', note));
       host.appendChild(card);
-    });
-
-    // one row per real step (not the old 3 collapsed checkpoints) — a step with `lots: null`
-    // has no per-lot data in the source file at all (steps 11-16), which reads very
-    // differently from "lots: 0" (step 8 — tracked, but no lot was ever tagged into it).
-    // A step with `split: true` also carries rnd/production — the bar is sized to the step's
-    // total (so cross-step comparison still works) with two inner segments for the department
-    // breakdown; `split: false` (step 1, and 11-16) means the source has no department column
-    // for that step at all, not that the number happens to be the same for both.
-    var funnel = document.getElementById('actual-funnel');
-    var funnelTop = Math.max.apply(null, A.funnelByStep.map(function(f){ return f.lots || 0; }));
-    A.funnelByStep.forEach(function(f){
-      var row = el('div', 'funnel-row');
-      row.appendChild(el('span', 'funnel-label', f.label));
-      var track = el('span', 'funnel-track');
-      if (f.lots == null) {
-        row.appendChild(track);
-        row.appendChild(el('span', 'funnel-value', 'ยังไม่มีข้อมูล'));
-      } else if (f.split) {
-        var pct = funnelTop ? 100 * f.lots / funnelTop : 0;
-        var bar = el('span', 'funnel-bar-split');
-        bar.style.width = pct + '%';
-        var deptTotal = (f.rnd || 0) + (f.production || 0);
-        var rndSeg = el('span', 'funnel-seg-rd');
-        rndSeg.style.width = (deptTotal ? 100 * (f.rnd || 0) / deptTotal : 0) + '%';
-        var prodSeg = el('span', 'funnel-seg-prod');
-        prodSeg.style.width = (deptTotal ? 100 * (f.production || 0) / deptTotal : 0) + '%';
-        bar.appendChild(rndSeg);
-        bar.appendChild(prodSeg);
-        track.appendChild(bar);
-        row.appendChild(track);
-        row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต (R&D ' + (f.rnd || 0) +
-          ' · Production ' + (f.production || 0) + ')' +
-          (funnelTop ? ' — ' + Math.round(pct) + '%' : '')));
-      } else {
-        var bar2 = el('span', 'funnel-bar');
-        bar2.style.width = (funnelTop ? 100 * f.lots / funnelTop : 0) + '%';
-        track.appendChild(bar2);
-        row.appendChild(track);
-        row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต (รวม R&D+Production)' +
-          (funnelTop ? ' — ' + Math.round(100 * f.lots / funnelTop) + '%' : '')));
-      }
-      funnel.appendChild(row);
-    });
-    document.getElementById('actual-funnel-note').textContent = A.funnelCoverageNote;
-    document.getElementById('actual-funnel-dept-note').textContent = A.funnelDeptNote || '';
-
-    // lots broken down by real สายพันธุ์ (Variety ID) — an id not found in the master
-    // "Bamboo Varity" registry is flagged both in the label and with the loss-red bar color,
-    // since it's almost certainly a data-entry typo rather than a real, uncatalogued variety
-    var varietyHost = document.getElementById('actual-variety');
-    var varietyTop = Math.max.apply(null, A.byVariety.map(function(v){ return v.lots; }));
-    A.byVariety.forEach(function(v){
-      var row = el('div', 'funnel-row');
-      row.appendChild(el('span', 'funnel-label',
-        v.name + (v.inRegistry ? '' : ' ⚠') + ' <span class="mono" style="font-size:10px;">(' + v.id + ')</span>'));
-      var track = el('span', 'funnel-track');
-      var bar = el('span', 'funnel-bar' + (v.inRegistry ? '' : ' is-loss'));
-      bar.style.width = (100 * v.lots / varietyTop) + '%';
-      track.appendChild(bar);
-      row.appendChild(track);
-      row.appendChild(el('span', 'funnel-value', v.lots + ' ล็อต'));
-      varietyHost.appendChild(row);
-    });
-    document.getElementById('actual-variety-note').innerHTML =
-      '<b>รวม ' + A.byVariety.reduce(function(s, v){ return s + v.lots; }, 0) + ' ล็อต จาก ' +
-      A.byVariety.length + ' รหัสสายพันธุ์</b> — เครื่องหมาย ⚠ (แถบสีแดง) คือรหัสที่ไม่พบในทะเบียนสายพันธุ์หลัก<br>' +
-      A.varietyDataIssues.join(' · ');
-
-    // % ของล็อตต่อสายพันธุ์ที่จบด้วย Status "All Died" — a straight percentage (0-100), so the
-    // bar's own width IS the number, unlike the lot-count funnel above which scales to the
-    // largest variety
-    var varietyLossHost = document.getElementById('actual-variety-loss');
-    if (varietyLossHost) {
-      A.byVariety.forEach(function(v){
-        var row = el('div', 'funnel-row');
-        row.appendChild(el('span', 'funnel-label',
-          v.name + ' <span class="mono" style="font-size:10px;">(' + v.id + ')</span>'));
-        var track = el('span', 'funnel-track');
-        var bar = el('span', 'funnel-bar is-loss');
-        bar.style.width = (v.lossPct || 0) + '%';
-        track.appendChild(bar);
-        row.appendChild(track);
-        row.appendChild(el('span', 'funnel-value', (v.lossPct || 0).toFixed(1) + '% (' +
-          (v.diedLots || 0) + '/' + v.lots + ' ล็อต)' +
-          (v.pendingLots ? ' · รอผล ' + v.pendingLots : '')));
-        varietyLossHost.appendChild(row);
+    }
+    function durationRows(tbody, dept){
+      D.durationByStage.forEach(function(s){
+        var tr = document.createElement('tr');
+        var d = s[dept];
+        if (s.isStart) {
+          tr.innerHTML = '<td class="mono">' + s.step + '</td><td class="mono">0 (จุดเริ่มต้น)</td>' +
+            '<td class="mono">—</td><td class="mono">—</td><td class="mono">—</td>';
+        } else {
+          tr.innerHTML = '<td class="mono">' + s.step + '</td>' +
+            '<td class="mono">' + (s.planCumDays == null ? '—' : s.planCumDays) + '</td>' +
+            '<td class="mono">' + (d ? d.medianDays : 'ไม่มีข้อมูลจริง') + '</td>' +
+            '<td class="mono">' + (d ? d.minDays + '–' + d.maxDays : '—') + '</td>' +
+            '<td class="mono">' + (d ? d.n : '—') + '</td>';
+        }
+        tbody.appendChild(tr);
       });
-      document.getElementById('actual-variety-loss-note').textContent = A.varietyLossNote || '';
     }
 
-    var losses = document.getElementById('actual-losses');
-    var worst = Math.max.apply(null, A.losses.breakdown.map(function(b){ return b.bottles; }));
-    A.losses.breakdown.forEach(function(b){
-      var row = el('div', 'funnel-row');
-      row.appendChild(el('span', 'funnel-label', b.label));
-      var track = el('span', 'funnel-track');
-      var bar = el('span', 'funnel-bar is-loss');
-      bar.style.width = (100 * b.bottles / worst) + '%';
-      track.appendChild(bar);
-      row.appendChild(track);
-      row.appendChild(el('span', 'funnel-value', num(b.bottles) + ' ขวด (' +
-        Math.round(100 * b.bottles / A.losses.totalLost) + '% ของที่เสีย)'));
-      losses.appendChild(row);
-    });
+    // ---------- R&D tab ----------
+    var rndHost = document.getElementById('rnd-compare');
+    if (rndHost) {
+      compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture',
+        '≥ ' + D.multiplicationRate.planX + '×', D.multiplicationRate.actualX + '×',
+        num(A.transfer.stagedBefore) + ' ขวด → ' + num(A.transfer.stagedAfter) + ' ขวด (' +
+          A.transfer.stagedRounds + ' รอบที่มี Stage กำกับ)',
+        D.multiplicationRate.note,
+        D.multiplicationRate.actualX >= D.multiplicationRate.planX ? 'ok' : 'off');
+      compareCard(rndHost, 'Contamination สะสมทั้งกระบวนการ',
+        '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
+        'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ',
+        D.contaminationCumulative.note,
+        D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
 
-    document.getElementById('actual-issues').innerHTML =
-      '<b>หมายเหตุเรื่องฐานการวัด:</b> ขั้นที่ 1 เสียไป ' +
-      (100 * A.init.contaminated / A.init.started).toFixed(1) + '% ของขวดที่ตั้งต้นเพียงขั้นเดียว ' +
-      'ต่อให้ขั้นที่เหลือไม่เสียเลย ยอดสะสมก็ลงต่ำกว่านั้นไม่ได้ — เป้า ≤5% จึงยังเทียบกันตรงๆ ไม่ได้ ' +
-      'จนกว่าจะยืนยันว่าเป้านี้นับรวมการสูญเสียตอนฆ่าเชื้อชิ้นส่วนจากแปลงด้วยหรือไม่<br>' +
-      '<b>ข้อมูลที่ควรแก้ที่ต้นทาง:</b> ' + A.dataIssues.join(' · ');
+      durationRows(document.querySelector('#rnd-duration-table tbody'), 'rnd');
+      document.getElementById('rnd-duration-note').textContent = D.durationNote;
+
+      var dl = D.deliveryToProduction;
+      var delivHost = document.getElementById('rnd-delivery-compare');
+      compareCard(delivHost, 'ส่งมอบให้ Production (ขวด/เดือน, เฉลี่ย)',
+        '≈ ' + num(dl.targetPerMonthApprox) + ' ขวด/เดือน', num(dl.actualCumulativeBottles) + ' ขวด (สะสม)',
+        dl.actualByMonth.length ? dl.actualByMonth.map(function(m){ return m.month + ': ' + num(m.bottles) + ' ขวด'; }).join(' · ')
+                                 : 'ไม่มีเดือนไหนมีการส่งมอบเลย',
+        dl.targetNote, 'check');
+      document.getElementById('rnd-delivery-note').textContent = dl.actualNote;
+      document.getElementById('rnd-lotsize-note').innerHTML =
+        '<b>ขนาดล็อตเฉลี่ยของ R&D:</b> ' + D.avgLotSize.meanBottles + ' ขวด/ล็อต (มัธยฐาน ' +
+        D.avgLotSize.medianBottles + ' ขวด, พิสัย ' + D.avgLotSize.minBottles + '–' + D.avgLotSize.maxBottles +
+        ' ขวด, นับจาก ' + D.avgLotSize.lotsWithQty + ' ใน ' + D.avgLotSize.totalLots + ' ล็อตที่มีข้อมูลปริมาณ)';
+    }
+
+    // ---------- Production tab ----------
+    var prodHost = document.getElementById('production-compare');
+    if (prodHost) {
+      compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ',
+        '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
+        null, D.contaminationCumulative.note,
+        D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
+
+      durationRows(document.querySelector('#production-duration-table tbody'), 'production');
+      document.getElementById('production-duration-note').textContent = D.durationNote;
+
+      var fs = D.finalStageTarget;
+      var pp = D.productionActualProgress;
+      var fsHost = document.getElementById('production-finalstage-compare');
+      compareCard(fsHost, 'จำนวนกล้าต่อ 1 ล็อตการผลิต (Stage สุดท้าย, หัก KPI แล้ว)',
+        '≈ ' + num(fs.perCycleSeedlings) + ' กล้า/รอบ',
+        pp.hasReachedHandoff ? num(pp.estSeedlings) + ' กล้า' : 'ยังไม่มีข้อมูลจริง',
+        num(fs.baseSeedlingsAt10B) + ' กล้าที่ Stage 10B × ' + fs.cumulativeKpiMultiplier + '%',
+        fs.note, 'check');
+      document.getElementById('production-finalstage-note').innerHTML =
+        '<b>ความคืบหน้าจริงตอนนี้:</b> ไกลสุดที่มีข้อมูล = ' + pp.furthestRealStageLabel + '<br>' + pp.note;
+    }
   })();
 
   /* ---------- adding a Process box, and publishing edits to the site ---------- */
