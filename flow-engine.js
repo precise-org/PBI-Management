@@ -4,6 +4,26 @@
   var STAGE_DETAILS = window.STAGE_DETAILS || {};
   function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
 
+  /* Where published edits get written. This site used to live on GitHub; it now lives on
+     Codeberg, which runs Forgejo — whose contents API takes the same shape GitHub's does
+     (GET/PUT /repos/{owner}/{repo}/contents/{path}, body {message, content(base64), branch,
+     sha}), so moving hosts is this config plus flow-data.js rather than a rewrite. Every
+     publish path — overrides.js, org-overrides.js, vault.js, restore-from-backup — goes
+     through pslGitApi, so there is exactly one place to change if the host moves again.
+     Forgejo wants "Authorization: token <t>"; override apiBase/tokenScheme in FLOW_CONFIG
+     to point a BU at a different host. */
+  var GIT_API_BASE = FLOW.apiBase || 'https://codeberg.org/api/v1';
+  var GIT_TOKEN_SCHEME = FLOW.tokenScheme || 'token';
+  window.pslGitApi = function(token, path, opts){
+    opts = opts || {};
+    opts.headers = Object.assign({
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      'Authorization': GIT_TOKEN_SCHEME + ' ' + (token || '')
+    }, opts.headers || {});
+    return fetch(GIT_API_BASE + '/repos/' + FLOW.repo + '/contents/' + path, opts);
+  };
+
   /* Edits live in two places: overrides.js holds what has been published to the site for
      everyone; an in-memory draft holds what this browser has changed since. The draft always
      wins over the published copy so work in progress is never hidden — but it is only ever
@@ -55,13 +75,13 @@
   });
 
   /* ---------- editor login: everyone who edits shares ONE password, chosen once by whoever
-     sets it up. The GitHub token is encrypted with that password and published to vault.js
+     sets it up. The Codeberg access token is encrypted with that password and published to vault.js
      (repo-wide, like overrides.js) so every visitor's browser unlocks the SAME vault — nobody
      but whoever sets or resets it ever has to see the raw token again. Because the encrypted
      vault ships with the public site, the password is the only thing standing between a visitor
      and write access to the repo, so it needs to actually be hard to guess. Nothing here is a
-     real access-control boundary beyond that; the actual permission check happens on GitHub's
-     side, against whatever the stored token can do. */
+     real access-control boundary beyond that; the actual permission check happens on the git
+     host's side, against whatever the stored token can do. */
   (function(){
     var unlockedToken = null;
 
@@ -95,7 +115,7 @@
       }).then(function(pt){ return new TextDecoder().decode(pt); });
     }
 
-    // publishing the vault reuses the same GitHub Contents API as publishing overrides.js —
+    // publishing the vault reuses the same contents API as publishing overrides.js —
     // written out again here rather than shared, since this runs before any token is unlocked
     function b64utf8(str){
       var bytes = new TextEncoder().encode(str), bin = '';
@@ -103,13 +123,7 @@
       return btoa(bin);
     }
     function vaultApi(token, path, opts){
-      opts = opts || {};
-      opts.headers = Object.assign({
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + token,
-        'X-GitHub-Api-Version': '2022-11-28'
-      }, opts.headers || {});
-      return fetch('https://api.github.com/repos/' + FLOW.repo + '/contents/' + path, opts);
+      return window.pslGitApi(token, path, opts);
     }
     function publishVault(token, vaultPayload){
       var branch = FLOW.branch || 'main';
@@ -210,7 +224,7 @@
         var tok = dlg.querySelector('[data-f="token"]').value.trim();
         var p1 = dlg.querySelector('[data-f="password"]').value;
         var p2 = dlg.querySelector('[data-f="password2"]').value;
-        if (!tok) { say('ใส่ GitHub token ก่อน', 'error'); return; }
+        if (!tok) { say('ใส่ Codeberg access token ก่อน', 'error'); return; }
         if (p1.length < 6) { say('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร', 'error'); return; }
         if (p1 !== p2) { say('รหัสผ่านสองช่องไม่ตรงกัน', 'error'); return; }
         say('กำลังเข้ารหัสและตั้งรหัสผ่าน…');
@@ -2359,7 +2373,7 @@
 
     if (!pubBtn) return;
 
-    // the real GitHub token itself comes from the vault this tab unlocked at login (see the
+    // the real access token itself comes from the vault this tab unlocked at login (see the
     // editor-login block near the top of this file) — nothing token-shaped lives in this dialog
     function say(msg, kind){
       var box = pubDlg.querySelector('.publish-status');
@@ -2386,13 +2400,7 @@
       return btoa(bin);
     }
     function api(path, opts){
-      opts = opts || {};
-      opts.headers = Object.assign({
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + (window.pslGetToken() || ''),
-        'X-GitHub-Api-Version': '2022-11-28'
-      }, opts.headers || {});
-      return fetch('https://api.github.com/repos/' + FLOW.repo + '/contents/' + path, opts);
+      return window.pslGitApi(window.pslGetToken() || '', path, opts);
     }
 
     pubDlg.querySelector('[data-act="publish"]').addEventListener('click', function(){
@@ -2418,7 +2426,7 @@
           });
         })
         .then(function(){
-          say('บันทึกแล้ว — GitHub Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
+          say('บันทึกแล้ว — Codeberg Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
           // this tab already has these edits applied locally — don't let the
           // live-update watcher below mistake the server catching up for someone else's edit
           if (window.pslMarkOverridesFresh) window.pslMarkOverridesFresh(content);

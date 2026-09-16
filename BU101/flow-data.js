@@ -3,7 +3,7 @@
    No process steps yet — the page is the structure, waiting on the real flow. */
 window.FLOW_CONFIG = {
   bu: 'BU101',
-  repo: 'chadapaffy/ProcessCap',
-  branch: 'main',
+  repo: 'ChadaF/ProcessCap',
+  branch: 'pages',
   connections: []
 };

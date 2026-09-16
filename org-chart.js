@@ -372,7 +372,7 @@
   // showView() calls this once the view is actually shown so the lines are right the first time.
   window.pslOrg.redraw = drawConnectors;
 
-  /* ---------- publish (same GitHub Contents API flow as overrides.js) ---------- */
+  /* ---------- publish (same contents API flow as overrides.js) ---------- */
 
   function b64(str){
     var bytes = new TextEncoder().encode(str), bin = '';
@@ -380,13 +380,7 @@
     return btoa(bin);
   }
   function api(path, opts){
-    opts = opts || {};
-    opts.headers = Object.assign({
-      'Accept': 'application/vnd.github+json',
-      'Authorization': 'Bearer ' + (window.pslGetToken() || ''),
-      'X-GitHub-Api-Version': '2022-11-28'
-    }, opts.headers || {});
-    return fetch('https://api.github.com/repos/' + FLOW.repo + '/contents/' + path, opts);
+    return window.pslGitApi(window.pslGetToken() || '', path, opts);
   }
   function fileBody(){
     return '/* บันทึกจากหน้าเว็บ — ผัง Organization ทั้งหมด (levels + nodes) ไม่ใช่ diff\n' +
@@ -419,7 +413,7 @@
         return r.json().then(function(e){ throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ')); });
       })
       .then(function(){
-        say('บันทึกแล้ว — GitHub Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
+        say('บันทึกแล้ว — Codeberg Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
         isDirty = false;
         // this tab already has these edits applied locally — don't let the live-update watcher
         // below mistake the server catching up for someone else's edit, same pattern as
