@@ -136,7 +136,7 @@
         .then(function(existing){
           var body = { message: 'ตั้งรหัสผ่านแก้ไขเว็บ', content: b64utf8(content), branch: branch };
           if (existing && existing.sha) body.sha = existing.sha;
-          return vaultApi(token, path, { method: 'PUT', body: JSON.stringify(body) });
+          return vaultApi(token, path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
         })
         .then(function(r){
           if (r.ok) return r.json();
@@ -2411,13 +2411,14 @@
 
       say('กำลังบันทึก…');
       var content = fileBody();
-      // replacing an existing file needs its current blob sha
+      // Forgejo splits what GitHub folded into one verb: POST creates, PUT updates and demands
+      // the current blob sha. So look the file up first — 404 means create, a sha means replace.
       api(path + '?ref=' + encodeURIComponent(branch))
         .then(function(r){ return r.status === 404 ? null : r.json(); })
         .then(function(existing){
           var body = { message: msg, content: b64(content), branch: branch };
           if (existing && existing.sha) body.sha = existing.sha;
-          return api(path, { method: 'PUT', body: JSON.stringify(body) });
+          return api(path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
         })
         .then(function(r){
           if (r.ok) return r.json();
@@ -2476,7 +2477,7 @@
           .then(function(existing){
             var body = { message: message, content: b64(content), branch: FLOW.branch || 'main' };
             if (existing && existing.sha) body.sha = existing.sha;
-            return api(path, { method: 'PUT', body: JSON.stringify(body) });
+            return api(path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
           })
           .then(function(r){
             if (r.ok) return r.json();

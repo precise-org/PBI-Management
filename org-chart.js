@@ -406,7 +406,7 @@
       .then(function(existing){
         var body = { message: 'อัปเดตผัง Organization จากหน้าเว็บ', content: b64(content), branch: branch };
         if (existing && existing.sha) body.sha = existing.sha;
-        return api(path, { method: 'PUT', body: JSON.stringify(body) });
+        return api(path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
       })
       .then(function(r){
         if (r.ok) return r.json();
