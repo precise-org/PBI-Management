@@ -233,7 +233,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   no-op ถ้าหน้าไม่มี `#subtab-*` เลย (เช่น BU101/BU103/BU104) จึงไม่กระทบ BU อื่น — ตาราง Oprins Mapping
   (เทียบ Stage 0–6 ของ Oprins ต้นแบบผลิตภัณฑ์ไผ่ Gielis &amp; Oprins 2002 กับขั้นที่ 1–16 จริงของ BU102
   ไม่มี Role/แผนกเข้ามาเกี่ยวข้อง) อยู่ใน `#subtab-oprins` ใช้หัวข้อสไตล์ `.report-header` (eyebrow/h1/sub)
-  เหมือนหน้า "รายงานผลเชิงตัวเลข" แทนเลขหัวข้อ `.section-head` แบบเอกสาร QWP เพราะแยกเป็นหน้าของตัวเองแล้ว
+  เหมือนหน้า "Management Report" แทนเลขหัวข้อ `.section-head` แบบเอกสาร QWP เพราะแยกเป็นหน้าของตัวเองแล้ว
   ไม่ใช่ส่วนต่อท้ายเอกสารเดิมอีกต่อไป — เนื้อหาตาราง (การจับคู่ Stage) เป็น static HTML ล้วนใน
   `BU102/index.html` ไม่ใช่ค่าที่ประมวลผล/แก้ไขได้จาก UI — ถ้าจะแก้การจับคู่ต้องแก้ตรง markup ตารางนี้โดยตรง
   เนื้อหาเป็นการวิเคราะห์เบื้องต้น (จากสูตรอาหาร M2→M28→M31→วัสดุปลูก และโซนในห้อง/นอกห้อง LAB) ไม่ใช่เอกสาร
@@ -276,13 +276,14 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   หลัง publish สำเร็จ (เหมือน `pslMarkOverridesFresh` ของผัง Process) กัน publish ของตัวเองไป trigger
   auto-reload ใส่ตัวเอง — เปิดเผยเป็น `window.pslOrg.checkLiveOverrides`/`window.pslOrg.markOverridesFresh`
   (คู่ชื่อเดียวกับฝั่ง Process แต่แยกฟังก์ชัน/แยก baseline คนละตัวกัน เพราะเป็นไฟล์คนละไฟล์)
-- **หน้ารายงานผลเชิงตัวเลข (`#report-view`, ส่วน "00" `#actual-section` ใน `BU102/index.html` + IIFE
-  "plan against actual" ใน flow-engine.js) เป็นข้อมูลของสาย "กิ่งพันธุ์" (Tissue Culture) เท่านั้น
-  ติดป้ายไว้ชัดเจนทั้งที่ `.report-header h1`/`.sub` และหัวข้อ section 00** — สาย "เมล็ด" ยังไม่มีรายงาน
-  (การ์ด `#seed-report-pending` แบบเดียวกับ `.pending-card` ของ BU101/103/104 อยู่ระหว่าง header กับ section
-  00 อธิบายเหตุผล: ข้อมูลเพาะเมล็ดในดินในไฟล์ต้นทางมีแค่ไม่กี่แถว ไม่มีรหัสล็อต/Stage กำกับ ยังสรุปเป็นรายงาน
-  ไม่ได้) — คำเทียบสองฝั่งเปลี่ยนชื่อจาก "ตามหลักการ"/"ความเป็นจริง" เป็น **"ข้อมูลตาม Process"/
-  "ข้อมูลตามการตรวจวัด"** ทั้งที่ section-head และทุก `.compare-plan`/`.compare-actual` card
+- **Management Report (`#report-view`, ส่วน "00" `#actual-section` ใน `BU102/index.html` + IIFE
+  "plan against actual" ใน flow-engine.js — ชื่อเดิม "รายงานผลเชิงตัวเลข" เปลี่ยนเป็น "Management Report"
+  ทั้งปุ่มเมนู `.app-nav-item[data-view="report"]` และ `h1` ของหน้า) เป็นข้อมูลของสาย "กิ่งพันธุ์"
+  (Tissue Culture) เท่านั้น ติดป้ายไว้ชัดเจนทั้งที่ `.report-header h1`/`.sub` และหัวข้อ section 00** —
+  สาย "เมล็ด" ยังไม่มีรายงาน (การ์ด `#seed-report-pending` แบบเดียวกับ `.pending-card` ของ BU101/103/104
+  อยู่ระหว่าง header กับ section 00 อธิบายเหตุผล: ข้อมูลเพาะเมล็ดในดินในไฟล์ต้นทางมีแค่ไม่กี่แถว ไม่มีรหัสล็อต/
+  Stage กำกับ ยังสรุปเป็นรายงานไม่ได้) — คำเทียบสองฝั่งเปลี่ยนชื่อจาก "ตามหลักการ"/"ความเป็นจริง" เป็น
+  **"ข้อมูลตาม Process"/"ข้อมูลตามการตรวจวัด"** ทั้งที่ section-head และทุก `.compare-plan`/`.compare-actual` card
   — **`window.BU102_ACTUALS.funnelByStep`** (แทนที่ `funnel` แบบ 3 ช่วงกว้างเดิม) มี 1 entry ต่อขั้นตอนจริง
   1 ตัว (1–10B + entry รวม "11-16") พร้อม `lots` เป็นจำนวนล็อตจริงที่นับจากไฟล์ต้นทาง (`Transfer.state`
   สำหรับขั้น 2–10A, `Rooting.State` สำหรับขั้น 10B) — **`lots: null` ≠ `lots: 0`**: `null` แปลว่าไม่มีข้อมูล
@@ -298,3 +299,30 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `Bamboo_tissue_culture_reports.xlsx` (แท็บ Transfer/Rooting/การเพาะเลี้ยงเริ่มต้น/Bamboo Varity) ตรงๆ
   ไม่ใช่ประมาณการ — ถ้าข้อมูลอัปเดต ต้องคำนวณ distinct-lot-per-stage/per-variety ใหม่จากไฟล์จริงเสมอ
   (นับ `Preparation ID (PK)` แบบ distinct ไม่ใช่นับแถว เพราะ 1 ล็อตมีได้หลายแถว/รอบ)
+  — **แต่ละ entry ของ `funnelByStep` แยก R&D/Production แล้วด้วย field `split`/`rnd`/`production`**:
+  `split: true` (ขั้นที่ 2–10B) แปลว่าไฟล์ต้นทางมีคอลัมน์ `Production_R&D` กำกับแถวนั้นจริง จึงนับ distinct
+  lot แยกฝั่งได้ (`rnd`/`production` เป็นจำนวนล็อต ไม่ใช่จำนวนแถว — คนละตัวกับ `rooting.byDept` เดิมที่นับ
+  แถวส่งมอบ) — `split: false` (ขั้นที่ 1 และ 11–16) แปลว่าไฟล์ต้นทางไม่มีคอลัมน์นี้เลยสำหรับขั้นนั้น (ขั้นที่ 1
+  มาจากชีท "การเพาะเลี้ยงเริ่มต้น" ซึ่งเกิดขึ้นก่อนจุดที่งานแยกสาย R&D/Production) ต้องเรนเดอร์เป็นแท่งเดียว
+  ระบุ "รวม R&D+Production" ห้ามตีความว่าเป็น 0 ในฝั่งใดฝั่งหนึ่ง — ขั้นที่ 10B มี field เสริม `overlap`
+  (=3) เพราะมี 3 ล็อตที่ขึ้นบัญชีเร่งรากซ้ำทั้งสองฝั่ง (`rnd`+`production` ของขั้นนี้บวกกันจึงมากกว่า `lots`
+  ที่นับแบบ distinct รวม) — `funnelDeptNote` อธิบาย caveat ทั้งสองข้อนี้ไว้ให้แสดงต่อท้าย `funnelCoverageNote`
+  เสมอ — ฝั่ง UI: แท่งของ step ที่ `split:true` ใช้ `.funnel-bar-split` (flex container) มี 2 span ลูก
+  `.funnel-seg-rd`/`.funnel-seg-prod` (สี `--rd`/`--prod` เดียวกับ legend/timeline chart ด้านบนของหน้า)
+  ความกว้างรวมของแท่งยังคง scale ตาม `lots`/ยอดสูงสุดเหมือนเดิม แต่ *สัดส่วนภายในแท่ง* คือ rnd:production
+  ไม่ใช่ scale จากยอดรวมทั้งกระบวนการ — มี `.chart-legend` (คู่ `.legend-swatch.sw-rd`/`.sw-prod`) แปะไว้
+  เหนือกราฟนี้เสมอเพื่อไม่ให้เข้าใจสีผิด
+  — **`byVariety` แต่ละ entry เพิ่ม `diedLots`/`lossPct`/`pendingLots` (ไม่บังคับ) แล้ว** เป็นเปอร์เซ็นต์
+  ล็อตที่ "เสีย" ต่อสายพันธุ์ ใช้แสดงในกราฟใหม่ "อัตราล็อตเสียหายตามสายพันธุ์" (`#actual-variety-loss`)
+  — นิยาม "เสีย" มาจากคอลัมน์ `Status` ของชีท "การเพาะเลี้ยงเริ่มต้น" (ชีทเดียวกับที่ใช้นับ `byVariety.lots`
+  จึง coverage 100% เท่ากัน) ล็อตที่ `Status` สุดท้ายเป็น **"All Died"** ถือว่าเสีย ไม่ว่าจะตายตั้งแต่แถวแรกหรือ
+  ตายทีหลัง (ห้ามใช้ `Survivals (Bot.)`/`Survivals (Seed/Brance)` ของแถวเดียวมาเดาแทน เพราะพบล็อตที่แถว
+  initial survive แต่ Status สุดท้ายเป็น All Died — คือรอดตอนแรกแล้วตายทีหลัง ไม่ใช่ contamination ตั้งแต่ต้น)
+  — ล็อตที่ `Status` เป็น `null` ล้วน (ยังไม่มีการบันทึกผลใดๆ เลย) นับเป็น `pendingLots` แยกจาก died/alive
+  ไม่ปัดเข้าฝั่งไหนทั้งคู่ (มี 1 ล็อตแบบนี้ในข้อมูลปัจจุบัน อยู่ใน DS62-TH-B) — กราฟแสดง label เป็น "X.X%
+  (died/total ล็อต)" ความกว้างแท่งคือค่า `lossPct` ตรงๆ (0–100%) **ไม่ scale เทียบกับสายพันธุ์อื่น** ต่างจาก
+  กราฟ "ล็อตแยกตามสายพันธุ์" ด้านบนที่ scale ตามยอดสูงสุด — `varietyLossNote` เตือนไว้ว่าสายพันธุ์ที่มีล็อต
+  น้อย (1–2 ล็อต) เปอร์เซ็นต์จะกระโดดเป็น 0%/100% ได้ง่าย อ่านเป็นแนวโน้มไม่ได้ — ถ้าข้อมูลอัปเดต ต้องนับ
+  `Status === 'All Died'` ต่อ distinct lot ใหม่จากไฟล์จริงเสมอ (1 ล็อตมีได้หลายแถว แต่ทุกแถวของล็อตเดียวกัน
+  มี `Status` ค่าเดียวกันเสมอในข้อมูลปัจจุบัน — ถ้าพบล็อตที่มี `Status` ต่างกันในหลายแถว ต้องตัดสินใจใหม่ว่าจะถือ
+  ค่าไหนเป็นตัวแทน ยังไม่มี tie-break rule สำหรับกรณีนั้น)

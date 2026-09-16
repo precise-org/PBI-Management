@@ -1611,7 +1611,11 @@
 
     // one row per real step (not the old 3 collapsed checkpoints) — a step with `lots: null`
     // has no per-lot data in the source file at all (steps 11-16), which reads very
-    // differently from "lots: 0" (step 8 — tracked, but no lot was ever tagged into it)
+    // differently from "lots: 0" (step 8 — tracked, but no lot was ever tagged into it).
+    // A step with `split: true` also carries rnd/production — the bar is sized to the step's
+    // total (so cross-step comparison still works) with two inner segments for the department
+    // breakdown; `split: false` (step 1, and 11-16) means the source has no department column
+    // for that step at all, not that the number happens to be the same for both.
     var funnel = document.getElementById('actual-funnel');
     var funnelTop = Math.max.apply(null, A.funnelByStep.map(function(f){ return f.lots || 0; }));
     A.funnelByStep.forEach(function(f){
@@ -1621,17 +1625,34 @@
       if (f.lots == null) {
         row.appendChild(track);
         row.appendChild(el('span', 'funnel-value', 'ยังไม่มีข้อมูล'));
-      } else {
-        var bar = el('span', 'funnel-bar');
-        bar.style.width = (funnelTop ? 100 * f.lots / funnelTop : 0) + '%';
+      } else if (f.split) {
+        var pct = funnelTop ? 100 * f.lots / funnelTop : 0;
+        var bar = el('span', 'funnel-bar-split');
+        bar.style.width = pct + '%';
+        var deptTotal = (f.rnd || 0) + (f.production || 0);
+        var rndSeg = el('span', 'funnel-seg-rd');
+        rndSeg.style.width = (deptTotal ? 100 * (f.rnd || 0) / deptTotal : 0) + '%';
+        var prodSeg = el('span', 'funnel-seg-prod');
+        prodSeg.style.width = (deptTotal ? 100 * (f.production || 0) / deptTotal : 0) + '%';
+        bar.appendChild(rndSeg);
+        bar.appendChild(prodSeg);
         track.appendChild(bar);
         row.appendChild(track);
-        row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต' +
-          (funnelTop ? ' (' + Math.round(100 * f.lots / funnelTop) + '%)' : '')));
+        row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต (R&D ' + (f.rnd || 0) +
+          ' · Production ' + (f.production || 0) + ')' +
+          (funnelTop ? ' — ' + Math.round(pct) + '%' : '')));
+      } else {
+        var bar2 = el('span', 'funnel-bar');
+        bar2.style.width = (funnelTop ? 100 * f.lots / funnelTop : 0) + '%';
+        track.appendChild(bar2);
+        row.appendChild(track);
+        row.appendChild(el('span', 'funnel-value', f.lots + ' ล็อต (รวม R&D+Production)' +
+          (funnelTop ? ' — ' + Math.round(100 * f.lots / funnelTop) + '%' : '')));
       }
       funnel.appendChild(row);
     });
     document.getElementById('actual-funnel-note').textContent = A.funnelCoverageNote;
+    document.getElementById('actual-funnel-dept-note').textContent = A.funnelDeptNote || '';
 
     // lots broken down by real สายพันธุ์ (Variety ID) — an id not found in the master
     // "Bamboo Varity" registry is flagged both in the label and with the loss-red bar color,
@@ -1654,6 +1675,28 @@
       '<b>รวม ' + A.byVariety.reduce(function(s, v){ return s + v.lots; }, 0) + ' ล็อต จาก ' +
       A.byVariety.length + ' รหัสสายพันธุ์</b> — เครื่องหมาย ⚠ (แถบสีแดง) คือรหัสที่ไม่พบในทะเบียนสายพันธุ์หลัก<br>' +
       A.varietyDataIssues.join(' · ');
+
+    // % ของล็อตต่อสายพันธุ์ที่จบด้วย Status "All Died" — a straight percentage (0-100), so the
+    // bar's own width IS the number, unlike the lot-count funnel above which scales to the
+    // largest variety
+    var varietyLossHost = document.getElementById('actual-variety-loss');
+    if (varietyLossHost) {
+      A.byVariety.forEach(function(v){
+        var row = el('div', 'funnel-row');
+        row.appendChild(el('span', 'funnel-label',
+          v.name + ' <span class="mono" style="font-size:10px;">(' + v.id + ')</span>'));
+        var track = el('span', 'funnel-track');
+        var bar = el('span', 'funnel-bar is-loss');
+        bar.style.width = (v.lossPct || 0) + '%';
+        track.appendChild(bar);
+        row.appendChild(track);
+        row.appendChild(el('span', 'funnel-value', (v.lossPct || 0).toFixed(1) + '% (' +
+          (v.diedLots || 0) + '/' + v.lots + ' ล็อต)' +
+          (v.pendingLots ? ' · รอผล ' + v.pendingLots : '')));
+        varietyLossHost.appendChild(row);
+      });
+      document.getElementById('actual-variety-loss-note').textContent = A.varietyLossNote || '';
+    }
 
     var losses = document.getElementById('actual-losses');
     var worst = Math.max.apply(null, A.losses.breakdown.map(function(b){ return b.bottles; }));

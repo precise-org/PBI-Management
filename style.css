@@ -710,6 +710,12 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .funnel-track{background:var(--surface-2); border-radius:5px; height:19px; overflow:hidden;}
 .funnel-bar{display:block; height:100%; background:var(--brand); border-radius:5px;}
 .funnel-bar.is-loss{background:#9B2C2C;}
+/* a step whose lots split by department: one bar sized to the step's total, with two inner
+   segments (R&D / Production) sized to their share of that total — so the bar still reads as
+   "this many lots reached this step" at a glance, and the split is the detail inside it */
+.funnel-bar-split{display:flex; height:100%; border-radius:5px; overflow:hidden;}
+.funnel-seg-rd{height:100%; background:var(--rd);}
+.funnel-seg-prod{height:100%; background:var(--prod);}
 .funnel-value{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); text-align:right;}
 @media (max-width:720px){
   .funnel-row{grid-template-columns:1fr; gap:4px;}

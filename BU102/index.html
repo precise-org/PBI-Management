@@ -30,7 +30,7 @@
     <nav class="app-sidebar" id="app-sidebar-nav">
       <button type="button" class="app-nav-item" data-view="org" onclick="showView('org')">ผัง Organization</button>
       <button type="button" class="app-nav-item is-active" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
-      <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">รายงานผลเชิงตัวเลข</button>
+      <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">Management Report</button>
     </nav>
     <main class="app-main">
 
@@ -316,13 +316,13 @@
   </div>
   <header class="report-header">
     <span class="eyebrow">Numeric Report</span>
-    <h1>รายงานผลเชิงตัวเลข — Micropropagation Business 102 (สายกิ่งพันธุ์)</h1>
+    <h1>Management Report — Micropropagation Business 102 (สายกิ่งพันธุ์)</h1>
     <p class="sub">สรุปตัวเลขจากผังกระบวนการสาย <b>กิ่งพันธุ์</b> (Tissue Culture): ระยะเวลา ผลผลิตต่อขั้นตอน และเป้าหมาย KPI — ตัวเลขทั้งหน้านี้เป็นของสายกิ่งพันธุ์เท่านั้น สายเมล็ดยังไม่มีข้อมูลเพียงพอสำหรับสรุปผล (ดูด้านล่าง)</p>
   </header>
 
   <div class="pending-card" id="seed-report-pending">
     <span class="pending-card-badge">สายเมล็ด (Seed)</span>
-    <h1>ยังไม่มีรายงานผลเชิงตัวเลขสำหรับสายเมล็ด</h1>
+    <h1>ยังไม่มี Management Report สำหรับสายเมล็ด</h1>
     <p>ข้อมูลการเพาะเมล็ดในดินที่บันทึกไว้ตอนนี้มีน้อยเกินไปและไม่มีรหัสล็อต/Stage กำกับ จึงยังสรุปเป็นรายงานไม่ได้ — จะเพิ่มเข้ามาเมื่อมีข้อมูลจริงครบถ้วนกว่านี้</p>
   </div>
 
@@ -331,14 +331,24 @@
     <p class="section-note" id="actual-source"></p>
     <div class="compare-grid" id="actual-compare"></div>
     <div class="chart-card" style="margin-top:18px;">
-      <h3 class="chart-card-title">ล็อตที่เดินได้ถึงแต่ละขั้นตอนจริง</h3>
+      <h3 class="chart-card-title">ล็อตที่เดินได้ถึงแต่ละขั้นตอนจริง แยก R&amp;D / Production</h3>
+      <div class="chart-legend">
+        <span class="legend-swatch sw-rd"></span>R&amp;D
+        <span class="legend-swatch sw-prod"></span>Production
+      </div>
       <div class="funnel" id="actual-funnel"></div>
       <p class="section-note" id="actual-funnel-note" style="margin-top:10px;"></p>
+      <p class="section-note" id="actual-funnel-dept-note" style="margin-top:6px;"></p>
     </div>
     <div class="chart-card" style="margin-top:18px;">
       <h3 class="chart-card-title">ล็อตแยกตามสายพันธุ์</h3>
       <div class="funnel" id="actual-variety"></div>
       <p class="section-note" id="actual-variety-note" style="margin-top:10px;"></p>
+    </div>
+    <div class="chart-card" style="margin-top:18px;">
+      <h3 class="chart-card-title">อัตราล็อตเสียหายตามสายพันธุ์</h3>
+      <div class="funnel" id="actual-variety-loss"></div>
+      <p class="section-note" id="actual-variety-loss-note" style="margin-top:10px;"></p>
     </div>
     <div class="chart-card" style="margin-top:18px;">
       <h3 class="chart-card-title">ความสูญเสียเกิดที่ไหน</h3>
