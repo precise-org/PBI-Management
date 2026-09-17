@@ -224,7 +224,12 @@
     });
   }
 
-  /* ---------- drag to reorder siblings (same level, same parent, only) ---------- */
+  /* ---------- drag to reorder/reparent within a level ---------- */
+  // any two boxes in the SAME LEVEL can be dragged onto each other — dropping across parent
+  // groups reparents the dragged box to the target's parent (same effect as the "สังกัดใต้"
+  // dropdown in the edit dialog, but positioned exactly where dropped instead of appended to
+  // the end) and reorders it there; dropping within the same parent group is a plain reorder.
+  // Cross-level drops stay blocked (parentId must always point at the level above).
 
   var dragId = null;
   function onDragStart(e){
@@ -233,11 +238,11 @@
     try{ e.dataTransfer.setData('text/plain', dragId); }catch(err){}
     e.currentTarget.classList.add('org-dragging');
   }
-  function samePlace(a, b){ return a && b && a.levelId === b.levelId && a.parentId === b.parentId; }
+  function sameLevel(a, b){ return a && b && a.levelId === b.levelId; }
   function onDragOver(e){
     if (!dragId) return;
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
-    if (a === b || !samePlace(a, b)) return;
+    if (a === b || !sameLevel(a, b)) return;
     e.preventDefault();
   }
   // dragenter/dragleave give live hover feedback (valid-drop highlight vs blocked-drop outline)
@@ -248,7 +253,7 @@
     var card = e.currentTarget;
     var a = nodeById(dragId), b = nodeById(card.getAttribute('data-node-id'));
     if (a === b) return;
-    if (samePlace(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
+    if (sameLevel(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
     else { card.classList.add('org-drop-blocked'); }
   }
   function onDragLeave(e){
@@ -264,12 +269,17 @@
     if (!dragId) return;
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
     dragId = null;
-    if (a === b || !samePlace(a, b)) return;
+    if (a === b || !sameLevel(a, b)) return;
     e.preventDefault();
-    var ids = siblingsOf(a).map(function(n){ return n.id; });
-    var from = ids.indexOf(a.id), to = ids.indexOf(b.id);
-    ids.splice(from, 1);
-    ids.splice(to, 0, a.id);
+    if (a.parentId !== b.parentId) {
+      // leaving the old parent group: close the gap so its remaining siblings stay 0..n-1
+      var oldSiblings = siblingsOf(a).filter(function(n){ return n.id !== a.id; });
+      oldSiblings.forEach(function(n, i){ n.order = i; });
+      a.parentId = b.parentId;
+    }
+    var ids = siblingsOf(b).map(function(n){ return n.id; });
+    ids.splice(ids.indexOf(a.id), 1);
+    ids.splice(ids.indexOf(b.id), 0, a.id);
     ids.forEach(function(id, i){ nodeById(id).order = i; });
     markDirty();
     render();
@@ -278,7 +288,7 @@
   /* ---------- render ---------- */
 
   function nodeCardHTML(node, canEdit){
-    var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
+    var dragTitle = 'ลากไปวางบนกล่องอื่นในเลเวลเดียวกันเพื่อสลับตำแหน่ง (ถ้าวางบนกล่องที่สังกัดคนละกลุ่ม จะย้ายไปสังกัดใต้กลุ่มนั้นด้วย)';
     return '' +
       '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
