@@ -193,6 +193,24 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `document.documentElement.style.setProperty('--app-header-h', ...)` (รันตอนโหลด + resize เพราะ
   header มี hamburger/โลโก้ที่ตกบรรทัดได้บนจอแคบ ความสูงไม่คงที่) — `.app-sidebar`/`.focus-bar` (แท็บ
   เลือกแผนก/พื้นที่) sticky ชิดใต้ header โดยอ้างอิงตัวแปรนี้เสมอ ห้าม hardcode ค่า top เป็นตัวเลขตายตัว
+  — **ต้อง re-sync ตอน `document.fonts.ready` resolve ด้วย ไม่ใช่แค่ตอน `load`/`resize`** เพราะฟอนต์
+  Kanit/Sarabun โหลดจาก Google Fonts แบบ async — ถ้าโหลดเสร็จ**หลัง**จาก `sync()` รอบแรก (ที่วัดตอนยังใช้
+  fallback font อยู่) ข้อความใน header (โลโก้/breadcrumb) อาจ wrap ต่างไปจากเดิม ทำให้ความสูงจริงเปลี่ยน
+  โดยไม่มี `load`/`resize` event ไหนมา trigger sync ใหม่ให้เลย — ตัวแปรจะค้างค่าเก่าไปจนกว่าผู้ใช้จะบังเอิญ
+  resize หน้าต่างเอง — ทุกอย่างที่ sticky อ้างอิงตัวแปรนี้ (`.app-sidebar`/`.focus-bar`/
+  **`.org-level-tab` ของผัง Organization**) จะเลื่อนตำแหน่งผิดไปจนถึงขั้นไปซ้อนทับ/โดนบังใต้ตัว header จริง
+  (สูงกว่าที่วัดไว้) ได้ — นี่คือสาเหตุที่ผู้ใช้เจอปัญหา "ชื่อ [เลเวล] มันถูกทับ" ทั้งที่โค้ดคำนวณตำแหน่งถูกต้อง
+  ทุกจุดเวลาที่ทดสอบแบบ block ฟอนต์ (Playwright ทดสอบทุกรอบก่อนหน้านี้ตั้งใจ block
+  `fonts.googleapis.com`/`fonts.gstatic.com` เพื่อความเร็ว จึงไม่เคยเจอ race condition นี้เลยตอน dev) —
+  แก้แล้วด้วย `if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);` ต่อท้าย
+  IIFE เดิมใน flow-engine.js — **org-chart.js เองก็มีปัญหาเดียวกันซ้ำอีกชั้น** (กล่อง `.org-node-title`
+  ก็ใช้ Kanit เหมือนกัน ความสูงกล่องเปลี่ยนได้จาก text wrap พอฟอนต์โหลดเสร็จ ทำให้ตำแหน่งกล่อง/เส้นเชื่อม/
+  level-band ที่คำนวณไว้ก่อนหน้าเพี้ยนไปด้วย) จึงเพิ่ม `document.fonts.ready.then(function(){
+  drawConnectors(); drawLevelGuides(); })` แยกอีกจุดหนึ่งใน org-chart.js ด้วย (คู่กับ resize listener
+  เดิม) — **ทดสอบ feature ใหม่ๆ ที่พึ่งความสูง/ตำแหน่งขององค์ประกอบที่มีข้อความ Kanit/Sarabun ในอนาคต
+  ควรลองรันโดยไม่ block ฟอนต์บ้างสักรอบ** (อย่างน้อยเช็คว่า `document.fonts.ready` resolve แล้วค่อย
+  screenshot) เพราะ sandbox นี้อาจ resolve fonts.ready เร็วผิดปกติ (โหลด Google Fonts จริงไม่ได้ใน
+  environment ทดสอบ จึง fallback ทันทีโดยไม่มี delay ให้เห็น race condition ชัดเจนเหมือนเบราว์เซอร์จริง)
 - **ผัง Organization (`org-chart.js` + `<BU>/org-data.js` + `<BU>/org-overrides.js`):** ต่างจากผัง
   Process ตรงที่ไม่มี static HTML skeleton ให้ diff ทับ — `ORG_OVERRIDES` (ถ้าเคย publish แล้ว) หรือ
   `ORG_DATA` (seed ตั้งต้น) **คือ state ทั้งก้อนโดยตรง** ไม่ใช่ diff จึงไม่ต้องมี replay-order เหมือนผัง

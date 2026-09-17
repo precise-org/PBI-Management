@@ -321,6 +321,13 @@
     sync();
     window.addEventListener('load', sync);
     window.addEventListener('resize', sync);
+    // Kanit/Sarabun (Google Fonts, loaded async) can change the header's own text metrics after
+    // this first sync ran on a fallback font — e.g. the logo/header no longer wraps the same way
+    // once the real font is in, changing header height — and neither 'load' nor 'resize' fires
+    // for that. Anything sticky below the header (including org-chart.js's own level tabs) would
+    // stay pinned to the stale height until the user happened to resize their window. Re-sync
+    // once the real fonts are actually in.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
   })();
 
     (function(){

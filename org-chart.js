@@ -472,6 +472,14 @@
     host.innerHTML = html;
   }
   window.addEventListener('resize', function(){ requestAnimationFrame(function(){ drawConnectors(); drawLevelGuides(); }); });
+  // Kanit (used for .org-node-title) loads async over the network — if it finishes after the
+  // first draw, text can re-wrap and change a card's height, shifting every box below it without
+  // any resize/scroll event firing to trigger a redraw. Connector lines and level-tab bands would
+  // then stay baked in at their pre-font positions, drifting away from where the boxes actually
+  // ended up. Re-measure once the real fonts are confirmed in.
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function(){ drawConnectors(); drawLevelGuides(); });
+  }
   // the org view starts `hidden` (process is the default view), so the very first render()
   // above measures every card's getBoundingClientRect() while [hidden]{display:none} makes
   // them all zero-size — the connector lines come out degenerate until something redraws
