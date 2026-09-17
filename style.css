@@ -469,6 +469,23 @@ p{margin:0;}
 .box-detail-v{font-size:13.5px; line-height:1.6; color:var(--ink);}
 .box-detail-v.mono{font-family:'IBM Plex Mono',monospace; font-size:12.5px; display:flex; align-items:center; gap:6px;}
 .box-detail-steps{margin:0; padding-left:19px; display:flex; flex-direction:column; gap:5px;}
+.box-detail-actions{margin-top:6px;}
+.box-detail-textarea{
+  width:100%; font:inherit; font-size:13.5px; padding:9px 10px; border:1px solid var(--line);
+  border-radius:8px; background:var(--surface); color:var(--ink); resize:vertical;
+}
+.box-detail-textarea:focus{outline:none; border-color:var(--brand);}
+
+/* ---------- org node detail overlay: Stage picklist (view tags + edit checklist) ---------- */
+.org-detail-edit-label{display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:600; color:var(--ink-soft);}
+.org-detail-stage-tags{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px;}
+.org-detail-stage-tag{font-size:12px; padding:4px 10px; border-radius:999px; background:var(--surface-2); color:var(--ink);}
+.org-detail-stage-tag.is-rd{background:var(--rd-soft); color:var(--rd);}
+.org-detail-stage-tag.is-prod{background:var(--prod-soft); color:var(--prod);}
+.org-detail-stage-list{display:flex; flex-direction:column; gap:14px; margin-top:8px; max-height:280px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:12px;}
+.org-detail-stage-group-title{font-family:Kanit,sans-serif; font-size:12px; font-weight:700; color:var(--ink); margin-bottom:6px;}
+.org-detail-stage-check{display:flex; align-items:flex-start; gap:7px; font-size:12.5px; color:var(--ink); padding:3px 0; cursor:pointer;}
+.org-detail-stage-check input{margin-top:3px;}
 
 #connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
 .conn-path{fill:none; stroke:var(--handover); stroke-width:1.6;}
@@ -647,6 +664,42 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
 
+/* ---------- Management Report: Stage progress chart (แผน vs จริง, replaces the old plain table) ---------- */
+/* A dot never implies "reached and passed" — the underlying data is isolated Brance-lot evidence
+   at a handful of Stages, not a continuous frontier (see actuals.js), so each dot only says
+   "this Stage specifically has/doesn't have real data", independent of its neighbours. */
+.stage-progress-chart{overflow-x:auto; padding-bottom:6px;}
+.spc-row{display:flex; min-width:820px;}
+.spc-step{flex:1 0 90px; position:relative; padding-top:22px; text-align:center;}
+.spc-step::before{
+  content:''; position:absolute; top:10px; left:-50%; width:100%; height:2px; background:var(--line); z-index:0;
+}
+.spc-step:first-child::before{display:none;}
+.spc-marker{
+  position:absolute; top:4px; left:50%; transform:translateX(-50%); width:13px; height:13px;
+  border-radius:50%; background:var(--surface); border:2.5px solid var(--line-strong); z-index:1;
+}
+.spc-step.is-actual .spc-marker{background:var(--prod); border-color:var(--prod);}
+.spc-step.is-furthest .spc-marker{box-shadow:0 0 0 4px var(--prod-soft);}
+.spc-body{padding:0 4px;}
+.spc-step-no{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-soft);}
+.spc-label{font-size:11.5px; font-weight:600; color:var(--ink); line-height:1.3; margin:2px 0 4px;}
+.spc-plan{font-size:10.5px; color:var(--ink-soft);}
+.spc-actual{font-size:10.5px; margin-top:2px; font-weight:600;}
+.spc-actual.is-ok{color:var(--prod);}
+.spc-actual.is-none{color:var(--ink-soft); font-weight:400; font-style:italic;}
+.spc-outcome{
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding:10px 14px;
+  background:var(--surface-2); border-radius:10px;
+}
+.spc-outcome:empty{display:none;}
+.spc-outcome-badge{font-family:Kanit,sans-serif; font-size:12px; font-weight:700; color:var(--ink);}
+.spc-outcome-body{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px;}
+.spc-outcome-plan{color:var(--ink-soft);}
+.spc-outcome-actual{font-weight:600;}
+.spc-outcome-actual.is-ok{color:var(--prod);}
+.spc-outcome-actual.is-none{color:var(--ink-soft); font-weight:400; font-style:italic;}
+
 .report-table td, .report-table th{white-space:nowrap;}
 .report-table td:last-child{white-space:normal;}
 .kpi-total-row td{background:var(--surface-2); border-top:2px solid var(--line-strong);}
@@ -803,10 +856,13 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-node-title{font-family:Kanit,sans-serif; font-weight:700; font-size:13.5px; color:var(--ink);}
 .org-node-owner{font-size:11.5px; color:var(--ink-soft);}
 .org-node-detail{font-size:11.5px; color:var(--ink-soft); line-height:1.45;}
-.org-node-edit-btn{
-  align-self:flex-end; margin-top:4px; font:inherit; font-size:11px; font-weight:600;
-  color:var(--brand); background:none; border:none; cursor:pointer; padding:0;
+.org-node-actions{display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:4px;}
+.org-node-detail-btn, .org-node-edit-btn{
+  font:inherit; font-size:11px; font-weight:600; background:none; border:none; cursor:pointer; padding:0;
 }
+.org-node-detail-btn{color:var(--ink-soft);}
+.org-node-detail-btn:hover{text-decoration:underline; color:var(--brand);}
+.org-node-edit-btn{color:var(--brand);}
 .org-node-edit-btn:hover{text-decoration:underline;}
 
 @media (max-width:600px){

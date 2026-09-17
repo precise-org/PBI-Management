@@ -1620,22 +1620,66 @@
       if (note) card.appendChild(el('span', 'compare-note', note));
       host.appendChild(card);
     }
-    function durationRows(tbody, dept){
-      D.durationByStage.forEach(function(s){
-        var tr = document.createElement('tr');
-        var d = s[dept];
-        if (s.isStart) {
-          tr.innerHTML = '<td class="mono">' + s.step + '</td><td class="mono">0 (จุดเริ่มต้น)</td>' +
-            '<td class="mono">—</td><td class="mono">—</td><td class="mono">—</td>';
-        } else {
-          tr.innerHTML = '<td class="mono">' + s.step + '</td>' +
-            '<td class="mono">' + (s.planCumDays == null ? '—' : s.planCumDays) + '</td>' +
-            '<td class="mono">' + (d ? d.medianDays : 'ไม่มีข้อมูลจริง') + '</td>' +
-            '<td class="mono">' + (d ? d.minDays + '–' + d.maxDays : '—') + '</td>' +
-            '<td class="mono">' + (d ? d.n : '—') + '</td>';
-        }
-        tbody.appendChild(tr);
+    function esc(s){
+      return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
+    }
+    // one horizontal step per Stage: what it is (label), whether real Brance-lot data ever
+    // reached it (dot filled vs hollow), and — for the one step with the deepest real evidence —
+    // a highlighted ring, so "ทำถึงจุดไหนจริง" reads at a glance instead of scanning a table.
+    // Real data here is sparse and non-contiguous (only isolated Stages have any Brance lots
+    // tagged at all — see actuals.js's own header note), so "filled" means "has evidence for
+    // this Stage specifically", not "reached and passed", and dots are never implied continuous.
+    function durationChart(host, dept){
+      if (!host) return;
+      var furthestId = D.productionActualProgress && D.productionActualProgress.furthestRealStage;
+      var html = D.durationByStage.map(function(s){
+        var d = s[dept];
+        var hasActual = s.isStart || !!d;
+        var isFurthest = !s.isStart && s.step === furthestId && !!d;
+        var label = String(s.label).replace(/^ขั้นที่\s*\S+\s*—\s*/, '');
+        var planText = s.isStart ? 'จุดเริ่มต้นกระบวนการ'
+          : (s.planCumDays == null ? 'แผน: ไม่ระบุวันสะสม' : 'แผน: ' + s.planCumDays + ' วัน (สะสม)');
+        var actualHtml = s.isStart ? '' :
+          '<div class="spc-actual' + (d ? ' is-ok' : ' is-none') + '">' +
+            (d ? 'จริง ' + d.medianDays + ' วัน (พิสัย ' + d.minDays + '–' + d.maxDays + ', n=' + d.n + ')' : 'ยังไม่มีข้อมูลจริง') +
+          '</div>';
+        return '<div class="spc-step' + (hasActual ? ' is-actual' : '') + (isFurthest ? ' is-furthest' : '') + '">' +
+          '<div class="spc-marker"></div>' +
+          '<div class="spc-body">' +
+            '<div class="spc-step-no">ขั้นที่ ' + esc(s.step) + '</div>' +
+            '<div class="spc-label">' + esc(label) + '</div>' +
+            '<div class="spc-plan">' + planText + '</div>' +
+            actualHtml +
+          '</div>' +
+        '</div>';
+      }).join('');
+      host.innerHTML = '<div class="spc-row">' + html + '</div>';
+    }
+    // the compact "ผลกล้า/ผลผลิต" readout appended under each chart — R&D's output is what it
+    // delivers to Production (bottles); Production's is the seedling count at the final Stage.
+    // Both numbers already exist in byDeptReport (computed and explained in actuals.js) — this
+    // just surfaces them next to the chart instead of only in the separate compare-cards below.
+    function durationOutcome(host, dept){
+      if (!host) return;
+      var badge, planText, actualHtml;
+      if (dept === 'rnd') {
+        var dl = D.deliveryToProduction;
+        badge = 'ผลผลิตส่งมอบ Production';
+        planText = 'เป้าตามแผน ≈ ' + num(dl.targetPerMonthApprox) + ' ขวด/เดือน';
+        actualHtml = '<span class="spc-outcome-actual' + (dl.actualCumulativeBottles > 0 ? ' is-ok' : ' is-none') + '">จริงสะสม ' +
+          num(dl.actualCumulativeBottles) + ' ขวด</span>';
+      } else {
+        var pp = D.productionActualProgress, fs = D.finalStageTarget;
+        badge = 'ผลกล้าที่ได้ (Stage สุดท้าย)';
+        planText = 'เป้าตามแผน ≈ ' + num(fs.perCycleSeedlings) + ' กล้า/รอบ';
+        actualHtml = pp.hasReachedHandoff
+          ? '<span class="spc-outcome-actual is-ok">จริง ' + num(pp.estSeedlings) + ' กล้า</span>'
+          : '<span class="spc-outcome-actual is-none">ยังไม่มีข้อมูลจริงถึงจุดนี้ — ไกลสุด: ' + esc(pp.furthestRealStageLabel) + '</span>';
+      }
+      host.innerHTML = '<span class="spc-outcome-badge">' + badge + '</span>' +
+        '<div class="spc-outcome-body"><span class="spc-outcome-plan">' + planText + '</span>' + actualHtml + '</div>';
     }
 
     // ---------- R&D tab ----------
@@ -1653,7 +1697,8 @@
         D.contaminationCumulative.note,
         D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
 
-      durationRows(document.querySelector('#rnd-duration-table tbody'), 'rnd');
+      durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
+      durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');
       document.getElementById('rnd-duration-note').textContent = D.durationNote;
 
       var dl = D.deliveryToProduction;
@@ -1678,7 +1723,8 @@
         null, D.contaminationCumulative.note,
         D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
 
-      durationRows(document.querySelector('#production-duration-table tbody'), 'production');
+      durationChart(document.getElementById('production-duration-chart'), 'production');
+      durationOutcome(document.getElementById('production-duration-outcome'), 'production');
       document.getElementById('production-duration-note').textContent = D.durationNote;
 
       var fs = D.finalStageTarget;

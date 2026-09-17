@@ -372,6 +372,28 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผ่าน `pslGitApi` แบบเดียวกับ `overrides.js` แต่เป็นปุ่ม/ไฟล์คนละตัว (`#org-publish-btn` เขียน
   `window.ORG_OVERRIDES`) — **ยังไม่มี live-reload watcher ข้ามแท็บ** สำหรับผัง Organization (ต่างจาก
   `pslCheckLiveOverrides` ของผัง Process) เป็น scope ที่ยังไม่ได้ทำในเวอร์ชันเบื้องต้นนี้
+- **ปุ่ม "ดูรายละเอียด" ต่อกล่องในผัง Organization (`org-chart.js`, ทุก BU ที่มีผังนี้) — เห็นได้ทุกคนไม่ต้อง
+  ล็อกอิน (เหมือน "ดูรายละเอียด" ของกล่อง Process):** เปิด overlay เดียวกับที่กล่อง Process ใช้
+  (`#box-detail-overlay`/`#box-detail-body` — ปุ่มปิด/คลิกฉากหลัง/Escape ผูกไว้ที่ flow-engine.js
+  อยู่แล้วผ่าน `closeBoxDetail()`/`handleBoxDetailOverlayClick()`, ใช้ร่วมกันได้เลยไม่ว่าใครเป็นคนเติม
+  เนื้อหาเข้า `#box-detail-body`) — **แยกโหมด "ดู" กับ "แก้ไข" ออกจากกันเด็ดขาดตามที่ผู้ใช้ระบุ** ไม่ใช่ฟอร์ม
+  เดียวที่พร้อมพิมพ์ทับได้ทันที: เปิดมาเป็นโหมดดูก่อนเสมอ (`renderNodeDetailView`) มีปุ่ม "แก้ไขรายละเอียด"
+  ให้กดสลับไปโหมดแก้ (`renderNodeDetailEdit`) เฉพาะตอน `isEditor() && editing()` เท่านั้น (เข้าเงื่อนไข
+  เดียวกับปุ่ม "แก้ไข"/ลากสลับตำแหน่งกล่องทุกจุด) — กด "ยกเลิก" ในโหมดแก้ไม่เขียนอะไรกลับ `node` เลย (สลับ
+  กลับไปเรียก view ตรงๆ) เขียนก็ต่อเมื่อกด "บันทึก" เท่านั้น เนื้อหา 2 ส่วน:
+  1. **รายละเอียดงาน** — คือ field `detail` เดิมของ node นั่นเอง (ค่าเดียวกับที่โชว์ใต้ชื่อผู้รับผิดชอบบนการ์ด)
+     โหมดแก้เป็น `<textarea>` ธรรมดา
+  2. **Stage ที่เกี่ยวข้อง** — field ใหม่ `node.stages` (array ของ id ใน `STAGE_DETAILS`, เช่น
+     `["node-stage5","node-pd-10a"]`) — **ไม่ใช่ค่าที่พิมพ์เอง แต่เลือกจาก Stage จริงของผัง Process ที่ BU
+     นั้นเขียนไว้แล้ว** (`window.STAGE_DETAILS` จาก `<BU>/stage-details.js` — org-chart.js อ่านตัวแปรนี้
+     เป็น read-only เพิ่มอีกตัวคู่กับ `ORG_DATA`/`ORG_OVERRIDES` ที่อ่านอยู่แล้ว) เลือกได้มากกว่า 1 Stage
+     ต่อกล่อง 1 กล่อง (checkbox list, จัดกลุ่มตาม `dept` ของแต่ละ Stage เป็น section "R&D"/"Production"
+     ให้หาง่ายขึ้น เพราะ BU102 มี ~30 Stage) — โหมดดูแสดงเป็น tag สีตามแผนก (`.is-rd`/`.is-prod`) ไม่ใช่
+     dropdown/checkbox (อ่านอย่างเดียว) — BU ที่ยังไม่มี Process จริง (`STAGE_DETAILS` เป็น `{}` เช่น
+     BU101) จะเห็น checklist ว่างเปล่าพร้อมข้อความ "ยังไม่มี Stage ของ Process ให้เลือก" ไม่ error —
+     field `stages` เป็น optional เดิมที (node เก่าที่ไม่มี key นี้เลยถือว่า "ยังไม่ได้ระบุ" ไม่ใช่ error)
+  บันทึกแล้ว `render()` ทั้งผังใหม่ทันที (การ์ดที่โชว์ `.org-node-detail` ใต้ชื่อผู้รับผิดชอบจะอัปเดตด้วย)
+  แล้วเปิด view mode ของ overlay เดิมกลับมาด้วยข้อมูลใหม่ ไม่ปิด overlay ทิ้งหลังบันทึก
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process กิ่งพันธุ์" / "Oprins Mapping"** —
   `.mini-tab-row` บนสุดของ `#process-view` มี 2 ปุ่ม `#tab-cutting-btn`/`#tab-oprins-btn` (`role="tab"`,
   สไตล์ underline tab ชิดซ้ายแบบ `.mini-tab`) สลับ panel คู่กัน `#subtab-cutting` (เนื้อหาผังกระบวนการเดิม
@@ -487,6 +509,27 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     เริ่มต้น" (ขั้นที่ 1) ไม่มีคอลัมน์วันที่ของตัวเองเลย ถ้าข้อมูลอัปเดตต้อง parse วันที่จากรหัสล็อตแบบเดิม
     เสมอ (regex `-(\d{2})(\d{2})(\d{2})-\d+$` ท้ายรหัส) ใช้แถว**แรกสุด**ที่ล็อตนั้นถูกบันทึกเข้า Stage
     นั้นต่อแผนก (ไม่ใช่ทุกแถว — ล็อตเดียวอาจถูกบันทึกซ้ำหลายวันในสถานะเดียวกัน)
+  - **`durationByStage` เรนเดอร์เป็น Stage progress chart แล้ว ไม่ใช่ตารางอีกต่อไป** (`durationChart()` +
+    `durationOutcome()` ใน flow-engine.js แทนที่ `durationRows()` เดิม, host เปลี่ยนจาก
+    `#rnd-duration-table`/`#production-duration-table` เป็น `#rnd-duration-chart`/
+    `#production-duration-chart` + `#rnd-duration-outcome`/`#production-duration-outcome`) —
+    เป็น horizontal stepper (`.stage-progress-chart` > `.spc-row` > `.spc-step` ต่อ Stage หนึ่งอัน)
+    แสดง 3 อย่างพร้อมกันตามที่ผู้ใช้ขอ: **(1) แต่ละขั้นมีอะไรบ้าง** (`.spc-label` ตัดคำนำหน้า "ขั้นที่ N —"
+    ออกจาก `s.label` เพราะมี `.spc-step-no` แยกแสดงเลขขั้นไว้ต่างหากอยู่แล้ว) **(2) ทำถึงจุดไหนจริง**
+    (จุดกลม `.spc-marker` ทึบสี `--prod` ถ้า Stage นั้นมี `d` (entry ของ dept นั้นใน `durationByStage`)
+    ไม่ null — จุดเริ่มต้น `isStart` ถือเป็น "มีจริง" เสมอ — ค่าที่เหลือเป็นวงกลมโปร่งพร้อมข้อความ
+    "ยังไม่มีข้อมูลจริง" สีเทาเอียง — Stage เดียวที่ตรงกับ `D.productionActualProgress.furthestRealStage`
+    ได้วงแหวนเน้น `.is-furthest` เพิ่ม) **สำคัญ: จุดทึบไม่ได้แปลว่า "ผ่านมาแล้ว" แบบต่อเนื่อง** เพราะข้อมูล
+    จริงของสาย Brance เป็นหลักฐานที่กระโดดข้ามเป็นจุดๆ ไม่ต่อเนื่อง (เช่น R&D มีข้อมูลแค่ขั้น 2 กับ 6 แต่ขั้น
+    3/4/5 ระหว่างนั้นไม่มีข้อมูลเลย) เส้นเชื่อมระหว่างจุด (`.spc-step::before`) จึงจงใจใช้สีเทาเดียวกันหมดทุก
+    เส้น ไม่ไล่สีตามจุดที่ผ่าน เพื่อไม่ให้ตีความผิดว่าเป็นความคืบหน้าต่อเนื่อง **(3) ผลกล้า/ผลผลิตเป็นอย่างไร**
+    (`durationOutcome()` เติมกล่อง `.spc-outcome` ท้าย chart แยกตาม dept — ฝั่ง R&D ใช้
+    `D.deliveryToProduction` เพราะ "ผลผลิต" ของ R&D คือของที่ส่งต่อให้ Production ฝั่ง Production ใช้
+    `D.finalStageTarget`+`D.productionActualProgress` เพราะเป็นผู้ผลิตกล้าจริง Stage สุดท้าย — ไม่ได้เพิ่ม
+    field ใหม่ใน actuals.js เลย ใช้ของเดิมที่มีอยู่แล้วทั้งหมด) — การ์ด compare-card เดิมที่มีรายละเอียดครบ
+    กว่า (`#rnd-delivery-compare`, `#production-finalstage-compare` พร้อม breakdown รายเดือน/หมายเหตุ)
+    **ยังอยู่ครบไม่ได้ลบ** อยู่ใต้ chart ต่อไป — `.spc-outcome` เป็นสรุปเร็วให้เห็นในหน้าเดียวกับ chart เฉยๆ
+    ไม่ใช่ตัวแทนของการ์ดรายละเอียดเดิม
   - `contaminationCumulative`/`multiplicationRate`: ตัวเลขเดียวใช้ร่วมกันทั้ง 2 tab (Contamination เกิด
     ในห้อง LAB ก่อนแยกสาย ส่วน Multiplication Rate เป็นงาน R&D ล้วนจึงมีแค่ฝั่งเดียว) — `planPct`/`planX`
     คือเป้าจาก KPI table เดิม (section 03) ไม่ใช่ตัวเลขใหม่

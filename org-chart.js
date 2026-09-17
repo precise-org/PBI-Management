@@ -7,6 +7,10 @@
   var FLOW = window.FLOW_CONFIG || {};
   var BASE = window.ORG_DATA || { levels: [], nodes: [] };
   var OVERRIDES = window.ORG_OVERRIDES || null;
+  // the real Stage catalogue from the Process flow (BU102's stage-details.js) — read-only here,
+  // just a picklist source for "Stage ที่เกี่ยวข้อง" below. Empty on a BU with no Process yet
+  // (e.g. BU101), which just means that picklist renders empty — not an error.
+  var STAGE_DETAILS = window.STAGE_DETAILS || {};
 
   function clone(x){ return JSON.parse(JSON.stringify(x)); }
 
@@ -211,6 +215,110 @@
     });
   }
 
+  /* ---------- node detail overlay (view + edit, separate modes) ---------- */
+  // Reuses flow-engine.js's #box-detail-overlay/#box-detail-body — the same panel Process boxes
+  // use for "ดูรายละเอียด" — instead of building a second overlay. Its close button, backdrop
+  // click and Escape key are already wired there (closeBoxDetail()/handleBoxDetailOverlayClick())
+  // and work no matter who filled #box-detail-body, so none of that needs to be re-implemented.
+
+  function detailRow(label, valueHtml){
+    return '<div class="box-detail-section"><div class="box-detail-k">' + label + '</div><div class="box-detail-v">' + valueHtml + '</div></div>';
+  }
+
+  // the real Stage catalogue as a flat picklist, grouped by dept for the edit-mode checklist —
+  // built lazily once (STAGE_DETAILS never changes at runtime) rather than on every render
+  var stageChoicesCache = null;
+  function stageChoices(){
+    if (stageChoicesCache) return stageChoicesCache;
+    stageChoicesCache = Object.keys(STAGE_DETAILS).map(function(id){
+      var d = STAGE_DETAILS[id];
+      return d && d.title ? { id: id, title: d.title, dept: d.dept || 'อื่นๆ' } : null;
+    }).filter(Boolean);
+    return stageChoicesCache;
+  }
+
+  function renderNodeDetailView(node){
+    var canEdit = isEditor() && editing();
+    var html = '<div class="box-detail-title" id="box-detail-title">' + esc(node.title) + '</div>';
+    html += detailRow('ผู้รับผิดชอบ', esc(node.owner || '—'));
+    html += detailRow('รายละเอียดงาน', node.detail
+      ? esc(node.detail).replace(/\n/g, '<br>')
+      : '<span class="placeholder">ยังไม่ได้ระบุ</span>');
+    var chosen = (node.stages || []).map(function(id){ return STAGE_DETAILS[id] ? { id: id, d: STAGE_DETAILS[id] } : null; }).filter(Boolean);
+    var stagesHtml;
+    if (chosen.length) {
+      stagesHtml = '<ul class="org-detail-stage-tags">' + chosen.map(function(c){
+        return '<li class="org-detail-stage-tag ' + (c.d.dept === 'Production' ? 'is-prod' : 'is-rd') + '">' + esc(c.d.title) + '</li>';
+      }).join('') + '</ul>';
+    } else {
+      stagesHtml = '<span class="placeholder">ยังไม่ได้ระบุ Stage ที่เกี่ยวข้อง</span>';
+    }
+    html += detailRow('Stage ที่เกี่ยวข้อง (ตาม Process)', stagesHtml);
+    if (canEdit) {
+      html += '<div class="box-detail-actions"><button type="button" class="btn btn-primary" id="org-detail-edit-btn">แก้ไขรายละเอียด</button></div>';
+    }
+    document.getElementById('box-detail-body').innerHTML = html;
+    if (canEdit) {
+      document.getElementById('org-detail-edit-btn').addEventListener('click', function(){ renderNodeDetailEdit(node); });
+    }
+  }
+
+  function renderNodeDetailEdit(node){
+    var groups = {};
+    var order = [];
+    stageChoices().forEach(function(c){
+      if (!groups[c.dept]) { groups[c.dept] = []; order.push(c.dept); }
+      groups[c.dept].push(c);
+    });
+    var checked = {};
+    (node.stages || []).forEach(function(id){ checked[id] = true; });
+    var listHtml = order.length
+      ? order.map(function(dept){
+          return '<div class="org-detail-stage-group">' +
+            '<div class="org-detail-stage-group-title">' + esc(dept) + '</div>' +
+            groups[dept].map(function(c){
+              return '<label class="org-detail-stage-check">' +
+                '<input type="checkbox" value="' + esc(c.id) + '"' + (checked[c.id] ? ' checked' : '') + '>' +
+                '<span>' + esc(c.title) + '</span></label>';
+            }).join('') +
+          '</div>';
+        }).join('')
+      : '<p class="placeholder">ยังไม่มี Stage ของ Process ให้เลือก</p>';
+
+    var html = '<div class="box-detail-title" id="box-detail-title">แก้ไขรายละเอียด — ' + esc(node.title) + '</div>';
+    html += '<label class="org-detail-edit-label">รายละเอียดงาน' +
+      '<textarea id="org-detail-edit-text" class="box-detail-textarea" rows="4">' + esc(node.detail || '') + '</textarea>' +
+    '</label>';
+    html += '<div class="box-detail-k" style="margin-top:14px;">Stage ที่เกี่ยวข้อง (เลือกได้มากกว่า 1)</div>';
+    html += '<div class="org-detail-stage-list" id="org-detail-stage-list">' + listHtml + '</div>';
+    html += '<div class="side-dialog-actions" style="margin-top:16px;">' +
+      '<button type="button" class="btn" id="org-detail-cancel-btn">ยกเลิก</button>' +
+      '<button type="button" class="btn btn-primary" id="org-detail-save-btn">บันทึก</button>' +
+    '</div>';
+
+    document.getElementById('box-detail-body').innerHTML = html;
+    document.getElementById('org-detail-cancel-btn').addEventListener('click', function(){ renderNodeDetailView(node); });
+    document.getElementById('org-detail-save-btn').addEventListener('click', function(){
+      node.detail = document.getElementById('org-detail-edit-text').value.trim();
+      var ids = [];
+      document.querySelectorAll('#org-detail-stage-list input[type="checkbox"]:checked').forEach(function(cb){ ids.push(cb.value); });
+      node.stages = ids;
+      markDirty();
+      render(); // rebuilds the cards too, so the updated job detail shows on the card right away
+      renderNodeDetailView(node);
+    });
+  }
+
+  function openNodeDetail(nodeId){
+    var node = nodeById(nodeId);
+    var overlay = document.getElementById('box-detail-overlay');
+    var body = document.getElementById('box-detail-body');
+    if (!node || !overlay || !body) return;
+    renderNodeDetailView(node);
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
   /* ---------- drag to reorder siblings (same level, same parent, only) ---------- */
   // the tree now lays out each parent's children as their own branch (a column stacked under
   // it, or — for the root's direct children — a row across the top), so siblings sharing a
@@ -275,7 +383,10 @@
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
         (node.detail ? '<div class="org-node-detail">' + esc(node.detail) + '</div>' : '') +
-        (canEdit ? '<button type="button" class="org-node-edit-btn" data-act="edit-node">แก้ไข</button>' : '') +
+        '<div class="org-node-actions">' +
+          '<button type="button" class="org-node-detail-btn" data-act="view-detail">ดูรายละเอียด</button>' +
+          (canEdit ? '<button type="button" class="org-node-edit-btn" data-act="edit-node">แก้ไข</button>' : '') +
+        '</div>' +
       '</div>';
   }
 
@@ -356,6 +467,10 @@
       var editBtn = card.querySelector('[data-act="edit-node"]');
       if (editBtn) editBtn.addEventListener('click', function(){
         window.pslOrg.openEditDialog(card.getAttribute('data-node-id'));
+      });
+      var detailBtn = card.querySelector('[data-act="view-detail"]');
+      if (detailBtn) detailBtn.addEventListener('click', function(){
+        openNodeDetail(card.getAttribute('data-node-id'));
       });
     });
     // level 2 no longer wraps to a second row when it overflows — it scrolls sideways instead
