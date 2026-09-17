@@ -9,7 +9,12 @@
 
 - `index.html` — Portal หน้าหลัก รวม 4 สายธุรกิจ
 - `style.css` — stylesheet เดียวของทั้งเว็บ (ทุกหน้าใช้ร่วมกัน)
-- `BU101/`, `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
+- `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
+- `BU101/` — Pulp & Packaging: ยังไม่มี Process จริง (โครงผัง swimlane เตรียมไว้ล่วงหน้ารอข้อมูล) แต่มี
+  **ผัง Organization เต็มรูปแบบแล้ว** (`org-data.js`, `org-overrides.js` ตั้งต้นเป็น `null`) — ใช้
+  `org-chart.js` ตัวเดียวกับ BU102 ทุกประการ (ดูหัวข้อ "ผัง Organization" ด้านล่าง) พิสูจน์ว่า org-chart.js
+  เป็น engine กลางที่ BU-agnostic จริงตามที่ตั้งใจออกแบบไว้ (แค่มี `#org-tree`/`#org-toolbar` +
+  `window.ORG_DATA` ก็ใช้งานได้ทันที ไม่ต้องแก้ตัว engine เลย)
 - `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`,
   `org-data.js`, `org-overrides.js` (ผัง Organization — ดูหัวข้อด้านล่าง)
 - `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`)
@@ -211,8 +216,16 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ควรลองรันโดยไม่ block ฟอนต์บ้างสักรอบ** (อย่างน้อยเช็คว่า `document.fonts.ready` resolve แล้วค่อย
   screenshot) เพราะ sandbox นี้อาจ resolve fonts.ready เร็วผิดปกติ (โหลด Google Fonts จริงไม่ได้ใน
   environment ทดสอบ จึง fallback ทันทีโดยไม่มี delay ให้เห็น race condition ชัดเจนเหมือนเบราว์เซอร์จริง)
-- **ผัง Organization (`org-chart.js` + `<BU>/org-data.js` + `<BU>/org-overrides.js`):** ต่างจากผัง
-  Process ตรงที่ไม่มี static HTML skeleton ให้ diff ทับ — `ORG_OVERRIDES` (ถ้าเคย publish แล้ว) หรือ
+- **ผัง Organization (`org-chart.js` + `<BU>/org-data.js` + `<BU>/org-overrides.js`):** ใช้ร่วมกัน 2 BU
+  แล้ว (BU102 เดิม + **BU101 เพิ่มเข้ามาในรอบนี้**) ผ่าน engine ตัวเดียวกันทุกไบต์ (`org-chart.js` root ไม่
+  แยกเวอร์ชันต่อ BU) — เพิ่มให้ BU ใหม่ทำแค่ 3 อย่าง: (1) สร้าง `<BU>/org-data.js` ตั้ง seed
+  (`window.ORG_DATA`) ตาม schema ด้านล่าง (2) สร้าง `<BU>/org-overrides.js` เป็น
+  `window.ORG_OVERRIDES = null;` (ยังไม่เคย publish) (3) เติม `#org-view` markup +
+  `data-view="org"` ปุ่มใน sidebar + script tag 3 บรรทัด (`org-data.js`/`org-overrides.js` คู่กับ
+  script อื่นๆ, `../org-chart.js` **ต้องอยู่หลัง** `../flow-engine.js` เสมอ) ใน `index.html` ของ BU
+  นั้น — ไม่ต้องแก้ `org-chart.js` เองแม้แต่บรรทัดเดียว เพราะออกแบบให้ BU-agnostic มาตั้งแต่แรก (no-op เอง
+  ถ้าหน้าไม่มี `#org-tree`/`#org-toolbar`) — BU101 ยังไม่มี Process จริงจึง seed แค่ root
+  ("กรรมการผู้จัดการ") + 2 แผนก (R&D/Production) ไว้ก่อน ต่างจากผัง Process ตรงที่ไม่มี static HTML skeleton ให้ diff ทับ — `ORG_OVERRIDES` (ถ้าเคย publish แล้ว) หรือ
   `ORG_DATA` (seed ตั้งต้น) **คือ state ทั้งก้อนโดยตรง** ไม่ใช่ diff จึงไม่ต้องมี replay-order เหมือนผัง
   Process โครงสร้างข้อมูล: `{levels:[{id,label}], nodes:[{id,levelId,parentId,title,owner,detail,order}]}`
   — `parentId` ชี้ไปยัง node ใน `levels[i-1]` เสมอ (หรือ `null` สำหรับ node ใน `levels[0]`)
