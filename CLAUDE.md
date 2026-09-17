@@ -219,6 +219,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   drag/drop ทั้งหมดออกจากทุกการ์ดในหน้าอีกชั้นกันตกค้าง — ทั้งสามฟังก์ชันใหม่ผูกเพิ่มใน `wireCards()` คู่กับ
   `dragstart`/`dragover`/`drop` เดิม — การ์ด `draggable="true"` ทุกใบมี `title` tooltip อธิบายกติกา
   same-parent กำกับไว้ด้วย (`nodeCardHTML()`)
+  — **เคยลองรวมลากสลับตำแหน่งกับย้าย parent เป็นฟังก์ชันเดียว (เปลี่ยน `samePlace()` เป็น `sameLevel()`
+  ให้ลากข้าม parent group แล้ว auto-reparent) แต่ผู้ใช้ปฏิเสธแนวทางนี้แล้ว** ("ย้ายกล่องสลับตำแหน่งไม่ใช่
+  เปลี่ยน Parents แยกการเปลี่ยน Parents และสลับตำแหน่งเป็นคนละ Function กัน") จึง revert กลับมาเป็น
+  `samePlace()` แบบเดิม — **ลากสลับตำแหน่งเป็นได้แค่ reorder ภายใน parent เดียวกันเท่านั้น ห้ามให้ลากไป
+  แก้ `parentId` โดยปริยายอีก** ต้องแก้ parent ผ่าน dropdown "สังกัดใต้" ใน edit dialog เท่านั้น (ฟังก์ชันคนละ
+  ตัวกับ drag โดยเจตนา) — ถ้าจะเพิ่มความสะดวกให้ย้าย parent ในอนาคต ให้ทำเป็นกลไกแยกต่างหาก (เช่น ปุ่ม/โหมด
+  ใหม่) อย่าเอากลับไปผูกกับ event `drop` ของการ์ดตัวเดียวกับที่ใช้ reorder
   — เส้นเชื่อมระหว่างกล่อง-พ่อแม่วาดด้วย SVG overlay (`#org-connector-overlay`) คำนวณตำแหน่งจาก
   `getBoundingClientRect()` แบบเดียวกับ `draw()` ของ connector ในผัง Process แต่เป็นไฟล์/เอนจินคนละตัว
   — ปุ่มแก้ไขทั้งหมดกันไว้หลัง `window.pslIsEditor()` **และ** โหมด "แก้ไของค์กร" (`#org-tree[data-editing]`,
