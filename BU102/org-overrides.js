@@ -53,7 +53,7 @@ window.ORG_OVERRIDES = {
       "parentId": "org-ykch56",
       "title": "Hardening - Green house",
       "owner": "น้องข้าว",
-      "detail": "Green House",
+      "detail": "รับกล้า จาก TC Proct.  ล้างราก ย้ายลงถาดเพาะใน Green House อัตราการรอด 85%",
       "order": 2
     },
     {
@@ -154,6 +154,24 @@ window.ORG_OVERRIDES = {
       "owner": "",
       "detail": "",
       "order": 8
+    },
+    {
+      "id": "org-wlajej",
+      "levelId": "lvl-team",
+      "parentId": "org-prod",
+      "title": "Production",
+      "owner": "",
+      "detail": "",
+      "order": 9
+    },
+    {
+      "id": "org-tblgmv",
+      "levelId": "lvl-team",
+      "parentId": "org-rd",
+      "title": "QC ตรวจเช็คการปนเปื้อน",
+      "owner": "",
+      "detail": "ตรวจเช็คการปนเปื้อน คักแยกขวดที่ Con.ย้ายออก จดบันทึกข้อมูล Lab TC Proct.",
+      "order": 10
     }
   ]
 };
