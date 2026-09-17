@@ -259,21 +259,38 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ครอบคลุมทุก spur อัตโนมัติเพราะ `pMidY` (กึ่งกลาง parent) อยู่เหนือ `firstCy` (กึ่งกลางลูกตัวแรก) เสมอโดย
   โครงสร้าง (parent อยู่เหนือลูกเสมอ) — เอา `Math.min(pMidY, firstCy)` กันไว้เป็น safety guard เฉยๆ เผื่อ
   กรณีขอบๆ ที่ layout ผิดคาด ไม่ได้ตั้งใจให้เกิดขึ้นจริง
-  — **ชื่อเลเวลย้ายมาไว้ที่ขอบซ้ายสุดของผัง พร้อมเส้นบางๆ คั่นเหนือแต่ละเลเวล** (`drawLevelGuides()`,
-  เรียกคู่กับ `drawConnectors()` ทุกจุดที่ต้อง redraw — `render()`/resize listener/`window.pslOrg.redraw`)
-  — วัด `startY` ของแต่ละเลเวลจาก **กล่องที่อยู่สูงสุด (Y น้อยสุด) ของเลเวลนั้นทั้งหมด** ไม่ใช่ตำแหน่งคงที่
-  เพราะกิ่งแต่ละกิ่งลึกไม่เท่ากัน (เช่น "แปลงแม่พันธุ์" มีลูกซ้อน 5 กล่อง แต่ "โรงเรือนอนุบาล" มีแค่ 1 กล่อง)
-  ทำให้กล่องของเลเวลเดียวกันอยู่คนละ Y กันได้มาก — เลเวลที่ไม่มีกล่องเลยจะไม่มี label/divider ให้
-  (ไม่มีอะไรให้อ้างอิงตำแหน่ง — ตอนนี้ล็อกไว้แค่ 3 เลเวลแล้วและทั้ง 3 มีกล่องเสมอ แต่ฟังก์ชันยังกันเคสนี้ไว้เผื่อ
-  อนาคต) — divider วาดเหนือ label ของเลเวลถัดไป
-  (`startY - 18`) ไม่ใช่ใต้เลเวลก่อนหน้า แต่เป็นเส้นเดียวกัน คั่นระหว่าง 2 เลเวลที่มีกล่องจริงติดกันเสมอ (เลเวล
-  แรกที่มีกล่องไม่มี divider เหนือมันเพราะไม่มีอะไรอยู่ก่อน) — ทั้งสอง element (`.org-level-divider`/
-  `.org-level-side-label`) อยู่ใน `#org-level-guides` (position:absolute, z-index:0 เท่ากับ SVG connector)
-  โชว์ตลอดเวลาไม่ใช่แค่ตอน edit (ต่างจาก level-manager strip ที่โชว์เฉพาะตอน `canEdit`) เพราะเป็นป้ายชื่อ
-  อ่านอย่างเดียว ไม่ใช่ปุ่มควบคุม
+  — **ชื่อเลเวลเป็น sticky tab strip แล้ว ไม่ใช่ label ที่ตรึงตำแหน่ง Y ของแต่ละเลเวลแบบเดิม**
+  (`levelTabsHTML()`, class `.org-level-tabs` > `.org-level-tab` ต่อเลเวล, วางเป็น element แรกสุดใน
+  `#org-tree` ก่อน level-manager strip เสมอ) — **เหตุผลที่เปลี่ยน:** เดิม label แต่ละอันตรึงอยู่ที่ Y ของ
+  เลเวลนั้น (`position:absolute; top:startY`) พอผังสูงมาก (กิ่งลึก) แล้วเลื่อนหน้าจอลงมา label จะเลื่อนหลุดจอ
+  ไปด้วย ไม่มีอะไรตรึงมันไว้ ผู้ใช้แจ้งว่า "หัวข้อของ Level หายไป" — ตอนนี้ใช้ `position:sticky;
+  top:calc(var(--app-header-h,72px) + 10px); z-index:5;` (`align-self:flex-start` เพราะ `#org-tree`
+  เป็น flex column ที่ `align-items:center` อยู่ ถ้าไม่ override จะลอยกลางจอแทนที่จะชิดซ้าย) ทำให้ tab strip
+  ค้างอยู่ใต้ app header เสมอไม่ว่าจะเลื่อนหน้าจอลงไปไกลแค่ไหน — **จงใจให้ลอยทับกล่องด้านล่างได้เลย
+  (z-index สูงกว่า `.org-node-card`)** ไม่พยายามหลบไม่ให้ทับกัน เพราะตอนเลื่อน `.org-root-children`
+  ในแนวนอน กล่องอาจไหลมาอยู่ใต้ตำแหน่งเดิมของ label ได้เสมอ (ผู้ใช้ยืนยันเองว่า "เมื่อเลื่อนผังด้านข้างให้ทับผัง
+  ไปได้เลย") — เส้นบางๆ คั่นระหว่างเลเวล (`.org-level-divider`) ยังอยู่เหมือนเดิม ยังคำนวณ Y แบบเดิมทุก
+  ประการ (ดูข้อถัดไป) เพราะผู้ใช้ไม่ได้บ่นเรื่องเส้นคั่นหาย บ่นแค่ "หัวข้อ" (ชื่อเลเวล) เท่านั้น
+  — `drawLevelGuides()` ตอนนี้ทำหน้าที่แค่วาด divider อย่างเดียว (ไม่ต้องสร้าง label element แล้ว) แต่ยัง
+  ต้องวัด `startY` ของแต่ละเลเวลจาก **กล่องที่อยู่สูงสุด (Y น้อยสุด) ของเลเวลนั้นทั้งหมด** เหมือนเดิม เพราะกิ่ง
+  แต่ละกิ่งลึกไม่เท่ากัน (เช่น "แปลงแม่พันธุ์" มีลูกซ้อน 5 กล่อง แต่ "โรงเรือนอนุบาล" มีแค่ 1 กล่อง) เรียกคู่กับ
+  `drawConnectors()` ทุกจุดที่ต้อง redraw (`render()`/resize listener/scroll listener/`window.pslOrg.redraw`)
+  — **`+ เพิ่มกล่อง"/"แก้ชื่อ" ของแต่ละเลเวลยังอยู่ใน level-manager strip เดิม** (โชว์เฉพาะตอน `canEdit`)
+  แยกกันคนละ element กับ sticky tabs (`.org-level-tabs` โชว์ตลอดเวลา ไม่ใช่ปุ่มควบคุม อ่านอย่างเดียว)
+  — **ปุ่ม "ดูเต็มจอ"** (`#org-fullscreen-btn` ใน toolbar, มองเห็นได้ทุกคนไม่ใช่แค่ editor) เรียก
+  `tree.requestFullscreen()`/`document.exitFullscreen()` สลับกันตาม `document.fullscreenElement`, ฟัง
+  `fullscreenchange` เพื่อสลับ label ปุ่มกลับเป็น "ดูเต็มจอ" เองเสมอไม่ว่าจะออกจากเต็มจอทางปุ่มนี้หรือกด Esc
+  (`#org-tree:fullscreen` มี CSS แยกให้พื้นหลังใช้ `var(--paper)` และ overflow:auto เพราะ browser default
+  ของ fullscreen element มักเป็นพื้นดำ/ตัด scroll)
+  — **โน้ตเตือนวิธีเลื่อนแนวนอน** (`.org-scroll-hint`, static text ใน `BU102/index.html` เหนือ `#org-tree`)
+  บอกผู้ใช้ตรงๆ ว่ากด Shift+scroll หรือใช้ scrollbar ได้ — คู่กับ scrollbar ของ `.org-root-children` ที่ทำให้
+  เห็นชัดเจนขึ้นด้วย CSS ตรงๆ (`scrollbar-width:thin`/`scrollbar-color` ฝั่ง Firefox,
+  `::-webkit-scrollbar*` ฝั่ง Chromium/Safari) เพราะปกติ OS มักซ่อน scrollbar จนกว่าจะ hover/scroll ทำให้
+  ผู้ใช้ไม่รู้ว่าแถวนี้เลื่อนได้ — `padding-bottom` ของแถวเพิ่มเป็น 14px (จากเดิม 6px) ให้มีที่ว่างพอสำหรับ
+  scrollbar ที่หนาขึ้นโดยไม่ทับขอบล่างกล่อง
   — **`.org-root-children` (แถว level 2) ไม่ wrap ขึ้นบรรทัดใหม่แล้วเมื่อกล่องเยอะเกินจอ — เลื่อนดูข้างๆ
   แทน** (`flex-wrap:nowrap; overflow-x:auto;` แทน `flex-wrap:wrap` เดิม) เพราะการ wrap ทำให้กล่องของ
-  level เดียวกันไปอยู่คนละแถว ขัดกับป้ายชื่อ/divider ด้านบนที่ตั้งใจให้ level หนึ่งอยู่ "ระนาบเดียวกัน" เสมอ
+  level เดียวกันไปอยู่คนละแถว ขัดกับ tab/divider ด้านบนที่ตั้งใจให้ level หนึ่งอยู่ "ระนาบเดียวกัน" เสมอ
   — ต้อง redraw connector/level-guide ตอน scroll ด้วย ไม่ใช่แค่ตอน resize (`rootChildren.addEventListener
   ('scroll', ...)` ใน `wireCards()`) เพราะเส้น/ป้ายคำนวณจาก `getBoundingClientRect()` สด ตำแหน่งกล่องจะ
   เปลี่ยนไปตามที่เลื่อน ถ้าไม่ redraw เส้นจะค้างอยู่ตำแหน่งเดิมไม่ตามกล่องที่เลื่อนไป — `justify-content:center;

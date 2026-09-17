@@ -312,9 +312,19 @@
     return '<div class="org-level-manager">' + rows + '</div>';
   }
 
+  // a small sticky tab strip naming all 3 levels — replaces the old per-level labels that were
+  // positioned at each level's own Y (they scrolled out of view on a tall tree, since nothing
+  // pinned them). Always visible while scrolling, and sits above the diagram (z-index) rather
+  // than trying to dodge box content underneath it — see .org-level-tabs.
+  function levelTabsHTML(){
+    return '<div class="org-level-tabs">' +
+      LEVELS.map(function(lvl){ return '<span class="org-level-tab">' + esc(lvl.label) + '</span>'; }).join('') +
+    '</div>';
+  }
+
   function render(){
     var canEdit = isEditor() && editing();
-    var html = levelManagerHTML(canEdit);
+    var html = levelTabsHTML() + levelManagerHTML(canEdit);
     var root = rootNode();
     if (!root) {
       html += '<p class="org-level-empty">ยังไม่มีกล่องใน Top Management</p>';
@@ -431,14 +441,16 @@
     svg.innerHTML = paths.join('');
   }
 
-  // level name labels pinned to the left edge, each with a thin divider above it separating it
-  // from the level before — positioned at the topmost box of that level (min Y across every
-  // node with that levelId), since branch depth varies so a level has no single clean row height
+  // a thin divider between consecutive levels, positioned at the topmost box of the LOWER level
+  // (min Y across every node with that levelId), since branch depth varies so a level has no
+  // single clean row height — level NAMES themselves are a sticky tab strip now (org-level-tabs
+  // in render()), not positioned per-Y, because pinning labels to a Y scrolls them out of view
+  // on a tall tree; this only draws the dividers.
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;
     var tr = tree.getBoundingClientRect();
-    var bands = [];
+    var startYs = [];
     LEVELS.forEach(function(lvl){
       var tops = NODES.filter(function(n){ return n.levelId === lvl.id; })
         .map(function(n){
@@ -446,12 +458,11 @@
           return el ? el.getBoundingClientRect().top - tr.top : null;
         })
         .filter(function(y){ return y !== null; });
-      if (tops.length) bands.push({ label: lvl.label, startY: Math.min.apply(null, tops) });
+      if (tops.length) startYs.push(Math.min.apply(null, tops));
     });
     var html = '';
-    bands.forEach(function(b, i){
-      if (i > 0) html += '<div class="org-level-divider" style="top:' + (b.startY - 18) + 'px;"></div>';
-      html += '<div class="org-level-side-label" style="top:' + b.startY + 'px;">' + esc(b.label) + '</div>';
+    startYs.forEach(function(y, i){
+      if (i > 0) html += '<div class="org-level-divider" style="top:' + (y - 18) + 'px;"></div>';
     });
     host.innerHTML = html;
   }
@@ -525,6 +536,19 @@
       toolbar.appendChild(b);
       return b;
     }
+    // fullscreen is a viewing convenience, not an edit action — visible to everyone, editor or not
+    var fsBtn = mkBtn('org-fullscreen-btn', 'ดูเต็มจอ', 'btn');
+    fsBtn.addEventListener('click', function(){
+      if (document.fullscreenElement === tree) {
+        if (document.exitFullscreen) document.exitFullscreen();
+      } else if (tree.requestFullscreen) {
+        tree.requestFullscreen();
+      }
+    });
+    document.addEventListener('fullscreenchange', function(){
+      fsBtn.textContent = document.fullscreenElement === tree ? 'ออกจากเต็มจอ' : 'ดูเต็มจอ';
+    });
+
     var editBtn = mkBtn('edit-org-btn', 'แก้ไของค์กร', 'edit-flow-btn');
     editBtn.setAttribute('data-editor-only', '');
     editBtn.hidden = !isEditor();

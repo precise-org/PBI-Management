@@ -724,6 +724,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 /* ---------- Organization chart (tree, editable levels) ---------- */
 .org-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;}
+.org-scroll-hint{color:var(--ink-soft); font-size:12px; font-style:italic; margin:0 0 14px;}
 
 /* level manager — a small control strip listing each level with its rename/remove/add-box
    buttons, separate from the tree below. Levels no longer render as one horizontal band each
@@ -748,22 +749,39 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
    every other box's children stack in a column directly beneath it (.org-branch-children) —
    matches a standard compact org chart instead of one full-width row per generation. */
 .org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px;}
+.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px;}
 .org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
 .org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
 .org-level-divider{position:absolute; left:0; right:0; height:1px; background:var(--line);}
-.org-level-side-label{
-  position:absolute; left:0; white-space:nowrap;
-  font-family:Kanit,sans-serif; font-weight:700; font-size:12px; letter-spacing:.02em;
-  color:var(--surface); background:var(--ink); border-radius:999px; padding:4px 12px;
-}
 .org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
 
+/* sticky level-name tabs — stay pinned under the app header as the (possibly very tall) tree
+   scrolls past underneath, instead of scrolling away with whatever they used to label. Rides
+   above the diagram (z-index) on purpose: scrolling level 2 sideways can slide a box right
+   under them, and overlapping the tabs on top reads better than trying to dodge it. */
+.org-level-tabs{
+  position:sticky; top:calc(var(--app-header-h,72px) + 10px); z-index:5; align-self:flex-start;
+  display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;
+}
+.org-level-tab{
+  font-family:Kanit,sans-serif; font-weight:700; font-size:12px; letter-spacing:.02em;
+  color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 14px;
+  white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.15);
+}
+
 .org-root-children{
   display:flex; flex-direction:row; flex-wrap:nowrap; gap:44px; margin-top:56px;
-  max-width:100%; overflow-x:auto; padding-bottom:6px;
+  max-width:100%; overflow-x:auto; padding-bottom:14px;
   justify-content:center; justify-content:safe center;
+  /* keep the scrollbar itself visibly present (not the OS's auto-hide-until-hovered default) —
+     the row's own hint text (see .org-scroll-hint) points users at this exact bar */
+  scrollbar-width:thin; scrollbar-color:var(--line-strong) var(--surface-2);
 }
+.org-root-children::-webkit-scrollbar{height:10px;}
+.org-root-children::-webkit-scrollbar-track{background:var(--surface-2); border-radius:999px;}
+.org-root-children::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:999px;}
+.org-root-children::-webkit-scrollbar-thumb:hover{background:var(--handover);}
 .org-branch{display:flex; flex-direction:column; align-items:center;}
 .org-branch-children{display:flex; flex-direction:column; align-items:center; gap:22px; margin-top:40px;}
 
