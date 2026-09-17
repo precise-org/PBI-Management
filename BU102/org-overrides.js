@@ -34,16 +34,16 @@ window.ORG_OVERRIDES = {
       "levelId": "lvl-dept",
       "parentId": "org-top",
       "title": "แปลงแม่พันธุ์",
-      "owner": "โบ้",
-      "detail": "งานวิจัยและพัฒนาสายพันธุ์ ควบคุมคุณภาพ Sub-culture",
+      "owner": "หัวหน้าส่วน",
+      "detail": "รับกล้าต่อจาก Nursery เปลี่ยนจากถุงเพาะขนาด 3 นิ้ว ลงในถุงขนาด 7 นิ้ว บรรจุ potting soil อนุบาลบนลากลางแจ้ง  อัตราการอด 85%",
       "order": 3
     },
     {
       "id": "org-prod",
       "levelId": "lvl-dept",
       "parentId": "org-top",
-      "title": "LAB เพาะกล้า",
-      "owner": "(ระบุชื่อผู้รับผิดชอบ)",
+      "title": "Lab Tissue Culture",
+      "owner": "ผู้จัดการแผนก TC เป้",
       "detail": "งานผลิตเชิงปริมาณ ตั้งแต่ Sub-culture จนถึงส่งออกกล้า",
       "order": 0
     },
@@ -51,10 +51,10 @@ window.ORG_OVERRIDES = {
       "id": "org-lab",
       "levelId": "lvl-team",
       "parentId": "org-ykch56",
-      "title": "็็็Hardening - Green house",
+      "title": "Hardening - Green house",
       "owner": "น้องข้าว",
       "detail": "Green House",
-      "order": 0
+      "order": 2
     },
     {
       "id": "org-field",
@@ -63,15 +63,15 @@ window.ORG_OVERRIDES = {
       "title": "ทีมนอกห้อง LAB",
       "owner": "(ระบุชื่อผู้รับผิดชอบ)",
       "detail": "ปฏิบัติงานนอกห้อง LAB (ขั้นที่ 11–16)",
-      "order": 1
+      "order": 4
     },
     {
       "id": "org-855mj8",
       "levelId": "lvl-dept",
       "parentId": "org-top",
-      "title": "โรงเรือนอนุบาล",
-      "owner": "",
-      "detail": "",
+      "title": "โรงเรือนอนุบาล Nursery",
+      "owner": "โบ้",
+      "detail": "รับกล้าต่อจาก Hardening เปลี่ยนลงถุงเพาะขนาด 3 นิ้ว อัตราการรอด 85%",
       "order": 2
     },
     {
@@ -79,8 +79,8 @@ window.ORG_OVERRIDES = {
       "levelId": "lvl-dept",
       "parentId": "org-top",
       "title": "Hardening",
-      "owner": "",
-      "detail": "",
+      "owner": "โบ้",
+      "detail": "รับต้นกล้าจาก Lab production เพื่อ Hardening ในโรงเรือนควบคุมสภาพแวดล้อม Green House อัตราการรอด 85%",
       "order": 1
     },
     {
@@ -90,7 +90,43 @@ window.ORG_OVERRIDES = {
       "title": "Nursey 3-1",
       "owner": "",
       "detail": "",
+      "order": 3
+    },
+    {
+      "id": "org-6unm0q",
+      "levelId": "lvl-team",
+      "parentId": "org-prod",
+      "title": "Lab R&D",
+      "owner": "เป้",
+      "detail": "หาสูตรชักนำยอด และชักนำราก",
       "order": 0
+    },
+    {
+      "id": "org-pizm07",
+      "levelId": "lvl-team",
+      "parentId": "org-prod",
+      "title": "Lab-Production",
+      "owner": "Head of TC Production",
+      "detail": "เป้าหมายการผลิต 5 แสนกล้าในปี 25027 รับ Explant จาก R&D มาขยายต่อ คุมควบการผลิต subculture  อัตราการรอด 90%",
+      "order": 1
+    },
+    {
+      "id": "org-h5kyln",
+      "levelId": "lvl-dept",
+      "parentId": "org-top",
+      "title": "Admin",
+      "owner": "พี่เจมส์",
+      "detail": "บันทึกการผลิตกล้ารายวัน การับกล้า การส่งออกกล้า ตรวจเช็คสต๊อคกล้า สต๊อควัตถุดิบ ทำเรื่องสั่งซื้อเสนอ SM TC และ SM HD,Nurs,Potting soli  จัดทำ Memo เบิกจ่ายค่าแรงคน และต่างๆที่เกี่ยวข้อง",
+      "order": 4
+    },
+    {
+      "id": "org-gqdffc",
+      "levelId": "lvl-team",
+      "parentId": "org-ykch56",
+      "title": "Hardening R&D",
+      "owner": "น้องข้าว",
+      "detail": "เปรียบเทียบวัสดุเพาะกล้า สูตรดิน  ภาชนะ ขบวนการผลิต เพื่อลดต้นทุน เพิ่ม capacity  เพื่อกำลังการผลิตให้ได้ตามเป้า",
+      "order": 5
     }
   ]
 };
