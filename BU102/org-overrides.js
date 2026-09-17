@@ -36,7 +36,7 @@ window.ORG_OVERRIDES = {
       "title": "แปลงแม่พันธุ์",
       "owner": "โบ้",
       "detail": "งานวิจัยและพัฒนาสายพันธุ์ ควบคุมคุณภาพ Sub-culture",
-      "order": 2
+      "order": 3
     },
     {
       "id": "org-prod",
@@ -50,7 +50,7 @@ window.ORG_OVERRIDES = {
     {
       "id": "org-lab",
       "levelId": "lvl-team",
-      "parentId": "org-rd",
+      "parentId": "org-ykch56",
       "title": "็็็Hardening - Green house",
       "owner": "น้องข้าว",
       "detail": "Green House",
@@ -59,11 +59,11 @@ window.ORG_OVERRIDES = {
     {
       "id": "org-field",
       "levelId": "lvl-team",
-      "parentId": "org-prod",
+      "parentId": "org-rd",
       "title": "ทีมนอกห้อง LAB",
       "owner": "(ระบุชื่อผู้รับผิดชอบ)",
       "detail": "ปฏิบัติงานนอกห้อง LAB (ขั้นที่ 11–16)",
-      "order": 0
+      "order": 1
     },
     {
       "id": "org-855mj8",
@@ -72,7 +72,25 @@ window.ORG_OVERRIDES = {
       "title": "โรงเรือนอนุบาล",
       "owner": "",
       "detail": "",
+      "order": 2
+    },
+    {
+      "id": "org-ykch56",
+      "levelId": "lvl-dept",
+      "parentId": "org-top",
+      "title": "Hardening",
+      "owner": "",
+      "detail": "",
       "order": 1
+    },
+    {
+      "id": "org-8thgah",
+      "levelId": "lvl-team",
+      "parentId": "org-855mj8",
+      "title": "Nursey 3-1",
+      "owner": "",
+      "detail": "",
+      "order": 0
     }
   ]
 };
