@@ -13,6 +13,10 @@ window.ORG_OVERRIDES = {
     {
       "id": "lvl-team",
       "label": "ทีม/บุคคล"
+    },
+    {
+      "id": "lvl-558o3e",
+      "label": "ระดับใหม่"
     }
   ],
   "nodes": [
@@ -30,9 +34,9 @@ window.ORG_OVERRIDES = {
       "levelId": "lvl-dept",
       "parentId": "org-top",
       "title": "แปลงแม่พันธุ์",
-      "owner": "(ระบุชื่อผู้รับผิดชอบ)",
+      "owner": "โบ้",
       "detail": "งานวิจัยและพัฒนาสายพันธุ์ ควบคุมคุณภาพ Sub-culture",
-      "order": 0
+      "order": 2
     },
     {
       "id": "org-prod",
@@ -41,15 +45,15 @@ window.ORG_OVERRIDES = {
       "title": "LAB เพาะกล้า",
       "owner": "(ระบุชื่อผู้รับผิดชอบ)",
       "detail": "งานผลิตเชิงปริมาณ ตั้งแต่ Sub-culture จนถึงส่งออกกล้า",
-      "order": 1
+      "order": 0
     },
     {
       "id": "org-lab",
       "levelId": "lvl-team",
       "parentId": "org-rd",
-      "title": "ทีมห้อง LAB",
-      "owner": "(ระบุชื่อผู้รับผิดชอบ)",
-      "detail": "ปฏิบัติงานในห้อง LAB (ขั้นที่ 1–10B)",
+      "title": "็็็Hardening - Green house",
+      "owner": "น้องข้าว",
+      "detail": "Green House",
       "order": 0
     },
     {
@@ -68,7 +72,7 @@ window.ORG_OVERRIDES = {
       "title": "โรงเรือนอนุบาล",
       "owner": "",
       "detail": "",
-      "order": 2
+      "order": 1
     }
   ]
 };
