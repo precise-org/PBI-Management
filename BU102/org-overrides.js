@@ -60,7 +60,7 @@ window.ORG_OVERRIDES = {
       "id": "org-field",
       "levelId": "lvl-team",
       "parentId": "org-rd",
-      "title": "ทีมนอกห้อง LAB",
+      "title": "Potting Soil",
       "owner": "(ระบุชื่อผู้รับผิดชอบ)",
       "detail": "ปฏิบัติงานนอกห้อง LAB (ขั้นที่ 11–16)",
       "order": 4
@@ -127,6 +127,33 @@ window.ORG_OVERRIDES = {
       "owner": "น้องข้าว",
       "detail": "เปรียบเทียบวัสดุเพาะกล้า สูตรดิน  ภาชนะ ขบวนการผลิต เพื่อลดต้นทุน เพิ่ม capacity  เพื่อกำลังการผลิตให้ได้ตามเป้า",
       "order": 5
+    },
+    {
+      "id": "org-mcesew",
+      "levelId": "lvl-team",
+      "parentId": "org-rd",
+      "title": "เปลี่ยนถุง",
+      "owner": "",
+      "detail": "",
+      "order": 6
+    },
+    {
+      "id": "org-kmpcv8",
+      "levelId": "lvl-team",
+      "parentId": "org-rd",
+      "title": "ขนย้ายกล้า",
+      "owner": "",
+      "detail": "",
+      "order": 7
+    },
+    {
+      "id": "org-a5ebg7",
+      "levelId": "lvl-team",
+      "parentId": "org-rd",
+      "title": "จัดเรียงกล้า",
+      "owner": "",
+      "detail": "",
+      "order": 8
     }
   ]
 };
