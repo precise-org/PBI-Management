@@ -724,12 +724,12 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 /* ---------- Organization chart (tree, editable levels) ---------- */
 .org-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;}
-.org-tree{position:relative; display:flex; flex-direction:column; gap:34px; padding:10px 0 30px;}
-.org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
-.org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
 
-.org-level{position:relative; z-index:1;}
-.org-level-head{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:16px; flex-wrap:wrap;}
+/* level manager — a small control strip listing each level with its rename/remove/add-box
+   buttons, separate from the tree below. Levels no longer render as one horizontal band each
+   (see .org-branch-children) so there's no single row left to hang these controls on. */
+.org-level-manager{display:flex; flex-direction:column; gap:8px; margin-bottom:22px;}
+.org-level-manager-row{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;}
 .org-level-title{
   font-family:Kanit,sans-serif; font-weight:700; font-size:13px; letter-spacing:.02em;
   color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 16px;
@@ -743,13 +743,22 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-level-tools button:hover{border-color:var(--brand); color:var(--brand);}
 .org-level-tools button.is-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
 .org-level-tools button.is-primary:hover{filter:brightness(1.1); color:#fff;}
+.org-level-add-row{display:flex; justify-content:center;}
 
-.org-level-row{display:flex; flex-wrap:wrap; justify-content:center; gap:34px 20px;}
-.org-level-row-root{gap:0;}
-.org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center; width:100%;}
+/* the tree itself: root box on top, its children fan out in a row (.org-root-children), and
+   every other box's children stack in a column directly beneath it (.org-branch-children) —
+   matches a standard compact org chart instead of one full-width row per generation. */
+.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px;}
+.org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
+.org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
+.org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
+
+.org-root-children{display:flex; flex-direction:row; flex-wrap:wrap; justify-content:center; gap:44px; margin-top:56px;}
+.org-branch{display:flex; flex-direction:column; align-items:center;}
+.org-branch-children{display:flex; flex-direction:column; align-items:center; gap:22px; margin-top:40px;}
 
 .org-node-card{
-  position:relative; width:220px; background:var(--surface); border:1.6px solid var(--handover);
+  position:relative; z-index:1; width:220px; background:var(--surface); border:1.6px solid var(--handover);
   border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:4px;
   box-shadow:var(--shadow);
 }
@@ -765,8 +774,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   color:var(--brand); background:none; border:none; cursor:pointer; padding:0;
 }
 .org-node-edit-btn:hover{text-decoration:underline;}
-
-.org-level-add-row{display:flex; justify-content:center; margin-top:-14px;}
 
 @media (max-width:600px){
   .org-node-card{width:100%; max-width:280px;}

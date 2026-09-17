@@ -33,7 +33,15 @@
     return -1;
   }
   function nodesOfLevel(levelId){ return NODES.filter(function(n){ return n.levelId === levelId; }); }
-  function childrenOf(nodeId){ return NODES.filter(function(n){ return n.parentId === nodeId; }); }
+  function childrenOf(nodeId){
+    return NODES.filter(function(n){ return n.parentId === nodeId; })
+      .sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+  }
+  function siblingsOf(node){
+    return NODES.filter(function(n){ return n.levelId === node.levelId && n.parentId === node.parentId; })
+      .sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+  }
+  function rootNode(){ return LEVELS[0] ? nodesOfLevel(LEVELS[0].id)[0] || null : null; }
   function nodeById(id){
     for (var i = 0; i < NODES.length; i++) if (NODES[i].id === id) return NODES[i];
     return null;
@@ -184,18 +192,23 @@
 
       if (mode === 'add') {
         var parentId = isRoot ? null : fParent.value;
-        // `order` is the box's left-to-right position within the whole level, independent of
-        // parentId (see the drag-reorder note below) — a new box goes at the end of the level's
-        // row, not just the end of its future parent's old sub-group (which no longer exists).
-        var mates = nodesOfLevel(levelId);
+        // `order` positions a box among its siblings — the other boxes sharing this same
+        // parent — since the tree now lays out each parent's children as their own branch
+        // (see render()); a new box goes at the end of that branch, not the whole level.
+        var mates = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === parentId; });
         var maxOrder = mates.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
         NODES.push({ id: uid('org'), levelId: levelId, parentId: parentId, title: title, owner: owner, detail: detail, order: maxOrder + 1 });
       } else {
         var node = nodeById(dlg.dataset.nodeId);
         node.title = title; node.owner = owner; node.detail = detail;
-        // reparenting only updates which box the connector line points to — it never touches
-        // `order`, so the box stays exactly where it is in the row (see the drag-reorder note)
-        if (!isRoot) node.parentId = fParent.value;
+        if (!isRoot && fParent.value !== node.parentId) {
+          // moving to a new parent means joining a different branch — place it at the end of
+          // that branch's existing children, same as adding a fresh box there would
+          var newSibs = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === fParent.value && n.id !== node.id; });
+          var newMax = newSibs.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
+          node.parentId = fParent.value;
+          node.order = newMax + 1;
+        }
       }
       markDirty();
       dlg.hidden = true;
@@ -220,13 +233,11 @@
     });
   }
 
-  /* ---------- drag to reorder within a level (never touches parentId) ---------- */
-  // `order` is purely a left-to-right visual position within the level — it's independent of
-  // parentId (which only says which box the connector line points to). So drag only ever swaps
-  // `order` between two boxes in the SAME level; it never reassigns parentId. Reparenting is a
-  // separate, deliberate action via the "สังกัดใต้" dropdown in the edit dialog — the two are
-  // kept as distinct functions on purpose (a box's row position and its place in the hierarchy
-  // are different concerns, and conflating them via drop-target was confusing in practice).
+  /* ---------- drag to reorder siblings (same level, same parent, only) ---------- */
+  // the tree now lays out each parent's children as their own branch (a column stacked under
+  // it, or — for the root's direct children — a row across the top), so siblings sharing a
+  // parent are already grouped together visually; reordering only ever makes sense within that
+  // group. Reparenting stays the dropdown's job in the edit dialog, never drag's.
 
   var dragId = null;
   function onDragStart(e){
@@ -235,11 +246,11 @@
     try{ e.dataTransfer.setData('text/plain', dragId); }catch(err){}
     e.currentTarget.classList.add('org-dragging');
   }
-  function sameLevel(a, b){ return a && b && a.levelId === b.levelId; }
+  function samePlace(a, b){ return a && b && a.levelId === b.levelId && a.parentId === b.parentId; }
   function onDragOver(e){
     if (!dragId) return;
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
-    if (a === b || !sameLevel(a, b)) return;
+    if (a === b || !samePlace(a, b)) return;
     e.preventDefault();
   }
   // dragenter/dragleave give live hover feedback (valid-drop highlight vs blocked-drop outline)
@@ -250,7 +261,7 @@
     var card = e.currentTarget;
     var a = nodeById(dragId), b = nodeById(card.getAttribute('data-node-id'));
     if (a === b) return;
-    if (sameLevel(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
+    if (samePlace(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
     else { card.classList.add('org-drop-blocked'); }
   }
   function onDragLeave(e){
@@ -266,11 +277,9 @@
     if (!dragId) return;
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
     dragId = null;
-    if (a === b || !sameLevel(a, b)) return;
+    if (a === b || !samePlace(a, b)) return;
     e.preventDefault();
-    var ids = nodesOfLevel(a.levelId)
-      .sort(function(x, y){ return (x.order || 0) - (y.order || 0); })
-      .map(function(n){ return n.id; });
+    var ids = siblingsOf(a).map(function(n){ return n.id; });
     var from = ids.indexOf(a.id), to = ids.indexOf(b.id);
     ids.splice(from, 1);
     ids.splice(to, 0, a.id);
@@ -282,7 +291,7 @@
   /* ---------- render ---------- */
 
   function nodeCardHTML(node, canEdit){
-    var dragTitle = 'ลากไปวางบนกล่องอื่นในเลเวลเดียวกันเพื่อสลับตำแหน่ง (ไม่เปลี่ยนการสังกัด parent — แก้ parent ผ่านปุ่ม "แก้ไข")';
+    var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
     return '' +
       '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
@@ -292,37 +301,55 @@
       '</div>';
   }
 
+  // a branch is one node plus its own subtree, stacked in a column directly beneath it — the
+  // root's direct children are the one exception, laid out in a row instead (see render()).
+  function branchHTML(node, canEdit){
+    var kids = childrenOf(node.id);
+    var html = '<div class="org-branch">' + nodeCardHTML(node, canEdit);
+    if (kids.length) {
+      html += '<div class="org-branch-children">' +
+                kids.map(function(k){ return branchHTML(k, canEdit); }).join('') +
+              '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // level management (rename/remove/add-box) no longer has a single row to live on — each
+  // level's boxes are scattered across whatever branches they belong to — so it's a small
+  // standalone control strip above the tree instead, shown only while editing.
+  function levelManagerHTML(canEdit){
+    if (!canEdit) return '';
+    var rows = LEVELS.map(function(lvl, idx){
+      var isRoot = idx === 0;
+      return '<div class="org-level-manager-row" data-level-id="' + lvl.id + '">' +
+               '<span class="org-level-title">' + esc(lvl.label) + '</span>' +
+               '<span class="org-level-tools">' +
+                 '<button type="button" data-act="rename-level">แก้ชื่อ</button>' +
+                 (LEVELS.length > 1 ? '<button type="button" data-act="remove-level">ลบระดับ</button>' : '') +
+                 (!isRoot ? '<button type="button" class="is-primary" data-act="add-node">+ เพิ่มกล่อง</button>' : '') +
+               '</span>' +
+             '</div>';
+    }).join('');
+    return '<div class="org-level-manager">' + rows +
+             '<div class="org-level-add-row"><button type="button" class="btn" data-act="add-level-row">+ เพิ่มระดับใหม่</button></div>' +
+           '</div>';
+  }
+
   function render(){
     var canEdit = isEditor() && editing();
-    var html = '';
-    LEVELS.forEach(function(lvl, idx){
-      var isRoot = idx === 0;
-      var nodes = nodesOfLevel(lvl.id);
-      html += '<div class="org-level" data-level-id="' + lvl.id + '">';
-      html += '<div class="org-level-head">' +
-                '<span class="org-level-title">' + esc(lvl.label) + '</span>' +
-                (canEdit ? (
-                  '<span class="org-level-tools">' +
-                    '<button type="button" data-act="rename-level">แก้ชื่อ</button>' +
-                    (LEVELS.length > 1 ? '<button type="button" data-act="remove-level">ลบระดับ</button>' : '') +
-                    (!isRoot ? '<button type="button" class="is-primary" data-act="add-node">+ เพิ่มกล่อง</button>' : '') +
-                  '</span>'
-                ) : '') +
-              '</div>';
-      if (nodes.length === 0) {
-        html += '<div class="org-level-row"><p class="org-level-empty">ยังไม่มีกล่องในระดับนี้</p></div>';
-      } else {
-        // one flat row per level, ordered left-to-right by `order` — NOT grouped by parentId
-        // (see the drag-reorder note above: row position and hierarchy are separate concerns)
-        var sorted = nodes.slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
-        html += '<div class="org-level-row' + (isRoot ? ' org-level-row-root' : '') + '">' +
-                  sorted.map(function(n){ return nodeCardHTML(n, canEdit); }).join('') +
+    var html = levelManagerHTML(canEdit);
+    var root = rootNode();
+    if (!root) {
+      html += '<p class="org-level-empty">ยังไม่มีกล่องใน Top Management</p>';
+    } else {
+      html += nodeCardHTML(root, canEdit);
+      var topKids = childrenOf(root.id);
+      if (topKids.length) {
+        html += '<div class="org-root-children">' +
+                  topKids.map(function(k){ return branchHTML(k, canEdit); }).join('') +
                 '</div>';
       }
-      html += '</div>';
-    });
-    if (canEdit) {
-      html += '<div class="org-level-add-row"><button type="button" class="btn" data-act="add-level-row">+ เพิ่มระดับใหม่</button></div>';
     }
     html += '<svg id="org-connector-overlay" class="org-connector-overlay"></svg>';
     tree.innerHTML = html;
@@ -331,19 +358,19 @@
   }
 
   function wireCards(){
-    tree.querySelectorAll('[data-act="rename-level"]').forEach(function(btn){
+    tree.querySelectorAll('.org-level-manager-row [data-act="rename-level"]').forEach(function(btn){
       btn.addEventListener('click', function(){
-        renameLevel(btn.closest('.org-level').getAttribute('data-level-id'), btn);
+        renameLevel(btn.closest('.org-level-manager-row').getAttribute('data-level-id'), btn);
       });
     });
-    tree.querySelectorAll('[data-act="remove-level"]').forEach(function(btn){
+    tree.querySelectorAll('.org-level-manager-row [data-act="remove-level"]').forEach(function(btn){
       btn.addEventListener('click', function(){
-        removeLevel(btn.closest('.org-level').getAttribute('data-level-id'));
+        removeLevel(btn.closest('.org-level-manager-row').getAttribute('data-level-id'));
       });
     });
-    tree.querySelectorAll('[data-act="add-node"]').forEach(function(btn){
+    tree.querySelectorAll('.org-level-manager-row [data-act="add-node"]').forEach(function(btn){
       btn.addEventListener('click', function(){
-        window.pslOrg.openAddDialog(btn.closest('.org-level').getAttribute('data-level-id'));
+        window.pslOrg.openAddDialog(btn.closest('.org-level-manager-row').getAttribute('data-level-id'));
       });
     });
     tree.querySelectorAll('[data-act="add-level-row"]').forEach(function(btn){
@@ -363,6 +390,13 @@
     });
   }
 
+  // orthogonal (elbow) connectors, grouped per parent — matches a standard compact org chart
+  // instead of one curve per parent-child pair. Two routing styles:
+  //  - the root's own children fan out in a row, so they get a shared horizontal bus: one
+  //    stem down from the root, a bus spanning the children's top-center x's, then a drop
+  //    into each child's top edge.
+  //  - every other node's children stack in a column, so they get a vertical trunk just left
+  //    of the stack, with a horizontal spur from the trunk into each child's left edge.
   function drawConnectors(){
     var svg = document.getElementById('org-connector-overlay');
     if (!svg) return;
@@ -371,17 +405,47 @@
     svg.setAttribute('height', tr.height);
     svg.setAttribute('viewBox', '0 0 ' + tr.width + ' ' + tr.height);
     var paths = [];
+    var root = rootNode();
+
+    function cardRect(nodeId){
+      var el = tree.querySelector('.org-node-card[data-node-id="' + nodeId + '"]');
+      return el ? el.getBoundingClientRect() : null;
+    }
+    function line(x1, y1, x2, y2){
+      paths.push('<path d="M ' + x1 + ' ' + y1 + ' L ' + x2 + ' ' + y2 + '" class="org-conn-path"></path>');
+    }
+
     NODES.forEach(function(n){
-      if (!n.parentId) return;
-      var a = tree.querySelector('[data-node-id="' + n.parentId + '"]');
-      var b = tree.querySelector('[data-node-id="' + n.id + '"]');
-      if (!a || !b) return;
-      var ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
-      var x1 = ar.left + ar.width / 2 - tr.left, y1 = ar.bottom - tr.top;
-      var x2 = br.left + br.width / 2 - tr.left, y2 = br.top - tr.top;
-      var midY = (y1 + y2) / 2;
-      var d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + midY + ', ' + x2 + ' ' + midY + ', ' + x2 + ' ' + y2;
-      paths.push('<path d="' + d + '" class="org-conn-path"></path>');
+      var kids = childrenOf(n.id);
+      if (!kids.length) return;
+      var pr = cardRect(n.id);
+      if (!pr) return;
+      var kidRects = kids.map(function(k){ return cardRect(k.id); }).filter(Boolean);
+      if (!kidRects.length) return;
+      var pcx = pr.left + pr.width / 2 - tr.left, pby = pr.bottom - tr.top;
+
+      if (root && n.id === root.id) {
+        var tops = kidRects.map(function(r){ return r.top - tr.top; });
+        var dropY = pby + (Math.min.apply(null, tops) - pby) / 2;
+        var xs = kidRects.map(function(r){ return r.left + r.width / 2 - tr.left; });
+        line(pcx, pby, pcx, dropY);
+        if (kidRects.length > 1) line(Math.min.apply(null, xs), dropY, Math.max.apply(null, xs), dropY);
+        kidRects.forEach(function(r){
+          var cx = r.left + r.width / 2 - tr.left, cy = r.top - tr.top;
+          line(cx, dropY, cx, cy);
+        });
+      } else {
+        var trunkX = Math.min.apply(null, kidRects.map(function(r){ return r.left - tr.left; })) - 14;
+        var firstCy = kidRects[0].top - tr.top + kidRects[0].height / 2;
+        var lastCy = kidRects[kidRects.length - 1].top - tr.top + kidRects[kidRects.length - 1].height / 2;
+        line(pcx, pby, pcx, firstCy);
+        line(pcx, firstCy, trunkX, firstCy);
+        if (kidRects.length > 1) line(trunkX, firstCy, trunkX, lastCy);
+        kidRects.forEach(function(r){
+          var cy = r.top - tr.top + r.height / 2, lx = r.left - tr.left;
+          line(trunkX, cy, lx, cy);
+        });
+      }
     });
     svg.innerHTML = paths.join('');
   }
