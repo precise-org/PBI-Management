@@ -755,6 +755,9 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   box-shadow:var(--shadow);
 }
 .org-node-card[draggable="true"]{cursor:grab;}
+.org-node-card.org-dragging{opacity:.45;}
+.org-node-card.org-drop-ok{outline:2px solid var(--brand); outline-offset:2px;}
+.org-node-card.org-drop-blocked{outline:2px solid #9B2C2C; outline-offset:2px; cursor:not-allowed;}
 .org-node-title{font-family:Kanit,sans-serif; font-weight:700; font-size:13.5px; color:var(--ink);}
 .org-node-owner{font-size:11.5px; color:var(--ink-soft);}
 .org-node-detail{font-size:11.5px; color:var(--ink-soft); line-height:1.45;}

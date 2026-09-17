@@ -231,6 +231,7 @@
     dragId = e.currentTarget.getAttribute('data-node-id');
     e.dataTransfer.effectAllowed = 'move';
     try{ e.dataTransfer.setData('text/plain', dragId); }catch(err){}
+    e.currentTarget.classList.add('org-dragging');
   }
   function samePlace(a, b){ return a && b && a.levelId === b.levelId && a.parentId === b.parentId; }
   function onDragOver(e){
@@ -238,6 +239,26 @@
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
     if (a === b || !samePlace(a, b)) return;
     e.preventDefault();
+  }
+  // dragenter/dragleave give live hover feedback (valid-drop highlight vs blocked-drop outline)
+  // while a card is dragged over another — separate from onDragOver, which only needs to gate
+  // whether drop() is allowed to fire and stays silent otherwise.
+  function onDragEnter(e){
+    if (!dragId) return;
+    var card = e.currentTarget;
+    var a = nodeById(dragId), b = nodeById(card.getAttribute('data-node-id'));
+    if (a === b) return;
+    if (samePlace(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
+    else { card.classList.add('org-drop-blocked'); }
+  }
+  function onDragLeave(e){
+    e.currentTarget.classList.remove('org-drop-ok', 'org-drop-blocked');
+  }
+  function onDragEnd(e){
+    dragId = null;
+    tree.querySelectorAll('.org-node-card').forEach(function(card){
+      card.classList.remove('org-dragging', 'org-drop-ok', 'org-drop-blocked');
+    });
   }
   function onDrop(e){
     if (!dragId) return;
@@ -257,8 +278,9 @@
   /* ---------- render ---------- */
 
   function nodeCardHTML(node, canEdit){
+    var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
     return '' +
-      '<div class="org-node-card"' + (canEdit ? ' draggable="true"' : '') + ' data-node-id="' + node.id + '">' +
+      '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
         (node.detail ? '<div class="org-node-detail">' + esc(node.detail) + '</div>' : '') +
@@ -334,6 +356,9 @@
     tree.querySelectorAll('.org-node-card').forEach(function(card){
       card.addEventListener('dragstart', onDragStart);
       card.addEventListener('dragover', onDragOver);
+      card.addEventListener('dragenter', onDragEnter);
+      card.addEventListener('dragleave', onDragLeave);
+      card.addEventListener('dragend', onDragEnd);
       card.addEventListener('drop', onDrop);
       var editBtn = card.querySelector('[data-act="edit-node"]');
       if (editBtn) editBtn.addEventListener('click', function(){
