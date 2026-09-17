@@ -351,10 +351,12 @@
                 '</div>';
       }
     }
+    html += '<div id="org-level-guides" class="org-level-guides"></div>';
     html += '<svg id="org-connector-overlay" class="org-connector-overlay"></svg>';
     tree.innerHTML = html;
     wireCards();
     drawConnectors();
+    drawLevelGuides();
   }
 
   function wireCards(){
@@ -438,9 +440,14 @@
         var trunkX = Math.min.apply(null, kidRects.map(function(r){ return r.left - tr.left; })) - 14;
         var firstCy = kidRects[0].top - tr.top + kidRects[0].height / 2;
         var lastCy = kidRects[kidRects.length - 1].top - tr.top + kidRects[kidRects.length - 1].height / 2;
-        line(pcx, pby, pcx, firstCy);
-        line(pcx, firstCy, trunkX, firstCy);
-        if (kidRects.length > 1) line(trunkX, firstCy, trunkX, lastCy);
+        // the branch point (dropY) sits clearly ABOVE the first child, never coincides with it —
+        // otherwise the first child's spur is indistinguishable from the parent's own stem, and
+        // the connector reads as "parent -> child 1 -> child 2 -> ..." (a chain through child 1)
+        // instead of "parent -> trunk -> every child independently", which is what it actually is
+        var dropY = pby + Math.max(16, (firstCy - pby) / 2);
+        line(pcx, pby, pcx, dropY);
+        line(pcx, dropY, trunkX, dropY);
+        line(trunkX, Math.min(dropY, firstCy), trunkX, lastCy);
         kidRects.forEach(function(r){
           var cy = r.top - tr.top + r.height / 2, lx = r.left - tr.left;
           line(trunkX, cy, lx, cy);
@@ -449,13 +456,38 @@
     });
     svg.innerHTML = paths.join('');
   }
-  window.addEventListener('resize', function(){ requestAnimationFrame(drawConnectors); });
+
+  // level name labels pinned to the left edge, each with a thin divider above it separating it
+  // from the level before — positioned at the topmost box of that level (min Y across every
+  // node with that levelId), since branch depth varies so a level has no single clean row height
+  function drawLevelGuides(){
+    var host = document.getElementById('org-level-guides');
+    if (!host) return;
+    var tr = tree.getBoundingClientRect();
+    var bands = [];
+    LEVELS.forEach(function(lvl){
+      var tops = NODES.filter(function(n){ return n.levelId === lvl.id; })
+        .map(function(n){
+          var el = tree.querySelector('.org-node-card[data-node-id="' + n.id + '"]');
+          return el ? el.getBoundingClientRect().top - tr.top : null;
+        })
+        .filter(function(y){ return y !== null; });
+      if (tops.length) bands.push({ label: lvl.label, startY: Math.min.apply(null, tops) });
+    });
+    var html = '';
+    bands.forEach(function(b, i){
+      if (i > 0) html += '<div class="org-level-divider" style="top:' + (b.startY - 18) + 'px;"></div>';
+      html += '<div class="org-level-side-label" style="top:' + b.startY + 'px;">' + esc(b.label) + '</div>';
+    });
+    host.innerHTML = html;
+  }
+  window.addEventListener('resize', function(){ requestAnimationFrame(function(){ drawConnectors(); drawLevelGuides(); }); });
   // the org view starts `hidden` (process is the default view), so the very first render()
   // above measures every card's getBoundingClientRect() while [hidden]{display:none} makes
   // them all zero-size — the connector lines come out degenerate until something redraws
   // them later (switching edit mode on/off calls render() again while the view is visible).
   // showView() calls this once the view is actually shown so the lines are right the first time.
-  window.pslOrg.redraw = drawConnectors;
+  window.pslOrg.redraw = function(){ drawConnectors(); drawLevelGuides(); };
 
   /* ---------- publish (same contents API flow as overrides.js) ---------- */
 

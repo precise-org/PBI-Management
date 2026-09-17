@@ -750,6 +750,13 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
    matches a standard compact org chart instead of one full-width row per generation. */
 .org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px;}
 .org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
+.org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
+.org-level-divider{position:absolute; left:0; right:0; height:1px; background:var(--line);}
+.org-level-side-label{
+  position:absolute; left:0; white-space:nowrap;
+  font-family:Kanit,sans-serif; font-weight:700; font-size:12px; letter-spacing:.02em;
+  color:var(--surface); background:var(--ink); border-radius:999px; padding:4px 12px;
+}
 .org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
 
