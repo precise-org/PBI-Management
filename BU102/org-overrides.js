@@ -8,11 +8,11 @@ window.ORG_OVERRIDES = {
     },
     {
       "id": "lvl-dept",
-      "label": "ฝ่าย/แผนก"
+      "label": "แผนก"
     },
     {
       "id": "lvl-team",
-      "label": "ทีม/บุคคล"
+      "label": "ทีม"
     }
   ],
   "nodes": [
@@ -32,7 +32,7 @@ window.ORG_OVERRIDES = {
       "title": "แปลงแม่พันธุ์",
       "owner": "หัวหน้าส่วน",
       "detail": "รับกล้าต่อจาก Nursery เปลี่ยนจากถุงเพาะขนาด 3 นิ้ว ลงในถุงขนาด 7 นิ้ว บรรจุ potting soil อนุบาลบนลากลางแจ้ง  อัตราการอด 85%",
-      "order": 4
+      "order": 3
     },
     {
       "id": "org-prod",
@@ -113,7 +113,7 @@ window.ORG_OVERRIDES = {
       "title": "Admin",
       "owner": "พี่เจมส์",
       "detail": "บันทึกการผลิตกล้ารายวัน การับกล้า การส่งออกกล้า ตรวจเช็คสต๊อคกล้า สต๊อควัตถุดิบ ทำเรื่องสั่งซื้อเสนอ SM TC และ SM HD,Nurs,Potting soli  จัดทำ Memo เบิกจ่ายค่าแรงคน และต่างๆที่เกี่ยวข้อง",
-      "order": 3
+      "order": 4
     },
     {
       "id": "org-gqdffc",
