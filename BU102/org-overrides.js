@@ -13,10 +13,6 @@ window.ORG_OVERRIDES = {
     {
       "id": "lvl-team",
       "label": "ทีม/บุคคล"
-    },
-    {
-      "id": "lvl-558o3e",
-      "label": "ระดับใหม่"
     }
   ],
   "nodes": [

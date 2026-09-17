@@ -64,8 +64,6 @@
     var on = isEditor();
     var editBtn = document.getElementById('edit-org-btn');
     if (editBtn) editBtn.hidden = !on;
-    var addLevelBtn = document.getElementById('org-add-level-btn');
-    if (addLevelBtn) addLevelBtn.hidden = !(on && editing());
     var pubBtn = document.getElementById('org-publish-btn');
     if (pubBtn) pubBtn.hidden = !on;
     render();
@@ -90,13 +88,8 @@
     syncToolbar();
   };
 
-  /* ---------- level rows: add / rename / remove ---------- */
-
-  window.pslOrg.addLevel = function(){
-    LEVELS.push({ id: uid('lvl'), label: 'ระดับใหม่' });
-    markDirty();
-    render();
-  };
+  /* ---------- level rows: rename only — the org chart is fixed at these 3 levels (Top
+     Management / ฝ่าย-แผนก / ทีม-บุคคล), no adding or removing levels ---------- */
 
   function renameLevel(levelId, btnEl){
     var lvl = LEVELS.filter(function(l){ return l.id === levelId; })[0];
@@ -109,21 +102,6 @@
         markDirty();
         render();
       });
-  }
-
-  // safe by construction: a level can only reach 0 nodes once nothing below it still points
-  // up into it either (a node can never be deleted while it still has children), so removing
-  // an empty level never orphans a parentId reference in the level below
-  function removeLevel(levelId){
-    if (LEVELS.length <= 1) { alert('ต้องมีอย่างน้อย 1 ระดับ'); return; }
-    if (nodesOfLevel(levelId).length > 0) {
-      alert('ลบระดับนี้ไม่ได้ เพราะยังมีกล่องอยู่ในระดับนี้ — ย้ายหรือลบกล่องออกก่อน');
-      return;
-    }
-    if (!confirm('ลบระดับนี้ออกจากผัง?')) return;
-    LEVELS = LEVELS.filter(function(l){ return l.id !== levelId; });
-    markDirty();
-    render();
   }
 
   /* ---------- node add / edit / delete dialog ---------- */
@@ -315,9 +293,10 @@
     return html;
   }
 
-  // level management (rename/remove/add-box) no longer has a single row to live on — each
-  // level's boxes are scattered across whatever branches they belong to — so it's a small
-  // standalone control strip above the tree instead, shown only while editing.
+  // level management (rename/add-box) no longer has a single row to live on — each level's
+  // boxes are scattered across whatever branches they belong to — so it's a small standalone
+  // control strip above the tree instead, shown only while editing. The org chart is fixed at
+  // exactly these 3 levels, so there's no add/remove-level button here — rename only.
   function levelManagerHTML(canEdit){
     if (!canEdit) return '';
     var rows = LEVELS.map(function(lvl, idx){
@@ -326,14 +305,11 @@
                '<span class="org-level-title">' + esc(lvl.label) + '</span>' +
                '<span class="org-level-tools">' +
                  '<button type="button" data-act="rename-level">แก้ชื่อ</button>' +
-                 (LEVELS.length > 1 ? '<button type="button" data-act="remove-level">ลบระดับ</button>' : '') +
                  (!isRoot ? '<button type="button" class="is-primary" data-act="add-node">+ เพิ่มกล่อง</button>' : '') +
                '</span>' +
              '</div>';
     }).join('');
-    return '<div class="org-level-manager">' + rows +
-             '<div class="org-level-add-row"><button type="button" class="btn" data-act="add-level-row">+ เพิ่มระดับใหม่</button></div>' +
-           '</div>';
+    return '<div class="org-level-manager">' + rows + '</div>';
   }
 
   function render(){
@@ -365,18 +341,10 @@
         renameLevel(btn.closest('.org-level-manager-row').getAttribute('data-level-id'), btn);
       });
     });
-    tree.querySelectorAll('.org-level-manager-row [data-act="remove-level"]').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        removeLevel(btn.closest('.org-level-manager-row').getAttribute('data-level-id'));
-      });
-    });
     tree.querySelectorAll('.org-level-manager-row [data-act="add-node"]').forEach(function(btn){
       btn.addEventListener('click', function(){
         window.pslOrg.openAddDialog(btn.closest('.org-level-manager-row').getAttribute('data-level-id'));
       });
-    });
-    tree.querySelectorAll('[data-act="add-level-row"]').forEach(function(btn){
-      btn.addEventListener('click', function(){ window.pslOrg.addLevel(); });
     });
     tree.querySelectorAll('.org-node-card').forEach(function(card){
       card.addEventListener('dragstart', onDragStart);
@@ -390,6 +358,12 @@
         window.pslOrg.openEditDialog(card.getAttribute('data-node-id'));
       });
     });
+    // level 2 no longer wraps to a second row when it overflows — it scrolls sideways instead
+    // (see .org-root-children) — the connector lines and left-side level labels are computed
+    // from live getBoundingClientRect() positions, so they need a redraw as that scrolls too,
+    // same as the resize listener below.
+    var rootChildren = tree.querySelector('.org-root-children');
+    if (rootChildren) rootChildren.addEventListener('scroll', function(){ drawConnectors(); drawLevelGuides(); }, { passive: true });
   }
 
   // orthogonal (elbow) connectors, grouped per parent — matches a standard compact org chart
@@ -440,14 +414,14 @@
         var trunkX = Math.min.apply(null, kidRects.map(function(r){ return r.left - tr.left; })) - 14;
         var firstCy = kidRects[0].top - tr.top + kidRects[0].height / 2;
         var lastCy = kidRects[kidRects.length - 1].top - tr.top + kidRects[kidRects.length - 1].height / 2;
-        // the branch point (dropY) sits clearly ABOVE the first child, never coincides with it —
-        // otherwise the first child's spur is indistinguishable from the parent's own stem, and
-        // the connector reads as "parent -> child 1 -> child 2 -> ..." (a chain through child 1)
-        // instead of "parent -> trunk -> every child independently", which is what it actually is
-        var dropY = pby + Math.max(16, (firstCy - pby) / 2);
-        line(pcx, pby, pcx, dropY);
-        line(pcx, dropY, trunkX, dropY);
-        line(trunkX, Math.min(dropY, firstCy), trunkX, lastCy);
+        // exit from the parent's own LEFT edge (at its vertical center), not its bottom —
+        // every card shares the same width, so a drop from bottom-CENTER runs straight down
+        // the same x as the first child's center and passes directly behind that card (same
+        // z-index stacking issue as any card covering a line under it) until reaching the
+        // trunk jog. Exiting from the side never crosses under any card at all.
+        var pMidY = pr.top - tr.top + pr.height / 2, pLeftX = pr.left - tr.left;
+        line(pLeftX, pMidY, trunkX, pMidY);
+        line(trunkX, Math.min(pMidY, firstCy), trunkX, lastCy);
         kidRects.forEach(function(r){
           var cy = r.top - tr.top + r.height / 2, lx = r.left - tr.left;
           line(trunkX, cy, lx, cy);
@@ -555,10 +529,6 @@
     editBtn.setAttribute('data-editor-only', '');
     editBtn.hidden = !isEditor();
     editBtn.addEventListener('click', function(){ window.pslOrg.toggleEditMode(); });
-
-    var addLevelBtn = mkBtn('org-add-level-btn', '+ เพิ่มระดับ', 'btn btn-primary');
-    addLevelBtn.hidden = true;
-    addLevelBtn.addEventListener('click', function(){ window.pslOrg.addLevel(); });
 
     if (FLOW.repo) {
       var pubBtn = mkBtn('org-publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary');
