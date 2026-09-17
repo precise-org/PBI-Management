@@ -8,11 +8,11 @@ window.ORG_OVERRIDES = {
     },
     {
       "id": "lvl-dept",
-      "label": "ฝ่าย/แผนก"
+      "label": "แผนก"
     },
     {
       "id": "lvl-team",
-      "label": "ทีม/บุคคล"
+      "label": "ทีม"
     }
   ],
   "nodes": [
