@@ -696,6 +696,7 @@
     // [hidden]-collapsed boxes — redraw once it's actually visible so they're right immediately,
     // not just after something else (like toggling edit mode) happens to redraw them later
     if (view === 'org' && window.pslOrg && window.pslOrg.redraw) requestAnimationFrame(window.pslOrg.redraw);
+    if (view === 'process' && window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
 
   // small-screen "hamburger" toggle for the sidebar menu — the sidebar itself becomes a

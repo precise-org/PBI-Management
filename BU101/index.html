@@ -28,13 +28,13 @@
   </header>
   <div class="app-body">
     <nav class="app-sidebar" id="app-sidebar-nav">
-      <button type="button" class="app-nav-item is-active" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
-      <button type="button" class="app-nav-item" data-view="org" onclick="showView('org')">ผัง Organization</button>
+      <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')">ผัง Organization</button>
+      <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
       <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">รายงานผลเชิงตัวเลข</button>
     </nav>
     <main class="app-main">
 
-<div id="process-view">
+<div id="process-view" hidden>
 <div class="intro-toggle-row">
   <button type="button" class="intro-toggle-btn" id="intro-toggle-btn" data-intro-label="หัวเอกสาร" onclick="toggleIntro()">ซ่อนข้อมูลนำ (หัวเอกสาร)</button>
 </div>
@@ -131,7 +131,7 @@
   </div>
 </div>
 
-<div id="org-view" hidden>
+<div id="org-view">
   <header class="report-header">
     <span class="eyebrow">Organization Chart</span>
     <h1>ผัง Organization — Business 101 · Pulp &amp; Packaging</h1>

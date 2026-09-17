@@ -28,13 +28,13 @@
   </header>
   <div class="app-body">
     <nav class="app-sidebar" id="app-sidebar-nav">
-      <button type="button" class="app-nav-item is-active" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
-      <button type="button" class="app-nav-item" data-view="org" onclick="showView('org')">ผัง Organization</button>
+      <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')">ผัง Organization</button>
+      <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
       <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">Management Report</button>
     </nav>
     <main class="app-main">
 
-<div id="process-view">
+<div id="process-view" hidden>
 <div class="mini-tab-row" role="tablist" aria-label="เลือกมุมมอง Process">
   <button type="button" class="mini-tab" id="tab-oprins-btn" role="tab" aria-selected="false" onclick="showProcessTab('oprins')">Oprins Mapping</button>
   <button type="button" class="mini-tab" id="tab-cutting-btn" role="tab" aria-selected="true" onclick="showProcessTab('cutting')">Process กิ่งพันธุ์</button>
@@ -603,7 +603,7 @@
   <p class="footer-note">ตัวเลขในรายงานนี้คำนวณจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx (เส้นทางหลักผ่านสาย 10B) เพื่อใช้อ้างอิงประกอบผังกระบวนการ ไม่ใช่ข้อมูลการผลิตจริงแบบเรียลไทม์</p>
 </div>
 
-<div id="org-view" hidden>
+<div id="org-view">
   <header class="report-header">
     <span class="eyebrow">Organization Chart</span>
     <h1>ผัง Organization — Business 102 · Micropropagation</h1>

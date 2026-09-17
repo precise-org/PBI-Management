@@ -139,15 +139,22 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — **`showView()` ไม่มี persistence เลย (ไม่มี localStorage/hash ผูกกับ view ที่เปิดอยู่)** เปิดหน้าเว็บ/
   Refresh จะเห็น view ไหนก็คือ view ที่ไม่มี `hidden` attribute ใน static HTML เท่านั้น (ล้วนๆ ไม่มี JS
   ตัดสินใจตอน init) — **ลำดับปุ่มในเมนู sidebar ต้องตรงกับ view ที่เปิดโดย default เสมอ (ปุ่มแรกในเมนู =
-  view ที่ไม่มี `hidden` ตั้งแต่ต้น)** ไม่งั้นผู้ใช้จะสับสนว่า "เปิดมาทำไมไม่ตรงกับเมนูแรก" — ตอนเพิ่มผัง
-  Organization เข้าไปทั้ง BU101/BU102 เคยแทรกปุ่ม `data-view="org"` ไว้ตำแหน่งแรกของ sidebar (ก่อนปุ่ม
-  "ผังกระบวนการ") ทั้งที่ `#process-view` ยังเป็น view เดียวที่ไม่มี `hidden` (org-view/report-view มี
-  `hidden` ทั้งคู่) ทำให้เมนูโชว์ "ผัง Organization" เป็นอันดับแรกแต่หน้าที่เปิดจริงกลับเป็น "ผังกระบวนการ" —
-  แก้แล้วโดยย้ายปุ่ม "ผังกระบวนการ" (พร้อม `is-active`) ให้อยู่อันดับแรกของ sidebar ทั้ง 2 BU แทน (ไม่ได้
-  เปลี่ยน default view เป็น org เพราะผังกระบวนการยังเป็นเนื้อหาหลักของหน้า) — ถ้าจะเพิ่ม view ใหม่ในอนาคต
-  (ให้ BU ไหนก็ตาม) ต้องตรวจสอบจุดนี้ทุกครั้ง: ปุ่มใหม่ใส่ตำแหน่งไหนในเมนูก็ได้ ยกเว้นตำแหน่งแรก เว้นแต่
-  ตั้งใจเปลี่ยนให้ view ใหม่นั้นเป็น default (คือลบ `hidden` ออกจาก view เดิมแล้วใส่ให้ view ใหม่แทน) —
-  ยืนยันด้วย Playwright แล้วว่า reload/navigate-then-reload กลับไปที่ `process-view` เสมอทั้ง 2 BU
+  view ที่ไม่มี `hidden` ตั้งแต่ต้น พร้อม `is-active`)** ไม่งั้นผู้ใช้จะสับสนว่า "เปิดมาทำไมไม่ตรงกับเมนูแรก" —
+  **ปัจจุบัน (ตามคำขอผู้ใช้) default view ของทั้ง BU101/BU102 คือ "ผัง Organization"** (`#org-view` ไม่มี
+  `hidden`, ปุ่ม `data-view="org"` อยู่อันดับแรกพร้อม `is-active`, ส่วน `#process-view` มี `hidden` และ
+  ปุ่มของมันอยู่อันดับสอง) — ก่อนหน้านี้เคยลองสลับให้ "ผังกระบวนการ" เป็น default แทน (ตอนนั้นเมนูสลับลำดับ
+  ผิดจากที่ default แสดงจริง) แต่ผู้ใช้ยืนยันกลับมาว่าต้องการให้ผัง Organization ขึ้นก่อนเสมอ — ถ้าจะเพิ่ม
+  view ใหม่ในอนาคต (ให้ BU ไหนก็ตาม) ต้องตรวจสอบจุดนี้ทุกครั้ง: ปุ่มใหม่ใส่ตำแหน่งไหนในเมนูก็ได้ ยกเว้น
+  ตำแหน่งแรก เว้นแต่ตั้งใจเปลี่ยน default view จริงๆ (คือลบ `hidden` ออกจาก view ใหม่แล้วใส่ให้ view เดิม
+  แทน พร้อมย้าย `is-active` ตาม) — ยืนยันด้วย Playwright แล้วว่า reload/navigate-then-reload กลับไปที่
+  `org-view` เสมอทั้ง 2 BU — **สลับ default view ไปมาแบบนี้กระทบ connector ของผัง Process ด้วย**
+  (`window.pslRedrawConnectors` ใน flow-engine.js คำนวณตำแหน่งเส้นจาก `getBoundingClientRect()` ตอน
+  `load`/`resize`/`setTimeout(300)` เท่านั้น — ถ้า `#process-view` ซ่อนอยู่ตอนนั้นจะได้ rect ขนาด 0 ค้างไว้)
+  แก้โดยเพิ่ม `if (view === 'process' && window.pslRedrawConnectors)
+  requestAnimationFrame(window.pslRedrawConnectors);` ต่อท้าย `showView()` คู่กับที่มีอยู่แล้วฝั่ง
+  `view === 'org'` (`window.pslOrg.redraw`) — ทุกครั้งที่สลับ default view ระหว่าง org/process ในอนาคต
+  ต้องเช็คว่า hook คู่นี้ยังอยู่ครบทั้งสองฝั่งเสมอ ไม่งั้นผังฝั่งที่ไม่ใช่ default จะเห็นเส้น/กล่องเพี้ยนตอน
+  สลับแท็บเข้าไปครั้งแรกหลังโหลดหน้า
 - **`showView(view)` เป็น generic แล้ว** — ไม่ได้ hardcode แค่ process/report สองปุ่ม แต่ query
   `[id$="-view"]` ทั้งหมดใน DOM แล้วโชว์เฉพาะ `#{view}-view` ที่ตรงกัน (ที่เหลือ hidden) เพิ่มเมนูใหม่ให้
   BU ไหนแค่เพิ่มปุ่ม `.app-nav-item[data-view="xxx"]` ในเมนู `onclick="showView('xxx')"` คู่กับ
