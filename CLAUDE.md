@@ -136,6 +136,18 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
   โดยไม่จำเป็น (หน้าที่ยังไม่มี Process/Report จริงไม่ต้องมี sidebar)
+  — **`showView()` ไม่มี persistence เลย (ไม่มี localStorage/hash ผูกกับ view ที่เปิดอยู่)** เปิดหน้าเว็บ/
+  Refresh จะเห็น view ไหนก็คือ view ที่ไม่มี `hidden` attribute ใน static HTML เท่านั้น (ล้วนๆ ไม่มี JS
+  ตัดสินใจตอน init) — **ลำดับปุ่มในเมนู sidebar ต้องตรงกับ view ที่เปิดโดย default เสมอ (ปุ่มแรกในเมนู =
+  view ที่ไม่มี `hidden` ตั้งแต่ต้น)** ไม่งั้นผู้ใช้จะสับสนว่า "เปิดมาทำไมไม่ตรงกับเมนูแรก" — ตอนเพิ่มผัง
+  Organization เข้าไปทั้ง BU101/BU102 เคยแทรกปุ่ม `data-view="org"` ไว้ตำแหน่งแรกของ sidebar (ก่อนปุ่ม
+  "ผังกระบวนการ") ทั้งที่ `#process-view` ยังเป็น view เดียวที่ไม่มี `hidden` (org-view/report-view มี
+  `hidden` ทั้งคู่) ทำให้เมนูโชว์ "ผัง Organization" เป็นอันดับแรกแต่หน้าที่เปิดจริงกลับเป็น "ผังกระบวนการ" —
+  แก้แล้วโดยย้ายปุ่ม "ผังกระบวนการ" (พร้อม `is-active`) ให้อยู่อันดับแรกของ sidebar ทั้ง 2 BU แทน (ไม่ได้
+  เปลี่ยน default view เป็น org เพราะผังกระบวนการยังเป็นเนื้อหาหลักของหน้า) — ถ้าจะเพิ่ม view ใหม่ในอนาคต
+  (ให้ BU ไหนก็ตาม) ต้องตรวจสอบจุดนี้ทุกครั้ง: ปุ่มใหม่ใส่ตำแหน่งไหนในเมนูก็ได้ ยกเว้นตำแหน่งแรก เว้นแต่
+  ตั้งใจเปลี่ยนให้ view ใหม่นั้นเป็น default (คือลบ `hidden` ออกจาก view เดิมแล้วใส่ให้ view ใหม่แทน) —
+  ยืนยันด้วย Playwright แล้วว่า reload/navigate-then-reload กลับไปที่ `process-view` เสมอทั้ง 2 BU
 - **`showView(view)` เป็น generic แล้ว** — ไม่ได้ hardcode แค่ process/report สองปุ่ม แต่ query
   `[id$="-view"]` ทั้งหมดใน DOM แล้วโชว์เฉพาะ `#{view}-view` ที่ตรงกัน (ที่เหลือ hidden) เพิ่มเมนูใหม่ให้
   BU ไหนแค่เพิ่มปุ่ม `.app-nav-item[data-view="xxx"]` ในเมนู `onclick="showView('xxx')"` คู่กับ
