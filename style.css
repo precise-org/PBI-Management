@@ -747,27 +747,33 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 /* the tree itself: root box on top, its children fan out in a row (.org-root-children), and
    every other box's children stack in a column directly beneath it (.org-branch-children) —
-   matches a standard compact org chart instead of one full-width row per generation. */
-.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px;}
-.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px;}
+   matches a standard compact org chart instead of one full-width row per generation.
+   padding-left reserves a dedicated gutter for level-name tabs (see .org-level-band below) so
+   they can never render on top of a box or connector line — they used to sit at literal left:0
+   overlapping the tree's own content, which was wide enough to cover column 1's connector
+   trunk (the column closest to the left edge) whenever the tabs were in their stuck position. */
+.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px 180px;}
+.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px 24px 24px 180px;}
 .org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
 .org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
 .org-level-divider{position:absolute; left:0; right:0; height:1px; background:var(--line);}
 .org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
 
-/* sticky level-name tabs — stay pinned under the app header as the (possibly very tall) tree
-   scrolls past underneath, instead of scrolling away with whatever they used to label. Rides
-   above the diagram (z-index) on purpose: scrolling level 2 sideways can slide a box right
-   under them, and overlapping the tabs on top reads better than trying to dodge it. */
-.org-level-tabs{
-  position:sticky; top:calc(var(--app-header-h,72px) + 10px); z-index:5; align-self:flex-start;
-  display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;
-}
+/* one band per level, spanning from that level's own topmost box down to the next level's —
+   entirely confined to the reserved left gutter (width stops well short of the 180px padding,
+   leaving a clear ~30px buffer before any tree content starts) so it can never overlap a box
+   or connector regardless of how a branch's depth varies. The label inside is sticky, so it
+   stays pinned in front of its own level's row while scrolling through it, and gets pushed out
+   by the next band the moment you scroll past this level's territory — standard sticky-within-
+   a-bounded-parent behavior, not a fixed strip that never moves. */
+.org-level-band{position:absolute; left:0; width:150px; overflow:visible;}
 .org-level-tab{
+  position:sticky; top:calc(var(--app-header-h,72px) + 10px); z-index:5;
+  display:inline-block; white-space:nowrap;
   font-family:Kanit,sans-serif; font-weight:700; font-size:12px; letter-spacing:.02em;
   color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 14px;
-  white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.15);
+  box-shadow:0 3px 10px rgba(0,0,0,.15);
 }
 
 .org-root-children{

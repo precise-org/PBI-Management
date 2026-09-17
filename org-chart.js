@@ -312,19 +312,9 @@
     return '<div class="org-level-manager">' + rows + '</div>';
   }
 
-  // a small sticky tab strip naming all 3 levels — replaces the old per-level labels that were
-  // positioned at each level's own Y (they scrolled out of view on a tall tree, since nothing
-  // pinned them). Always visible while scrolling, and sits above the diagram (z-index) rather
-  // than trying to dodge box content underneath it — see .org-level-tabs.
-  function levelTabsHTML(){
-    return '<div class="org-level-tabs">' +
-      LEVELS.map(function(lvl){ return '<span class="org-level-tab">' + esc(lvl.label) + '</span>'; }).join('') +
-    '</div>';
-  }
-
   function render(){
     var canEdit = isEditor() && editing();
-    var html = levelTabsHTML() + levelManagerHTML(canEdit);
+    var html = levelManagerHTML(canEdit);
     var root = rootNode();
     if (!root) {
       html += '<p class="org-level-empty">ยังไม่มีกล่องใน Top Management</p>';
@@ -446,11 +436,21 @@
   // single clean row height — level NAMES themselves are a sticky tab strip now (org-level-tabs
   // in render()), not positioned per-Y, because pinning labels to a Y scrolls them out of view
   // on a tall tree; this only draws the dividers.
+  // each level's name sits in a dedicated left gutter (.org-tree's own padding-left — see CSS)
+  // that the tree's actual content never draws into, so it can never cover a connector line —
+  // that's exactly what happened with the previous "all 3 tabs bunched at top-left" version:
+  // the tab strip's own width reached past column 1's connector trunk (closest to the left
+  // edge) and visually erased it while stuck. Each label is wrapped in a band spanning from
+  // that level's own topmost box down to the next level's topmost box (or the tree's bottom
+  // for the last one), with the label itself `position:sticky` inside that band — so it stays
+  // pinned in front of its own level's row while scrolling through it, and is naturally pushed
+  // out by the next band once you scroll past this level's territory (standard sticky-within-
+  // a-bounded-parent behavior), instead of a fixed generic strip that never moves.
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;
     var tr = tree.getBoundingClientRect();
-    var startYs = [];
+    var bands = [];
     LEVELS.forEach(function(lvl){
       var tops = NODES.filter(function(n){ return n.levelId === lvl.id; })
         .map(function(n){
@@ -458,11 +458,16 @@
           return el ? el.getBoundingClientRect().top - tr.top : null;
         })
         .filter(function(y){ return y !== null; });
-      if (tops.length) startYs.push(Math.min.apply(null, tops));
+      if (tops.length) bands.push({ label: lvl.label, startY: Math.min.apply(null, tops) });
     });
     var html = '';
-    startYs.forEach(function(y, i){
-      if (i > 0) html += '<div class="org-level-divider" style="top:' + (y - 18) + 'px;"></div>';
+    bands.forEach(function(b, i){
+      if (i > 0) html += '<div class="org-level-divider" style="top:' + (b.startY - 18) + 'px;"></div>';
+      var endY = (i + 1 < bands.length) ? bands[i + 1].startY : tr.height;
+      var bandHeight = Math.max(0, endY - b.startY);
+      html += '<div class="org-level-band" style="top:' + b.startY + 'px; height:' + bandHeight + 'px;">' +
+                '<span class="org-level-tab">' + esc(b.label) + '</span>' +
+              '</div>';
     });
     host.innerHTML = html;
   }
