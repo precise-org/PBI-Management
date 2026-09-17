@@ -28,6 +28,7 @@
   </header>
   <div class="app-body">
     <nav class="app-sidebar" id="app-sidebar-nav">
+      <button type="button" class="app-nav-item" data-view="org" onclick="showView('org')">ผัง Organization</button>
       <button type="button" class="app-nav-item is-active" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
       <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">รายงานผลเชิงตัวเลข</button>
     </nav>
@@ -128,6 +129,18 @@
     <h1>ยังไม่มีตัวเลขให้รายงาน</h1>
     <p>รายงานหน้านี้สรุปจากขั้นตอนในผังกระบวนการ ซึ่ง Business 101 ยังไม่มีข้อมูล — เมื่อเติมขั้นตอนลงในผังแล้วจะสรุปตัวเลขให้ที่หน้านี้</p>
   </div>
+</div>
+
+<div id="org-view" hidden>
+  <header class="report-header">
+    <span class="eyebrow">Organization Chart</span>
+    <h1>ผัง Organization — Business 101 · Pulp &amp; Packaging</h1>
+    <p class="sub">โครงสร้างองค์กร 3 ระดับตายตัว — เข้าสู่ระบบแล้วกด "แก้ไของค์กร" เพื่อเพิ่ม/ลบ/แก้ไขกล่อง (ระดับแก้ได้แค่ชื่อ) ลากกล่องเพื่อสลับตำแหน่งกับกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันได้</p>
+  </header>
+  <div class="org-toolbar" id="org-toolbar"></div>
+  <p class="publish-status" id="org-publish-status" hidden></p>
+  <p class="org-scroll-hint">แถวฝ่าย/แผนกเลื่อนดูข้างๆ ได้ถ้ากล่องเกินจอ — กด Shift ค้างแล้วหมุนล้อเมาส์ หรือลากแถบเลื่อนที่ขอบล่างของแถวได้โดยตรง</p>
+  <div id="org-tree" class="org-tree"></div>
 </div>
 
     </main>
@@ -248,8 +261,11 @@
 <script>pslLoadScript('flow-data.js');</script>
 <script>pslLoadScript('stage-details.js');</script>
 <script>pslLoadScript('overrides.js');</script>
+<script>pslLoadScript('org-data.js');</script>
+<script>pslLoadScript('org-overrides.js');</script>
 <script>pslLoadScript('../vault.js');</script>
 <script>pslLoadScript('../flow-engine.js');</script>
+<script>pslLoadScript('../org-chart.js');</script>
 
 </body>
 </html>
