@@ -34,10 +34,6 @@
   }
   function nodesOfLevel(levelId){ return NODES.filter(function(n){ return n.levelId === levelId; }); }
   function childrenOf(nodeId){ return NODES.filter(function(n){ return n.parentId === nodeId; }); }
-  function siblingsOf(node){
-    return NODES.filter(function(n){ return n.levelId === node.levelId && n.parentId === node.parentId; })
-      .sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
-  }
   function nodeById(id){
     for (var i = 0; i < NODES.length; i++) if (NODES[i].id === id) return NODES[i];
     return null;
@@ -188,18 +184,18 @@
 
       if (mode === 'add') {
         var parentId = isRoot ? null : fParent.value;
-        var sibs = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === parentId; });
-        var maxOrder = sibs.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
+        // `order` is the box's left-to-right position within the whole level, independent of
+        // parentId (see the drag-reorder note below) — a new box goes at the end of the level's
+        // row, not just the end of its future parent's old sub-group (which no longer exists).
+        var mates = nodesOfLevel(levelId);
+        var maxOrder = mates.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
         NODES.push({ id: uid('org'), levelId: levelId, parentId: parentId, title: title, owner: owner, detail: detail, order: maxOrder + 1 });
       } else {
         var node = nodeById(dlg.dataset.nodeId);
         node.title = title; node.owner = owner; node.detail = detail;
-        if (!isRoot && fParent.value !== node.parentId) {
-          var newSibs = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === fParent.value && n.id !== node.id; });
-          var newMax = newSibs.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
-          node.parentId = fParent.value;
-          node.order = newMax + 1;
-        }
+        // reparenting only updates which box the connector line points to — it never touches
+        // `order`, so the box stays exactly where it is in the row (see the drag-reorder note)
+        if (!isRoot) node.parentId = fParent.value;
       }
       markDirty();
       dlg.hidden = true;
@@ -224,7 +220,13 @@
     });
   }
 
-  /* ---------- drag to reorder siblings (same level, same parent, only) ---------- */
+  /* ---------- drag to reorder within a level (never touches parentId) ---------- */
+  // `order` is purely a left-to-right visual position within the level — it's independent of
+  // parentId (which only says which box the connector line points to). So drag only ever swaps
+  // `order` between two boxes in the SAME level; it never reassigns parentId. Reparenting is a
+  // separate, deliberate action via the "สังกัดใต้" dropdown in the edit dialog — the two are
+  // kept as distinct functions on purpose (a box's row position and its place in the hierarchy
+  // are different concerns, and conflating them via drop-target was confusing in practice).
 
   var dragId = null;
   function onDragStart(e){
@@ -233,11 +235,11 @@
     try{ e.dataTransfer.setData('text/plain', dragId); }catch(err){}
     e.currentTarget.classList.add('org-dragging');
   }
-  function samePlace(a, b){ return a && b && a.levelId === b.levelId && a.parentId === b.parentId; }
+  function sameLevel(a, b){ return a && b && a.levelId === b.levelId; }
   function onDragOver(e){
     if (!dragId) return;
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
-    if (a === b || !samePlace(a, b)) return;
+    if (a === b || !sameLevel(a, b)) return;
     e.preventDefault();
   }
   // dragenter/dragleave give live hover feedback (valid-drop highlight vs blocked-drop outline)
@@ -248,7 +250,7 @@
     var card = e.currentTarget;
     var a = nodeById(dragId), b = nodeById(card.getAttribute('data-node-id'));
     if (a === b) return;
-    if (samePlace(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
+    if (sameLevel(a, b)) { e.preventDefault(); card.classList.add('org-drop-ok'); }
     else { card.classList.add('org-drop-blocked'); }
   }
   function onDragLeave(e){
@@ -264,9 +266,11 @@
     if (!dragId) return;
     var a = nodeById(dragId), b = nodeById(e.currentTarget.getAttribute('data-node-id'));
     dragId = null;
-    if (a === b || !samePlace(a, b)) return;
+    if (a === b || !sameLevel(a, b)) return;
     e.preventDefault();
-    var ids = siblingsOf(a).map(function(n){ return n.id; });
+    var ids = nodesOfLevel(a.levelId)
+      .sort(function(x, y){ return (x.order || 0) - (y.order || 0); })
+      .map(function(n){ return n.id; });
     var from = ids.indexOf(a.id), to = ids.indexOf(b.id);
     ids.splice(from, 1);
     ids.splice(to, 0, a.id);
@@ -278,7 +282,7 @@
   /* ---------- render ---------- */
 
   function nodeCardHTML(node, canEdit){
-    var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
+    var dragTitle = 'ลากไปวางบนกล่องอื่นในเลเวลเดียวกันเพื่อสลับตำแหน่ง (ไม่เปลี่ยนการสังกัด parent — แก้ parent ผ่านปุ่ม "แก้ไข")';
     return '' +
       '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
@@ -307,21 +311,13 @@
               '</div>';
       if (nodes.length === 0) {
         html += '<div class="org-level-row"><p class="org-level-empty">ยังไม่มีกล่องในระดับนี้</p></div>';
-      } else if (isRoot) {
-        html += '<div class="org-level-row org-level-row-root">' +
-                  nodes.map(function(n){ return nodeCardHTML(n, canEdit); }).join('') +
-                '</div>';
       } else {
-        var byParent = {};
-        nodes.forEach(function(n){ (byParent[n.parentId] = byParent[n.parentId] || []).push(n); });
-        html += '<div class="org-level-row">';
-        Object.keys(byParent).forEach(function(parentId){
-          var group = byParent[parentId].sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
-          html += '<div class="org-parent-group" data-parent-id="' + parentId + '">' +
-                    group.map(function(n){ return nodeCardHTML(n, canEdit); }).join('') +
-                  '</div>';
-        });
-        html += '</div>';
+        // one flat row per level, ordered left-to-right by `order` — NOT grouped by parentId
+        // (see the drag-reorder note above: row position and hierarchy are separate concerns)
+        var sorted = nodes.slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+        html += '<div class="org-level-row' + (isRoot ? ' org-level-row-root' : '') + '">' +
+                  sorted.map(function(n){ return nodeCardHTML(n, canEdit); }).join('') +
+                '</div>';
       }
       html += '</div>';
     });

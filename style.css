@@ -746,7 +746,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 .org-level-row{display:flex; flex-wrap:wrap; justify-content:center; gap:34px 20px;}
 .org-level-row-root{gap:0;}
-.org-parent-group{display:flex; flex-wrap:wrap; gap:16px; padding:0 10px;}
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center; width:100%;}
 
 .org-node-card{
