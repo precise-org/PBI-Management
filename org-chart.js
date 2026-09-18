@@ -1,12 +1,12 @@
-/* Shared Organization-chart engine. Each BU page that wants one supplies window.ORG_DATA
-   (seed levels + nodes) and window.ORG_OVERRIDES (the last published snapshot, or null).
-   Reuses window.pslIsEditor()/pslGetToken() from flow-engine.js for the shared login, and
-   window.pslOpenInlineEditor for the single-field "rename level" editor — this file does
-   nothing if the page has no #org-tree/#org-toolbar (e.g. BU101, which has no org chart yet). */
+/* Shared Organization-chart engine. Levels + nodes live in Supabase (org_levels/
+   org_nodes tables, RLS-gated: public read, admin/editor write) — reads window.sb
+   (the Supabase client from supabase-client.js, which must load first) instead of
+   window.ORG_DATA/window.ORG_OVERRIDES. Reuses window.pslIsEditor()/pslAuthReady
+   from supabase-client.js for the shared per-user login, and window.pslOpenInlineEditor
+   for the single-field "rename level" editor — this file does nothing if the page has
+   no #org-tree/#org-toolbar (e.g. BU103/BU104, which have no org chart yet). */
 (function(){
   var FLOW = window.FLOW_CONFIG || {};
-  var BASE = window.ORG_DATA || { levels: [], nodes: [] };
-  var OVERRIDES = window.ORG_OVERRIDES || null;
   // the real Stage catalogue from the Process flow (BU102's stage-details.js) — read-only here,
   // just a picklist source for "Stage ที่เกี่ยวข้อง" below. Empty on a BU with no Process yet
   // (e.g. BU101), which just means that picklist renders empty — not an error.
@@ -14,12 +14,18 @@
 
   function clone(x){ return JSON.parse(JSON.stringify(x)); }
 
-  // unlike the process flow (a diff layered on static HTML), the org chart has no static
-  // skeleton to preserve — the published snapshot (or the seed data, before anyone has ever
-  // published) IS the whole state, so edits just mutate this array in place
-  var STATE = clone(OVERRIDES || BASE);
-  var LEVELS = STATE.levels || [];
-  var NODES = STATE.nodes || [];
+  // populated asynchronously by loadAndRender() below, once Supabase answers — render()
+  // shows a loading placeholder until dataLoaded flips true, rather than a misleading
+  // "empty" state
+  var LEVELS = [];
+  var NODES = [];
+  var dataLoaded = false;
+  // the last snapshot actually confirmed in Supabase (at load, and again after every
+  // successful publish) — kept separate from the in-memory draft (LEVELS/NODES, mutated
+  // by every edit) so flow-engine's backup button always captures something truly live,
+  // never unpublished work in progress. Same role window.FLOW_OVERRIDES's clone played
+  // for Process flow, and OVERRIDES used to play here before this migrated off git.
+  var PUBLISHED = { levels: [], nodes: [] };
   var isDirty = false;
 
   var tree = document.getElementById('org-tree');
@@ -57,10 +63,7 @@
   function editing(){ return tree.hasAttribute('data-editing'); }
 
   window.pslOrg = window.pslOrg || {};
-  // the currently PUBLISHED org snapshot (or the seed data, if never published) — untouched by
-  // in-session edits to LEVELS/NODES, so flow-engine's backup button always captures something
-  // actually live, never unpublished work in progress
-  window.pslOrg.publishedState = function(){ return clone(OVERRIDES || BASE); };
+  window.pslOrg.publishedState = function(){ return clone(PUBLISHED); };
 
   /* ---------- edit-mode toggle (mirrors #edit-flow-btn: logged in isn't enough on its own) ---------- */
 
@@ -452,6 +455,10 @@
   }
 
   function render(){
+    if (!dataLoaded) {
+      tree.innerHTML = '<p class="org-level-empty">กำลังโหลดผัง Organization…</p>';
+      return;
+    }
     var canEdit = isEditor() && editing();
     var html = levelManagerHTML(canEdit);
     var root = rootNode();
@@ -630,24 +637,36 @@
   // showView() calls this once the view is actually shown so the lines are right the first time.
   window.pslOrg.redraw = function(){ drawConnectors(); drawLevelGuides(); };
 
-  /* ---------- publish (same contents API flow as overrides.js) ---------- */
+  /* ---------- publish: one Postgres transaction via the publish_org_chart RPC, not git.
+     Full snapshot overwrite of this BU's rows (delete-then-insert), same "not a diff"
+     semantics org-overrides.js always had — see migration 0001_org_chart.sql for why
+     this is safe (security invoker: the RPC's DELETE/INSERT run as the caller, so
+     org_levels_write/org_nodes_write RLS enforces the role check for free). ---------- */
 
-  function b64(str){
-    var bytes = new TextEncoder().encode(str), bin = '';
-    bytes.forEach(function(b){ bin += String.fromCharCode(b); });
-    return btoa(bin);
+  function levelsToRows(levels){
+    return levels.map(function(l, i){ return { id: l.id, label: l.label, seq: i }; });
   }
-  function api(path, opts){
-    return window.pslGitApi(window.pslGetToken() || '', path, opts);
+  function nodesToRows(nodes){
+    return nodes.map(function(n){
+      return {
+        id: n.id, level_id: n.levelId, parent_id: n.parentId || null,
+        title: n.title || null, owner: n.owner || null, detail: n.detail || null,
+        order: n.order || 0, stages: n.stages || []
+      };
+    });
   }
-  function fileBody(){
-    return '/* บันทึกจากหน้าเว็บ — ผัง Organization ทั้งหมด (levels + nodes) ไม่ใช่ diff\n' +
-           '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก — null แปลว่ายังไม่เคยบันทึก ใช้ org-data.js เป็นค่าตั้งต้น */\n' +
-           'window.ORG_OVERRIDES = ' + JSON.stringify({ levels: LEVELS, nodes: NODES }, null, 2) + ';\n';
+  function publishToSupabase(levels, nodes){
+    return window.sb.rpc('publish_org_chart', {
+      p_bu: FLOW.bu || 'BU',
+      p_levels: levelsToRows(levels),
+      p_nodes: nodesToRows(nodes)
+    }).then(function(res){
+      if (res.error) throw new Error(res.error.message || 'บันทึกไม่สำเร็จ');
+    });
   }
+
   window.pslOrg.publish = function(){
     if (!isEditor()) { var ab = document.getElementById('auth-btn'); if (ab) ab.click(); return; }
-    if (!FLOW.repo) return;
     var statusEl = document.getElementById('org-publish-status');
     function say(msg, kind){
       if (!statusEl) return;
@@ -656,31 +675,23 @@
       statusEl.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
     say('กำลังบันทึก…');
-    var branch = FLOW.branch || 'main';
-    var path = (FLOW.bu || 'BU') + '/org-overrides.js';
-    var content = fileBody();
-    api(path + '?ref=' + encodeURIComponent(branch))
-      .then(function(r){ return r.status === 404 ? null : r.json(); })
-      .then(function(existing){
-        var body = { message: 'อัปเดตผัง Organization จากหน้าเว็บ', content: b64(content), branch: branch };
-        if (existing && existing.sha) body.sha = existing.sha;
-        return api(path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
-      })
-      .then(function(r){
-        if (r.ok) return r.json();
-        return r.json().then(function(e){ throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ')); });
-      })
-      .then(function(){
-        say('บันทึกแล้ว — Codeberg Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
-        isDirty = false;
-        // this tab already has these edits applied locally — don't let the live-update watcher
-        // below mistake the server catching up for someone else's edit, same pattern as
-        // flow-engine's pslMarkOverridesFresh
-        if (window.pslOrg.markOverridesFresh) window.pslOrg.markOverridesFresh(content);
-        // the just-published snapshot is now the baseline a future backup should capture
-        OVERRIDES = clone({ levels: LEVELS, nodes: NODES });
-      })
-      .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
+    publishToSupabase(LEVELS, NODES).then(function(){
+      say('บันทึกแล้ว — ทุกคนที่เปิดหน้านี้อยู่จะเห็นข้อมูลใหม่ทันที', 'ok');
+      isDirty = false;
+      // this tab already has these edits applied locally — don't let the realtime watcher
+      // below mistake its own write echoing back for someone else's edit
+      if (window.pslOrg.markOverridesFresh) window.pslOrg.markOverridesFresh();
+      PUBLISHED = clone({ levels: LEVELS, nodes: NODES });
+    }).catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
+  };
+
+  // used by flow-engine.js's backup-restore flow (org data has its own key in a backup
+  // file, `orgOverrides`, but no longer writes to org-overrides.js via git — restoring it
+  // means calling this same RPC with the backup's levels/nodes instead)
+  window.pslOrg.restoreFromBackup = function(data){
+    // backup files already store {levelId, parentId, ...} — the same shape
+    // nodesToRows()/levelsToRows() expect, so no extra mapping needed here
+    return publishToSupabase(data.levels || [], data.nodes || []);
   };
 
   /* ---------- toolbar buttons (created here, same pattern as flow-engine's add-box/publish btns) ---------- */
@@ -710,24 +721,17 @@
     editBtn.hidden = !isEditor();
     editBtn.addEventListener('click', function(){ window.pslOrg.toggleEditMode(); });
 
-    if (FLOW.repo) {
-      var pubBtn = mkBtn('org-publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary');
-      pubBtn.hidden = true;
-      pubBtn.addEventListener('click', function(){ window.pslOrg.publish(); });
-    }
+    var pubBtn = mkBtn('org-publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary');
+    pubBtn.hidden = true;
+    pubBtn.addEventListener('click', function(){ window.pslOrg.publish(); });
   })();
 
-  /* ---------- live update: other open pages pick up a published org change on their own —
-     same pattern as flow-engine's pslCheckLiveOverrides, kept as a separate watcher because
-     org-overrides.js is a different file with its own script tag ---------- */
+  /* ---------- live update: Supabase Realtime instead of the 30s-poll-a-JS-file trick
+     org-overrides.js used — any INSERT/UPDATE/DELETE on this BU's rows (from any browser,
+     any tab) arrives here within a second or two, same reload-or-banner UX as before. ---------- */
   (function(){
-    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-    var scriptEl = document.querySelector('script[src*="org-overrides.js"]');
-    if (!scriptEl) return;
-    var url = scriptEl.src;
-    var baseline = null; // the org-overrides.js text this page was rendered from
-
-    function bust(u){ return u + (u.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(); }
+    if (!window.sb) return;
+    var suppressUntil = 0; // this tab's own publish landing back via realtime isn't "someone else's edit"
 
     // don't yank the page away from someone mid-action — wait for a natural pause instead
     function midEdit(){
@@ -758,32 +762,55 @@
       host.insertBefore(b, host.firstChild);
     }
 
-    function check(){
-      if (document.visibilityState !== 'visible') return;
-      fetch(bust(url), { cache: 'no-store' })
-        .then(function(r){ return r.ok ? r.text() : null; })
-        .then(function(text){
-          if (text == null) return;
-          if (baseline === null) { baseline = text; return; } // first read just establishes the baseline
-          if (text === baseline) return;
-          if (midEdit()) { showBanner(); return; }
-          location.reload();
-        })
-        .catch(function(){});
+    function handleChange(){
+      if (Date.now() < suppressUntil) return;
+      if (midEdit()) { showBanner(); return; }
+      location.reload();
     }
 
-    check();
-    setInterval(check, 30000);
-    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') check(); });
+    var buFilter = 'bu=eq.' + (FLOW.bu || 'BU');
+    window.sb.channel('org-chart-' + (FLOW.bu || 'BU'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'org_nodes', filter: buFilter }, handleChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'org_levels', filter: buFilter }, handleChange)
+      .subscribe();
 
-    window.pslOrg.checkLiveOverrides = check; // exposed for tests, not a normal call site
-    // the tab that just published already has these edits applied — treat its own write as the new baseline
-    window.pslOrg.markOverridesFresh = function(text){
-      baseline = text;
+    // the tab that just published already has these edits applied — ignore the realtime
+    // echo of its own write for a few seconds instead of reloading itself
+    window.pslOrg.markOverridesFresh = function(){
+      suppressUntil = Date.now() + 5000;
       var b = document.getElementById('org-live-update-banner');
       if (b) b.hidden = true;
     };
   })();
 
-  syncToolbar();
+  /* ---------- initial load: fetch this BU's levels/nodes from Supabase, wait for the
+     auth check too (so the very first render already knows canEdit, instead of flashing
+     read-only UI and re-rendering a moment later), then render for the first time. ---------- */
+  function loadAndRender(){
+    return Promise.all([
+      window.sb.from('org_levels').select('*').eq('bu', FLOW.bu || 'BU').order('seq'),
+      window.sb.from('org_nodes').select('*').eq('bu', FLOW.bu || 'BU'),
+      window.pslAuthReady || Promise.resolve()
+    ]).then(function(results){
+      var levelsRes = results[0], nodesRes = results[1];
+      if (levelsRes.error || nodesRes.error) {
+        tree.innerHTML = '<p class="org-level-empty">โหลดผัง Organization ไม่สำเร็จ — ลองรีเฟรชหน้านี้อีกครั้ง</p>';
+        return;
+      }
+      LEVELS = (levelsRes.data || []).map(function(r){ return { id: r.id, label: r.label }; });
+      NODES = (nodesRes.data || []).map(function(r){
+        return {
+          id: r.id, levelId: r.level_id, parentId: r.parent_id,
+          title: r.title, owner: r.owner, detail: r.detail,
+          order: r.order, stages: r.stages || []
+        };
+      });
+      PUBLISHED = clone({ levels: LEVELS, nodes: NODES });
+      dataLoaded = true;
+      syncToolbar(); // calls render() with the real data + resolved editor state
+    });
+  }
+
+  render(); // shows the "กำลังโหลด…" placeholder immediately, before the fetch above resolves
+  loadAndRender();
 })();

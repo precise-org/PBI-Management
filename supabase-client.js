@@ -1,0 +1,80 @@
+/* ProcessCap — Supabase client + site-wide per-user auth.
+   Replaces vault.js's shared-password-decrypts-a-token scheme entirely. Must load
+   AFTER the Supabase CDN script (window.supabase.createClient) and BEFORE
+   flow-engine.js/org-chart.js — both call window.pslIsEditor()/window.pslGitApi()
+   defined here, and org-chart.js reads org-chart data from window.sb directly.
+
+   TODO before this works: replace the two placeholders below with the real values
+   from your Supabase project (Settings → API). Both are safe to hardcode in shipped
+   JS — Row Level Security is the actual access gate, not secrecy of these values —
+   this is the same model Firebase's public client config uses. */
+(function(){
+  var SUPABASE_URL = 'YOUR_SUPABASE_URL'; // e.g. https://xxxxxxxx.supabase.co
+  var SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+  var EDGE_FUNCTION_URL = SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/git-write';
+
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  window.sb = sb;
+
+  var session = null;
+  var role = null; // null (no access yet) | 'admin' | 'editor'
+
+  function refreshRole(){
+    if (!session) { role = null; return Promise.resolve(null); }
+    return sb.from('profiles').select('role').eq('user_id', session.user.id).maybeSingle()
+      .then(function(res){ role = (res.data && res.data.role) || null; return role; })
+      .catch(function(){ role = null; return null; }); // fail closed on any lookup error
+  }
+
+  window.pslIsEditor = function(){ return role === 'admin' || role === 'editor'; };
+  window.pslIsAdmin = function(){ return role === 'admin'; };
+  window.pslCurrentUserEmail = function(){ return session ? session.user.email : null; };
+
+  window.pslLogin = function(email, password){
+    return sb.auth.signInWithPassword({ email: email, password: password }).then(function(res){
+      if (res.error) throw res.error;
+      session = res.data.session;
+      return refreshRole();
+    });
+  };
+  window.pslLogout = function(){
+    return sb.auth.signOut().then(function(){ session = null; role = null; });
+  };
+
+  /* Successor to the old client-held-token pslGitApi(token, path, opts) — no git
+     token ever reaches this browser now. Sends the final file content straight to
+     the git-write Edge Function, which does its own GET-sha-then-PUT/POST against
+     Codeberg using a token that only exists as a server-side secret. Only Process
+     flow's <BU>/overrides.js still goes through here; Org Chart data no longer
+     touches git at all (see the direct org_nodes/org_levels calls in org-chart.js). */
+  window.pslGitApi = function(path, content, message){
+    if (!session) return Promise.reject(new Error('ต้องเข้าสู่ระบบก่อน'));
+    return fetch(EDGE_FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: JSON.stringify({ path: path, content: content, message: message })
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if (!res.ok) throw new Error(window.pslScrubSecrets ? window.pslScrubSecrets(data.error || ('HTTP ' + res.status)) : (data.error || ('HTTP ' + res.status)));
+        return data;
+      });
+    });
+  };
+
+  /* Auth state resolves asynchronously (checking a persisted session costs a round
+     trip), unlike the old memory-only vault which was always synchronously correct.
+     Every editor-gated render must treat "not yet resolved" as "not an editor" (the
+     safe default) and then re-sync once this resolves — see pslAuthReady below.
+     onAuthStateChange fires once immediately with the current state (event
+     'INITIAL_SESSION') and again on every future login/logout/token refresh. */
+  var readyResolve;
+  window.pslAuthReady = new Promise(function(resolve){ readyResolve = resolve; });
+  var firstEvent = true;
+  sb.auth.onAuthStateChange(function(_event, newSession){
+    session = newSession;
+    refreshRole().then(function(){
+      if (firstEvent) { firstEvent = false; readyResolve(); }
+      if (window.pslOnAuthChange) window.pslOnAuthChange();
+    });
+  });
+})();

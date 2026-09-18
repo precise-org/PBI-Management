@@ -11,16 +11,22 @@
 - `style.css` — stylesheet เดียวของทั้งเว็บ (ทุกหน้าใช้ร่วมกัน)
 - `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
 - `BU101/` — Pulp & Packaging: ยังไม่มี Process จริง (โครงผัง swimlane เตรียมไว้ล่วงหน้ารอข้อมูล) แต่มี
-  **ผัง Organization เต็มรูปแบบแล้ว** (`org-data.js`, `org-overrides.js` ตั้งต้นเป็น `null`) — ใช้
-  `org-chart.js` ตัวเดียวกับ BU102 ทุกประการ (ดูหัวข้อ "ผัง Organization" ด้านล่าง) พิสูจน์ว่า org-chart.js
-  เป็น engine กลางที่ BU-agnostic จริงตามที่ตั้งใจออกแบบไว้ (แค่มี `#org-tree`/`#org-toolbar` +
-  `window.ORG_DATA` ก็ใช้งานได้ทันที ไม่ต้องแก้ตัว engine เลย)
-- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`,
-  `org-data.js`, `org-overrides.js` (ผัง Organization — ดูหัวข้อด้านล่าง)
+  **ผัง Organization เต็มรูปแบบแล้ว** (ข้อมูลอยู่ใน Supabase — ดูหัวข้อ "ฐานข้อมูล (Supabase)" ด้านล่าง) —
+  ใช้ `org-chart.js` ตัวเดียวกับ BU102 ทุกประการ พิสูจน์ว่า org-chart.js เป็น engine กลางที่ BU-agnostic
+  จริงตามที่ตั้งใจออกแบบไว้ (แค่มี `#org-tree`/`#org-toolbar` + แถว `bu = 'BU101'` ใน Supabase ก็ใช้งานได้
+  ทันที ไม่ต้องแก้ตัว engine เลย)
+- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`
+  (ผัง Organization — ดูหัวข้อด้านล่าง)
 - `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`)
 - `org-chart.js` (root) — เอนจินผัง Organization กลาง (แยกจาก flow-engine.js แต่ reuse
-  `pslIsEditor()`/`pslGetToken()`/`pslOpenInlineEditor` จากมัน — ต้องโหลดหลัง flow-engine.js เสมอ)
-- `vault.js` (root) — รหัสผ่านแก้ไขเว็บที่เข้ารหัสไว้ ใช้ร่วมกันทั้งเว็บ (ดูหัวข้อ "ระบบล็อกอิน" ด้านล่าง)
+  `pslIsEditor()`/`pslAuthReady`/`pslOpenInlineEditor` จากมัน — ต้องโหลดหลัง flow-engine.js เสมอ)
+- `supabase-client.js` (root) — สร้าง Supabase client + ระบบล็อกอินรายคน (ดูหัวข้อ "ฐานข้อมูล
+  (Supabase)" ด้านล่าง) ต้องโหลด**ก่อน** flow-engine.js/org-chart.js เสมอ (แทนที่ตำแหน่งเดิมของ
+  `vault.js` ที่ถูกลบออกจาก repo แล้ว)
+- `supabase/` (root) — ไฟล์ SQL/Edge Function ที่รันครั้งเดียวตอนตั้ง Supabase project (ไม่ได้ถูกเสิร์ฟ
+  เป็นส่วนหนึ่งของเว็บ เก็บไว้ใน repo เพื่อ reproducibility): `migrations/0001_org_chart.sql` (schema +
+  RLS), `seed/org_chart_seed.sql` (ย้ายข้อมูลเดิมจาก org-data.js/org-overrides.js ครั้งเดียว),
+  `functions/git-write/index.ts` (Edge Function ที่ยังคุม token เขียน Codeberg สำหรับผัง Process)
 
 ## ขั้นตอนการทำงาน (สำคัญ)
 
@@ -29,10 +35,12 @@
 1. ตรวจด้วย Playwright/Chromium ก่อน (`/opt/pw-browsers/chromium`,
    รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
-   พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `vault.js`, `stage-details.js`,
-   `flow-data.js`, `overrides.js`, `actuals.js`, `org-data.js`, `org-overrides.js`) ผ่าน `files` —
-   path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../vault.js` / `../style.css`
-   ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish ทุกไฟล์แบบ flat
+   พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `supabase-client.js`,
+   `stage-details.js`, `flow-data.js`, `overrides.js`, `actuals.js`) ผ่าน `files` —
+   path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../supabase-client.js` /
+   `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish
+   ทุกไฟล์แบบ flat — **หน้า preview จะล็อกอินไม่ได้จริงถ้ายังไม่ได้ใส่ URL/anon key จริงใน
+   `supabase-client.js`** (ดูหัวข้อ "ฐานข้อมูล (Supabase)") ทดสอบ UI ที่ไม่ต้องล็อกอินได้ตามปกติ
 3. commit → `git push codeberg pages` → รอสัก 10–30 วินาทีให้ webhook ทำงาน
    → `curl` เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL
    ไม่มี PR/workflow/deploy step แล้ว — push เข้า `pages` ยิง webhook ให้ git-pages deploy เอง
@@ -104,12 +112,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เพราะ `commitEditor()` ของ inline-editor ตัวเดียวกันจะเรียก `closeEditor()` ต่อท้ายเสมอ ถ้าเปิด prompt
   ใหม่แบบ synchronous ในนั้นจะโดนปิดทันที
 - ถ้าเพิ่ม/ลบแถวในผัง ต้องไล่แก้ `grid-row` ทุกตัวให้ครบ รวม row-divider และขอบเขตแถบโซน
-- **ทุกการเขียนไฟล์กลับขึ้น repo ไปผ่าน `window.pslGitApi(token, path, opts)` ที่เดียวเท่านั้น**
-  (นิยามท้ายๆ ต้น `flow-engine.js`) — `overrides.js`, `org-overrides.js`, `vault.js` และการคืนค่าจาก
-  backup ใช้ตัวนี้หมด host/scheme อ่านจาก `FLOW.apiBase` (default `https://codeberg.org/api/v1`)
-  กับ `FLOW.tokenScheme` (default `token`) ย้าย host อีกรอบให้แก้ที่นี่ที่เดียว **ห้ามเขียน `fetch()`
-  ไปหา API ของ git host ตรงๆ ที่อื่นเด็ดขาด** (เดิมมี 3 จุดที่ก๊อป header ชุดเดียวกันไว้คนละที่ ทำให้ตอน
-  ย้าย host ต้องไล่แก้ทีละจุด)
+- **ทุกการเขียนไฟล์กลับขึ้น repo ไปผ่าน `window.pslGitApi(path, content, message)` ที่เดียวเท่านั้น**
+  (นิยามใน `supabase-client.js`, ย้ายมาจาก `flow-engine.js` เดิมตอนย้ายไป Supabase — ดูหัวข้อ
+  "ฐานข้อมูล (Supabase)") — **สัญญาณ (signature) เปลี่ยนไปจากเดิม**: ไม่มีพารามิเตอร์ `token` อีกต่อไป
+  (ไม่มี git token อยู่ในเบราว์เซอร์เลยตั้งแต่ย้ายมาใช้ Supabase Edge Function) และไม่ต้องทำ
+  GET-sha-then-PUT/POST เองฝั่ง client อีกแล้ว (Edge Function จัดการให้หมด) — เหลือแค่ Process flow's
+  `<BU>/overrides.js` กับ backup-restore ที่ยังเรียกใช้ (Org Chart เขียนตรงเข้า Supabase table ไม่ผ่าน
+  git แล้ว) **ห้ามเขียน `fetch()` ไปหา API ของ git host ตรงๆ ที่อื่นเด็ดขาด**
 - `<BU>/overrides.js` คือสิ่งที่ปุ่ม "บันทึกขึ้นเว็บ" เขียนทับ —
   โหลดด้วย `document.write` แบบใส่ query string กันแคชเสมอ (`?v=` + timestamp) ห้ามเปลี่ยนกลับเป็น
   `<script src="overrides.js">` ตรงๆ เพราะ Pages (ทั้ง GitHub และ Codeberg) ตั้ง `Cache-Control`
@@ -119,19 +128,72 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เปิดค้าง) จะ auto-reload ให้เอง ถ้ากำลังแก้อยู่จะขึ้น banner ให้กดโหลดเองแทน — ฝั่งที่กด "บันทึกขึ้นเว็บ"
   เองจะเรียก `pslMarkOverridesFresh()` ตั้ง baseline ใหม่ทันทีเพื่อไม่ auto-reload ตัวเอง
 - ปุ่มแก้ไขทั้งหมด (เคบับเมนู, แก้ไขผัง, บันทึกขึ้นเว็บ, ลากกล่องย้ายเลน) ถูกกันไว้หลัง
-  `window.pslIsEditor()` — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยรหัสผ่านก่อน องค์ประกอบใหม่ที่ต้องมี
+  `window.pslIsEditor()` — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยบัญชี Supabase ก่อน องค์ประกอบใหม่ที่ต้องมี
   `data-editor-only` ให้ถูกซ่อน/แสดงถูกต้อง ต้องเรียก `applyEditorState()`-compatible sweep เอง
   หรือติด attribute แล้วปล่อยให้ sweep จัดการ — ส่วน **"+เพิ่มกล่อง Process" และ "+เพิ่ม Section"
   ต้องกด "แก้ไขผัง" (เปิด `#flow-grid[data-editing]`) ก่อนด้วย ไม่ใช่แค่ล็อกอิน** เหมือนปุ่มแก้ไข/ลบ Role
   ที่มีอยู่เดิม — ซิงก์สถานะซ่อน/แสดงของปุ่มทั้งสองผ่าน `window.pslSyncEditToolbar()` (เรียกจากทั้ง
-  `applyEditorState()` และปุ่ม `#edit-flow-btn`) อย่า toggle `.hidden` ตรงๆ ที่อื่น
-- **ระบบล็อกอิน (รหัสผ่านใช้ร่วมกันทั้งเว็บ):** `vault.js` (root) เก็บ `window.PSL_VAULT` (Token
-  เข้ารหัสด้วย AES-GCM/PBKDF2) — คนแรกที่ตั้งรหัส (ใส่ Token + ตั้งรหัสผ่าน) จะ publish ไฟล์นี้ขึ้น repo
-  ผ่าน `pslGitApi` เหมือน `overrides.js` จากนั้น **ใครก็ตามที่รู้รหัสผ่าน** ล็อกอินได้จากเบราว์เซอร์
-  ไหนก็ได้โดยไม่ต้องมี Token — รหัสผ่านคือด่านเดียวที่กันคนแปลกหน้าจากสิทธิ์เขียน repo เพราะไฟล์เข้ารหัส
-  เผยแพร่เป็นสาธารณะ **ต้องเลือกรหัสผ่านที่เดายาก** ปุ่ม "ตั้งรหัสผ่านใหม่" (เดิมชื่อ "ลืมรหัสผ่าน") เขียนทับ
-  `vault.js` ทั้งไฟล์ ทำให้รหัสเดิมใช้ไม่ได้ทันทีสำหรับทุกคน — ไม่ได้เก็บอะไรใน `localStorage` อีกแล้ว
-  (`unlockedToken` อยู่ในหน่วยความจำเท่านั้น ต้องล็อกอินใหม่ทุกครั้งที่รีเฟรช)
+  `applyEditorState()` และปุ่ม `#edit-flow-btn`) อย่า toggle `.hidden` ตรงๆ ที่อื่น — **`pslIsEditor()`
+  ตอนนี้ resolve แบบ async ตอนโหลดหน้า** (เดิมเป็น memory-only เลย sync เสมอ) ดูหัวข้อ "ฐานข้อมูล
+  (Supabase)" เรื่อง `pslAuthReady`/`pslOnAuthChange` ก่อนเขียนโค้ดใหม่ที่เช็คสิทธิ์ตอน init
+- **ฐานข้อมูล (Supabase) + ระบบล็อกอินรายคน — แทนที่ `vault.js`/รหัสผ่านเดียวใช้ร่วมกันทั้งเว็บทั้งหมด
+  แล้ว:** ผู้ใช้ขอย้าย 2 อย่างพร้อมกัน (1) ข้อมูลผัง Organization ไปเก็บใน Postgres จริง (Supabase) แทน
+  `<BU>/org-data.js`/`org-overrides.js` ที่ลบออกจาก repo แล้ว เพื่อรองรับข้อมูลจริงที่ใหญ่ขึ้นและแก้ไข
+  พร้อมกันหลายคนได้อย่างปลอดภัย (2) เปลี่ยนจากรหัสผ่านเดียวเป็นระบบบัญชีผู้ใช้รายคน (Supabase Auth)
+  ครอบคลุมทั้งเว็บ (ทั้งผัง Process และผัง Organization) แบ่งสิทธิ์ Admin/Editor
+  — **`supabase-client.js` (root, โหลดก่อน flow-engine.js/org-chart.js เสมอ แทนตำแหน่งเดิมของ
+  vault.js):** สร้าง `window.sb` (Supabase client) มี placeholder 2 ตัวที่ต้องแทนที่ด้วยค่าจริงจาก
+  Supabase project ก่อนใช้งานได้จริง — `SUPABASE_URL`/`SUPABASE_ANON_KEY` — **ทั้งสองปลอดภัยที่จะฝังใน
+  โค้ดฝั่งเว็บสาธารณะ** (Row Level Security คือตัวกันสิทธิ์จริง ไม่ใช่การปิดบัง key พวกนี้ เหมือนโมเดล
+  public client config ของ Firebase) เปิดเผยฟังก์ชันชุดใหม่แทนของเดิมทั้งหมด:
+  - `window.pslIsEditor()`/`window.pslIsAdmin()` — เช็ค role ที่ cache ไว้ (`'admin'`/`'editor'`/`null`)
+    ไม่ใช่ token อีกต่อไป — **resolve แบบ async** (ต้องเช็ค session ที่ persist ไว้ก่อน ไม่เหมือน
+    `unlockedToken` เดิมที่ sync เสมอเพราะเก็บแค่ในหน่วยความจำ) ทุกจุดที่ render UI โดยอิง
+    `pslIsEditor()` ตอน init ต้อง treat "ยังไม่ resolve" เป็น "ไม่ใช่ editor" (ปลอดภัยไว้ก่อน) แล้วรอ
+    `window.pslAuthReady` (Promise, resolve ครั้งแรกที่เช็ค session เสร็จ) หรือ hook
+    `window.pslOnAuthChange` (เรียกทุกครั้งที่ auth state เปลี่ยน รวมครั้งแรกตอนโหลดหน้า) เพื่อ re-render
+    ใหม่ — flow-engine.js ทำแบบนี้อยู่แล้ว (`applyEditorState(false)` ก่อน แล้ว re-sync ใน
+    `pslOnAuthChange`), org-chart.js รอทั้ง `pslAuthReady` และข้อมูลจาก Supabase พร้อมกันด้วย
+    `Promise.all` ก่อน render ครั้งแรกครั้งเดียว (ไม่ flash UI ผิดสิทธิ์)
+  - `window.pslLogin(email, password)`/`window.pslLogout()` — เรียก Supabase Auth ตรงๆ
+    (`signInWithPassword`/`signOut`) **ไม่มีหน้าสมัครสมาชิกในเว็บเลย** — บัญชีสร้างโดย admin ผ่าน
+    Supabase Dashboard เท่านั้น (ปิด public sign-up ไว้ที่ฝั่ง Supabase ด้วย) ล็อกอินสำเร็จไม่ได้แปลว่า
+    แก้ไขได้ทันที — บัญชีใหม่ role เป็น `null` เสมอ (fail-closed) จนกว่า admin จะไปตั้งใน Table Editor
+  - `window.pslGitApi(path, content, message)` — ดูหัวข้อ `pslGitApi` ด้านบน (ย้ายมาจาก flow-engine.js)
+  - `window.pslCurrentUserEmail()` — ใช้โชว์ในปุ่ม auth-btn ตอน login แล้ว (`"name@co.com · ออกจากระบบ"`)
+  — **`supabase/` (root, ไม่ได้เสิร์ฟเป็นส่วนหนึ่งของเว็บ แค่เก็บไว้ใน repo):**
+  - `migrations/0001_org_chart.sql` — รันครั้งเดียวใน Supabase SQL Editor ตอนตั้ง project ใหม่ สร้าง
+    ตาราง `profiles` (user_id, role — เช็ค constraint `admin`/`editor`, default `null`) พร้อม trigger
+    `handle_new_user()` ที่สร้างแถว `profiles` อัตโนมัติทุกครั้งที่มีบัญชีใหม่ **role เริ่มต้นเป็น `null`
+    เสมอ (fail-closed) ไม่ใช่ `editor`** — เจตนา: บัญชีสมัคร/ถูกสร้างใหม่ต้องรอ admin ไปตั้งสิทธิ์เองก่อน
+    ถึงจะทำอะไรได้ **ไม่มี insert/update/delete policy บน `profiles` ให้ authenticated เลยสักอัน** —
+    เปลี่ยน role ทำได้ทางเดียวคือผ่าน Supabase Dashboard (service role, ข้าม RLS) กัน editor ยกระดับ
+    สิทธิ์ตัวเองโดยเด็ดขาดตั้งแต่ระดับโครงสร้าง ไม่ใช่แค่เช็คโค้ด — และสร้างตาราง `org_levels`/`org_nodes`
+    (คีย์ผสม `(bu, id)` เพราะ id อย่าง `'lvl-top'`/`'org-rd'` ไม่ unique ข้าม BU) กับฟังก์ชัน
+    `publish_org_chart(p_bu, p_levels, p_nodes)` (`security invoker` โดยตั้งใจ — DELETE/INSERT ข้างใน
+    รันด้วยสิทธิ์ผู้เรียกเอง จึงโดน RLS ของ `org_levels_write`/`org_nodes_write` บังคับให้อัตโนมัติ ไม่ต้อง
+    เช็ค role ซ้ำในฟังก์ชันเอง)
+  - `seed/org_chart_seed.sql` — ย้ายข้อมูลเดิมจาก `org-data.js`(BU101, seed เปล่า)/`org-overrides.js`
+    (BU102, ของจริงที่เคย publish ไว้) เข้า Supabase ครั้งเดียวตอน migrate — คัดลอกมาจากเนื้อหาไฟล์จริง
+    ตอน migrate เป๊ะ ไม่ใช่ข้อมูลสมมติ
+  - `functions/git-write/index.ts` — Supabase Edge Function (Deno) ถือ Codeberg PAT ตัวเดียวเป็น
+    secret ฝั่ง server เท่านั้น (`CODEBERG_PAT`, ไม่เคยหลุดมาเบราว์เซอร์อีกเลยนับจากนี้ — ต่างจาก
+    `vault.js` เดิมที่ถอดรหัสได้จากฝั่ง client) — **เหตุผลที่ยังต้องมี Edge Function ทั้งที่ Org Chart
+    ย้ายไป Supabase แล้ว:** ผัง Process (`<BU>/overrides.js`) ยังคงเก็บผ่าน git เหมือนเดิมโดยตั้งใจ
+    (ไม่ได้อยู่ใน scope ของการย้ายรอบนี้) แต่ต้องมีทางเขียน Codeberg ได้ต่อไปแม้ไม่มี token ฝั่ง client
+    แล้ว — ฟังก์ชันนี้ตรวจ JWT ของ session ผู้เรียก (`supabase.auth.getUser`) เช็ค role ใน `profiles`
+    ผ่าน service-role client แยกต่างหาก (`SB_SERVICE_ROLE_KEY`, secret อีกตัว) **fail closed ถ้า role
+    เป็น null/ไม่มีแถวเลย** แล้วเช็ค `path` กับ allowlist regex `^(BU101|BU102)\/overrides\.js$` **ก่อน**
+    แตะ git ทุกครั้ง (จุดสำคัญที่สุดที่พลาดไม่ได้ — ไม่งั้น editor JWT ใดๆ จะเขียนไฟล์อะไรก็ได้ในทั้ง repo
+    ผ่านฟังก์ชันนี้) จากนั้นทำ GET-sha-then-PUT/POST กับ Forgejo contents API เองฝั่ง server (ย้ายตรรกะ
+    เดิมของ `pslGitApi`/publish flow จาก client มาไว้ที่นี่ทั้งดุ้น) — deploy ด้วย
+    `supabase functions deploy git-write` ตั้ง secret ด้วย `supabase secrets set CODEBERG_PAT=...
+    SB_SERVICE_ROLE_KEY=...` (ไม่เคยผ่านมือ Claude หรือเข้า repo เด็ดขาด)
+  - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียว (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** สร้าง Supabase project
+    → รัน migration แล้ว seed SQL ใน SQL Editor → deploy Edge Function + ตั้ง secret 2 ตัว → ปิด
+    "Allow public sign-ups" ใน Authentication → Settings → สร้างบัญชีทีมใน Authentication → Users
+    ทีละคน แล้วตั้ง `role` ในตาราง `profiles` (Table Editor) ให้แต่ละคน → ส่ง Project URL + anon key
+    กลับมาใส่ใน `supabase-client.js`
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
@@ -235,18 +297,20 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ควรลองรันโดยไม่ block ฟอนต์บ้างสักรอบ** (อย่างน้อยเช็คว่า `document.fonts.ready` resolve แล้วค่อย
   screenshot) เพราะ sandbox นี้อาจ resolve fonts.ready เร็วผิดปกติ (โหลด Google Fonts จริงไม่ได้ใน
   environment ทดสอบ จึง fallback ทันทีโดยไม่มี delay ให้เห็น race condition ชัดเจนเหมือนเบราว์เซอร์จริง)
-- **ผัง Organization (`org-chart.js` + `<BU>/org-data.js` + `<BU>/org-overrides.js`):** ใช้ร่วมกัน 2 BU
-  แล้ว (BU102 เดิม + **BU101 เพิ่มเข้ามาในรอบนี้**) ผ่าน engine ตัวเดียวกันทุกไบต์ (`org-chart.js` root ไม่
-  แยกเวอร์ชันต่อ BU) — เพิ่มให้ BU ใหม่ทำแค่ 3 อย่าง: (1) สร้าง `<BU>/org-data.js` ตั้ง seed
-  (`window.ORG_DATA`) ตาม schema ด้านล่าง (2) สร้าง `<BU>/org-overrides.js` เป็น
-  `window.ORG_OVERRIDES = null;` (ยังไม่เคย publish) (3) เติม `#org-view` markup +
-  `data-view="org"` ปุ่มใน sidebar + script tag 3 บรรทัด (`org-data.js`/`org-overrides.js` คู่กับ
-  script อื่นๆ, `../org-chart.js` **ต้องอยู่หลัง** `../flow-engine.js` เสมอ) ใน `index.html` ของ BU
-  นั้น — ไม่ต้องแก้ `org-chart.js` เองแม้แต่บรรทัดเดียว เพราะออกแบบให้ BU-agnostic มาตั้งแต่แรก (no-op เอง
-  ถ้าหน้าไม่มี `#org-tree`/`#org-toolbar`) — BU101 ยังไม่มี Process จริงจึง seed แค่ root
-  ("กรรมการผู้จัดการ") + 2 แผนก (R&D/Production) ไว้ก่อน ต่างจากผัง Process ตรงที่ไม่มี static HTML skeleton ให้ diff ทับ — `ORG_OVERRIDES` (ถ้าเคย publish แล้ว) หรือ
-  `ORG_DATA` (seed ตั้งต้น) **คือ state ทั้งก้อนโดยตรง** ไม่ใช่ diff จึงไม่ต้องมี replay-order เหมือนผัง
-  Process โครงสร้างข้อมูล: `{levels:[{id,label}], nodes:[{id,levelId,parentId,title,owner,detail,order}]}`
+- **ผัง Organization (`org-chart.js`, ข้อมูลอยู่ใน Supabase — ตาราง `org_levels`/`org_nodes`, ดูหัวข้อ
+  "ฐานข้อมูล (Supabase)" สำหรับ schema/RLS เต็มๆ):** ใช้ร่วมกัน 2 BU แล้ว (BU102 เดิม + BU101) ผ่าน
+  engine ตัวเดียวกันทุกไบต์ (`org-chart.js` root ไม่แยกเวอร์ชันต่อ BU) — เพิ่มให้ BU ใหม่ทำแค่ 2 อย่าง
+  แล้ว (เดิม 3 อย่างตอนยังใช้ไฟล์ JS): (1) insert แถว `org_levels`/`org_nodes` ของ BU นั้นใน Supabase
+  (ดู `supabase/seed/org_chart_seed.sql` เป็นตัวอย่าง) (2) เติม `#org-view` markup + `data-view="org"`
+  ปุ่มใน sidebar + `#org-node-dialog` markup ใน `index.html` ของ BU นั้น (script tag ของ
+  `supabase-client.js`/`org-chart.js` มีอยู่แล้วถ้า BU นั้นใช้ `flow-engine.js` อยู่ก่อนแล้ว) — ไม่ต้อง
+  แก้ `org-chart.js` เองแม้แต่บรรทัดเดียว เพราะออกแบบให้ BU-agnostic มาตั้งแต่แรก (no-op เองถ้าหน้าไม่มี
+  `#org-tree`/`#org-toolbar`) อ่านข้อมูลผ่าน `.eq('bu', FLOW.bu)` เสมอ — BU101 ยังไม่มี Process จริงจึง
+  seed แค่ root ("กรรมการผู้จัดการ") + 2 แผนก (R&D/Production) ไว้ก่อน — **`publish_org_chart` RPC
+  เขียนทับทั้งก้อนของ BU นั้น (DELETE แล้ว INSERT ใหม่ทั้งหมด) ไม่ใช่ diff** เหมือนที่ `org-overrides.js`
+  เคยทำตอนยังเป็นไฟล์ JS จึงไม่ต้องมี replay-order เหมือนผัง Process โครงสร้างข้อมูล (rows ในตาราง
+  แมปตรงกับ shape นี้ทุกประการ ต่างแค่ `levelId`→`level_id`/`parentId`→`parent_id` เป็น snake_case
+  ในชั้น DB): `{levels:[{id,label}], nodes:[{id,levelId,parentId,title,owner,detail,order,stages}]}`
   — `parentId` ชี้ไปยัง node ใน `levels[i-1]` เสมอ (หรือ `null` สำหรับ node ใน `levels[0]`)
   — **`levels[0]` (แถวบนสุด, "Top Management") พิเศษ:** มีกล่องได้แค่ 1 กล่องเท่านั้น แก้ไขได้แต่เพิ่ม/ลบ
   กล่องไม่ได้ (ปุ่ม "+ เพิ่มกล่อง" ไม่โชว์ใน level-head ของแถวนี้ และปุ่ม "ลบกล่องนี้" ใน dialog ก็ถูกซ่อนถ้า
@@ -368,10 +432,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ประการ — `pslSyncEditToolbar()` (ของผัง Process) เรียก `window.pslOrg.syncToolbar()` ต่อท้ายเสมอ และ
   logout (`applyEditorState(false)`) เรียก `window.pslOrg.forceEditOff()` ด้วย เพื่อให้ปิดโหมดแก้ไของค์กร
   พร้อมกันเสมอ ไม่มีทางเปิดค้างหลัง logout — `window.pslOrgIsDirty()` ถูกรวมเข้ากับ `beforeunload` เดิมของ
-  ผัง Process แล้ว (เตือนถ้าแก้ค้างฝั่งไหนก็ได้) — บันทึกขึ้นเว็บเขียนทับ `<BU>/org-overrides.js` ทั้งไฟล์
-  ผ่าน `pslGitApi` แบบเดียวกับ `overrides.js` แต่เป็นปุ่ม/ไฟล์คนละตัว (`#org-publish-btn` เขียน
-  `window.ORG_OVERRIDES`) — **ยังไม่มี live-reload watcher ข้ามแท็บ** สำหรับผัง Organization (ต่างจาก
-  `pslCheckLiveOverrides` ของผัง Process) เป็น scope ที่ยังไม่ได้ทำในเวอร์ชันเบื้องต้นนี้
+  ผัง Process แล้ว (เตือนถ้าแก้ค้างฝั่งไหนก็ได้) — **บันทึกขึ้นเว็บเรียก `publish_org_chart` RPC ผ่าน
+  `window.sb.rpc(...)` โดยตรง ไม่ผ่าน git/pslGitApi อีกต่อไป** (`#org-publish-btn` → `window.pslOrg.publish()`
+  ใน org-chart.js) — **live-reload เปลี่ยนจากไม่มีเลย มาเป็น Supabase Realtime** (`sb.channel(...).on
+  ('postgres_changes', ...)` subscribe ตาราง `org_nodes`/`org_levels` กรองด้วย `bu` — ดูหัวข้อ "ฐานข้อมูล
+  (Supabase)") เร็วกว่า poll แบบเดิมของผัง Process มาก (แทบจะทันทีแทนที่จะรอถึง 30 วิ)
 - **ปุ่ม "ดูรายละเอียด" ต่อกล่องในผัง Organization (`org-chart.js`, ทุก BU ที่มีผังนี้) — เห็นได้ทุกคนไม่ต้อง
   ล็อกอิน (เหมือน "ดูรายละเอียด" ของกล่อง Process):** เปิด overlay เดียวกับที่กล่อง Process ใช้
   (`#box-detail-overlay`/`#box-detail-body` — ปุ่มปิด/คลิกฉากหลัง/Escape ผูกไว้ที่ flow-engine.js
@@ -391,7 +456,8 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   4. **Stage ที่เกี่ยวข้อง** — field ใหม่ `node.stages` (array ของ id ใน `STAGE_DETAILS`, เช่น
      `["node-stage5","node-pd-10a"]`) — **ไม่ใช่ค่าที่พิมพ์เอง แต่เลือกจาก Stage จริงของผัง Process ที่ BU
      นั้นเขียนไว้แล้ว** (`window.STAGE_DETAILS` จาก `<BU>/stage-details.js` — org-chart.js อ่านตัวแปรนี้
-     เป็น read-only เพิ่มอีกตัวคู่กับ `ORG_DATA`/`ORG_OVERRIDES` ที่อ่านอยู่แล้ว) เลือกได้มากกว่า 1 Stage
+     เป็น read-only ตัวเดียวที่ยังมาจากไฟล์ JS แทนที่จะเป็น Supabase เพราะเป็นข้อมูลของผัง Process
+     คนละส่วนกัน) เลือกได้มากกว่า 1 Stage
      ต่อกล่อง 1 กล่อง (checkbox list, จัดกลุ่มตาม `dept` ของแต่ละ Stage เป็น section "R&D"/"Production"
      ให้หาง่ายขึ้น เพราะ BU102 มี ~30 Stage) — โหมดดูแสดงเป็น tag สีตามแผนก (`.is-rd`/`.is-prod`) ไม่ใช่
      dropdown/checkbox (อ่านอย่างเดียว) — BU ที่ยังไม่มี Process จริง (`STAGE_DETAILS` เป็น `{}` เช่น
@@ -461,21 +527,22 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผิดว่าเป็น "ข้อมูลเว็บ" ที่สำรองไว้ได้) — **คืนค่า** เปิด file picker ให้เลือกไฟล์สำรองที่เคยดาวน์โหลดไว้
   (`<input type="file">` ซ่อนอยู่) parse เป็น JSON ตรวจ `type === 'psl-backup'`+มีข้อมูลอย่างน้อยฝั่งใดฝั่งหนึ่ง
   แล้ว `confirm()` เตือนเวลาที่สำรองไว้ก่อนเขียนทับเสมอ (เตือนเพิ่มถ้า `bu` ในไฟล์ไม่ตรงกับหน้าปัจจุบัน) — คืนค่า
-  แล้วเขียนทับ **ทั้ง** `overrides.js` และ `org-overrides.js` (เฉพาะไฟล์ที่ backup มีข้อมูล) ผ่าน
-  `pslGitApi` เหมือน publish ปกติทุกประการ (fetch sha ก่อนเสมอ, ใช้ token จาก vault) เสร็จแล้ว
+  แล้วเขียนทับ **ทั้งสองฝั่งแต่คนละช่องทาง**: `flowOverrides` ผ่าน `pslGitApi` เหมือน publish ปกติ
+  (Process flow ยังเป็น git อยู่) และ `orgOverrides` ผ่าน `window.pslOrg.restoreFromBackup()` ที่เรียก
+  `publish_org_chart` RPC ตัวเดียวกับปุ่ม "บันทึกขึ้นเว็บ" ของผัง Organization (ไม่ใช่ git แล้ว) เสร็จแล้ว
   `location.reload()` ทันที (ไม่พยายาม patch state ในหน้าปัจจุบัน เพราะข้อมูลที่คืนค่าอาจเก่ากว่า DOM
   ปัจจุบันมาก การ reload สะอาดกว่า) — ปุ่มทั้งคู่อ่าน/เขียนเฉพาะ BU ของหน้าที่เปิดอยู่เท่านั้น ไม่ใช่ backup รวม
   ทั้งเว็บ
-- **Live-reload ของผัง Organization (`org-chart.js`, คู่กับ `pslCheckLiveOverrides` ของผัง Process ใน
-  flow-engine.js):** เดิมผัง Organization ไม่มี watcher เลย ต้อง refresh มือถึงจะเห็นของใหม่ ตอนนี้ทำแบบ
-  เดียวกันทุกจุด — poll `org-overrides.js` (query string กันแคชเดิม) ทุก 30 วิ (เฉพาะตอน tab visible)
-  เทียบกับ baseline ตอนโหลด ถ้าต่างและไม่มีใครกำลังแก้ (`isDirty`/`#org-tree[data-editing]`/
-  `#org-node-dialog`/`#inline-editor` เปิดค้างอยู่) จะ `location.reload()` ให้เอง ถ้ากำลังแก้อยู่ขึ้น banner
-  `#org-live-update-banner` (`.stale-banner.live-update-banner` คลาสเดียวกับผัง Process) ให้กดโหลดเอง —
-  ฝั่งที่กด "บันทึกขึ้นเว็บ" ของผัง Organization เองเรียก `window.pslOrg.markOverridesFresh(content)` ทันที
-  หลัง publish สำเร็จ (เหมือน `pslMarkOverridesFresh` ของผัง Process) กัน publish ของตัวเองไป trigger
-  auto-reload ใส่ตัวเอง — เปิดเผยเป็น `window.pslOrg.checkLiveOverrides`/`window.pslOrg.markOverridesFresh`
-  (คู่ชื่อเดียวกับฝั่ง Process แต่แยกฟังก์ชัน/แยก baseline คนละตัวกัน เพราะเป็นไฟล์คนละไฟล์)
+- **Live-reload ของผัง Organization (`org-chart.js`) ใช้ Supabase Realtime แล้ว ไม่ใช่ poll แบบผัง
+  Process ใน flow-engine.js อีกต่อไป:** subscribe `postgres_changes` บนตาราง `org_nodes`/`org_levels`
+  กรองด้วย `bu=eq.<FLOW.bu>` ผ่าน `window.sb.channel(...).on(...).subscribe()` — เร็วกว่า poll 30 วิ
+  ของผัง Process มาก (มาแทบจะทันทีที่มีคนบันทึกจากเครื่องอื่น) ถ้าไม่มีใครกำลังแก้ (`isDirty`/
+  `#org-tree[data-editing]`/`#org-node-dialog`/`#inline-editor` เปิดค้างอยู่) จะ `location.reload()`
+  ให้เอง ถ้ากำลังแก้อยู่ขึ้น banner `#org-live-update-banner`
+  (`.stale-banner.live-update-banner` คลาสเดียวกับผัง Process — UX เดิมทุกประการ แค่กลไกข้างในเปลี่ยน) —
+  ฝั่งที่กด "บันทึกขึ้นเว็บ" เองเรียก `window.pslOrg.markOverridesFresh()` (ไม่มีพารามิเตอร์ text อีกแล้ว
+  เพราะไม่ได้เทียบเนื้อหาไฟล์ — แค่ suppress realtime event ของตัวเอง 5 วิ) ทันทีหลัง publish สำเร็จ กัน
+  publish ของตัวเองไป trigger auto-reload ใส่ตัวเอง
 - **Management Report (`#report-view` ใน `BU102/index.html`) แบ่งเป็น 2 ส่วน:** ส่วนบน (overview
   stat-tiles ไม่มีเลขหัวข้อ, ตามด้วย section 01 กราฟระยะเวลา/ผลผลิตสะสม, section 02 ตารางผลผลิตต่อ
   ขั้นตอน, section 03 ตาราง KPI) เป็น **แผน (Process) ล้วนๆ ใช้ร่วมกันทั้ง 2 แผนก ไม่ได้ผูกกับ
