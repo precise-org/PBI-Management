@@ -108,12 +108,22 @@
       });
   }
 
-  /* ---------- node add / edit / delete dialog ---------- */
+  /* ---------- node add dialog / reparent dialog / delete ---------- */
+  // This dialog now serves two very different jobs, gated by `mode`: 'add' still collects the
+  // full set of fields for a brand-new box (title/owner/detail/parent), but 'edit' — opened from
+  // the card's "เปลี่ยนสังกัด" button — shows ONLY the parent picker. Title/owner/detail/Stage on
+  // an EXISTING box are edited exclusively through the node-detail overlay's edit mode
+  // (openNodeDetail → renderNodeDetailEdit below), not here — see the user's explicit split:
+  // this dialog = reparent only, the detail overlay = everything else about the box.
 
   var dlg = document.getElementById('org-node-dialog');
   var fTitle = dlg && dlg.querySelector('[data-f="title"]');
   var fOwner = dlg && dlg.querySelector('[data-f="owner"]');
   var fDetail = dlg && dlg.querySelector('[data-f="detail"]');
+  var fTitleGroup = dlg && dlg.querySelector('[data-f-group="title"]');
+  var fOwnerGroup = dlg && dlg.querySelector('[data-f-group="owner"]');
+  var fDetailGroup = dlg && dlg.querySelector('[data-f-group="detail"]');
+  var fReparentNote = dlg && dlg.querySelector('[data-f-group="reparent-note"]');
   var fParentGroup = dlg && dlg.querySelector('[data-f-group="parent"]');
   var fParent = dlg && dlg.querySelector('[data-f="parent"]');
   var dlgTitleEl = dlg && dlg.querySelector('[data-dialog-title]');
@@ -126,11 +136,14 @@
     dlg.dataset.nodeId = nodeId || '';
     var idx = levelIndex(levelId);
     var isRoot = idx === 0;
-    dlgTitleEl.textContent = mode === 'add' ? 'เพิ่มกล่อง' : 'แก้ไขกล่อง';
-    var node = mode === 'edit' ? nodeById(nodeId) : null;
-    fTitle.value = node ? node.title || '' : '';
-    fOwner.value = node ? node.owner || '' : '';
-    fDetail.value = node ? node.detail || '' : '';
+    var isAdd = mode === 'add';
+    dlgTitleEl.textContent = isAdd ? 'เพิ่มกล่อง' : 'เปลี่ยนสังกัด';
+    fTitleGroup.hidden = fOwnerGroup.hidden = fDetailGroup.hidden = !isAdd;
+    fReparentNote.hidden = isAdd;
+    var node = isAdd ? null : nodeById(nodeId);
+    fTitle.value = isAdd ? '' : (node.title || '');
+    fOwner.value = isAdd ? '' : (node.owner || '');
+    fDetail.value = isAdd ? '' : (node.detail || '');
     if (isRoot) {
       fParentGroup.hidden = true;
     } else {
@@ -144,7 +157,7 @@
     }
     deleteBtn.hidden = !(mode === 'edit' && !isRoot);
     dlg.hidden = false;
-    fTitle.focus();
+    (isAdd ? fTitle : fParent).focus();
   }
 
   window.pslOrg.openAddDialog = function(levelId){
@@ -155,7 +168,9 @@
     }
     openNodeDialog('add', levelId, null);
   };
-  window.pslOrg.openEditDialog = function(nodeId){
+  // "เปลี่ยนสังกัด" — never offered on the root card (nothing above it to reparent into), so this
+  // is only ever reached for a non-root node; openNodeDialog still guards isRoot defensively.
+  window.pslOrg.openReparentDialog = function(nodeId){
     var node = nodeById(nodeId);
     if (node) openNodeDialog('edit', node.levelId, nodeId);
   };
@@ -166,13 +181,13 @@
     dlg.querySelector('[data-act="save"]').addEventListener('click', function(){
       var levelId = dlg.dataset.levelId;
       var mode = dlg.dataset.mode;
-      var title = fTitle.value.trim();
-      if (!title) { fTitle.focus(); return; }
-      var owner = fOwner.value.trim();
-      var detail = fDetail.value.trim();
       var isRoot = levelIndex(levelId) === 0;
 
       if (mode === 'add') {
+        var title = fTitle.value.trim();
+        if (!title) { fTitle.focus(); return; }
+        var owner = fOwner.value.trim();
+        var detail = fDetail.value.trim();
         var parentId = isRoot ? null : fParent.value;
         // `order` positions a box among its siblings — the other boxes sharing this same
         // parent — since the tree now lays out each parent's children as their own branch
@@ -180,10 +195,9 @@
         var mates = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === parentId; });
         var maxOrder = mates.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
         NODES.push({ id: uid('org'), levelId: levelId, parentId: parentId, title: title, owner: owner, detail: detail, order: maxOrder + 1 });
-      } else {
+      } else if (!isRoot) {
         var node = nodeById(dlg.dataset.nodeId);
-        node.title = title; node.owner = owner; node.detail = detail;
-        if (!isRoot && fParent.value !== node.parentId) {
+        if (fParent.value !== node.parentId) {
           // moving to a new parent means joining a different branch — place it at the end of
           // that branch's existing children, same as adding a fresh box there would
           var newSibs = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === fParent.value && n.id !== node.id; });
@@ -285,9 +299,15 @@
         }).join('')
       : '<p class="placeholder">ยังไม่มี Stage ของ Process ให้เลือก</p>';
 
-    var html = '<div class="box-detail-title" id="box-detail-title">แก้ไขรายละเอียด — ' + esc(node.title) + '</div>';
-    html += '<label class="org-detail-edit-label">รายละเอียดงาน' +
-      '<textarea id="org-detail-edit-text" class="box-detail-textarea" rows="4">' + esc(node.detail || '') + '</textarea>' +
+    var html = '<div class="box-detail-title" id="box-detail-title">แก้ไขรายละเอียด</div>';
+    html += '<label class="org-detail-edit-label">ชื่อกล่อง' +
+      '<input type="text" id="org-detail-edit-title" class="box-detail-field" value="' + esc(node.title || '') + '">' +
+    '</label>';
+    html += '<label class="org-detail-edit-label" style="margin-top:10px;">ผู้รับผิดชอบ' +
+      '<input type="text" id="org-detail-edit-owner" class="box-detail-field" value="' + esc(node.owner || '') + '">' +
+    '</label>';
+    html += '<label class="org-detail-edit-label" style="margin-top:10px;">รายละเอียดงาน' +
+      '<textarea id="org-detail-edit-text" class="box-detail-field" rows="4">' + esc(node.detail || '') + '</textarea>' +
     '</label>';
     html += '<div class="box-detail-k" style="margin-top:14px;">Stage ที่เกี่ยวข้อง (เลือกได้มากกว่า 1)</div>';
     html += '<div class="org-detail-stage-list" id="org-detail-stage-list">' + listHtml + '</div>';
@@ -299,12 +319,17 @@
     document.getElementById('box-detail-body').innerHTML = html;
     document.getElementById('org-detail-cancel-btn').addEventListener('click', function(){ renderNodeDetailView(node); });
     document.getElementById('org-detail-save-btn').addEventListener('click', function(){
+      var titleField = document.getElementById('org-detail-edit-title');
+      var title = titleField.value.trim();
+      if (!title) { titleField.focus(); return; }
+      node.title = title;
+      node.owner = document.getElementById('org-detail-edit-owner').value.trim();
       node.detail = document.getElementById('org-detail-edit-text').value.trim();
       var ids = [];
       document.querySelectorAll('#org-detail-stage-list input[type="checkbox"]:checked').forEach(function(cb){ ids.push(cb.value); });
       node.stages = ids;
       markDirty();
-      render(); // rebuilds the cards too, so the updated job detail shows on the card right away
+      render(); // rebuilds the cards too, so the updated title/owner/job detail show on the card right away
       renderNodeDetailView(node);
     });
   }
@@ -378,6 +403,9 @@
 
   function nodeCardHTML(node, canEdit){
     var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
+    // reparenting only makes sense below the root — there is no level above levels[0] to move
+    // Top Management's one box into — so the root card never gets this button at all
+    var canReparent = canEdit && levelIndex(node.levelId) > 0;
     return '' +
       '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
@@ -385,7 +413,7 @@
         (node.detail ? '<div class="org-node-detail">' + esc(node.detail) + '</div>' : '') +
         '<div class="org-node-actions">' +
           '<button type="button" class="org-node-detail-btn" data-act="view-detail">ดูรายละเอียด</button>' +
-          (canEdit ? '<button type="button" class="org-node-edit-btn" data-act="edit-node">แก้ไข</button>' : '') +
+          (canReparent ? '<button type="button" class="org-node-edit-btn" data-act="reparent-node">เปลี่ยนสังกัด</button>' : '') +
         '</div>' +
       '</div>';
   }
@@ -464,9 +492,9 @@
       card.addEventListener('dragleave', onDragLeave);
       card.addEventListener('dragend', onDragEnd);
       card.addEventListener('drop', onDrop);
-      var editBtn = card.querySelector('[data-act="edit-node"]');
-      if (editBtn) editBtn.addEventListener('click', function(){
-        window.pslOrg.openEditDialog(card.getAttribute('data-node-id'));
+      var reparentBtn = card.querySelector('[data-act="reparent-node"]');
+      if (reparentBtn) reparentBtn.addEventListener('click', function(){
+        window.pslOrg.openReparentDialog(card.getAttribute('data-node-id'));
       });
       var detailBtn = card.querySelector('[data-act="view-detail"]');
       if (detailBtn) detailBtn.addEventListener('click', function(){

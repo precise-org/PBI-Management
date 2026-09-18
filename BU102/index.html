@@ -649,9 +649,10 @@
 
 <div id="org-node-dialog" class="side-dialog" hidden>
   <h3 data-dialog-title>เพิ่มกล่อง</h3>
-  <label>ชื่อตำแหน่ง/หน่วยงาน<input type="text" data-f="title" placeholder="เช่น ฝ่าย R&amp;D"></label>
-  <label>ชื่อผู้รับผิดชอบ<input type="text" data-f="owner" placeholder="ชื่อ-นามสกุล"></label>
-  <label>รายละเอียดงานที่รับผิดชอบ<textarea data-f="detail" rows="3" placeholder="สรุปขอบเขตงานที่รับผิดชอบ"></textarea></label>
+  <p class="side-dialog-note" data-f-group="reparent-note" hidden>ย้ายกล่องนี้ไปสังกัดใต้กล่องอื่นในระดับก่อนหน้า — แก้ชื่อ/ผู้รับผิดชอบ/รายละเอียดงาน/Stage ทำผ่านปุ่ม "ดูรายละเอียด" ของกล่องแทน</p>
+  <label data-f-group="title">ชื่อตำแหน่ง/หน่วยงาน<input type="text" data-f="title" placeholder="เช่น ฝ่าย R&amp;D"></label>
+  <label data-f-group="owner">ชื่อผู้รับผิดชอบ<input type="text" data-f="owner" placeholder="ชื่อ-นามสกุล"></label>
+  <label data-f-group="detail">รายละเอียดงานที่รับผิดชอบ<textarea data-f="detail" rows="3" placeholder="สรุปขอบเขตงานที่รับผิดชอบ"></textarea></label>
   <label data-f-group="parent">สังกัดใต้<select data-f="parent"></select></label>
   <div class="side-dialog-actions">
     <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบกล่องนี้</button>
