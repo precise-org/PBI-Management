@@ -29,8 +29,8 @@ window.ORG_OVERRIDES = {
       "id": "org-rd",
       "levelId": "lvl-dept",
       "parentId": "org-top",
-      "title": "แปลงแม่พันธุ์",
-      "owner": "หัวหน้าส่วน",
+      "title": "แปลงอนุบาลกลางแจ้ง",
+      "owner": "โบ้",
       "detail": "รับกล้าต่อจาก Nursery เปลี่ยนจากถุงเพาะขนาด 3 นิ้ว ลงในถุงขนาด 7 นิ้ว บรรจุ potting soil อนุบาลบนลากลางแจ้ง  อัตราการอด 85%",
       "order": 3
     },
@@ -56,9 +56,9 @@ window.ORG_OVERRIDES = {
       "id": "org-field",
       "levelId": "lvl-team",
       "parentId": "org-rd",
-      "title": "Potting Soil",
-      "owner": "(ระบุชื่อผู้รับผิดชอบ)",
-      "detail": "ปฏิบัติงานนอกห้อง LAB (ขั้นที่ 11–16)",
+      "title": "ฺBamboo seedling Production",
+      "owner": "สกล",
+      "detail": "potting soil, รับกล้า เปลี่ยนถุง ขนย้าย จัดเรียงบำรุงดูแลรักษา ส่งกล้า เช็คสต๊อควัตถุดิบ และกล้าไผ่",
       "order": 4
     },
     {
@@ -84,8 +84,8 @@ window.ORG_OVERRIDES = {
       "levelId": "lvl-team",
       "parentId": "org-855mj8",
       "title": "Nursey 3-1",
-      "owner": "",
-      "detail": "",
+      "owner": "หัวหน้าส่วน",
+      "detail": "รับกล้าจาก HD เปลี่ยนถุง 3 นิ้ว ควบคุม การดูแลรักษา ต้นกล้า เพื่อส่งต่อไปแปลงอนุบาลกลางแจ้ง",
       "order": 3
     },
     {
@@ -102,7 +102,7 @@ window.ORG_OVERRIDES = {
       "levelId": "lvl-team",
       "parentId": "org-prod",
       "title": "Lab-Production",
-      "owner": "Head of TC Production",
+      "owner": "เต้",
       "detail": "เป้าหมายการผลิต 5 แสนกล้าในปี 25027 รับ Explant จาก R&D มาขยายต่อ คุมควบการผลิต subculture  อัตราการรอด 90%",
       "order": 1
     },
@@ -112,7 +112,7 @@ window.ORG_OVERRIDES = {
       "parentId": "org-top",
       "title": "Admin",
       "owner": "พี่เจมส์",
-      "detail": "บันทึกการผลิตกล้ารายวัน การับกล้า การส่งออกกล้า ตรวจเช็คสต๊อคกล้า สต๊อควัตถุดิบ ทำเรื่องสั่งซื้อเสนอ SM TC และ SM HD,Nurs,Potting soli  จัดทำ Memo เบิกจ่ายค่าแรงคน และต่างๆที่เกี่ยวข้อง",
+      "detail": "บันทึกการผลิตกล้ารายวัน การับกล้า การส่งออกกล้า ตรวจเช็คสต๊อคกล้า สต๊อควัตถุดิบ ทำเรื่องสั่งซื้อเสนอ SM TC และ SM HD,Nurs,Potting soli  จัดทำ Memo งานเอกสารทั้งหมดเช่น จัดซื้อจัดหากล้าและวัตถุดิบ วัสดุอุปกรณ์ ขาย ประสานกับ supplier เบิกจ่ายค่าแรง เช็คสต๊อคต่างๆที่เกี่ยวข้อง",
       "order": 4
     },
     {
@@ -125,45 +125,9 @@ window.ORG_OVERRIDES = {
       "order": 5
     },
     {
-      "id": "org-mcesew",
-      "levelId": "lvl-team",
-      "parentId": "org-rd",
-      "title": "เปลี่ยนถุง",
-      "owner": "",
-      "detail": "",
-      "order": 6
-    },
-    {
-      "id": "org-kmpcv8",
-      "levelId": "lvl-team",
-      "parentId": "org-rd",
-      "title": "ขนย้ายกล้า",
-      "owner": "",
-      "detail": "",
-      "order": 7
-    },
-    {
-      "id": "org-a5ebg7",
-      "levelId": "lvl-team",
-      "parentId": "org-rd",
-      "title": "จัดเรียงกล้า",
-      "owner": "",
-      "detail": "",
-      "order": 8
-    },
-    {
-      "id": "org-wlajej",
-      "levelId": "lvl-team",
-      "parentId": "org-prod",
-      "title": "Production",
-      "owner": "",
-      "detail": "",
-      "order": 9
-    },
-    {
       "id": "org-tblgmv",
       "levelId": "lvl-team",
-      "parentId": "org-rd",
+      "parentId": "org-prod",
       "title": "QC ตรวจเช็คการปนเปื้อน",
       "owner": "",
       "detail": "ตรวจเช็คการปนเปื้อน คักแยกขวดที่ Con.ย้ายออก จดบันทึกข้อมูล Lab TC Proct.",
