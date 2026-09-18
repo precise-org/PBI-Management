@@ -41,7 +41,8 @@ window.ORG_OVERRIDES = {
       "title": "Lab Tissue Culture",
       "owner": "ผู้จัดการแผนก TC เป้",
       "detail": "งานผลิตเชิงปริมาณ ตั้งแต่ Sub-culture จนถึงส่งออกกล้า",
-      "order": 0
+      "order": 0,
+      "stages": []
     },
     {
       "id": "org-lab",
