@@ -45,25 +45,23 @@ window.FLOW_OVERRIDES = {
   },
   "lanes": null,
   "edgeLabels": null,
-  "laneLayout": {
-    "node-custom-mu6f6liv": 3
-  },
+  "laneLayout": {},
   "addedBoxes": [
     {
       "id": "node-custom-mu6f6liv",
-      "step": "ขั้นใหม่",
+      "step": "ขั้นที่ 1",
       "label": "Test",
       "meta": "",
-      "col": 2,
+      "col": 4,
       "afterRow": 3,
       "shape": "process"
     },
     {
       "id": "node-custom-mu6f7c5r",
-      "step": "ขั้นใหม่",
+      "step": "ขั้นที่ 2",
       "label": "Process 1",
       "meta": "",
-      "col": 2,
+      "col": 4,
       "afterRow": 4,
       "shape": "process"
     }
@@ -71,5 +69,14 @@ window.FLOW_OVERRIDES = {
   "zones": null,
   "removedNodes": null,
   "boxMoves": null,
-  "connEdits": null
+  "connEdits": {
+    "added": [
+      {
+        "from": "node-custom-mu6f6liv",
+        "to": "node-custom-mu6f7c5r",
+        "label": ""
+      }
+    ],
+    "removed": []
+  }
 };
