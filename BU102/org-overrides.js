@@ -58,9 +58,10 @@ window.ORG_OVERRIDES = {
       "levelId": "lvl-team",
       "parentId": "org-rd",
       "title": "ฺBamboo seedling Production",
-      "owner": "สกล",
+      "owner": "พี่เจมส์,พี่สกล",
       "detail": "potting soil, รับกล้า เปลี่ยนถุง ขนย้าย จัดเรียงบำรุงดูแลรักษา ส่งกล้า เช็คสต๊อควัตถุดิบ และกล้าไผ่",
-      "order": 4
+      "order": 4,
+      "stages": []
     },
     {
       "id": "org-855mj8",
@@ -84,10 +85,11 @@ window.ORG_OVERRIDES = {
       "id": "org-8thgah",
       "levelId": "lvl-team",
       "parentId": "org-855mj8",
-      "title": "Nursey 3-1",
-      "owner": "หัวหน้าส่วน",
+      "title": "Nursey 1-5",
+      "owner": "น้องข้าว",
       "detail": "รับกล้าจาก HD เปลี่ยนถุง 3 นิ้ว ควบคุม การดูแลรักษา ต้นกล้า เพื่อส่งต่อไปแปลงอนุบาลกลางแจ้ง",
-      "order": 3
+      "order": 3,
+      "stages": []
     },
     {
       "id": "org-6unm0q",
