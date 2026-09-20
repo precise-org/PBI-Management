@@ -4,13 +4,12 @@
    flow-engine.js/org-chart.js — both call window.pslIsEditor()/window.pslGitApi()
    defined here, and org-chart.js reads org-chart data from window.sb directly.
 
-   TODO before this works: replace the two placeholders below with the real values
-   from your Supabase project (Settings → API). Both are safe to hardcode in shipped
-   JS — Row Level Security is the actual access gate, not secrecy of these values —
-   this is the same model Firebase's public client config uses. */
+   Project URL + anon public key below are safe to hardcode in shipped JS — Row
+   Level Security is the actual access gate, not secrecy of these values — this is
+   the same model Firebase's public client config uses. */
 (function(){
-  var SUPABASE_URL = 'YOUR_SUPABASE_URL'; // e.g. https://xxxxxxxx.supabase.co
-  var SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+  var SUPABASE_URL = 'https://sqxmqbtcfszklbluvrhr.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxeG1xYnRjZnN6a2xibHV2cmhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4NjQ2OTQsImV4cCI6MjEwNTQ0MDY5NH0.DjSYaX9espWzM3U7FEtTIRtGQ4sf8dGWh8ZwOKHWuLE';
   var EDGE_FUNCTION_URL = SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/git-write';
 
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
