@@ -23,7 +23,7 @@
       <span class="app-header-bu">Business 102 · Micropropagation</span>
     </div>
     <div class="app-header-right">
-      <button type="button" class="view-nav-btn auth-btn" id="auth-btn">แก้ไข</button>
+      <button type="button" class="view-nav-btn auth-btn" id="auth-btn">เข้าสู่ระบบ</button>
     </div>
   </header>
   <div class="app-body">
@@ -675,28 +675,17 @@
 </div>
 
 <div id="auth-dialog" class="side-dialog" hidden>
-  <h3 data-auth-title>เข้าสู่ระบบเพื่อแก้ไข</h3>
-  <p class="side-dialog-note" data-auth-note></p>
-  <div data-auth-setup-fields>
-    <p class="side-dialog-note">
-      ออก Token ที่ Codeberg → Settings → Applications → New access token โดยตั้ง
-      <b>Repository access = Specific repositories</b> (เลือกเฉพาะ repo นี้) และให้สิทธิ์เฉพาะ
-      <b>repository: Read and Write</b> เท่านั้น ที่เหลือปล่อยเป็น No access — รหัสผ่านที่ตั้งจะใช้เข้ารหัส Token นี้ไว้
-      แล้วเผยแพร่ขึ้นเว็บ (เข้ารหัสอยู่ ไม่มีใครเห็น Token ตรงๆ) จากนั้น <b>ทุกคน</b> ที่รู้รหัสผ่านนี้ใช้แก้ไขเว็บได้เลย
-      โดยไม่ต้องหา Token มาใส่เอง — ตั้งรหัสผ่านที่คาดเดายากไว้ เพราะใครก็ตามที่รู้รหัสนี้จะปลดล็อก Token ได้
-    </p>
-    <label>Codeberg access token<input type="password" data-f="token" autocomplete="off" placeholder="วางโทเคนจาก Codeberg ที่นี่"></label>
-    <label>ตั้งรหัสผ่าน<input type="password" data-f="password" autocomplete="new-password" placeholder="อย่างน้อย 6 ตัวอักษร"></label>
-    <label>ยืนยันรหัสผ่าน<input type="password" data-f="password2" autocomplete="new-password"></label>
-  </div>
-  <div data-auth-login-fields hidden>
-    <label>รหัสผ่าน<input type="password" data-f="loginPassword" autocomplete="current-password"></label>
-  </div>
+  <h3>เข้าสู่ระบบเพื่อแก้ไข</h3>
+  <p class="side-dialog-note">
+    ใช้บัญชีที่ admin สร้างให้ทางทีม — เข้าระบบแล้วแต่ยังแก้อะไรไม่ได้ แปลว่า admin ยังไม่ได้ตั้งสิทธิ์
+    (admin/editor) ให้ ติดต่อ admin ให้ตั้งสิทธิ์ในหน้า Supabase Dashboard
+  </p>
+  <label>อีเมล<input type="email" data-f="email" autocomplete="username" placeholder="name@company.com"></label>
+  <label>รหัสผ่าน<input type="password" data-f="password" autocomplete="current-password"></label>
   <span class="publish-status" data-auth-status></span>
   <div class="side-dialog-actions">
-    <button type="button" class="side-dialog-link" data-act="reset" hidden>ตั้งรหัสผ่านใหม่ (แทนที่รหัสเดิมทั้งเว็บ)</button>
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
-    <button type="button" class="btn btn-primary" data-act="submit">ยืนยัน</button>
+    <button type="button" class="btn btn-primary" data-act="submit">เข้าสู่ระบบ</button>
   </div>
 </div>
 
@@ -738,13 +727,12 @@
     document.write('<script src="' + s + '"><\/script>');
   }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>pslLoadScript('flow-data.js');</script>
 <script>pslLoadScript('stage-details.js');</script>
 <script>pslLoadScript('overrides.js');</script>
 <script>pslLoadScript('actuals.js');</script>
-<script>pslLoadScript('org-data.js');</script>
-<script>pslLoadScript('org-overrides.js');</script>
-<script>pslLoadScript('../vault.js');</script>
+<script>pslLoadScript('../supabase-client.js');</script>
 <script>pslLoadScript('../flow-engine.js');</script>
 <script>pslLoadScript('../org-chart.js');</script>
 

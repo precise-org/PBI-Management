@@ -4,14 +4,14 @@
   var STAGE_DETAILS = window.STAGE_DETAILS || {};
   function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
 
-  /* Where published edits get written. This site used to live on GitHub; it now lives on
-     Codeberg, which runs Forgejo — whose contents API takes the same shape GitHub's does
-     (GET/PUT /repos/{owner}/{repo}/contents/{path}, body {message, content(base64), branch,
-     sha}), so moving hosts is this config plus flow-data.js rather than a rewrite. Every
-     publish path — overrides.js, org-overrides.js, vault.js, restore-from-backup — goes
-     through pslGitApi, so there is exactly one place to change if the host moves again.
-     Forgejo wants "Authorization: token <t>"; override apiBase/tokenScheme in FLOW_CONFIG
-     to point a BU at a different host. */
+  /* Where published edits get written. Codeberg runs Forgejo — whose contents API takes the
+     same shape GitHub's does (GET/PUT /repos/{owner}/{repo}/contents/{path}, body {message,
+     content(base64), branch, sha}) — but the actual PAT for that API now lives only as a
+     Supabase Edge Function secret (see supabase/functions/git-write), never in this browser.
+     Process flow's overrides.js and the backup-restore flow are the only things still written
+     this way; window.pslGitApi(path, content, message) (defined in supabase-client.js) is the
+     one place that calls the Edge Function, so it stays the single choke point for git writes.
+     Org Chart data no longer touches git at all — see org-chart.js's direct Supabase calls. */
   /* Forge error bodies quote the token back at you verbatim — Forgejo's reply to a GitHub PAT
      is "token is malformed: ... [sha: github_pat_...]", repeated three times. Those messages go
      straight into the page, so a screenshot or a shoulder-glance leaks a live credential. Scrub
@@ -23,17 +23,11 @@
       .replace(/\b[0-9a-f]{40,64}\b/g, '[token ถูกซ่อนไว้]');
   };
 
-  var GIT_API_BASE = FLOW.apiBase || 'https://codeberg.org/api/v1';
-  var GIT_TOKEN_SCHEME = FLOW.tokenScheme || 'token';
-  window.pslGitApi = function(token, path, opts){
-    opts = opts || {};
-    opts.headers = Object.assign({
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-      'Authorization': GIT_TOKEN_SCHEME + ' ' + (token || '')
-    }, opts.headers || {});
-    return fetch(GIT_API_BASE + '/repos/' + FLOW.repo + '/contents/' + path, opts);
-  };
+  /* window.pslGitApi(path, content, message) is now defined in supabase-client.js —
+     it calls the git-write Edge Function instead of Codeberg directly, since no
+     browser holds a git token anymore. Kept as the single choke point per this
+     file's original convention, just relocated so it can live next to the
+     Supabase session it depends on. */
 
   /* Edits live in two places: overrides.js holds what has been published to the site for
      everyone; an in-memory draft holds what this browser has changed since. The draft always
@@ -85,76 +79,14 @@
     e.returnValue = ''; // the browser shows its own generic text regardless of this value
   });
 
-  /* ---------- editor login: everyone who edits shares ONE password, chosen once by whoever
-     sets it up. The Codeberg access token is encrypted with that password and published to vault.js
-     (repo-wide, like overrides.js) so every visitor's browser unlocks the SAME vault — nobody
-     but whoever sets or resets it ever has to see the raw token again. Because the encrypted
-     vault ships with the public site, the password is the only thing standing between a visitor
-     and write access to the repo, so it needs to actually be hard to guess. Nothing here is a
-     real access-control boundary beyond that; the actual permission check happens on the git
-     host's side, against whatever the stored token can do. */
+  /* ---------- editor login: Supabase Auth, per-user accounts (admin/editor roles),
+     site-wide — replaces the old shared-password-decrypts-a-token vault entirely.
+     window.pslIsEditor()/pslLogin()/pslLogout() are defined in supabase-client.js
+     (which must load before this file); this IIFE only wires the login dialog's UI
+     and keeps applyEditorState()/pslSyncEditToolbar() in sync with auth changes,
+     including ones that happen asynchronously (a session finishing its check on
+     page load, or an external logout) via window.pslOnAuthChange. */
   (function(){
-    var unlockedToken = null;
-
-    function b64(bytes){ var s = ''; bytes.forEach(function(b){ s += String.fromCharCode(b); }); return btoa(s); }
-    function unb64(str){ return Uint8Array.from(atob(str), function(c){ return c.charCodeAt(0); }); }
-
-    function deriveKey(password, salt){
-      return crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'])
-        .then(function(base){
-          return crypto.subtle.deriveKey(
-            { name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' },
-            base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
-          );
-        });
-    }
-    function vaultExists(){ var v = window.PSL_VAULT; return !!(v && v.ct); }
-    function encryptVault(password, tok){
-      var salt = crypto.getRandomValues(new Uint8Array(16));
-      var iv = crypto.getRandomValues(new Uint8Array(12));
-      return deriveKey(password, salt).then(function(key){
-        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(tok));
-      }).then(function(ct){
-        return { salt: b64(salt), iv: b64(iv), ct: b64(new Uint8Array(ct)) };
-      });
-    }
-    function vaultUnlock(password){
-      var v = window.PSL_VAULT;
-      if (!v) return Promise.reject(new Error('ยังไม่ได้ตั้งรหัสผ่านสำหรับเว็บนี้'));
-      return deriveKey(password, unb64(v.salt)).then(function(key){
-        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct));
-      }).then(function(pt){ return new TextDecoder().decode(pt); });
-    }
-
-    // publishing the vault reuses the same contents API as publishing overrides.js —
-    // written out again here rather than shared, since this runs before any token is unlocked
-    function b64utf8(str){
-      var bytes = new TextEncoder().encode(str), bin = '';
-      bytes.forEach(function(b){ bin += String.fromCharCode(b); });
-      return btoa(bin);
-    }
-    function vaultApi(token, path, opts){
-      return window.pslGitApi(token, path, opts);
-    }
-    function publishVault(token, vaultPayload){
-      var branch = FLOW.branch || 'main';
-      var path = 'vault.js';
-      var content = '/* รหัสผ่านสำหรับแก้ไขเว็บนี้ (เข้ารหัสไว้) — ใครก็ตามที่รู้รหัสผ่านใช้ร่วมกันได้ทุกหน้า\n' +
-                     '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่ตั้ง/เปลี่ยนรหัสผ่าน */\n' +
-                     'window.PSL_VAULT = ' + JSON.stringify(vaultPayload) + ';\n';
-      return vaultApi(token, path + '?ref=' + encodeURIComponent(branch))
-        .then(function(r){ return r.status === 404 ? null : r.json(); })
-        .then(function(existing){
-          var body = { message: 'ตั้งรหัสผ่านแก้ไขเว็บ', content: b64utf8(content), branch: branch };
-          if (existing && existing.sha) body.sha = existing.sha;
-          return vaultApi(token, path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
-        })
-        .then(function(r){
-          if (r.ok) return r.json();
-          return r.json().then(function(e){ throw new Error(e.message || ('HTTP ' + r.status)); });
-        });
-    }
-
     // add/remove-Process-box tools and the Section tools only make sense once "แก้ไขผัง" is
     // on — being logged in alone (`on`) is not enough, matching how lane tools already work
     window.pslSyncEditToolbar = function(){
@@ -173,7 +105,7 @@
       document.querySelectorAll('[data-editor-only]').forEach(function(el){ el.hidden = !on; });
       var btn = document.getElementById('auth-btn');
       if (btn) {
-        btn.textContent = on ? 'ออกจากการแก้ไข' : 'แก้ไข';
+        btn.textContent = on ? (window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() + ' · ออกจากระบบ') : 'ออกจากระบบ') : 'เข้าสู่ระบบ';
         btn.classList.toggle('is-editor', on);
       }
       if (!on) {
@@ -185,19 +117,19 @@
       }
       window.pslSyncEditToolbar();
     }
+    window.pslApplyEditorState = applyEditorState;
 
-    window.pslIsEditor = function(){ return !!unlockedToken; };
-    window.pslGetToken = function(){ return unlockedToken; };
-    applyEditorState(false); // the decrypted token never survives a reload — only the vault does
+    applyEditorState(false); // safe default until the Supabase session check below resolves
+    // auth state resolves asynchronously (unlike the old memory-only vault, which was
+    // always synchronously correct) — re-sync on the initial check and on every future
+    // login/logout, wherever they're triggered from (this also cascades into
+    // org-chart.js's own toolbar, since pslSyncEditToolbar() calls pslOrg.syncToolbar())
+    window.pslOnAuthChange = function(){ applyEditorState(window.pslIsEditor()); };
 
     var authBtn = document.getElementById('auth-btn');
     var dlg = document.getElementById('auth-dialog');
     if (!authBtn || !dlg) return;
 
-    var setupFields = dlg.querySelector('[data-auth-setup-fields]');
-    var loginFields = dlg.querySelector('[data-auth-login-fields]');
-    var title = dlg.querySelector('[data-auth-title]');
-    var resetBtn = dlg.querySelector('[data-act="reset"]');
     var submitBtn = dlg.querySelector('[data-act="submit"]');
     var status = dlg.querySelector('[data-auth-status]');
 
@@ -205,58 +137,37 @@
       status.textContent = msg || '';
       status.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
-    // forceSetup re-opens the token+password form even though a shared vault already exists —
-    // used only to replace the site's password with a brand new one
-    function openDialog(forceSetup){
-      var hasVault = vaultExists() && !forceSetup;
-      setupFields.hidden = hasVault;
-      loginFields.hidden = !hasVault;
-      resetBtn.hidden = !hasVault;
-      title.textContent = hasVault ? 'เข้าสู่ระบบเพื่อแก้ไข' :
-        (vaultExists() ? 'ตั้งรหัสผ่านใหม่ (แทนที่รหัสเดิมทั้งเว็บ)' : 'ตั้งรหัสผ่านสำหรับแก้ไข (ครั้งแรกของเว็บนี้)');
-      submitBtn.textContent = hasVault ? 'ยืนยัน' : 'ตั้งรหัสและเข้าสู่ระบบ';
+    function openDialog(){
       dlg.querySelectorAll('input').forEach(function(i){ i.value = ''; });
       say('');
       dlg.hidden = false;
-      (hasVault ? loginFields : setupFields).querySelector('input').focus();
+      dlg.querySelector('[data-f="email"]').focus();
     }
 
     authBtn.addEventListener('click', function(){
-      if (unlockedToken) { unlockedToken = null; applyEditorState(false); return; }
-      openDialog(false);
+      if (window.pslIsEditor()) {
+        if (!confirm('ออกจากระบบ?')) return;
+        window.pslLogout().then(function(){ applyEditorState(false); });
+        return;
+      }
+      openDialog();
     });
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
-    resetBtn.addEventListener('click', function(){
-      if (!confirm('ตั้งรหัสผ่านใหม่จะทำให้รหัสผ่านเดิมใช้ไม่ได้ทันที ทุกคนที่เคยรู้รหัสเดิมต้องขอรหัสใหม่ — ดำเนินการต่อ?')) return;
-      openDialog(true);
-    });
     submitBtn.addEventListener('click', function(){
-      if (!setupFields.hidden) {
-        var tok = dlg.querySelector('[data-f="token"]').value.trim();
-        var p1 = dlg.querySelector('[data-f="password"]').value;
-        var p2 = dlg.querySelector('[data-f="password2"]').value;
-        if (!tok) { say('ใส่ Codeberg access token ก่อน', 'error'); return; }
-        if (p1.length < 6) { say('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร', 'error'); return; }
-        if (p1 !== p2) { say('รหัสผ่านสองช่องไม่ตรงกัน', 'error'); return; }
-        say('กำลังเข้ารหัสและตั้งรหัสผ่าน…');
-        encryptVault(p1, tok).then(function(payload){
-          return publishVault(tok, payload).then(function(){ return payload; });
-        }).then(function(payload){
-          window.PSL_VAULT = payload; // let this same tab log in right away, without a reload
-          unlockedToken = tok;
-          applyEditorState(true);
-          dlg.hidden = true;
-        }).catch(function(err){ say('ตั้งรหัสผ่านไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
-      } else {
-        var pw = dlg.querySelector('[data-f="loginPassword"]').value;
-        if (!pw) { say('ใส่รหัสผ่านก่อน', 'error'); return; }
-        say('กำลังตรวจสอบ…');
-        vaultUnlock(pw).then(function(tok){
-          unlockedToken = tok;
-          applyEditorState(true);
-          dlg.hidden = true;
-        }).catch(function(){ say('รหัสผ่านไม่ถูกต้อง', 'error'); });
-      }
+      var email = dlg.querySelector('[data-f="email"]').value.trim();
+      var password = dlg.querySelector('[data-f="password"]').value;
+      if (!email || !password) { say('ใส่อีเมลและรหัสผ่านก่อน', 'error'); return; }
+      say('กำลังเข้าสู่ระบบ…');
+      window.pslLogin(email, password).then(function(){
+        if (!window.pslIsEditor()) {
+          say('เข้าสู่ระบบสำเร็จ แต่ยังไม่มีสิทธิ์แก้ไข — รอ admin ตั้งสิทธิ์ให้ก่อน', 'error');
+          return;
+        }
+        applyEditorState(true);
+        dlg.hidden = true;
+      }).catch(function(err){
+        say('เข้าสู่ระบบไม่สำเร็จ: ' + (err && err.message ? err.message : 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'), 'error');
+      });
     });
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') dlg.hidden = true; });
   })();
@@ -2446,8 +2357,8 @@
 
     if (!pubBtn) return;
 
-    // the real access token itself comes from the vault this tab unlocked at login (see the
-    // editor-login block near the top of this file) — nothing token-shaped lives in this dialog
+    // the actual git write happens inside the git-write Edge Function — this tab never holds
+    // any git token, only the Supabase session pslGitApi() sends along as a bearer JWT
     function say(msg, kind){
       var box = pubDlg.querySelector('.publish-status');
       box.textContent = msg || '';
@@ -2467,38 +2378,18 @@
              '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
              'window.FLOW_OVERRIDES = ' + JSON.stringify(window.pslFlowState(), null, 2) + ';\n';
     }
-    function b64(str){
-      var bytes = new TextEncoder().encode(str), bin = '';
-      bytes.forEach(function(b){ bin += String.fromCharCode(b); });
-      return btoa(bin);
-    }
-    function api(path, opts){
-      return window.pslGitApi(window.pslGetToken() || '', path, opts);
-    }
 
     pubDlg.querySelector('[data-act="publish"]').addEventListener('click', function(){
       if (!window.pslIsEditor()) { say('ต้องเข้าสู่ระบบก่อน', 'error'); return; }
       var msg = pubDlg.querySelector('[data-f="msg"]').value.trim() || 'อัปเดตผังจากหน้าเว็บ';
-      var branch = FLOW.branch || 'main';
       var path = (FLOW.bu || 'BU') + '/overrides.js';
 
       say('กำลังบันทึก…');
       var content = fileBody();
-      // Forgejo splits what GitHub folded into one verb: POST creates, PUT updates and demands
-      // the current blob sha. So look the file up first — 404 means create, a sha means replace.
-      api(path + '?ref=' + encodeURIComponent(branch))
-        .then(function(r){ return r.status === 404 ? null : r.json(); })
-        .then(function(existing){
-          var body = { message: msg, content: b64(content), branch: branch };
-          if (existing && existing.sha) body.sha = existing.sha;
-          return api(path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
-        })
-        .then(function(r){
-          if (r.ok) return r.json();
-          return r.json().then(function(e){
-            throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ'));
-          });
-        })
+      // the GET-sha-then-PUT/POST dance against Codeberg now happens entirely inside
+      // the git-write Edge Function (see supabase/functions/git-write) — this just
+      // hands over the final content and lets the server do the rest
+      window.pslGitApi(path, content, msg)
         .then(function(){
           say('บันทึกแล้ว — Codeberg Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
           // this tab already has these edits applied locally — don't let the
@@ -2535,30 +2426,15 @@
     });
 
     /* ---------- restore: publish a previously-downloaded backup file back over the current
-       published state (both overrides.js and org-overrides.js, whichever the file has) — the
-       only undo path, since a publish otherwise cannot be reverted from the page itself ---------- */
+       published state (both Process flow's overrides.js via git and Org Chart's Supabase
+       tables via RPC, whichever the file has) — the only undo path, since a publish otherwise
+       cannot be reverted from the page itself ---------- */
     if (restoreBtn) {
       var restoreInput = document.createElement('input');
       restoreInput.type = 'file';
       restoreInput.accept = 'application/json,.json';
       restoreInput.hidden = true;
       document.body.appendChild(restoreInput);
-
-      function putFile(path, content, message){
-        return api(path + '?ref=' + encodeURIComponent(FLOW.branch || 'main'))
-          .then(function(r){ return r.status === 404 ? null : r.json(); })
-          .then(function(existing){
-            var body = { message: message, content: b64(content), branch: FLOW.branch || 'main' };
-            if (existing && existing.sha) body.sha = existing.sha;
-            return api(path, { method: (body.sha ? 'PUT' : 'POST'), body: JSON.stringify(body) });
-          })
-          .then(function(r){
-            if (r.ok) return r.json();
-            return r.json().then(function(e){
-              throw new Error(r.status + ' — ' + ((e && e.message) || 'ปฏิเสธคำขอ'));
-            });
-          });
-      }
 
       restoreBtn.addEventListener('click', function(){
         if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
@@ -2590,13 +2466,12 @@
             var flowContent = '/* คืนค่าจากไฟล์สำรอง (' + when + ') ผ่านหน้าเว็บ\n' +
               '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
               'window.FLOW_OVERRIDES = ' + JSON.stringify(data.flowOverrides, null, 2) + ';\n';
-            jobs.push(putFile((FLOW.bu || 'BU') + '/overrides.js', flowContent, 'คืนค่าผังจากไฟล์สำรอง (' + when + ')'));
+            jobs.push(window.pslGitApi((FLOW.bu || 'BU') + '/overrides.js', flowContent, 'คืนค่าผังจากไฟล์สำรอง (' + when + ')'));
           }
-          if (data.orgOverrides) {
-            var orgContent = '/* คืนค่าจากไฟล์สำรอง (' + when + ') ผ่านหน้าเว็บ — ผัง Organization ทั้งหมด (levels + nodes) ไม่ใช่ diff\n' +
-              '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
-              'window.ORG_OVERRIDES = ' + JSON.stringify(data.orgOverrides, null, 2) + ';\n';
-            jobs.push(putFile((FLOW.bu || 'BU') + '/org-overrides.js', orgContent, 'คืนค่าผัง Organization จากไฟล์สำรอง (' + when + ')'));
+          // org data no longer goes through git at all — restoring it means calling the same
+          // publish_org_chart RPC "บันทึกขึ้นเว็บ" uses, just with the backup's levels/nodes
+          if (data.orgOverrides && window.pslOrg && window.pslOrg.restoreFromBackup) {
+            jobs.push(window.pslOrg.restoreFromBackup(data.orgOverrides));
           }
 
           restoreBtn.disabled = true;
