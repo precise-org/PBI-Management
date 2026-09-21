@@ -135,14 +135,21 @@ window.BU102_ACTUALS = {
 
 /* window.BU102_PROGRESS — รายงาน "ความคืบหน้า" ใหม่ (แยกแกนคนละแบบจาก BU102_ACTUALS ด้านบน)
    BU102_ACTUALS ด้านบนแยกตาม "แผนก" (R&D/Production) เฉพาะสาย Brance เท่านั้น
-   ก้อนนี้แยกตาม "ชนิดชิ้นส่วนตั้งต้น" (Brance/Seed) x "สายพันธุ์" x "ขั้นที่ล็อตอยู่ตอนนี้" แทน
-   ครอบคลุมทั้ง Brance และ Seed (ไม่กรอง Seed ทิ้งเหมือนก้อนบน) ตามที่ผู้ใช้ขอ "แยกกิ่ง/เมล็ดให้ชัดเจน"
+   ก้อนนี้แยกตาม "แผนก" (R&D/Production) เหมือนกัน แต่ครอบคลุมทั้ง Brance และ Seed
+   (ไม่กรอง Seed ทิ้งเหมือนก้อนบน) ตามที่ผู้ใช้ขอ "แยกกิ่ง/เมล็ดให้ชัดเจน" — และตาม feedback ล่าสุดของ
+   ผู้ใช้ ("การรายงานผลทั้งหมดต้องแยกให้ชัดเจนกว่านี้...ตอนนี้ดูเหมือนทั้งหมดจะรวมกันไปหมดเลย") จัดกลุ่มข้อมูล
+   ทั้งก้อนใหม่ตามโครงสร้างการส่งต่อจริงของ Process 16 ขั้นตอน (`topology` ด้านล่าง) แทนที่จะแบนราบทุก
+   อย่างไว้ระดับบนสุดเหมือนเดิม — R&D คือ `rnd` (ขอบเขต 1–10B ในแลป, KPI = ส่งมอบให้ Production สำเร็จ)
+   Production คือ `production` (รับต่อจาก R&D + ซื้อตุ้มตอนป้อนตรง 14-16, KPI = กล้า FG รวมเทียบเป้าบริษัท)
 
    แหล่งข้อมูล: ไฟล์เดียวกับ BU102_ACTUALS (Bamboo_tissue_culture_reports.xlsx — แท็บ การเพาะเลี้ยงเริ่มต้น,
    Transfer, Rooting) นับ "ล็อต" จาก Preparation ID ที่ไม่ซ้ำ (98 ล็อต = 60 Brance + 38 Seed)
    "ขั้นที่ล็อตอยู่ตอนนี้" (furthestStage) = ค่า state สูงสุดที่เคยพบใน Transfer ของล็อตนั้น
    (2/3/4/6/7/9) หรือ "10B" ถ้าล็อตปรากฏในแท็บ Rooting เลย (Rooting ชนะเสมอเพราะเป็นขั้นถัดจาก Transfer
    ทุกกรณี) ล็อตที่ไม่เคยมีแถว state กำกับเลยถือว่ายังอยู่ "ขั้นที่ 1" (เพิ่งเพาะเลี้ยงเริ่มต้น ยังไม่ถูกย้ายขวด)
+   ข้อมูล `wip`/`byVariety` ทั้งหมดนี้เป็นล็อตที่ยังอยู่ในแลป (ขั้นที่ 1-10B) คือก่อนจุดแบ่ง 60% ที่ขั้นที่ 9
+   จึงเป็นงานของ R&D ล้วนๆ ทุกล็อต — ไม่มีข้อมูลระดับล็อตแยกต่างหากสำหรับขั้น 10A/10B/11-13 ฝั่ง Production
+   เอง (คนละชุดข้อมูลกับที่มี ยังไม่เคยถูกบันทึกแยก)
 
    ตัวเลขนับ "ขวด" ของ Brance ในก้อนนี้ตรงกับ BU102_ACTUALS ทุกตัว (started/contaminated/survived
    ใช้ raw sum ของทุกแถวรวมแถวซ้ำ ตามที่ BU102_ACTUALS เคยคำนวณไว้ — ส่วน avgBottlesPerLot หารด้วยจำนวน
@@ -152,93 +159,101 @@ window.BU102_PROGRESS = {
   "generated": "2026-09-21",
   "source": "Bamboo_tissue_culture_reports.xlsx — แท็บ การเพาะเลี้ยงเริ่มต้น / Transfer / Rooting (ทั้ง Brance และ Seed, ไม่กรองแบบ BU102_ACTUALS)",
   "totalLots": 98,
-  "byType": {
-    "Brance": {
-      "totalLots": 60,
-      "init": { "started": 3874.0, "contaminated": 1337.0, "survived": 2537, "pctContaminated": 34.5,
-                 "lotsWithQty": 56, "avgBottlesPerLot": 69.2, "medianBottlesPerLot": 50, "minBottlesPerLot": 12, "maxBottlesPerLot": 267 },
-      "transfer": { "allRoundsBefore": 2288.0, "allRoundsAfter": 1919.0, "contaminated": 108.0, "diedLots": 20, "diedBottles": 633.0 },
-      "deliveredToProduction": 0,
-      "wip": [
-        { "stage": "1", "label": "ขั้นที่ 1 — ยังไม่ถูกย้ายขวด (เพิ่งเพาะเลี้ยงเริ่มต้น)", "lots": 52, "planCumDays": 0 },
-        { "stage": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 6, "planCumDays": 75 },
-        { "stage": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 2, "planCumDays": 177 }
+  "topology": "ตาม Process 16 ขั้นตอนของ BU102: ขั้นที่ 1–9 เป็นงานในห้อง LAB ของ R&D ล้วนๆ ที่ขั้นที่ 9 ผลผลิตแบ่ง 40% (R&D เก็บไว้ทำ 10A วนกลับเข้าขั้น 5 ต่อ + 10B เร่งราก) / 60% (ส่งมอบให้ Production) — Production เองก็มีขั้น 10A/10B/11-13 (Hardening) คู่ขนานกับที่ R&D ทำ ก่อนจะรวมเป็นสายเดียวที่ขั้นที่ 14 (เปลี่ยนถุง 3 นิ้ว) เป็นต้นไป นอกจากนี้ Production ยังมีอีกช่องทางหนึ่งที่ไม่ผ่าน R&D เลย คือซื้อ \"ตุ้มตอน\" จากภายนอกป้อนตรงเข้าขั้นที่ 14-16 เพื่อให้ได้กล้า FG ตอบเป้าบริษัทตั้งแต่ช่วงที่กำลังผลิตในแลปยังไม่เต็มกำลัง — รายงานด้านล่างนี้แยกตามโครงสร้างนี้ตรงๆ เป็น 2 หัวข้อ (R&D / Production) ไม่ปนกันเหมือนก่อนหน้านี้",
+  "rnd": {
+    "scopeNote": "ขอบเขต: ขั้นที่ 1–10B ในห้อง LAB (เฉพาะงานที่ R&D ทำเอง ก่อนแบ่ง 60% ส่งมอบ Production ที่ขั้นที่ 9) — เป้าหมายของ R&D ไม่ใช่ปริมาณเยอะที่สุด แต่คือส่งมอบกล้าที่สำเร็จให้ Production ทำต่อได้มากที่สุด ป้องกันการเสียหรือติดเชื้อตั้งแต่ขั้นตอนแรกๆ (ดู kpi ด้านล่าง — ตัวชี้วัดหลักของ R&D คือยอดส่งมอบ ไม่ใช่ยอดที่ยังค้างอยู่ในแลป)",
+    "byType": {
+      "Brance": {
+        "totalLots": 60,
+        "init": { "started": 3874.0, "contaminated": 1337.0, "survived": 2537, "pctContaminated": 34.5,
+                   "lotsWithQty": 56, "avgBottlesPerLot": 69.2, "medianBottlesPerLot": 50, "minBottlesPerLot": 12, "maxBottlesPerLot": 267 },
+        "transfer": { "allRoundsBefore": 2288.0, "allRoundsAfter": 1919.0, "contaminated": 108.0, "diedLots": 20, "diedBottles": 633.0 },
+        "deliveredToProduction": 0,
+        "wip": [
+          { "stage": "1", "label": "ขั้นที่ 1 — ยังไม่ถูกย้ายขวด (เพิ่งเพาะเลี้ยงเริ่มต้น)", "lots": 52, "planCumDays": 0 },
+          { "stage": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 6, "planCumDays": 75 },
+          { "stage": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 2, "planCumDays": 177 }
+        ]
+      },
+      "Seed": {
+        "totalLots": 38,
+        "init": { "started": 2260.0, "contaminated": 1432.0, "survived": 828, "pctContaminated": 63.4,
+                   "lotsWithQty": 37, "avgBottlesPerLot": 61.1, "medianBottlesPerLot": 35, "minBottlesPerLot": 6, "maxBottlesPerLot": 369 },
+        "transfer": { "allRoundsBefore": 5949.0, "allRoundsAfter": 9098.0, "contaminated": 872.0, "diedLots": 1, "diedBottles": 6.0 },
+        "deliveredToProduction": 648,
+        "wip": [
+          { "stage": "1", "label": "ขั้นที่ 1 — ยังไม่ถูกย้ายขวด (เพิ่งเพาะเลี้ยงเริ่มต้น)", "lots": 17, "planCumDays": 0 },
+          { "stage": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 2, "planCumDays": 75 },
+          { "stage": "3", "label": "ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2", "lots": 1, "planCumDays": 105 },
+          { "stage": "4", "label": "ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3", "lots": 3, "planCumDays": 135 },
+          { "stage": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 5, "planCumDays": 177 },
+          { "stage": "7", "label": "ขั้นที่ 7 — Sub-culture #3", "lots": 1, "planCumDays": 198 },
+          { "stage": "10B", "label": "ขั้นที่ 10B — เร่งราก (Rooting, ส่งมอบ Production แล้วบางส่วน)", "lots": 9, "planCumDays": 285 }
+        ]
+      }
+    },
+    "wipNote": "\"ขั้นที่ล็อตอยู่ตอนนี้\" คือขั้นล่าสุดที่มีการบันทึกจริง ไม่ได้แปลว่าล็อตนั้นเพิ่งเข้าขั้นนี้เมื่อเร็วๆ นี้ — บางล็อตอาจค้างอยู่ขั้นเดิมมานานเพราะยังไม่ถูกบันทึกความคืบหน้าต่อ ไม่ใช่ทุกล็อตที่ \"ขั้นที่ 1\" หมายถึงเพิ่งเริ่มวันนี้",
+    "planTotalDays": 527,
+    "projectedCompletion": {
+      "note": "ประมาณการหยาบๆ จาก (527 วันตามแผนทั้งกระบวนการ − วันสะสมตามแผนของขั้นที่ล็อตอยู่ตอนนี้) ไม่ได้คำนวณจากอัตราการเติบโตจริงของแต่ละล็อต เพราะข้อมูลจริงส่วนใหญ่ไม่มีวันที่ต่อขั้นครบพอจะทำนายเฉพาะล็อต ใช้ดูภาพรวมว่า \"เหลืออีกกี่วันโดยประมาณ\" เท่านั้น",
+      "estRemainingDaysByStage": {
+        "1": 527, "2": 452, "3": 422, "4": 392, "6": 350, "7": 329, "10B": 242
+      }
+    },
+    "byVariety": [
+      { "variety": "Dendrocalamus sericeus Munro 62", "thai": "ไผ่ซางหม่น 62", "types": { "Brance": 49 }, "totalQty": 3465, "furthestSeen": { "1": 45, "2": 4 } },
+      { "variety": "Dendrocalamus giganteus", "thai": "ไผ่ยักษ์ปักกิ่ง", "types": { "Seed": 10, "Brance": 2 }, "totalQty": 630, "furthestSeen": { "1": 11, "2": 1 } },
+      { "variety": "Bambusa soldier", "thai": null, "types": { "Seed": 9 }, "totalQty": 414, "furthestSeen": { "10B": 2, "6": 3, "3": 1, "1": 3 } },
+      { "variety": "Dendrocalamus asper", "thai": "ไผ่ตง", "types": { "Seed": 8, "Brance": 1 }, "totalQty": 421, "furthestSeen": { "2": 1, "7": 1, "10B": 3, "1": 3, "6": 1 } },
+      { "variety": "Dendrocalamus yingjiangensis", "thai": "ไผ่ยักษ์จีน", "types": { "Seed": 6 }, "totalQty": 244, "furthestSeen": { "10B": 4, "6": 1, "4": 1 } },
+      { "variety": "Dendrocalamus sericeus cl. Phamon", "thai": "ไผ่ฟ้าหม่น", "types": { "Brance": 4 }, "totalQty": 89, "furthestSeen": { "1": 3, "6": 1 } },
+      { "variety": "Dendrocalamus sericeus Munro 69", "thai": "ไผ่ซางหม่น 69", "types": { "Seed": 4 }, "totalQty": 626, "furthestSeen": { "1": 1, "4": 2, "2": 1 } },
+      { "variety": "Bambusa multiplex (Lour.) Raeusch.", "thai": "ไผ่เลี้ยงลำ", "types": { "Brance": 2 }, "totalQty": 80, "furthestSeen": { "1": 1, "6": 1 } },
+      { "variety": "Bambusa oliveriana Gamble", "thai": "ไผ่หางช้าง", "types": { "Brance": 1 }, "totalQty": 13, "furthestSeen": { "1": 1 } },
+      { "variety": "Dendrocalamus Minor", "thai": null, "types": { "Seed": 1 }, "totalQty": 11, "furthestSeen": { "1": 1 } },
+      { "variety": "Dendrocalamus sericeus Munro 63", "thai": "ไผ่ซางหม่น 63", "types": { "Brance": 1 }, "totalQty": 0, "furthestSeen": { "2": 1 } }
+    ],
+    "kpi": {
+      "deliveredToProduction": {
+        "brance": 0, "seed": 648, "total": 648,
+        "note": "ส่งมอบแล้วทั้งหมดเป็นล็อตสายเมล็ด — สายกิ่งพันธุ์ยังไม่มีล็อตไหนถูกส่งมอบเลยสักล็อต (ทุกล็อตยังอยู่ขั้นที่ 1-6 ในแลป) นี่คือ KPI หลักของ R&D ตามเป้าหมายที่ตกลงกันไว้ (\"ส่งมอบกล้าที่สำเร็จให้ Production ทำต่อ ป้องกันการเสีย/ติดเชื้อในขั้นตอนแรกๆ\") — ไม่ใช่ตัวเลขปริมาณกล้าสุดท้าย (FG) ซึ่งเป็น KPI ของ Production แทน"
+      }
+    }
+  },
+  "production": {
+    "scopeNote": "ขอบเขต: กล้าที่ Production ดูแลต่อจากขั้นที่ 9 เป็นต้นไป มี 2 ช่องทางเข้า — (1) รับมอบจาก R&D แล้วทำขั้น 10A/10B/11-13 (Hardening) ของตัวเองคู่ขนานกับ R&D และ (2) ซื้อ \"ตุ้มตอน\" จากภายนอกป้อนตรงเข้าขั้นที่ 14-16 (ไม่ผ่าน R&D เลย) — ใช้ช่องทางนี้เป็นหลักในช่วงที่กำลังผลิตจากแลปยังไม่เต็มกำลัง ทั้งสองช่องทางรวมเป็นสายเดียวกันตั้งแต่ขั้นที่ 14 เป็นต้นไป แยกกลับไม่ได้จากข้อมูลที่มี — เป้าหมายของ Production คือปริมาณกล้า FG ให้ได้มากที่สุดตอบเป้าหมายต้นกล้าของบริษัท ไม่ใช่คุณภาพต่อล็อตแบบที่ R&D วัด",
+    "hardeningSurvival": {
+      "note": "อัตราการรอดของกล้าไผ่ 4 สายพันธุ์ช่วง Hardening → เปลี่ยนถุง 3 นิ้ว (ขั้นที่ 13→14, นอกห้อง LAB) — ผู้ใช้ยืนยันว่าเป็น \"ข้อมูลฝั่งปลูกที่รับ มาจาก Hardening แล้วมาเปลี่ยนถุง 3 นิ้ว\" คือฝั่ง Production โดยตรง ข้อมูลสรุปที่ทีมให้มาโดยตรง วัดรายสัปดาห์นับจากสัปดาห์ที่ 1 (17 ส.ค. 2569) — ยังไม่สามารถระบุได้ว่าล็อตเหล่านี้มาจากช่องทาง (1) กล้าที่รับมอบจาก R&D หรือช่องทาง (2) ตุ้มตอนที่ซื้อจากภายนอก (หรือปนกันทั้งสองช่องทาง) หนึ่งในสายพันธุ์ (ซางหม่น 62) ตรงกับสายพันธุ์ที่มีล็อตจริงในแลป (Dendrocalamus sericeus Munro 62, สาย Brance 49 ล็อต) แต่ตาม kpi ฝั่ง R&D ด้านบน สายกิ่งพันธุ์ยังไม่มีล็อตไหนถูกส่งมอบให้ Production เลย จึงมีความเป็นไปได้ว่าอย่างน้อยสายพันธุ์นี้ในตารางนี้มาจากช่องทางตุ้มตอนซื้อภายนอกมากกว่าจากแลป แต่ยังไม่ยืนยัน ควรตรวจสอบกับทีมปลูกอีกครั้ง",
+      "startDate": "2026-08-17",
+      "varieties": [
+        { "variety": "Dendrocalamus yingjiangensis", "initial": 33,
+          "weeks": [ { "week": 1, "survived": 27, "pct": 81.81 }, { "week": 2, "survived": 14, "pct": 42.42 },
+                     { "week": 3, "survived": 12, "pct": 36.36 }, { "week": 4, "survived": 11, "pct": 33.33 } ],
+          "avgPct": 48.48 },
+        { "variety": "Dendrocalamus asper", "initial": 28,
+          "weeks": [ { "week": 1, "survived": 23, "pct": 82.14 }, { "week": 2, "survived": 22, "pct": 78.57 },
+                     { "week": 3, "survived": 22, "pct": 78.57 } ],
+          "avgPct": 79.76 },
+        { "variety": "Bambusa Soldier", "initial": 30,
+          "weeks": [ { "week": 1, "survived": 18, "pct": 60 }, { "week": 2, "survived": 14, "pct": 46.67 },
+                     { "week": 3, "survived": 14, "pct": 46.67 } ],
+          "avgPct": 50.11 },
+        { "variety": "Dendrocalamus sericeus Munro 62", "thai": "ซางหม่น 62 (อมก๋อย)", "initial": 20,
+          "weeks": [ { "week": 1, "survived": 16, "pct": 80 }, { "week": 2, "survived": 15, "pct": 75 },
+                     { "week": 3, "survived": 14, "pct": 70 } ],
+          "avgPct": 75 }
       ]
     },
-    "Seed": {
-      "totalLots": 38,
-      "init": { "started": 2260.0, "contaminated": 1432.0, "survived": 828, "pctContaminated": 63.4,
-                 "lotsWithQty": 37, "avgBottlesPerLot": 61.1, "medianBottlesPerLot": 35, "minBottlesPerLot": 6, "maxBottlesPerLot": 369 },
-      "transfer": { "allRoundsBefore": 5949.0, "allRoundsAfter": 9098.0, "contaminated": 872.0, "diedLots": 1, "diedBottles": 6.0 },
-      "deliveredToProduction": 648,
-      "wip": [
-        { "stage": "1", "label": "ขั้นที่ 1 — ยังไม่ถูกย้ายขวด (เพิ่งเพาะเลี้ยงเริ่มต้น)", "lots": 17, "planCumDays": 0 },
-        { "stage": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 2, "planCumDays": 75 },
-        { "stage": "3", "label": "ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2", "lots": 1, "planCumDays": 105 },
-        { "stage": "4", "label": "ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3", "lots": 3, "planCumDays": 135 },
-        { "stage": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 5, "planCumDays": 177 },
-        { "stage": "7", "label": "ขั้นที่ 7 — Sub-culture #3", "lots": 1, "planCumDays": 198 },
-        { "stage": "10B", "label": "ขั้นที่ 10B — เร่งราก (Rooting, ส่งมอบ Production แล้วบางส่วน)", "lots": 9, "planCumDays": 285 }
-      ]
+    "deliveryOverview": {
+      "note": "ยอดส่งมอบกล้าไผ่ให้เกษตรกร — KPI หลักของ Production (\"ทำเยอะๆ ตอบโจทย์ Target ต้นกล้าขององค์กร\") รวมทั้ง 2 ช่องทาง (กล้าจากแลปที่รับต่อจาก R&D + ตุ้มตอนซื้อภายนอก) แยกจากกันไม่ได้จากข้อมูลที่มี — นี่คือภาพรวมระดับบริษัท ไม่ใช่ผลผลิตจากผัง 16 ขั้นตอนอย่างเดียว เทียบกับเป้าที่ทีมตั้งไว้เอง (ไฟล์แผนชนิดไผ่สำหรับส่งเสริมแต่ละปี) ไม่ใช้ตัวเลขจากไฟล์การเงิน/EBIT ตามที่ตกลงไว้",
+      "deliveredToDate": 114500,
+      "asOfDate": "2026-09-17",
+      "source": "ทะเบียนใบส่งกล้าไผ่ (188 ใบส่งที่สถานะ \"ส่งแล้ว\" จาก 200 ใบทั้งหมด)",
+      "targetYear": 2026,
+      "target": 144000,
+      "targetBreakdown": { "กิ่งตอน": 144000, "แล็ปเพาะเลี้ยงเนื้อเยื่อ": 0 },
+      "pctOfTarget": 79.5,
+      "target2027": { "total": 505000, "กิ่งตอน": 300000, "แล็ปเพาะเลี้ยงเนื้อเยื่อ": 205000 }
     }
-  },
-  "wipNote": "\"ขั้นที่ล็อตอยู่ตอนนี้\" คือขั้นล่าสุดที่มีการบันทึกจริง ไม่ได้แปลว่าล็อตนั้นเพิ่งเข้าขั้นนี้เมื่อเร็วๆ นี้ — บางล็อตอาจค้างอยู่ขั้นเดิมมานานเพราะยังไม่ถูกบันทึกความคืบหน้าต่อ ไม่ใช่ทุกล็อตที่ \"ขั้นที่ 1\" หมายถึงเพิ่งเริ่มวันนี้",
-  "planTotalDays": 527,
-  "projectedCompletion": {
-    "note": "ประมาณการหยาบๆ จาก (527 วันตามแผนทั้งกระบวนการ − วันสะสมตามแผนของขั้นที่ล็อตอยู่ตอนนี้) ไม่ได้คำนวณจากอัตราการเติบโตจริงของแต่ละล็อต เพราะข้อมูลจริงส่วนใหญ่ไม่มีวันที่ต่อขั้นครบพอจะทำนายเฉพาะล็อต ใช้ดูภาพรวมว่า \"เหลืออีกกี่วันโดยประมาณ\" เท่านั้น",
-    "estRemainingDaysByStage": {
-      "1": 527, "2": 452, "3": 422, "4": 392, "6": 350, "7": 329, "10B": 242
-    }
-  },
-  "byVariety": [
-    { "variety": "Dendrocalamus sericeus Munro 62", "thai": "ไผ่ซางหม่น 62", "types": { "Brance": 49 }, "totalQty": 3465, "furthestSeen": { "1": 45, "2": 4 } },
-    { "variety": "Dendrocalamus giganteus", "thai": "ไผ่ยักษ์ปักกิ่ง", "types": { "Seed": 10, "Brance": 2 }, "totalQty": 630, "furthestSeen": { "1": 11, "2": 1 } },
-    { "variety": "Bambusa soldier", "thai": null, "types": { "Seed": 9 }, "totalQty": 414, "furthestSeen": { "10B": 2, "6": 3, "3": 1, "1": 3 } },
-    { "variety": "Dendrocalamus asper", "thai": "ไผ่ตง", "types": { "Seed": 8, "Brance": 1 }, "totalQty": 421, "furthestSeen": { "2": 1, "7": 1, "10B": 3, "1": 3, "6": 1 } },
-    { "variety": "Dendrocalamus yingjiangensis", "thai": "ไผ่ยักษ์จีน", "types": { "Seed": 6 }, "totalQty": 244, "furthestSeen": { "10B": 4, "6": 1, "4": 1 } },
-    { "variety": "Dendrocalamus sericeus cl. Phamon", "thai": "ไผ่ฟ้าหม่น", "types": { "Brance": 4 }, "totalQty": 89, "furthestSeen": { "1": 3, "6": 1 } },
-    { "variety": "Dendrocalamus sericeus Munro 69", "thai": "ไผ่ซางหม่น 69", "types": { "Seed": 4 }, "totalQty": 626, "furthestSeen": { "1": 1, "4": 2, "2": 1 } },
-    { "variety": "Bambusa multiplex (Lour.) Raeusch.", "thai": "ไผ่เลี้ยงลำ", "types": { "Brance": 2 }, "totalQty": 80, "furthestSeen": { "1": 1, "6": 1 } },
-    { "variety": "Bambusa oliveriana Gamble", "thai": "ไผ่หางช้าง", "types": { "Brance": 1 }, "totalQty": 13, "furthestSeen": { "1": 1 } },
-    { "variety": "Dendrocalamus Minor", "thai": null, "types": { "Seed": 1 }, "totalQty": 11, "furthestSeen": { "1": 1 } },
-    { "variety": "Dendrocalamus sericeus Munro 63", "thai": "ไผ่ซางหม่น 63", "types": { "Brance": 1 }, "totalQty": 0, "furthestSeen": { "2": 1 } }
-  ],
-  /* เคยมี key "hardeningGrowth" ตรงนี้ (กราฟความสูง + ตารางความพร้อม 4 สายพันธุ์ จากไฟล์บันทึกการ
-     เจริญเติบโตกล้าไผ่ 2569) — ลบออกแล้วตามที่ผู้ใช้ยืนยันว่าไฟล์นั้นเป็นข้อมูลทดลองเปรียบเทียบสายพันธุ์ไผ่จีน
-     ของนักวิจัย (Process แยกต่างหาก) ไม่ใช่ผลผลิตจริงจากผัง 16 ขั้นตอนของ BU102 — แทนที่ด้วย
-     "hardeningSurvival" ด้านล่างนี้ ซึ่งผู้ใช้ยืนยันให้ใช้แทนโดยตรง (สรุปอัตราการรอดรายสัปดาห์
-     ไม่ใช่ไฟล์งานวิจัยตัวเดิม) */
-  "hardeningSurvival": {
-    "note": "อัตราการรอดของกล้าไผ่ 4 สายพันธุ์ในช่วง Hardening (ขั้นที่ 11 เป็นต้นไป, นอกห้อง LAB) — ข้อมูลสรุปที่ทีมให้มาโดยตรง วัดรายสัปดาห์นับจากสัปดาห์ที่ 1 (17 ส.ค. 2569) หนึ่งในสายพันธุ์ (ซางหม่น 62) ตรงกับสายพันธุ์ที่มีล็อตจริงในแลป (Dendrocalamus sericeus Munro 62, สาย Brance 49 ล็อต) ส่วนอีก 3 สายพันธุ์ยังไม่ยืนยันว่าเป็นล็อตจากแลปหรือแหล่งอื่น",
-    "startDate": "2026-08-17",
-    "varieties": [
-      { "variety": "Dendrocalamus yingjiangensis", "initial": 33,
-        "weeks": [ { "week": 1, "survived": 27, "pct": 81.81 }, { "week": 2, "survived": 14, "pct": 42.42 },
-                   { "week": 3, "survived": 12, "pct": 36.36 }, { "week": 4, "survived": 11, "pct": 33.33 } ],
-        "avgPct": 48.48 },
-      { "variety": "Dendrocalamus asper", "initial": 28,
-        "weeks": [ { "week": 1, "survived": 23, "pct": 82.14 }, { "week": 2, "survived": 22, "pct": 78.57 },
-                   { "week": 3, "survived": 22, "pct": 78.57 } ],
-        "avgPct": 79.76 },
-      { "variety": "Bambusa Soldier", "initial": 30,
-        "weeks": [ { "week": 1, "survived": 18, "pct": 60 }, { "week": 2, "survived": 14, "pct": 46.67 },
-                   { "week": 3, "survived": 14, "pct": 46.67 } ],
-        "avgPct": 50.11 },
-      { "variety": "Dendrocalamus sericeus Munro 62", "thai": "ซางหม่น 62 (อมก๋อย)", "initial": 20,
-        "weeks": [ { "week": 1, "survived": 16, "pct": 80 }, { "week": 2, "survived": 15, "pct": 75 },
-                   { "week": 3, "survived": 14, "pct": 70 } ],
-        "avgPct": 75 }
-    ]
-  },
-  "deliveryOverview": {
-    "note": "ยอดส่งมอบกล้าไผ่ให้เกษตรกร (ทั้งสาย \"กิ่งตอน\" ที่ตอนกิ่งจากแปลงโดยตรง และสาย \"แล็ปเพาะเลี้ยงเนื้อเยื่อ\" รวมกัน แยกจากกันไม่ได้จากข้อมูลที่มี — นี่คือภาพรวมระดับบริษัท ไม่ใช่ผลผลิตจากผัง 16 ขั้นตอนอย่างเดียว) เทียบกับเป้าที่ทีมตั้งไว้เอง (ไฟล์แผนชนิดไผ่สำหรับส่งเสริมแต่ละปี) ไม่ใช้ตัวเลขจากไฟล์การเงิน/EBIT ตามที่ตกลงไว้",
-    "deliveredToDate": 114500,
-    "asOfDate": "2026-09-17",
-    "source": "ทะเบียนใบส่งกล้าไผ่ (188 ใบส่งที่สถานะ \"ส่งแล้ว\" จาก 200 ใบทั้งหมด)",
-    "targetYear": 2026,
-    "target": 144000,
-    "targetBreakdown": { "กิ่งตอน": 144000, "แล็ปเพาะเลี้ยงเนื้อเยื่อ": 0 },
-    "pctOfTarget": 79.5,
-    "target2027": { "total": 505000, "กิ่งตอน": 300000, "แล็ปเพาะเลี้ยงเนื้อเยื่อ": 205000 }
   }
 };

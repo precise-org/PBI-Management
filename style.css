@@ -662,6 +662,16 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .chart-val-inverse{fill:#fff; font-size:11px; font-weight:600;}
 .chart-axis-title{fill:var(--ink); font-size:12px; font-weight:600; font-family:'Sarabun',sans-serif;}
 .chart-leader{stroke:var(--ink-soft); stroke-width:1; stroke-dasharray:2 2;}
+
+.progress-dept-block{margin-top:24px; padding-top:20px; border-top:2px solid var(--line);}
+.progress-dept-head{display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap;}
+.progress-dept-badge{
+  font-family:Kanit,sans-serif; font-size:12px; font-weight:700; letter-spacing:.02em;
+  padding:4px 12px; border-radius:999px; white-space:nowrap;
+}
+.progress-dept-badge.is-rd{background:var(--rd-soft); color:var(--rd);}
+.progress-dept-badge.is-prod{background:var(--prod-soft); color:var(--prod);}
+.progress-dept-title{font-size:16px; font-weight:600;}
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
 

@@ -554,45 +554,64 @@
 
   <section class="section" id="progress-section">
     <div class="section-head"><h2>ความคืบหน้าการผลิตจริง (Progress)</h2></div>
-    <p class="section-note">
-      ข้อมูลจริงจากสมุดบันทึกการเพาะเลี้ยง แยกตาม<b>ชนิดชิ้นส่วนตั้งต้น</b> (กิ่งพันธุ์ / เมล็ด) และ<b>สายพันธุ์ไผ่</b> —
-      ครอบคลุมทั้งสองชนิด ต่างจากรายงาน R&amp;D/Production ท้ายหน้านี้ที่ยังจำกัดเฉพาะสายกิ่งพันธุ์เท่านั้น
-    </p>
+    <p class="section-note" id="progress-topology-note"></p>
 
     <div class="stat-tiles" id="progress-stat-tiles"></div>
 
-    <div class="chart-card">
-      <h3 class="chart-card-title">ล็อตที่กำลังดำเนินการอยู่ตอนนี้ (ขั้นที่ 1–10B) — แยกกิ่งพันธุ์ / เมล็ด</h3>
-      <div id="progress-wip-brance" class="stage-progress-chart"></div>
-      <div id="progress-wip-seed" class="stage-progress-chart" style="margin-top:16px;"></div>
-      <p class="section-note" id="progress-wip-note" style="margin-top:10px;"></p>
-    </div>
+    <div class="progress-dept-block">
+      <div class="progress-dept-head">
+        <span class="progress-dept-badge is-rd">R&amp;D</span>
+        <h3 class="progress-dept-title">ในห้อง LAB (ขั้นที่ 1–10B) — ส่งต่อกล้าที่สำเร็จให้ Production</h3>
+      </div>
+      <p class="section-note" id="progress-rnd-scope-note"></p>
 
-    <div class="chart-card">
-      <h3 class="chart-card-title">แยกตามสายพันธุ์ไผ่</h3>
-      <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
-        <table class="rev-table report-table" id="progress-variety-table">
-          <thead><tr><th>สายพันธุ์</th><th>ชนิด (จำนวนล็อต)</th><th>รวมล็อต</th><th>รวมขวดตั้งต้น</th><th>ไกลสุดที่ถึงตอนนี้</th></tr></thead>
-          <tbody></tbody>
-        </table>
+      <div class="chart-card">
+        <h3 class="chart-card-title">ล็อตที่กำลังดำเนินการอยู่ตอนนี้ — แยกกิ่งพันธุ์ / เมล็ด</h3>
+        <div id="progress-wip-brance" class="stage-progress-chart"></div>
+        <div id="progress-wip-seed" class="stage-progress-chart" style="margin-top:16px;"></div>
+        <p class="section-note" id="progress-wip-note" style="margin-top:10px;"></p>
+      </div>
+
+      <div class="chart-card">
+        <h3 class="chart-card-title">แยกตามสายพันธุ์ไผ่ (เฉพาะล็อตในแลป)</h3>
+        <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+          <table class="rev-table report-table" id="progress-variety-table">
+            <thead><tr><th>สายพันธุ์</th><th>ชนิด (จำนวนล็อต)</th><th>รวมล็อต</th><th>รวมขวดตั้งต้น</th><th>ไกลสุดที่ถึงตอนนี้</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h3 class="chart-card-title">ส่งมอบให้ Production — KPI หลักของ R&amp;D</h3>
+        <div class="stat-tiles" id="progress-rnd-kpi-tiles"></div>
+        <p class="section-note" id="progress-rnd-kpi-note" style="margin-top:10px;"></p>
       </div>
     </div>
 
-    <div class="chart-card">
-      <h3 class="chart-card-title">Hardening — อัตราการรอดของกล้าไผ่ (ขั้นที่ 11 เป็นต้นไป, นอกห้อง LAB)</h3>
-      <p class="section-note" id="progress-survival-note"></p>
-      <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
-        <table class="rev-table report-table" id="progress-survival-table">
-          <thead><tr><th>สายพันธุ์</th><th>จำนวนเริ่มต้น</th><th>สัปดาห์ 1</th><th>สัปดาห์ 2</th><th>สัปดาห์ 3</th><th>สัปดาห์ 4</th><th>อัตรารอดเฉลี่ย</th></tr></thead>
-          <tbody></tbody>
-        </table>
+    <div class="progress-dept-block">
+      <div class="progress-dept-head">
+        <span class="progress-dept-badge is-prod">Production</span>
+        <h3 class="progress-dept-title">รับต่อจาก R&amp;D + ตุ้มตอนซื้อภายนอก — ผลิตกล้า FG ตอบเป้าบริษัท</h3>
       </div>
-    </div>
+      <p class="section-note" id="progress-production-scope-note"></p>
 
-    <div class="chart-card">
-      <h3 class="chart-card-title">ยอดส่งมอบกล้าไผ่เทียบเป้าหมาย (ภาพรวมทั้งบริษัท)</h3>
-      <div class="stat-tiles" id="progress-delivery-tiles"></div>
-      <p class="section-note" id="progress-delivery-note" style="margin-top:10px;"></p>
+      <div class="chart-card">
+        <h3 class="chart-card-title">Hardening — อัตราการรอดของกล้าไผ่ (ขั้นที่ 13 → 14, นอกห้อง LAB)</h3>
+        <p class="section-note" id="progress-survival-note"></p>
+        <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+          <table class="rev-table report-table" id="progress-survival-table">
+            <thead><tr><th>สายพันธุ์</th><th>จำนวนเริ่มต้น</th><th>สัปดาห์ 1</th><th>สัปดาห์ 2</th><th>สัปดาห์ 3</th><th>สัปดาห์ 4</th><th>อัตรารอดเฉลี่ย</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h3 class="chart-card-title">ยอดส่งมอบกล้าไผ่เทียบเป้าหมาย — KPI หลักของ Production (ภาพรวมทั้งบริษัท)</h3>
+        <div class="stat-tiles" id="progress-delivery-tiles"></div>
+        <p class="section-note" id="progress-delivery-note" style="margin-top:10px;"></p>
+      </div>
     </div>
   </section>
 

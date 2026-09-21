@@ -1652,14 +1652,17 @@
   })();
 
   /* ---------- "ความคืบหน้าการผลิตจริง" (Progress) section ----------
-     Separate axis from the R&D/Production block above: that block is per-department and
-     Brance-only; this one is per Type (Brance/Seed) x per Variety, and covers BOTH types,
-     plus the outdoor Hardening-to-seedling stage that had no real data anywhere on the site
-     before. Data lives in window.BU102_PROGRESS (BU102/actuals.js) — see that file's own
-     header comment for exactly how each number was derived. */
+     Separate axis from the R&D/Production block below: that block is per-department and
+     Brance-only; this one is ALSO per-department (R&D/Production, matching the real Process
+     handoff topology at step 9 and again the purchased-ตุ้มตอน channel feeding Production's
+     14-16 directly) but covers BOTH Brance and Seed, plus the outdoor Hardening-to-seedling
+     stage that had no real data anywhere on the site before. Data lives in
+     window.BU102_PROGRESS (BU102/actuals.js, split into .rnd / .production) — see that
+     file's own header comment for exactly how each number was derived. */
   (function(){
     var P = window.BU102_PROGRESS;
     if (!P) return;
+    var R = P.rnd, PD = P.production;
 
     function num(v){ return Number(v).toLocaleString('en-US'); }
     function esc(s){
@@ -1677,20 +1680,26 @@
       return '<i>' + esc(binomial) + '</i>.' + (rest ? ' ' + esc(rest) : '');
     }
 
+    var topoEl = document.getElementById('progress-topology-note');
+    if (topoEl) topoEl.innerHTML = esc(P.topology);
+    var rndScopeEl = document.getElementById('progress-rnd-scope-note');
+    if (rndScopeEl) rndScopeEl.innerHTML = esc(R.scopeNote);
+    var prodScopeEl = document.getElementById('progress-production-scope-note');
+    if (prodScopeEl) prodScopeEl.innerHTML = esc(PD.scopeNote);
+
     var statHost = document.getElementById('progress-stat-tiles');
     if (statHost) {
-      var totalWip = P.byType.Brance.totalLots + P.byType.Seed.totalLots;
-      var totalDelivered = P.byType.Brance.deliveredToProduction + P.byType.Seed.deliveredToProduction;
+      var totalWip = R.byType.Brance.totalLots + R.byType.Seed.totalLots;
       statHost.innerHTML =
-        '<div class="stat-tile"><span class="stat-label">ล็อตที่กำลังดำเนินการอยู่ (สาย Lab)</span>' +
+        '<div class="stat-tile"><span class="stat-label">ล็อตที่กำลังดำเนินการอยู่ (R&amp;D, สาย Lab)</span>' +
           '<span class="stat-value">' + num(totalWip) + ' <span class="stat-unit">ล็อต</span></span>' +
-          '<span class="stat-sub">กิ่งพันธุ์ ' + num(P.byType.Brance.totalLots) + ' + เมล็ด ' + num(P.byType.Seed.totalLots) + '</span></div>' +
-        '<div class="stat-tile"><span class="stat-label">ส่งมอบให้ Production แล้ว (สาย Lab)</span>' +
-          '<span class="stat-value">' + num(totalDelivered) + ' <span class="stat-unit">ขวด</span></span>' +
+          '<span class="stat-sub">กิ่งพันธุ์ ' + num(R.byType.Brance.totalLots) + ' + เมล็ด ' + num(R.byType.Seed.totalLots) + '</span></div>' +
+        '<div class="stat-tile"><span class="stat-label">R&amp;D ส่งมอบให้ Production แล้ว</span>' +
+          '<span class="stat-value">' + num(R.kpi.deliveredToProduction.total) + ' <span class="stat-unit">ขวด</span></span>' +
           '<span class="stat-sub">ทั้งหมดเป็นล็อตสายเมล็ด — สายกิ่งพันธุ์ยังไม่มีล็อตไหนถูกส่งมอบ</span></div>' +
-        '<div class="stat-tile"><span class="stat-label">ส่งมอบกล้าไผ่ให้เกษตรกร (ภาพรวมบริษัท)</span>' +
-          '<span class="stat-value">' + num(P.deliveryOverview.deliveredToDate) + ' <span class="stat-unit">ต้น</span></span>' +
-          '<span class="stat-sub">' + P.deliveryOverview.pctOfTarget + '% ของเป้าปี ' + P.deliveryOverview.targetYear + '</span></div>';
+        '<div class="stat-tile"><span class="stat-label">Production ส่งมอบกล้าไผ่ให้เกษตรกร (ภาพรวมบริษัท)</span>' +
+          '<span class="stat-value">' + num(PD.deliveryOverview.deliveredToDate) + ' <span class="stat-unit">ต้น</span></span>' +
+          '<span class="stat-sub">' + PD.deliveryOverview.pctOfTarget + '% ของเป้าปี ' + PD.deliveryOverview.targetYear + '</span></div>';
     }
 
     // reuse the existing .spc-* Stage-progress-chart classes from durationChart() above —
@@ -1723,14 +1732,14 @@
       host.innerHTML = '<p style="font-weight:600;margin:0 0 8px;">' + esc(typeLabel) +
         ' — รวม ' + typeData.totalLots + ' ล็อต</p><div class="spc-row">' + html + '</div>';
     }
-    renderWip(document.getElementById('progress-wip-brance'), P.byType.Brance, 'สายกิ่งพันธุ์ (Brance)');
-    renderWip(document.getElementById('progress-wip-seed'), P.byType.Seed, 'สายเมล็ด (Seed)');
+    renderWip(document.getElementById('progress-wip-brance'), R.byType.Brance, 'สายกิ่งพันธุ์ (Brance)');
+    renderWip(document.getElementById('progress-wip-seed'), R.byType.Seed, 'สายเมล็ด (Seed)');
     var wipNoteEl = document.getElementById('progress-wip-note');
     if (wipNoteEl) {
-      wipNoteEl.innerHTML = P.wipNote + '<br><b>ประมาณการวันที่เหลือถึงขั้นสุดท้าย (ขั้นที่ 16) นับจากขั้นปัจจุบัน:</b> ' +
-        Object.keys(P.projectedCompletion.estRemainingDaysByStage).map(function(k){
-          return 'ขั้นที่ ' + k + ' ≈ อีก ' + P.projectedCompletion.estRemainingDaysByStage[k] + ' วัน';
-        }).join(' · ') + ' — ' + P.projectedCompletion.note;
+      wipNoteEl.innerHTML = R.wipNote + '<br><b>ประมาณการวันที่เหลือถึงขั้นสุดท้าย (ขั้นที่ 16) นับจากขั้นปัจจุบัน:</b> ' +
+        Object.keys(R.projectedCompletion.estRemainingDaysByStage).map(function(k){
+          return 'ขั้นที่ ' + k + ' ≈ อีก ' + R.projectedCompletion.estRemainingDaysByStage[k] + ' วัน';
+        }).join(' · ') + ' — ' + R.projectedCompletion.note;
     }
 
     var varietyBody = document.querySelector('#progress-variety-table tbody');
@@ -1744,7 +1753,7 @@
         }, keys[0]);
         return 'ขั้นที่ ' + best;
       }
-      varietyBody.innerHTML = P.byVariety.map(function(v){
+      varietyBody.innerHTML = R.byVariety.map(function(v){
         var typesText = Object.keys(v.types).map(function(t){
           return (t === 'Brance' ? 'กิ่งพันธุ์' : 'เมล็ด') + ' ' + v.types[t];
         }).join(', ');
@@ -1755,9 +1764,23 @@
       }).join('');
     }
 
+    var rndKpiHost = document.getElementById('progress-rnd-kpi-tiles');
+    if (rndKpiHost) {
+      var dp = R.kpi.deliveredToProduction;
+      rndKpiHost.innerHTML =
+        '<div class="stat-tile"><span class="stat-label">ส่งมอบแล้ว — กิ่งพันธุ์</span>' +
+          '<span class="stat-value">' + num(dp.brance) + ' <span class="stat-unit">ขวด</span></span></div>' +
+        '<div class="stat-tile"><span class="stat-label">ส่งมอบแล้ว — เมล็ด</span>' +
+          '<span class="stat-value">' + num(dp.seed) + ' <span class="stat-unit">ขวด</span></span></div>' +
+        '<div class="stat-tile"><span class="stat-label">รวมส่งมอบให้ Production</span>' +
+          '<span class="stat-value">' + num(dp.total) + ' <span class="stat-unit">ขวด</span></span></div>';
+      var rndKpiNoteEl = document.getElementById('progress-rnd-kpi-note');
+      if (rndKpiNoteEl) rndKpiNoteEl.innerHTML = esc(dp.note);
+    }
+
     var survivalBody = document.querySelector('#progress-survival-table tbody');
-    if (survivalBody && P.hardeningSurvival) {
-      var hs = P.hardeningSurvival;
+    if (survivalBody && PD.hardeningSurvival) {
+      var hs = PD.hardeningSurvival;
       var noteEl = document.getElementById('progress-survival-note');
       if (noteEl) noteEl.textContent = hs.note;
       survivalBody.innerHTML = hs.varieties.map(function(v){
@@ -1773,7 +1796,7 @@
 
     var delivHost = document.getElementById('progress-delivery-tiles');
     if (delivHost) {
-      var d = P.deliveryOverview;
+      var d = PD.deliveryOverview;
       delivHost.innerHTML =
         '<div class="stat-tile"><span class="stat-label">ส่งมอบสะสม (ณ ' + d.asOfDate + ')</span>' +
           '<span class="stat-value">' + num(d.deliveredToDate) + ' <span class="stat-unit">ต้น</span></span>' +
