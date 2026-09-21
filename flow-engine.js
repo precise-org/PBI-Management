@@ -1667,6 +1667,15 @@
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     }
+    // scientific-name convention: italicize just the Genus+species binomial (first two
+    // words) with a closing period; anything after (clone/cultivar number, author
+    // citation) stays upright and un-italicized, e.g. "Dendrocalamus sericeus. Munro 62".
+    function sciName(full){
+      var parts = String(full || '').split(' ');
+      var binomial = parts.slice(0, 2).join(' ');
+      var rest = parts.slice(2).join(' ');
+      return '<i>' + esc(binomial) + '</i>.' + (rest ? ' ' + esc(rest) : '');
+    }
 
     var statHost = document.getElementById('progress-stat-tiles');
     if (statHost) {
@@ -1740,9 +1749,25 @@
           return (t === 'Brance' ? 'กิ่งพันธุ์' : 'เมล็ด') + ' ' + v.types[t];
         }).join(', ');
         var totalLots = Object.keys(v.types).reduce(function(s, t){ return s + v.types[t]; }, 0);
-        return '<tr><td>' + esc(v.variety) + (v.thai ? '<br><span class="placeholder">' + esc(v.thai) + '</span>' : '') + '</td>' +
+        return '<tr><td>' + sciName(v.variety) + (v.thai ? '<br><span class="placeholder">' + esc(v.thai) + '</span>' : '') + '</td>' +
           '<td>' + esc(typesText) + '</td><td class="mono">' + totalLots + '</td>' +
           '<td class="mono">' + num(v.totalQty) + '</td><td>' + esc(furthestLabel(v.furthestSeen)) + '</td></tr>';
+      }).join('');
+    }
+
+    var survivalBody = document.querySelector('#progress-survival-table tbody');
+    if (survivalBody && P.hardeningSurvival) {
+      var hs = P.hardeningSurvival;
+      var noteEl = document.getElementById('progress-survival-note');
+      if (noteEl) noteEl.textContent = hs.note;
+      survivalBody.innerHTML = hs.varieties.map(function(v){
+        var weekCells = [1, 2, 3, 4].map(function(w){
+          var wk = v.weeks.filter(function(x){ return x.week === w; })[0];
+          return '<td class="mono">' + (wk ? wk.survived + ' ต้น (' + wk.pct + '%)' : '—') + '</td>';
+        }).join('');
+        return '<tr><td>' + sciName(v.variety) + (v.thai ? '<br><span class="placeholder">' + esc(v.thai) + '</span>' : '') + '</td>' +
+          '<td class="mono">' + v.initial + '</td>' + weekCells +
+          '<td class="mono"><b>' + v.avgPct + '%</b></td></tr>';
       }).join('');
     }
 
