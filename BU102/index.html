@@ -30,7 +30,7 @@
     <nav class="app-sidebar" id="app-sidebar-nav">
       <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')">ผัง Organization</button>
       <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
-      <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">Management Report</button>
+      <button type="button" class="app-nav-item" data-view="report" onclick="showView('report')">Report</button>
     </nav>
     <main class="app-main">
 
@@ -315,11 +315,21 @@
     <span>ผังกระบวนการถูกแก้ไขไว้ในเครื่องนี้ แต่รายงานหน้านี้ยังเป็นตัวเลขชุดเดิมที่คำนวณจากผังต้นฉบับ — ให้ยึดผังเป็นหลักจนกว่าจะปรับรายงานให้คำนวณสดตามผัง</span>
   </div>
   <header class="report-header">
-    <span class="eyebrow">Numeric Report</span>
-    <h1>Management Report — Micropropagation Business 102 (สายกิ่งพันธุ์)</h1>
-    <p class="sub">สรุปตัวเลขจากผังกระบวนการสาย <b>กิ่งพันธุ์</b> (Tissue Culture): ระยะเวลา ผลผลิตต่อขั้นตอน และเป้าหมาย KPI — ตัวเลขทั้งหน้านี้เป็นของสายกิ่งพันธุ์เท่านั้น สายเมล็ดยังไม่มีข้อมูลเพียงพอสำหรับสรุปผล</p>
+    <span class="eyebrow">Report</span>
+    <h1>Report — Micropropagation Business 102 (สายกิ่งพันธุ์)</h1>
+    <p class="sub">รายงานมีหลายมิติ เลือกดูได้จากเมนูด้านล่าง — ตัวเลขทั้งหน้านี้เป็นของสายกิ่งพันธุ์เท่านั้น สายเมล็ดยังไม่มีข้อมูลเพียงพอสำหรับสรุปผล</p>
   </header>
 
+  <div class="report-dim-picker">
+    <label for="report-dim-select">มิติของรายงาน</label>
+    <select id="report-dim-select" class="report-dim-select" onchange="showReportDim(this.value)">
+      <option value="overview">ภาพรวม / สถิติทั้งกระบวนการ</option>
+      <option value="progress">ความคืบหน้าการผลิตจริง (Progress)</option>
+      <option value="deptreport">รายงานแยกตามแผนก (R&amp;D / Production)</option>
+    </select>
+  </div>
+
+  <div id="reportdim-overview">
   <section class="section">
     <div class="stat-tiles">
       <div class="stat-tile">
@@ -551,7 +561,9 @@
   </section>
 
   </div>
+  </div>
 
+  <div id="reportdim-progress" hidden>
   <section class="section" id="progress-section">
     <div class="section-head"><h2>ความคืบหน้าการผลิตจริง (Progress)</h2></div>
     <p class="section-note" id="progress-topology-note"></p>
@@ -614,7 +626,9 @@
       </div>
     </div>
   </section>
+  </div>
 
+  <div id="reportdim-deptreport" hidden>
   <section class="section">
     <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
       <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D Report</button>
@@ -654,6 +668,7 @@
       </div>
     </div>
   </section>
+  </div>
 
   <p class="footer-note">ตัวเลขในรายงานนี้คำนวณจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx (เส้นทางหลักผ่านสาย 10B) เพื่อใช้อ้างอิงประกอบผังกระบวนการ ไม่ใช่ข้อมูลการผลิตจริงแบบเรียลไทม์</p>
 </div>

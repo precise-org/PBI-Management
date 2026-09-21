@@ -1484,6 +1484,20 @@
     window.pslRefreshStaleBanner = refresh;
   })();
 
+  /* ---------- Report page: top-level dimension picker (dropdown) ---------- */
+  // The Report page now has several independent "dimensions" (ภาพรวม/Progress/R&D-Production,
+  // more to come e.g. การเงิน) that used to be stacked vertically in one long scroll. A native
+  // <select id="report-dim-select"> now picks which one is visible, generic over
+  // [id^="reportdim-"] the same way showProcessTab()/showReportTab() are generic over their own
+  // prefixes — adding a new dimension later only needs a new <option> + `#reportdim-xxx` div,
+  // no change here. No persistence (same convention as showView()/showProcessTab()): always
+  // reopens on "overview" (the option/div marked as the non-hidden default in static HTML).
+  function showReportDim(name){
+    var panels = document.querySelectorAll('[id^="reportdim-"]');
+    if (!panels.length) return;
+    panels.forEach(function(p){ p.hidden = (p.id !== 'reportdim-' + name); });
+  }
+
   /* ---------- R&D Report / Production Report sub-tabs on the Management Report page ---------- */
   // same id convention as showProcessTab (#repsubtab-{name} / #tab-{name}-btn) but its own prefix
   // and its own function, so switching one tab group never touches the other's hidden/aria-selected
