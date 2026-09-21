@@ -660,6 +660,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .chart-xlabel{fill:var(--ink-soft); font-size:10.5px; font-family:'IBM Plex Mono',monospace;}
 .chart-val{fill:var(--ink); font-size:11px; font-weight:600;}
 .chart-val-inverse{fill:#fff; font-size:11px; font-weight:600;}
+.chart-axis-title{fill:var(--ink); font-size:12px; font-weight:600; font-family:'Sarabun',sans-serif;}
 .chart-leader{stroke:var(--ink-soft); stroke-width:1; stroke-dasharray:2 2;}
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
