@@ -1746,6 +1746,25 @@
       }).join('');
     }
 
+    var readyHost = document.getElementById('progress-hardening-ready-tiles');
+    if (readyHost && P.hardeningGrowth && P.hardeningGrowth.readiness) {
+      var rd = P.hardeningGrowth.readiness;
+      readyHost.innerHTML =
+        '<div class="stat-tile"><span class="stat-label">กล้าไผ่ที่โตถึงเป้าหมายแล้ว (≥100 ซม.)</span>' +
+          '<span class="stat-value">' + rd.totalReady + ' <span class="stat-unit">ต้น</span></span>' +
+          '<span class="stat-sub">จาก ' + rd.totalTracked + ' ต้นที่ติดตาม (' + rd.pctReady + '%) — ข้อมูล ณ รอบที่ ' + rd.asOfRound + ' (' + rd.asOfDate + ')</span></div>';
+    }
+    var bandBody = document.querySelector('#progress-hardening-band-table tbody');
+    if (bandBody && P.hardeningGrowth && P.hardeningGrowth.readiness) {
+      var byV = P.hardeningGrowth.readiness.byVariety;
+      bandBody.innerHTML = Object.keys(byV).map(function(v){
+        var d = byV[v];
+        return '<tr><td>' + esc(v) + '</td><td class="mono">' + d.total + '</td>' +
+          '<td class="mono">' + d.under60 + '</td><td class="mono">' + d.b60_79 + '</td>' +
+          '<td class="mono">' + d.b80_99 + '</td><td class="mono"><b>' + d.ready + '</b></td></tr>';
+      }).join('');
+    }
+
     var delivHost = document.getElementById('progress-delivery-tiles');
     if (delivHost) {
       var d = P.deliveryOverview;
