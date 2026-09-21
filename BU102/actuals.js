@@ -132,3 +132,100 @@ window.BU102_ACTUALS = {
     "แท็บ Rooting และคอลัมน์ \"จำนวนส่งมอบ (ขวด)\" ของแท็บ Transfer ไม่มีล็อต Brance เลยแม้แต่แถวเดียว ทั้งที่หน้านี้ควรรายงานสาย Brance โดยเฉพาะ — ควรตรวจสอบกับผู้กรอกข้อมูลว่าล็อต Brance ที่ผ่านขั้นที่ 10B ไปแล้วจริงๆ (ถ้ามี) ถูกบันทึกไว้หรือไม่"
   ]
 };
+
+/* window.BU102_PROGRESS — รายงาน "ความคืบหน้า" ใหม่ (แยกแกนคนละแบบจาก BU102_ACTUALS ด้านบน)
+   BU102_ACTUALS ด้านบนแยกตาม "แผนก" (R&D/Production) เฉพาะสาย Brance เท่านั้น
+   ก้อนนี้แยกตาม "ชนิดชิ้นส่วนตั้งต้น" (Brance/Seed) x "สายพันธุ์" x "ขั้นที่ล็อตอยู่ตอนนี้" แทน
+   ครอบคลุมทั้ง Brance และ Seed (ไม่กรอง Seed ทิ้งเหมือนก้อนบน) ตามที่ผู้ใช้ขอ "แยกกิ่ง/เมล็ดให้ชัดเจน"
+
+   แหล่งข้อมูล: ไฟล์เดียวกับ BU102_ACTUALS (Bamboo_tissue_culture_reports.xlsx — แท็บ การเพาะเลี้ยงเริ่มต้น,
+   Transfer, Rooting) นับ "ล็อต" จาก Preparation ID ที่ไม่ซ้ำ (98 ล็อต = 60 Brance + 38 Seed)
+   "ขั้นที่ล็อตอยู่ตอนนี้" (furthestStage) = ค่า state สูงสุดที่เคยพบใน Transfer ของล็อตนั้น
+   (2/3/4/6/7/9) หรือ "10B" ถ้าล็อตปรากฏในแท็บ Rooting เลย (Rooting ชนะเสมอเพราะเป็นขั้นถัดจาก Transfer
+   ทุกกรณี) ล็อตที่ไม่เคยมีแถว state กำกับเลยถือว่ายังอยู่ "ขั้นที่ 1" (เพิ่งเพาะเลี้ยงเริ่มต้น ยังไม่ถูกย้ายขวด)
+
+   ตัวเลขนับ "ขวด" ของ Brance ในก้อนนี้ตรงกับ BU102_ACTUALS ทุกตัว (started/contaminated/survived
+   ใช้ raw sum ของทุกแถวรวมแถวซ้ำ ตามที่ BU102_ACTUALS เคยคำนวณไว้ — ส่วน avgBottlesPerLot หารด้วยจำนวน
+   ล็อตไม่ซ้ำที่มี qty เท่านั้น เหมือนกัน) ส่วน Seed คำนวณด้วยวิธีเดียวกันเป๊ะเพื่อเทียบกันได้ตรงๆ (ไฟล์ Seed
+   ไม่มีแถวซ้ำเลยพอดี ผลจึงเหมือนกันไม่ว่าจะนับแบบไหน) */
+window.BU102_PROGRESS = {
+  "generated": "2026-09-21",
+  "source": "Bamboo_tissue_culture_reports.xlsx — แท็บ การเพาะเลี้ยงเริ่มต้น / Transfer / Rooting (ทั้ง Brance และ Seed, ไม่กรองแบบ BU102_ACTUALS)",
+  "totalLots": 98,
+  "byType": {
+    "Brance": {
+      "totalLots": 60,
+      "init": { "started": 3874.0, "contaminated": 1337.0, "survived": 2537, "pctContaminated": 34.5,
+                 "lotsWithQty": 56, "avgBottlesPerLot": 69.2, "medianBottlesPerLot": 50, "minBottlesPerLot": 12, "maxBottlesPerLot": 267 },
+      "transfer": { "allRoundsBefore": 2288.0, "allRoundsAfter": 1919.0, "contaminated": 108.0, "diedLots": 20, "diedBottles": 633.0 },
+      "deliveredToProduction": 0,
+      "wip": [
+        { "stage": "1", "label": "ขั้นที่ 1 — ยังไม่ถูกย้ายขวด (เพิ่งเพาะเลี้ยงเริ่มต้น)", "lots": 52, "planCumDays": 0 },
+        { "stage": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 6, "planCumDays": 75 },
+        { "stage": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 2, "planCumDays": 177 }
+      ]
+    },
+    "Seed": {
+      "totalLots": 38,
+      "init": { "started": 2260.0, "contaminated": 1432.0, "survived": 828, "pctContaminated": 63.4,
+                 "lotsWithQty": 37, "avgBottlesPerLot": 61.1, "medianBottlesPerLot": 35, "minBottlesPerLot": 6, "maxBottlesPerLot": 369 },
+      "transfer": { "allRoundsBefore": 5949.0, "allRoundsAfter": 9098.0, "contaminated": 872.0, "diedLots": 1, "diedBottles": 6.0 },
+      "deliveredToProduction": 648,
+      "wip": [
+        { "stage": "1", "label": "ขั้นที่ 1 — ยังไม่ถูกย้ายขวด (เพิ่งเพาะเลี้ยงเริ่มต้น)", "lots": 17, "planCumDays": 0 },
+        { "stage": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "lots": 2, "planCumDays": 75 },
+        { "stage": "3", "label": "ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2", "lots": 1, "planCumDays": 105 },
+        { "stage": "4", "label": "ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3", "lots": 3, "planCumDays": 135 },
+        { "stage": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "lots": 5, "planCumDays": 177 },
+        { "stage": "7", "label": "ขั้นที่ 7 — Sub-culture #3", "lots": 1, "planCumDays": 198 },
+        { "stage": "10B", "label": "ขั้นที่ 10B — เร่งราก (Rooting, ส่งมอบ Production แล้วบางส่วน)", "lots": 9, "planCumDays": 285 }
+      ]
+    }
+  },
+  "wipNote": "\"ขั้นที่ล็อตอยู่ตอนนี้\" คือขั้นล่าสุดที่มีการบันทึกจริง ไม่ได้แปลว่าล็อตนั้นเพิ่งเข้าขั้นนี้เมื่อเร็วๆ นี้ — บางล็อตอาจค้างอยู่ขั้นเดิมมานานเพราะยังไม่ถูกบันทึกความคืบหน้าต่อ ไม่ใช่ทุกล็อตที่ \"ขั้นที่ 1\" หมายถึงเพิ่งเริ่มวันนี้",
+  "planTotalDays": 527,
+  "projectedCompletion": {
+    "note": "ประมาณการหยาบๆ จาก (527 วันตามแผนทั้งกระบวนการ − วันสะสมตามแผนของขั้นที่ล็อตอยู่ตอนนี้) ไม่ได้คำนวณจากอัตราการเติบโตจริงของแต่ละล็อต เพราะข้อมูลจริงส่วนใหญ่ไม่มีวันที่ต่อขั้นครบพอจะทำนายเฉพาะล็อต ใช้ดูภาพรวมว่า \"เหลืออีกกี่วันโดยประมาณ\" เท่านั้น",
+    "estRemainingDaysByStage": {
+      "1": 527, "2": 452, "3": 422, "4": 392, "6": 350, "7": 329, "10B": 242
+    }
+  },
+  "byVariety": [
+    { "variety": "Dendrocalamus sericeus Munro 62", "thai": "ไผ่ซางหม่น 62", "types": { "Brance": 49 }, "totalQty": 3465, "furthestSeen": { "1": 45, "2": 4 } },
+    { "variety": "Dendrocalamus giganteus", "thai": "ไผ่ยักษ์ปักกิ่ง", "types": { "Seed": 10, "Brance": 2 }, "totalQty": 630, "furthestSeen": { "1": 11, "2": 1 } },
+    { "variety": "Bambusa soldier", "thai": null, "types": { "Seed": 9 }, "totalQty": 414, "furthestSeen": { "10B": 2, "6": 3, "3": 1, "1": 3 } },
+    { "variety": "Dendrocalamus asper", "thai": "ไผ่ตง", "types": { "Seed": 8, "Brance": 1 }, "totalQty": 421, "furthestSeen": { "2": 1, "7": 1, "10B": 3, "1": 3, "6": 1 } },
+    { "variety": "Dendrocalamus yingjiangensis", "thai": "ไผ่ยักษ์จีน", "types": { "Seed": 6 }, "totalQty": 244, "furthestSeen": { "10B": 4, "6": 1, "4": 1 } },
+    { "variety": "Dendrocalamus sericeus cl. Phamon", "thai": "ไผ่ฟ้าหม่น", "types": { "Brance": 4 }, "totalQty": 89, "furthestSeen": { "1": 3, "6": 1 } },
+    { "variety": "Dendrocalamus sericeus Munro 69", "thai": "ไผ่ซางหม่น 69", "types": { "Seed": 4 }, "totalQty": 626, "furthestSeen": { "1": 1, "4": 2, "2": 1 } },
+    { "variety": "Bambusa multiplex (Lour.) Raeusch.", "thai": "ไผ่เลี้ยงลำ", "types": { "Brance": 2 }, "totalQty": 80, "furthestSeen": { "1": 1, "6": 1 } },
+    { "variety": "Bambusa oliveriana Gamble", "thai": "ไผ่หางช้าง", "types": { "Brance": 1 }, "totalQty": 13, "furthestSeen": { "1": 1 } },
+    { "variety": "Dendrocalamus Minor", "thai": null, "types": { "Seed": 1 }, "totalQty": 11, "furthestSeen": { "1": 1 } },
+    { "variety": "Dendrocalamus sericeus Munro 63", "thai": "ไผ่ซางหม่น 63", "types": { "Brance": 1 }, "totalQty": 0, "furthestSeen": { "2": 1 } }
+  ],
+  "hardeningGrowth": {
+    "note": "ข้อมูลจริงจากบันทึกการเจริญเติบโตกล้าไผ่ 2569 — วัดรายสัปดาห์ 12 รอบ ต้นไม้ที่ติดป้าย 4 สายพันธุ์ๆ ละ 12 ต้น (เฉลี่ยต่อรอบ) เริ่มนับตั้งแต่วันที่ย้ายลงถุง 3 นิ้ว (21 ก.พ. 2569) ครอบคลุมขั้นที่ 13-16 ของผัง (Hardening ลงตะกร้า → ย้ายถุง 3 นิ้ว → ย้ายถุง 7 นิ้ว → เลี้ยงจนสูง 100 ซม.) — เป้าหมายส่งมอบคือสูง 100 ซม.",
+    "targetHeightCm": 100,
+    "pottedDate": "2026-02-21",
+    "varieties": {
+      "Bambusa Soldier": { "height_cm": [67.4,70.7,79.7,87.6,91.4,93.7,94.5,96.7,97.3,97.8,98.6,97.9] },
+      "Dendrocalamus asper": { "height_cm": [49.9,53.4,61.2,65.5,68.3,66.8,70.2,70.4,70.4,70.9,76.4,73.1] },
+      "Dendrocalamus giganteus": { "height_cm": [50.4,55.0,56.2,57.9,59.7,61.7,62.7,62.2,60.4,62.2,62.2,62.3] },
+      "Dendrocalamus yingjiangensis": { "height_cm": [null,33.3,44.1,50.8,55.6,57.7,64.2,67.7,68.9,71.9,69.9,70.9] }
+    },
+    "dataIssues": [
+      "บันทึกธาตุอาหาร (N/P/K/pH/EC) และบันทึกสภาพอากาศของช่วงเดียวกันนี้ยังเป็น template ว่างเปล่า ไม่มีข้อมูลจริงเลยสักแถว — ยังเชื่อมโยงการเติบโตกับปัจจัยแวดล้อมไม่ได้จนกว่าจะเริ่มกรอกข้อมูลจริง"
+    ]
+  },
+  "deliveryOverview": {
+    "note": "ยอดส่งมอบกล้าไผ่ให้เกษตรกร (ทั้งสาย \"กิ่งตอน\" ที่ตอนกิ่งจากแปลงโดยตรง และสาย \"แล็ปเพาะเลี้ยงเนื้อเยื่อ\" รวมกัน แยกจากกันไม่ได้จากข้อมูลที่มี — นี่คือภาพรวมระดับบริษัท ไม่ใช่ผลผลิตจากผัง 16 ขั้นตอนอย่างเดียว) เทียบกับเป้าที่ทีมตั้งไว้เอง (ไฟล์แผนชนิดไผ่สำหรับส่งเสริมแต่ละปี) ไม่ใช้ตัวเลขจากไฟล์การเงิน/EBIT ตามที่ตกลงไว้",
+    "deliveredToDate": 114500,
+    "asOfDate": "2026-09-17",
+    "source": "ทะเบียนใบส่งกล้าไผ่ (188 ใบส่งที่สถานะ \"ส่งแล้ว\" จาก 200 ใบทั้งหมด)",
+    "targetYear": 2026,
+    "target": 144000,
+    "targetBreakdown": { "กิ่งตอน": 144000, "แล็ปเพาะเลี้ยงเนื้อเยื่อ": 0 },
+    "pctOfTarget": 79.5,
+    "target2027": { "total": 505000, "กิ่งตอน": 300000, "แล็ปเพาะเลี้ยงเนื้อเยื่อ": 205000 }
+  }
+};

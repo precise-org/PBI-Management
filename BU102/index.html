@@ -552,6 +552,135 @@
 
   </div>
 
+  <section class="section" id="progress-section">
+    <div class="section-head"><h2>ความคืบหน้าการผลิตจริง (Progress)</h2></div>
+    <p class="section-note">
+      ข้อมูลจริงจากสมุดบันทึกการเพาะเลี้ยง แยกตาม<b>ชนิดชิ้นส่วนตั้งต้น</b> (กิ่งพันธุ์ / เมล็ด) และ<b>สายพันธุ์ไผ่</b> —
+      ครอบคลุมทั้งสองชนิด ต่างจากรายงาน R&amp;D/Production ท้ายหน้านี้ที่ยังจำกัดเฉพาะสายกิ่งพันธุ์เท่านั้น
+    </p>
+
+    <div class="stat-tiles" id="progress-stat-tiles"></div>
+
+    <div class="chart-card">
+      <h3 class="chart-card-title">ล็อตที่กำลังดำเนินการอยู่ตอนนี้ (ขั้นที่ 1–10B) — แยกกิ่งพันธุ์ / เมล็ด</h3>
+      <div id="progress-wip-brance" class="stage-progress-chart"></div>
+      <div id="progress-wip-seed" class="stage-progress-chart" style="margin-top:16px;"></div>
+      <p class="section-note" id="progress-wip-note" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="chart-card">
+      <h3 class="chart-card-title">แยกตามสายพันธุ์ไผ่</h3>
+      <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+        <table class="rev-table report-table" id="progress-variety-table">
+          <thead><tr><th>สายพันธุ์</th><th>ชนิด (จำนวนล็อต)</th><th>รวมล็อต</th><th>รวมขวดตั้งต้น</th><th>ไกลสุดที่ถึงตอนนี้</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3 class="chart-card-title">Hardening → กล้าไผ่พร้อมส่งมอบ (ขั้นที่ 13–16, นอกห้อง LAB)</h3>
+      <p class="section-note">
+        ความสูงเฉลี่ยรายสัปดาห์ของกล้าไผ่ 4 สายพันธุ์ (ต้นละ 12 ต้นต่อสายพันธุ์ วัดจริง) นับจากวันที่ย้ายลงถุง 3 นิ้ว
+        (21 ก.พ. 2569) จนถึงปัจจุบัน — เทียบกับเป้าหมายส่งมอบที่ความสูง 100 ซม. หมายเหตุ: ข้อมูลชุดนี้เก็บแยกจากล็อต
+        Preparation ID ด้านบน (ไม่มีรหัสเชื่อมโยงกัน) จึงยังบอกไม่ได้ว่ากล้าที่วัดนี้มาจากล็อตไหนโดยตรง
+      </p>
+      <div class="chart-legend">
+        <span class="legend-swatch" style="background:#2f6b52;"></span>Bambusa Soldier
+        <span class="legend-swatch" style="background:#8a5a2b;"></span>Dendrocalamus asper
+        <span class="legend-swatch" style="background:#3d6ea5;"></span>Dendrocalamus giganteus
+        <span class="legend-swatch" style="background:#a54a7c;"></span>Dendrocalamus yingjiangensis
+      </div>
+      <div class="chart-scroll">
+<svg viewBox="0 0 860 260" role="img" aria-label="กราฟความสูงเฉลี่ยของไผ่ 4 สายพันธุ์ในช่วง Hardening ถึงกล้าไผ่ (ขั้นที่ 11-16) เทียบกับเป้าหมาย 100 ซม. รายสัปดาห์ 12 รอบ" class="duration-chart growth-chart">
+<line x1="46" y1="35.1" x2="840" y2="35.1" class="chart-grid" stroke-dasharray="4 4"/>
+<text x="840" y="31.1" text-anchor="end" class="chart-tick">เป้าหมายส่งมอบ 100 ซม.</text>
+<line x1="46" y1="226.0" x2="840" y2="226.0" class="chart-grid"/>
+<text x="38" y="230.0" text-anchor="end" class="chart-tick">0</text>
+<line x1="46" y1="178.3" x2="840" y2="178.3" class="chart-grid"/>
+<text x="38" y="182.3" text-anchor="end" class="chart-tick">25</text>
+<line x1="46" y1="130.5" x2="840" y2="130.5" class="chart-grid"/>
+<text x="38" y="134.5" text-anchor="end" class="chart-tick">50</text>
+<line x1="46" y1="82.8" x2="840" y2="82.8" class="chart-grid"/>
+<text x="38" y="86.8" text-anchor="end" class="chart-tick">75</text>
+<line x1="46" y1="35.1" x2="840" y2="35.1" class="chart-grid"/>
+<text x="38" y="39.1" text-anchor="end" class="chart-tick">100</text>
+<text x="46.0" y="250" text-anchor="middle" class="chart-xlabel">1</text>
+<text x="118.2" y="250" text-anchor="middle" class="chart-xlabel">2</text>
+<text x="190.4" y="250" text-anchor="middle" class="chart-xlabel">3</text>
+<text x="262.5" y="250" text-anchor="middle" class="chart-xlabel">4</text>
+<text x="334.7" y="250" text-anchor="middle" class="chart-xlabel">5</text>
+<text x="406.9" y="250" text-anchor="middle" class="chart-xlabel">6</text>
+<text x="479.1" y="250" text-anchor="middle" class="chart-xlabel">7</text>
+<text x="551.3" y="250" text-anchor="middle" class="chart-xlabel">8</text>
+<text x="623.5" y="250" text-anchor="middle" class="chart-xlabel">9</text>
+<text x="695.6" y="250" text-anchor="middle" class="chart-xlabel">10</text>
+<text x="767.8" y="250" text-anchor="middle" class="chart-xlabel">11</text>
+<text x="840.0" y="250" text-anchor="middle" class="chart-xlabel">12</text>
+<text x="443.0" y="258" text-anchor="middle" class="chart-tick">รอบวัดที่ (สัปดาห์ละ 1 รอบ)</text>
+<path d="M 46.0 97.3 L 118.2 91.0 L 190.4 73.8 L 262.5 58.8 L 334.7 51.5 L 406.9 47.1 L 479.1 45.6 L 551.3 41.4 L 623.5 40.2 L 695.6 39.3 L 767.8 37.8 L 840.0 39.1" fill="none" stroke="#2f6b52" stroke-width="2.5"/>
+<circle cx="46.0" cy="97.3" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 1: 67.4 ซม.</title></circle>
+<circle cx="118.2" cy="91.0" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 2: 70.7 ซม.</title></circle>
+<circle cx="190.4" cy="73.8" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 3: 79.7 ซม.</title></circle>
+<circle cx="262.5" cy="58.8" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 4: 87.6 ซม.</title></circle>
+<circle cx="334.7" cy="51.5" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 5: 91.4 ซม.</title></circle>
+<circle cx="406.9" cy="47.1" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 6: 93.7 ซม.</title></circle>
+<circle cx="479.1" cy="45.6" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 7: 94.5 ซม.</title></circle>
+<circle cx="551.3" cy="41.4" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 8: 96.7 ซม.</title></circle>
+<circle cx="623.5" cy="40.2" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 9: 97.3 ซม.</title></circle>
+<circle cx="695.6" cy="39.3" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 10: 97.8 ซม.</title></circle>
+<circle cx="767.8" cy="37.8" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 11: 98.6 ซม.</title></circle>
+<circle cx="840.0" cy="39.1" r="3" fill="#2f6b52"><title>Bambusa Soldier รอบ 12: 97.9 ซม.</title></circle>
+<path d="M 46.0 130.7 L 118.2 124.1 L 190.4 109.2 L 262.5 101.0 L 334.7 95.6 L 406.9 98.5 L 479.1 92.0 L 551.3 91.6 L 623.5 91.6 L 695.6 90.6 L 767.8 80.1 L 840.0 86.4" fill="none" stroke="#8a5a2b" stroke-width="2.5"/>
+<circle cx="46.0" cy="130.7" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 1: 49.9 ซม.</title></circle>
+<circle cx="118.2" cy="124.1" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 2: 53.4 ซม.</title></circle>
+<circle cx="190.4" cy="109.2" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 3: 61.2 ซม.</title></circle>
+<circle cx="262.5" cy="101.0" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 4: 65.5 ซม.</title></circle>
+<circle cx="334.7" cy="95.6" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 5: 68.3 ซม.</title></circle>
+<circle cx="406.9" cy="98.5" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 6: 66.8 ซม.</title></circle>
+<circle cx="479.1" cy="92.0" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 7: 70.2 ซม.</title></circle>
+<circle cx="551.3" cy="91.6" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 8: 70.4 ซม.</title></circle>
+<circle cx="623.5" cy="91.6" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 9: 70.4 ซม.</title></circle>
+<circle cx="695.6" cy="90.6" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 10: 70.9 ซม.</title></circle>
+<circle cx="767.8" cy="80.1" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 11: 76.4 ซม.</title></circle>
+<circle cx="840.0" cy="86.4" r="3" fill="#8a5a2b"><title>Dendrocalamus asper รอบ 12: 73.1 ซม.</title></circle>
+<path d="M 46.0 129.8 L 118.2 121.0 L 190.4 118.7 L 262.5 115.5 L 334.7 112.0 L 406.9 108.2 L 479.1 106.3 L 551.3 107.3 L 623.5 110.7 L 695.6 107.3 L 767.8 107.3 L 840.0 107.1" fill="none" stroke="#3d6ea5" stroke-width="2.5"/>
+<circle cx="46.0" cy="129.8" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 1: 50.4 ซม.</title></circle>
+<circle cx="118.2" cy="121.0" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 2: 55.0 ซม.</title></circle>
+<circle cx="190.4" cy="118.7" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 3: 56.2 ซม.</title></circle>
+<circle cx="262.5" cy="115.5" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 4: 57.9 ซม.</title></circle>
+<circle cx="334.7" cy="112.0" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 5: 59.7 ซม.</title></circle>
+<circle cx="406.9" cy="108.2" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 6: 61.7 ซม.</title></circle>
+<circle cx="479.1" cy="106.3" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 7: 62.7 ซม.</title></circle>
+<circle cx="551.3" cy="107.3" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 8: 62.2 ซม.</title></circle>
+<circle cx="623.5" cy="110.7" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 9: 60.4 ซม.</title></circle>
+<circle cx="695.6" cy="107.3" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 10: 62.2 ซม.</title></circle>
+<circle cx="767.8" cy="107.3" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 11: 62.2 ซม.</title></circle>
+<circle cx="840.0" cy="107.1" r="3" fill="#3d6ea5"><title>Dendrocalamus giganteus รอบ 12: 62.3 ซม.</title></circle>
+<path d="M 118.2 162.4 L 190.4 141.8 L 262.5 129.0 L 334.7 119.9 L 406.9 115.8 L 479.1 103.4 L 551.3 96.8 L 623.5 94.5 L 695.6 88.7 L 767.8 92.6 L 840.0 90.6" fill="none" stroke="#a54a7c" stroke-width="2.5"/>
+<circle cx="118.2" cy="162.4" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 2: 33.3 ซม.</title></circle>
+<circle cx="190.4" cy="141.8" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 3: 44.1 ซม.</title></circle>
+<circle cx="262.5" cy="129.0" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 4: 50.8 ซม.</title></circle>
+<circle cx="334.7" cy="119.9" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 5: 55.6 ซม.</title></circle>
+<circle cx="406.9" cy="115.8" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 6: 57.7 ซม.</title></circle>
+<circle cx="479.1" cy="103.4" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 7: 64.2 ซม.</title></circle>
+<circle cx="551.3" cy="96.8" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 8: 67.7 ซม.</title></circle>
+<circle cx="623.5" cy="94.5" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 9: 68.9 ซม.</title></circle>
+<circle cx="695.6" cy="88.7" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 10: 71.9 ซม.</title></circle>
+<circle cx="767.8" cy="92.6" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 11: 69.9 ซม.</title></circle>
+<circle cx="840.0" cy="90.6" r="3" fill="#a54a7c"><title>Dendrocalamus yingjiangensis รอบ 12: 70.9 ซม.</title></circle>
+</svg>
+      </div>
+      <p class="section-note">เส้นประคือเป้าหมายส่งมอบ (100 ซม.) — Bambusa Soldier เข้าใกล้เป้าหมายที่สุด ส่วนอีก 3 สายพันธุ์ยังอยู่ระหว่าง 60-75 ซม. ณ รอบล่าสุด บันทึกธาตุอาหารและสภาพอากาศของช่วงเดียวกันนี้ยังไม่มีข้อมูลจริง (เป็น template ว่างเปล่า) จึงยังวิเคราะห์ปัจจัยที่มีผลต่อการเติบโตไม่ได้ในตอนนี้</p>
+    </div>
+
+    <div class="chart-card">
+      <h3 class="chart-card-title">ยอดส่งมอบกล้าไผ่เทียบเป้าหมาย (ภาพรวมทั้งบริษัท)</h3>
+      <div class="stat-tiles" id="progress-delivery-tiles"></div>
+      <p class="section-note" id="progress-delivery-note" style="margin-top:10px;"></p>
+    </div>
+  </section>
+
   <section class="section">
     <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
       <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D Report</button>
