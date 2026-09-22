@@ -36,8 +36,7 @@
 
 <div id="process-view" hidden>
 <div class="mini-tab-row" role="tablist" aria-label="เลือกมุมมอง Process">
-  <button type="button" class="mini-tab" id="tab-process-rnd-btn" role="tab" aria-selected="true" data-subtab="cutting" data-dept-focus="rd" onclick="showProcessTab(this)">R&amp;D Process</button>
-  <button type="button" class="mini-tab" id="tab-process-production-btn" role="tab" aria-selected="false" data-subtab="cutting" data-dept-focus="prod" onclick="showProcessTab(this)">Production Process</button>
+  <button type="button" class="mini-tab" id="tab-process-btn" role="tab" aria-selected="true" data-subtab="cutting" onclick="showProcessTab(this)">Process</button>
   <button type="button" class="mini-tab" id="tab-oprins-btn" role="tab" aria-selected="false" data-subtab="oprins" onclick="showProcessTab(this)">Oprins Mapping</button>
 </div>
 <div id="subtab-cutting">
@@ -138,6 +137,11 @@
     ทำซ้ำได้สูงสุดประมาณ <b>3 ปี</b> นับจากรอบแรก จากนั้นต้องตั้งต้นเพาะเลี้ยงใหม่จากขั้นที่ 1 เพื่อรักษาความตรงสายพันธุ์ (True-to-type ≥99%)
   </p> -->
   <div class="focus-bar">
+  <select id="dept-focus-select" class="dept-focus-select" aria-label="เลือกมุมมองแผนก" onchange="setFocus(this.value)">
+    <option value="all">Main Process (ภาพรวมทั้งหมด)</option>
+    <option value="rd">R&amp;D Process</option>
+    <option value="prod">Production Process</option>
+  </select>
   <div class="focus-tabs" role="tablist" data-group="phase" aria-label="โฟกัสดูเฉพาะพื้นที่ปฏิบัติงาน"></div>
   <button type="button" class="edit-flow-btn" id="edit-flow-btn" data-editor-only hidden>แก้ไขผัง</button>
   </div>

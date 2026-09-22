@@ -603,10 +603,10 @@
   // matched by id convention #subtab-{name} / #tab-{name}-btn. Pages without this pair (no
   // #subtab-cutting) just no-op, so this is safe to load on BUs that don't have the sub-tabs yet.
   // Not persisted — like the intro toggle, every visit starts back on "cutting".
-  // takes the clicked button itself (not a name string) because "R&D Process" and
-  // "Production Process" are two distinct buttons that both point at the SAME panel
-  // (#subtab-cutting) — only their data-dept-focus differs — so aria-selected has to be
-  // tracked per button, not derived from which panel ended up visible
+  // takes the clicked button itself (not a name string) — generic over any number of
+  // mini-tab buttons in a row, each pointing at a panel via its own data-subtab (an optional
+  // data-dept-focus, unused by the current 2-tab row, is still honored for a future BU that
+  // wants a tab to also drive setFocus() the way an earlier iteration of this row did)
   function showProcessTab(btn){
     var name = btn.getAttribute('data-subtab');
     var panels = document.querySelectorAll('[id^="subtab-"]');
@@ -745,13 +745,11 @@
       var grid = document.getElementById('flow-grid');
       if (dept === 'all') { grid.removeAttribute('data-focus'); }
       else { grid.setAttribute('data-focus', dept); }
-      // the dept choice IS the mini-tab now ("R&D Process"/"Production Process" both point at
-      // #subtab-cutting, distinguished only by data-dept-focus) — sync aria-selected here too,
-      // not just from the click handler in showProcessTab(), so a restored dept from
-      // localStorage on page load reflects correctly on whichever button matches it
-      document.querySelectorAll('.mini-tab-row .mini-tab[data-dept-focus]').forEach(function(b){
-        b.setAttribute('aria-selected', b.getAttribute('data-dept-focus') === dept ? 'true' : 'false');
-      });
+      // the dept choice is a <select> inside the single "Process" tab now (Main Process/R&D/
+      // Production) — sync its value here too, not just from its own onchange, so a dept
+      // restored from localStorage on page load shows the right option immediately
+      var sel = document.getElementById('dept-focus-select');
+      if (sel && sel.value !== dept) sel.value = dept;
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
       // render() itself is dept-aware (reads this same data-focus attribute) and rebuilds the
       // whole grid — including hiding the other department's roles/nodes and collapsing their
@@ -825,14 +823,13 @@
     buildPhaseTabs();
 
     (function(){
-      // there's no combined "ทั้งหมด" view any more — the top-level mini-tabs ARE the dept
-      // choice now (see showProcessTab()) — a leftover 'all' from localStorage predating this
-      // change (or anything else unrecognized) falls back to 'rd', matching the tab that's
-      // marked active by default in the static HTML
-      var savedDept = 'rd';
+      // "Main Process" (all depts together, grouped by Section/zone — ในห้อง LAB/นอกห้อง LAB —
+      // instead of by dept) is the default view again, matching #dept-focus-select's first
+      // <option> in the static HTML — R&D/Production are picked from the same dropdown
+      var savedDept = 'all';
       try{
         var v = localStorage.getItem(skey('focus'));
-        if (v === 'rd' || v === 'prod') savedDept = v;
+        if (v === 'rd' || v === 'prod' || v === 'all') savedDept = v;
       }catch(e){}
       setFocus(savedDept);
     })();

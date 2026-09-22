@@ -486,46 +486,43 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ปลายทางถูกซ่อน (rect ขนาด 0) ถูก `draw()` ข้ามไปเหมือนเดิม
   - **backup/restore, publish, live-update (Realtime บน `process_meta`)** ทำงานแบบเดียวกับผัง
     Organization ทุกประการแล้ว — ดูหัวข้อ "สำรองข้อมูล/คืนค่า" และ "Live-reload" ด้านบน
-- **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "R&D Process" / "Production Process" /
-  "Oprins Mapping"** — เดิมมี 2 ปุ่ม ("Process กิ่งพันธุ์" รวมทั้ง 2 แผนก + "Oprins Mapping") แล้วซ่อนแยก
-  แผนกไว้อีกชั้นด้วยแถบ "แผนก: ทั้งหมด/R&D/Production" (`.focus-tabs[data-group="dept"]`) อยู่ใต้ลงไปอีก —
-  ตอนนี้ยุบเป็นชั้นเดียว: มี 3 ปุ่มใน `.mini-tab-row` บนสุดของ `#process-view` (`#tab-process-rnd-btn`/
-  `#tab-process-production-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`) **ไม่มีตัวเลือก
-  "ทั้งหมด" ที่โชว์ทั้ง 2 แผนกพร้อมกันแล้ว** — แถบ `.focus-tabs[data-group="dept"]` เดิมถูกลบออกจาก markup
-  ทั้งหมด (เหลือแค่ `.focus-tabs[data-group="phase"]` สำหรับกรอง Section/พื้นที่ปฏิบัติงาน ซึ่งเป็นคนละแกน
-  กับแผนก ไม่ได้ถูกแตะ)
-  — **`#tab-process-rnd-btn`/`#tab-process-production-btn` ทั้งคู่ชี้ไปที่ panel เดียวกัน (`#subtab-cutting`,
-  ยังคง id เดิม)** ต่างกันแค่ `data-dept-focus` (`"rd"`/`"prod"`) — ไม่ได้มี panel แยกกันสองก้อนซ้ำเนื้อหา
-  intro/QWP-header/เอกสารอนุมัติทั้งชุด เพราะกริดเดียวกัน (`#flow-grid`) render ตาม `data-focus` ของมันเองอยู่
-  แล้ว (ดูหัวข้อ "ผัง Process") — **`showProcessTab(name)` เปลี่ยนเป็น `showProcessTab(btn)` รับปุ่มที่ถูก
-  คลิกโดยตรงแทนชื่อ string** (`onclick="showProcessTab(this)"`) เพราะ `aria-selected` ต้อง track ตาม
-  "ปุ่มไหนถูกกด" ไม่ใช่ตาม "panel ไหนโชว์อยู่" อีกต่อไป (สอง ปุ่มชี้ panel เดียวกันได้ ปุ่มเดียวเท่านั้นที่ควรติด
-  `aria-selected="true"` ไม่ใช่ทั้งคู่) — อ่าน `data-subtab` (ชื่อ panel target) จากปุ่มเอง แล้วถ้ามี
-  `data-dept-focus` ด้วยก็เรียก `setFocus(dept)` ต่อท้าย — `setFocus()` เองก็ sync `aria-selected` ของปุ่ม
-  คู่นี้กลับด้วย (`.mini-tab-row .mini-tab[data-dept-focus]`) ไม่ใช่แค่จาก click handler เฉยๆ เพื่อให้ตอน
-  โหลดหน้าแล้ว restore แผนกจาก localStorage มา ปุ่มที่ถูกต้องติด active ตั้งแต่แรกโดยไม่ต้องรอคลิก
-  — **แผนกที่เลือกไว้ (`rd`/`prod`) ยัง persist ผ่าน localStorage เหมือนเดิม (`focus` key) แต่ default
-  เปลี่ยนจาก `'all'` เป็น `'rd'`** เพราะไม่มีตัวเลือก "ทั้งหมด" ให้ fallback ไปแล้ว — ค่าเก่าที่เคยเป็น `'all'`
-  ในเบราว์เซอร์ของทีม (จากก่อนรอบนี้) ถูก coerce เป็น `'rd'` อัตโนมัติตอนอ่านออกมา (เช็คว่าเป็น `'rd'`/`'prod'`
-  เท่านั้นถึงจะใช้ค่าที่ persist ไว้ ไม่งั้น fallback `'rd'`) — ปุ่มแรกในแถว ("R&D Process") จึงตรงกับ default
-  ที่ HTML คงไว้ (`aria-selected="true"`) เสมอ ตามธรรมเนียมเดียวกับที่ `showView()`/sidebar ต้องทำ
-  — **ข้อควรรู้: ขั้นที่ 14–16 กับ `node-end` (ปลายทางสุดท้ายที่ทั้ง R&D และ Production ไหลมารวมกัน) เป็น
-  Role ของ Production ทั้งหมด (`lane-b7`/`lane-b8`)** ดังนั้นตอนดูแท็บ "R&D Process" (filter เฉพาะ
-  `dept='rd'`) กล่อง 3 ขั้นนี้จะไม่ถูก render เลย เส้นจาก `node-hard-rd-13` ไปหา `node-stage14` จึงถูก
-  `draw()` ข้ามไปด้วย (ปลายทางไม่มีใน DOM) — พฤติกรรมนี้มีอยู่แล้วตั้งแต่ตอนที่ dept filter ยังเป็นแท็บย่อยใน
-  "Process กิ่งพันธุ์" (ไม่ใช่บั๊กใหม่จากการยกระดับเป็นแท็บบนสุดรอบนี้) เกิดจากข้อมูลจริงที่ทุก node ต้องมี
-  `role_id` เดียว (เจ้าของคอลัมน์) เท่านั้น ไม่มีแนวคิด "shared/ไม่มีแผนก" — ถ้าจะแก้ให้ R&D Process มองเห็น
-  ปลายทางสุดท้ายด้วยต้องคุยกับผู้ใช้ก่อนว่าจะเปลี่ยนกติกาการกรองอย่างไร (เช่น มีข้อยกเว้นให้ node ที่ปลายสุดของ
-  กราฟ render ได้ไม่ว่าอยู่แท็บไหน) ยังไม่ได้ตัดสินใจแก้ในรอบนี้
+- **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — กลับมาเหลือ
+  2 ปุ่มเหมือนเดิมอีกครั้ง (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`,
+  `showProcessTab(btn)` ตัวเดียวกัน ไม่ต้องแก้) — **ประวัติสั้นๆ ของจุดนี้ (2 รอบก่อนหน้า ทั้งคู่ถูกแทนที่
+  แล้วในรอบนี้):** รอบแรกสุดมีแท็บเดียว "Process กิ่งพันธุ์" (รวม 2 แผนก) ซ่อนตัวกรองแผนกไว้เป็นแถบ
+  `.focus-tabs[data-group="dept"]` อีกชั้นข้างใน — รอบถัดมา (ก่อนรอบนี้) ยกตัวกรองนั้นขึ้นมาเป็น 2 ปุ่มแท็บ
+  บนสุดแยกกันเลย ("R&D Process"/"Production Process", ไม่มีมุมมองรวมอีกต่อไป) — **ผู้ใช้แจ้งกลับว่าอยากได้
+  แท็บเดียว "Process" ที่มี Dropdown อยู่ข้างในแทน ไม่ใช่แยกเป็น 2 แท็บบนสุด** จึงยุบกลับเหลือ 1 ปุ่มแท็บ
+  ("Process") แล้วย้ายตัวเลือกแผนกไปเป็น `<select id="dept-focus-select" class="dept-focus-select">`
+  ใน `.focus-bar` แทน (สไตล์เดียวกับ `.report-dim-select` ของหน้า Report แต่ย่อให้เข้ากับ toolbar แนวนอน
+  แทนที่จะเป็น block เต็มความกว้าง) — `onchange="setFocus(this.value)"` เรียกฟังก์ชันเดิมตรงๆ ไม่มีอะไรใหม่
+  ฝั่ง render — **`dept-focus-select` มี 3 ตัวเลือก: `"all"` (Main Process, ค่า default), `"rd"`,
+  `"prod"`** — เพิ่ม `"all"` กลับเข้ามาใหม่ (ตอนเป็น 2-แท็บ-บนสุดไม่มีตัวเลือกนี้เลย) เพราะผู้ใช้ต้องการหน้า
+  "Main Process" ที่โชว์ทั้งกระบวนการของ BU102 พร้อมกัน **จัดกลุ่มตามโซน (ในห้อง LAB/นอกห้อง LAB) แทนที่จะ
+  แยกตามแผนก** — ข้อนี้ได้มาฟรีโดยไม่ต้องเขียนโค้ดใหม่เลย เพราะ `render()` วาดแถบโซน (`.phase-zone`/
+  `.phase-head`) ครอบทุก node เสมออยู่แล้วไม่ว่าจะกรองแผนกไหน (ดูหัวข้อ "ผัง Process") — `setFocus('all')`
+  แค่ลบ attribute `data-focus` ออกจาก `#flow-grid` (branch นี้มีอยู่แล้วตั้งแต่ก่อนรอบที่แล้ว ไม่เคยถูกลบ
+  แค่ไม่มี UI ให้กดถึงชั่วคราว) ทำให้ `render()`'s `!focus || r.dept === focus` ผ่านทุก role — **`setFocus()`
+  sync ค่า `<select>` กลับด้วยเสมอ** (`sel.value = dept`) ไม่ใช่แค่จาก `onchange` ของมันเอง เพื่อให้ตอนโหลด
+  หน้าแล้ว restore แผนกจาก localStorage มา ตัวเลือกที่ถูกต้องติดอยู่ในกล่องตั้งแต่แรกโดยไม่ต้องรอ interact —
+  ค่า persist (`focus` key ใน localStorage) ยอมรับทั้ง `'all'`/`'rd'`/`'prod'` อีกครั้ง (ค่าอื่นที่ไม่รู้จัก
+  fallback `'all'`) — สลับ sub-tab ไป Oprins Mapping แล้วกลับมา Process ค่าที่เลือกไว้ใน dropdown ยัง
+  คงอยู่ (ไม่ reset) เพราะ dropdown เป็นส่วนหนึ่งของ `#subtab-cutting` panel เดิม ไม่ได้ถูกสร้างใหม่ตอน
+  สลับ sub-tab เลย
+  — **ข้อควรรู้ที่ยังจริงอยู่: ขั้นที่ 14–16 กับ `node-end` (ปลายทางสุดท้ายที่ทั้ง R&D และ Production
+  ไหลมารวมกัน) เป็น Role ของ Production ทั้งหมด (`lane-b7`/`lane-b8`)** ดังนั้นเลือก `"rd"` ในดรอปดาวน์
+  (filter เฉพาะ `dept='rd'`) จะไม่เห็นกล่อง 3 ขั้นนี้ เส้นจาก `node-hard-rd-13` ไปหา `node-stage14` จึงถูก
+  `draw()` ข้ามไปด้วย (ปลายทางไม่มีใน DOM) — **มุมมอง "Main Process" (`"all"`) ไม่มีปัญหานี้เลย** เพราะโชว์
+  ทุก node พร้อมกันอยู่แล้ว นี่คือเหตุผลเพิ่มเติมที่ทำให้ "Main Process" เป็นมุมมองที่เห็นภาพสมบูรณ์ที่สุด
   — เพิ่ม sub-tab ใหม่ (เช่น "Process เมล็ด" ตามแผนผู้ใช้) แค่เพิ่มปุ่ม `.mini-tab` (พร้อม `data-subtab`
   ชี้ panel ที่มีอยู่แล้ว หรือ panel ใหม่) คู่กับ panel `#subtab-xxx` ตาม convention เดิม ไม่ต้องแก้
   `showProcessTab()` — no-op ถ้าหน้าไม่มี `#subtab-*` เลย (เช่น BU101/BU103/BU104) จึงไม่กระทบ BU อื่น —
-  **ระวัง id ชนกัน**: หน้า Report ของ BU102 เองก็มีปุ่มชื่อ `#tab-rnd-btn`/`#tab-production-btn` (สำหรับ
-  "R&D Report"/"Production Report", คนละ mini-tab-row กับหน้านี้ แต่อยู่ใน DOM เดียวกันเพราะ BU102 เป็น
-  SPA เดียว) — ปุ่มของหน้าผังกระบวนการจึงตั้งชื่อ id ต่างออกไปเป็น `tab-process-rnd-btn`/
-  `tab-process-production-btn` โดยเจตนา ห้ามตั้งชื่อกลับไปชนกับของหน้า Report อีก (เคยพลาดจุดนี้ระหว่าง
-  พัฒนารอบนี้ — `document.getElementById()` คืนตัวแรกที่เจอเสมอเมื่อ id ซ้ำ ทำให้ `showReportTab()` ไป sync
-  `aria-selected` ผิดปุ่ม) — ตาราง Oprins Mapping
+  **ยังต้องระวัง id ชนกันเหมือนเดิม**: หน้า Report ของ BU102 เองก็มีปุ่มชื่อ `#tab-rnd-btn`/
+  `#tab-production-btn` (สำหรับ "R&D Report"/"Production Report", คนละ mini-tab-row กับหน้านี้ แต่อยู่ใน
+  DOM เดียวกันเพราะ BU102 เป็น SPA เดียว) — เคยพลาดตั้ง id ปุ่มแท็บ Process ชนกับของหน้า Report มาแล้วครั้ง
+  หนึ่งระหว่างพัฒนารอบก่อน (`document.getElementById()` คืนตัวแรกที่เจอเสมอเมื่อ id ซ้ำ ทำให้
+  `showReportTab()` ไป sync `aria-selected` ผิดปุ่ม) — id ปัจจุบัน (`tab-process-btn`) ไม่ชนแล้ว แต่ถ้าจะ
+  เพิ่มปุ่มใหม่ในแถวนี้อีกให้เช็ค id ทั้งหน้าก่อนเสมอ — ตาราง Oprins Mapping
   (เทียบ Stage 0–6 ของ Oprins ต้นแบบผลิตภัณฑ์ไผ่ Gielis &amp; Oprins 2002 กับขั้นที่ 1–16 จริงของ BU102
   ไม่มี Role/แผนกเข้ามาเกี่ยวข้อง) อยู่ใน `#subtab-oprins` ใช้หัวข้อสไตล์ `.report-header` (eyebrow/h1/sub)
   เหมือนหน้า "Management Report" แทนเลขหัวข้อ `.section-head` แบบเอกสาร QWP เพราะแยกเป็นหน้าของตัวเองแล้ว
