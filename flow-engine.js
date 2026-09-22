@@ -1,21 +1,13 @@
   /* Shared flow engine. Each BU page supplies window.FLOW_CONFIG
-     (bu id + connection table) and its own STAGE_DETAILS. */
+     (bu id) and its own STAGE_DETAILS. */
   var FLOW = window.FLOW_CONFIG || {};
   var STAGE_DETAILS = window.STAGE_DETAILS || {};
   function skey(name){ return 'psl:' + (FLOW.bu || 'BU') + ':' + name; }
 
-  /* Where published edits get written. Codeberg runs Forgejo — whose contents API takes the
-     same shape GitHub's does (GET/PUT /repos/{owner}/{repo}/contents/{path}, body {message,
-     content(base64), branch, sha}) — but the actual PAT for that API now lives only as a
-     Supabase Edge Function secret (see supabase/functions/git-write), never in this browser.
-     Process flow's overrides.js and the backup-restore flow are the only things still written
-     this way; window.pslGitApi(path, content, message) (defined in supabase-client.js) is the
-     one place that calls the Edge Function, so it stays the single choke point for git writes.
-     Org Chart data no longer touches git at all — see org-chart.js's direct Supabase calls. */
-  /* Forge error bodies quote the token back at you verbatim — Forgejo's reply to a GitHub PAT
-     is "token is malformed: ... [sha: github_pat_...]", repeated three times. Those messages go
-     straight into the page, so a screenshot or a shoulder-glance leaks a live credential. Scrub
-     anything token-shaped before any of them is shown. */
+  /* Forge error bodies used to quote a git token back verbatim — kept in case any error
+     message anywhere still echoes something token-shaped; harmless no-op otherwise now
+     that Process flow no longer writes through pslGitApi/the git-write Edge Function at
+     all (see below) — Org Chart already didn't. */
   window.pslScrubSecrets = function(msg){
     return String(msg == null ? '' : msg)
       .replace(/gh[pousr]_[A-Za-z0-9]{20,}/g, '[token ถูกซ่อนไว้]')
@@ -23,61 +15,463 @@
       .replace(/\b[0-9a-f]{40,64}\b/g, '[token ถูกซ่อนไว้]');
   };
 
-  /* window.pslGitApi(path, content, message) is now defined in supabase-client.js —
-     it calls the git-write Edge Function instead of Codeberg directly, since no
-     browser holds a git token anymore. Kept as the single choke point per this
-     file's original convention, just relocated so it can live next to the
-     Supabase session it depends on. */
-
-  /* Edits live in two places: overrides.js holds what has been published to the site for
-     everyone; an in-memory draft holds what this browser has changed since. The draft always
-     wins over the published copy so work in progress is never hidden — but it is only ever
-     in memory, never written to localStorage, so it does not survive a refresh: an unpublished
-     draft is a "this browser, right now" thing, not something to leave lying around silently
-     overriding the published copy forever. beforeunload warns before it would be lost. */
-  var OVERRIDES = window.FLOW_OVERRIDES || {};
-  var DRAFT_KEYS = ['stageEdits', 'lanes', 'edgeLabels', 'laneLayout', 'addedBoxes', 'zones', 'removedNodes', 'boxMoves', 'connEdits'];
-  var DRAFT = {};
+  /* ---------- Process flow: data lives in Supabase (process_roles/zones/nodes/
+     connections), not a static-HTML-plus-diff model. #flow-grid starts EMPTY in the
+     HTML — everything inside it (dept headers, lane heads, zone bands, boxes, row
+     dividers) is built by render() below from these four arrays, the same way
+     org-chart.js builds #org-tree from its own NODES/LEVELS arrays. A full publish
+     (publishProcess()) always sends the complete current arrays — there is no diff/
+     replay/tombstone concept anymore, so there is also no "DRAFT vs OVERRIDES" split:
+     isDirty just means "these in-memory arrays differ from what's in Postgres." */
+  var grid = document.getElementById('flow-grid');
+  var ROLES = [], ZONES = [], NODES = [], CONNECTIONS = [];
   var isDirty = false;
-  DRAFT_KEYS.forEach(function(name){
-    // a draft saved before this browser understood "unpublished = discarded on refresh"
-    // would otherwise sit in localStorage forever, silently overriding the published copy
-    try{ localStorage.removeItem(skey(name)); }catch(e){}
-  });
-  function loadState(name){
-    if (Object.prototype.hasOwnProperty.call(DRAFT, name)) {
-      return DRAFT[name] == null ? null : JSON.parse(JSON.stringify(DRAFT[name]));
-    }
-    return OVERRIDES[name] ? JSON.parse(JSON.stringify(OVERRIDES[name])) : null;
-  }
-  function saveState(name, value){
-    DRAFT[name] = value;
-    isDirty = true;
-  }
+  function markDirty(){ isDirty = true; }
   window.pslIsDirty = function(){ return isDirty; };
-  window.pslHasLocalDraft = function(name){
-    return Object.prototype.hasOwnProperty.call(DRAFT, name) &&
-      DRAFT[name] && Object.keys(DRAFT[name]).length > 0;
+  // stale-banner.js calls this with a key name from the old diff model ('stageEdits') —
+  // the argument is meaningless now, kept only so that call site doesn't need to change
+  window.pslHasLocalDraft = function(){ return isDirty; };
+
+  function roleById(id){ return ROLES.filter(function(r){ return r.id === id; })[0] || null; }
+  function zoneById(id){ return ZONES.filter(function(z){ return z.id === id; })[0] || null; }
+  function nodeById(id){ return NODES.filter(function(n){ return n.id === id; })[0] || null; }
+  function deptOfRole(roleId){ var r = roleById(roleId); return r ? r.dept : 'rd'; }
+  function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
+  function isEditing(){ return !!(grid && grid.hasAttribute('data-editing')); }
+
+  function fetchProcessState(){
+    if (!grid || !FLOW.hasProcessDb) return Promise.resolve();
+    var bu = FLOW.bu || 'BU';
+    return Promise.all([
+      window.sb.from('process_roles').select('*').eq('bu', bu).order('seq'),
+      window.sb.from('process_zones').select('*').eq('bu', bu).order('seq'),
+      window.sb.from('process_nodes').select('*').eq('bu', bu).order('row_order').order('slot'),
+      window.sb.from('process_connections').select('*').eq('bu', bu),
+      window.pslAuthReady || Promise.resolve()
+    ]).then(function(results){
+      ROLES = results[0].data || [];
+      ZONES = results[1].data || [];
+      NODES = results[2].data || [];
+      CONNECTIONS = results[3].data || [];
+      isDirty = false;
+      render();
+    });
+  }
+  // a BU without hasProcessDb (e.g. BU101 — not migrated yet) keeps its static "coming soon"
+  // placeholder markup untouched: render() only ever runs for a page that opted in, so it
+  // never wipes a static scaffold with an empty (never-fetched) set of arrays
+  if (FLOW.hasProcessDb) {
+    render(); // shows an (empty) grid immediately, before the fetch below resolves
+    fetchProcessState();
+  }
+
+  function processRowsForPublish(){
+    return {
+      p_bu: FLOW.bu || 'BU',
+      p_roles: ROLES.map(function(r){ return { id: r.id, dept: r.dept, name: r.name, tag: r.tag, seq: r.seq }; }),
+      p_zones: ZONES.map(function(z){ return { id: z.id, label: z.label, seq: z.seq }; }),
+      p_nodes: NODES.map(function(n){
+        return { id: n.id, role_id: n.role_id, zone_id: n.zone_id, row_order: n.row_order, slot: n.slot,
+          step_label: n.step_label, shape: n.shape, title: n.title, meta_text: n.meta_text,
+          detail_overrides: n.detail_overrides || null };
+      }),
+      p_connections: CONNECTIONS.map(function(c){
+        return { id: c.id, from_node_id: c.from_node_id, to_node_id: c.to_node_id, label: c.label,
+          route: c.route || null, label_dx: c.label_dx };
+      })
+    };
+  }
+
+  function publishProcess(){
+    return window.sb.rpc('publish_process', processRowsForPublish()).then(function(res){
+      if (res.error) throw new Error(res.error.message || 'บันทึกไม่สำเร็จ');
+      isDirty = false;
+    });
+  }
+  window.pslPublishProcess = publishProcess;
+
+  // used by the backup/restore flow — same shape publishProcess() sends, so a restore is
+  // just "replace these 4 arrays with the backup's, then publish" (see the dialog IIFE below)
+  window.pslPublishedProcessState = function(){
+    return JSON.parse(JSON.stringify({ roles: ROLES, zones: ZONES, nodes: NODES, connections: CONNECTIONS }));
   };
-  // the currently PUBLISHED baseline (what overrides.js holds on the server right now, as far as
-  // this tab knows) — deliberately excludes the in-memory draft, so a backup always captures
-  // something that is actually live, never unpublished work in progress
-  window.pslPublishedFlowState = function(){
-    return JSON.parse(JSON.stringify(OVERRIDES));
+  window.pslRestoreProcessFromBackup = function(data){
+    ROLES = data.roles || []; ZONES = data.zones || []; NODES = data.nodes || []; CONNECTIONS = data.connections || [];
+    return publishProcess();
   };
-  // called once a publish succeeds: the draft is now exactly what's on the server, so it
-  // becomes the new published baseline instead of just vanishing — anything edited after
-  // this point still has something correct underneath it to merge with
-  window.pslClearDraft = function(newBaseline){
-    OVERRIDES = newBaseline ? JSON.parse(JSON.stringify(newBaseline)) : {};
-    DRAFT = {};
-    isDirty = false;
-  };
+
   window.addEventListener('beforeunload', function(e){
     if (!isDirty && !(window.pslOrgIsDirty && window.pslOrgIsDirty())) return;
     e.preventDefault();
     e.returnValue = ''; // the browser shows its own generic text regardless of this value
   });
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* ---------- render(): builds #flow-grid's entire dynamic content from ROLES/ZONES/
+     NODES/CONNECTIONS. Every add/move/delete of a role, zone, or node just mutates one
+     of those arrays and calls this again — no shift-math, no replay order, because the
+     whole grid is thrown away and rebuilt fresh every time (same principle as
+     org-chart.js's render(), just for a grid layout instead of a tree). ---------- */
+
+  var ZONE_PALETTE = ['lab', 'field', 'decision', 'handover', 'loop', 'rd', 'prod'];
+  function zoneColorVar(zone, idx){
+    // the two original zones keep their own dedicated colours; anything added later
+    // (idx >= 2) cycles through the rest of the palette
+    return ZONE_PALETTE[idx % ZONE_PALETTE.length];
+  }
+
+  function boxInnerHTML(shape, label, meta){
+    if (shape === 'decision') {
+      return '<div class="diamond-inner"><strong>' + esc(label) + '</strong><span class="shape-split">' + esc(meta || '') + '</span></div>';
+    }
+    return '<strong>' + esc(label) + '</strong><span class="shape-meta">' + esc(meta || '') + '</span>';
+  }
+
+  function nodeBoxHTML(n){
+    var inner = boxInnerHTML(n.shape, n.title, n.meta_text);
+    return '<div class="shape-' + n.shape + '" id="' + n.id + '" data-node-id="' + n.id + '">' + inner + '</div>';
+  }
+
+  function render(){
+    // a BU without hasProcessDb (e.g. BU101 — not migrated yet) keeps its static "coming
+    // soon" placeholder markup untouched — every call site funnels through here (the
+    // initial load, every CRUD mutation, setFocus()'s tab switch, window.pslProcessRender),
+    // so guarding it once here is the one place that actually protects all of them
+    if (!grid || !FLOW.hasProcessDb) return;
+    // wipe every previously-rendered element; static scaffolding outside #flow-grid
+    // (the focus bar, dialogs, etc.) lives elsewhere in the page and is untouched
+    grid.innerHTML = '';
+
+    var canEdit = isEditor() && isEditing();
+    var focus = grid.getAttribute('data-focus'); // 'rd' | 'prod' | null — the tab filter
+
+    var rolesVisible = ROLES.filter(function(r){ return !focus || r.dept === focus; })
+      .slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : (a.dept === 'rd' ? -1 : 1); });
+    var colOfRole = {};
+    rolesVisible.forEach(function(r, i){ colOfRole[r.id] = i + 2; });
+
+    var pairRoles = {};
+    NODES.forEach(function(n){ if (n.slot > 0) pairRoles[n.role_id] = true; });
+
+    // #connector-overlay is a plain static SVG shell (defs/marker only — draw() repopulates
+    // its actual <path>/<text> children separately from CONNECTIONS) but it lives INSIDE
+    // #flow-grid in the markup, so wiping grid.innerHTML on every render() would silently
+    // delete it too unless it's rebuilt here as part of the same HTML string
+    var html = '<svg id="connector-overlay"><defs>' +
+      '<marker id="conn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+      '<path d="M0,0 L10,5 L0,10 z" class="conn-marker"/></marker></defs></svg>';
+
+    // ---- dept header band (row 1) ----
+    ['rd', 'prod'].forEach(function(dept){
+      var cols = rolesVisible.filter(function(r){ return r.dept === dept; }).map(function(r){ return colOfRole[r.id]; });
+      if (!cols.length) return;
+      html += '<div class="dept-header dept-' + dept + '" style="grid-row:1;grid-column:' +
+        Math.min.apply(null, cols) + ' / ' + (Math.max.apply(null, cols) + 1) + ';">' +
+        (dept === 'rd' ? 'R&amp;D' : 'Production') +
+        (canEdit ? '<button type="button" class="lane-tool lane-add" data-dept="' + dept + '">+ เพิ่ม Role</button>' : '') +
+        '</div>';
+    });
+
+    // ---- lane heads (row 2) ----
+    html += '<div class="lane-head" style="grid-row:2;grid-column:1;">ขั้นที่</div>';
+    rolesVisible.forEach(function(r){
+      html += '<div class="lane-head lane-head-' + r.dept + '" style="grid-row:2;grid-column:' + colOfRole[r.id] + ';" data-role-id="' + r.id + '">' +
+        '<span class="lane-head-name">' + esc(r.name) + '</span>' +
+        (r.tag ? '<span class="lane-head-tag">' + esc(r.tag) + '</span>' : '') +
+        (canEdit ? '<span class="lane-head-tools">' +
+          '<button type="button" class="lane-tool" data-act="rename" title="เปลี่ยนชื่อ Role">แก้ชื่อ</button>' +
+          '<button type="button" class="lane-tool" data-act="rename-tag" title="เปลี่ยนข้อความใต้ชื่อ Role">แก้ Tag</button>' +
+          '<button type="button" class="lane-tool" data-act="remove" title="ลบเลนนี้">ลบ</button>' +
+          '</span>' : '') +
+        '</div>';
+    });
+
+    // ---- zones, in seq order: phase-zone band + phase-head + content rows ----
+    var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
+    var globalRow = 3;
+    var rowOfZoneStep = {}; // "zoneId|row_order" -> global row number
+    var dividerRows = [];
+    var zoneBandsHtml = ''; // accumulated separately, prepended once at the end (see below) so
+    // every band paints behind ALL content regardless of which zone rendered first
+
+    zonesSorted.forEach(function(z, zi){
+      var nodesInZone = NODES.filter(function(n){ return n.zone_id === z.id && (!focus || deptOfRole(n.role_id) === focus); });
+      var distinctRows = [];
+      nodesInZone.forEach(function(n){ if (distinctRows.indexOf(n.row_order) === -1) distinctRows.push(n.row_order); });
+      distinctRows.sort(function(a, b){ return a - b; });
+
+      var zoneStartRow = globalRow;
+      html += '<div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="--zone:var(--' +
+        zoneColorVar(z, zi) + ');grid-row:' + globalRow + ';grid-column:1 / -1;">' +
+        '<span class="phase-head-dot"></span><span class="phase-head-title">' + esc(z.label) + '</span>' +
+        (canEdit ? '<span class="phase-head-tools">' +
+          '<button type="button" class="lane-tool phase-tool" data-act="rename-zone" title="เปลี่ยนชื่อ Section">แก้ชื่อ</button>' +
+          '<button type="button" class="lane-tool phase-tool" data-act="remove-zone" title="ลบ Section นี้">ลบ</button>' +
+          '</span>' : '') +
+        '</div>';
+      globalRow++;
+
+      if (!distinctRows.length) {
+        html += '<div class="zone-placeholder" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:1 / -1;">ยังไม่มีขั้นตอนในโซนนี้</div>';
+        globalRow++;
+      } else {
+        distinctRows.forEach(function(ro, ri){
+          rowOfZoneStep[z.id + '|' + ro] = globalRow;
+          if (ri > 0) dividerRows.push(globalRow);
+          var stepLabel = null;
+          nodesInZone.filter(function(n){ return n.row_order === ro; }).forEach(function(n){
+            if (n.step_label && stepLabel == null) stepLabel = n.step_label;
+          });
+          html += '<div class="step-badge" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:1;">' + esc(stepLabel || '') + '</div>';
+          globalRow++;
+        });
+      }
+
+      zoneBandsHtml += '<div class="phase-zone" data-zone="' + z.id + '" style="--zone:var(--' + zoneColorVar(z, zi) +
+        ');--zone-soft:var(--' + zoneColorVar(z, zi) + '-soft);grid-row:' + zoneStartRow + ' / ' + globalRow +
+        ';grid-column:1 / -1;"></div>';
+    });
+    html = zoneBandsHtml + html; // bands first in DOM order so they paint behind every box/head
+
+    dividerRows.forEach(function(r){
+      html += '<div class="row-divider" style="grid-row:' + r + ';"></div>';
+    });
+
+    // ---- node boxes ----
+    var doneNodeIds = {};
+    NODES.forEach(function(n){
+      if (doneNodeIds[n.id]) return;
+      if (focus && deptOfRole(n.role_id) !== focus) return;
+      var row = rowOfZoneStep[n.zone_id + '|' + n.row_order];
+      var col = colOfRole[n.role_id];
+      if (row == null || col == null) return; // orphaned reference (shouldn't happen with FKs) — skip rather than crash
+
+      var siblings = NODES.filter(function(m){
+        return m.role_id === n.role_id && m.zone_id === n.zone_id && m.row_order === n.row_order;
+      }).sort(function(a, b){ return a.slot - b.slot; });
+      siblings.forEach(function(s){ doneNodeIds[s.id] = true; });
+
+      var inner = siblings.length > 1
+        ? '<div class="step-pair">' + siblings.map(nodeBoxHTML).join('') + '</div>'
+        : nodeBoxHTML(siblings[0]);
+
+      html += '<div class="lane-cell" data-dept="' + deptOfRole(n.role_id) + '" data-phase="' + n.zone_id +
+        '" style="grid-row:' + row + ';grid-column:' + col + ';">' + inner + '</div>';
+    });
+
+    grid.innerHTML = html;
+
+    // ---- column widths: dept-aware, matches pslLanes.applyTemplate()'s old job ----
+    var tracks = ['64px'];
+    rolesVisible.forEach(function(r){ tracks.push(pairRoles[r.id] ? 'minmax(310px,2fr)' : 'minmax(140px,1fr)'); });
+    grid.style.gridTemplateColumns = tracks.join(' ');
+    grid.style.minWidth = (64 + rolesVisible.length * 150 + rolesVisible.length * 8 + 80) + 'px';
+
+    // ---- box-actions (info + kebab) on every node, uniformly (including terminators —
+    // node-start/node-end get the same actions as everything else now, simpler than the
+    // old STAGE_DETAILS-keyed special case) ----
+    grid.querySelectorAll('[data-node-id]').forEach(function(box){
+      var nodeId = box.getAttribute('data-node-id');
+      var n = nodeById(nodeId);
+      var actions = document.createElement('div');
+      actions.className = 'box-actions';
+      var info = document.createElement('button');
+      info.type = 'button'; info.className = 'info-btn'; info.setAttribute('aria-label', 'ดูข้อมูลอ้างอิงโดยละเอียด');
+      info.textContent = 'ⓘ';
+      info.addEventListener('click', function(){ openBoxDetail(nodeId); });
+      actions.appendChild(info);
+      var kebab = document.createElement('button');
+      kebab.type = 'button'; kebab.className = 'kebab-btn'; kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
+      kebab.setAttribute('aria-expanded', 'false');
+      kebab.setAttribute('data-editor-only', '');
+      kebab.hidden = !isEditor();
+      kebab.innerHTML = '<span></span><span></span><span></span>';
+      kebab.addEventListener('click', function(evt){ evt.stopPropagation(); toggleKebabMenu(nodeId, kebab); });
+      actions.appendChild(kebab);
+      box.appendChild(actions);
+      if (n && n.detail_overrides) {
+        box.classList.add('is-edited');
+        var badge = document.createElement('span');
+        badge.className = 'edited-badge';
+        badge.textContent = 'แก้ไขแล้ว';
+        box.insertBefore(badge, actions);
+      }
+    });
+
+    if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+    if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+    if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
+  }
+  window.pslProcessRender = render;
+
+  /* ---------- role (Role/lane) CRUD — mutates ROLES, renumbers seq, re-renders ---------- */
+
+  function nextRoleId(){
+    var n = 0;
+    ROLES.forEach(function(r){ var m = /^role-x(\d+)$/.exec(r.id); if (m) n = Math.max(n, +m[1]); });
+    return 'role-x' + (n + 1);
+  }
+  function addRole(dept, name, tag){
+    var seq = ROLES.filter(function(r){ return r.dept === dept; }).length
+      ? Math.max.apply(null, ROLES.filter(function(r){ return r.dept === dept; }).map(function(r){ return r.seq; })) + 1
+      : (dept === 'rd' ? 0 : 1000); // production block sorts after rd regardless of literal seq value
+    var role = { id: nextRoleId(), dept: dept, name: name, tag: tag || null, seq: seq };
+    ROLES.push(role);
+    markDirty(); render();
+    return role;
+  }
+  function renameRole(id, name){
+    var r = roleById(id); if (!r) return;
+    r.name = name; markDirty(); render();
+  }
+  function setRoleTag(id, tag){
+    var r = roleById(id); if (!r) return;
+    r.tag = tag || null; markDirty(); render();
+  }
+  function removeRole(id){
+    if (NODES.some(function(n){ return n.role_id === id; })) {
+      alert('ลบไม่ได้ — เลนนี้ยังมีกล่อง Process อยู่ ให้ย้ายกล่องออกก่อน');
+      return;
+    }
+    ROLES = ROLES.filter(function(r){ return r.id !== id; });
+    markDirty(); render();
+  }
+  window.pslLanes = {
+    list: function(){ return ROLES.slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : (a.dept === 'rd' ? -1 : 1); })
+      .map(function(r){ return { id: r.id, name: r.name, dept: r.dept }; }); }
+  };
+
+  /* ---------- zone (Section) CRUD — mutates ZONES, re-renders ---------- */
+
+  function nextZoneId(){
+    var n = 0;
+    ZONES.forEach(function(z){ var m = /^zone-x(\d+)$/.exec(z.id); if (m) n = Math.max(n, +m[1]); });
+    return 'zone-x' + (n + 1);
+  }
+  function pslAddZone(label){
+    var seq = ZONES.length ? Math.max.apply(null, ZONES.map(function(z){ return z.seq; })) + 1 : 0;
+    var zone = { id: nextZoneId(), label: label, seq: seq };
+    ZONES.push(zone);
+    markDirty(); render();
+    return zone.id;
+  }
+  function pslRenameZone(id, label){
+    var z = zoneById(id); if (!z) return;
+    z.label = label; markDirty(); render();
+  }
+  function pslRemoveZone(id){
+    if (NODES.some(function(n){ return n.zone_id === id; })) {
+      alert('ลบไม่ได้ — Section นี้ยังมีขั้นตอนอยู่ ให้ย้ายหรือลบขั้นตอนออกก่อน');
+      return;
+    }
+    ZONES = ZONES.filter(function(z){ return z.id !== id; });
+    markDirty(); render();
+  }
+  window.pslAddZone = pslAddZone;
+  window.pslRenameZone = pslRenameZone;
+  window.pslRemoveZone = pslRemoveZone;
+  window.pslZoneList = function(){
+    return ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).map(function(z){ return { id: z.id, name: z.label }; });
+  };
+
+  /* ---------- node (Process box) CRUD — mutates NODES, renumbers row_order within the
+     affected zone (never global — see the schema note in 0002_process_flow.sql for why),
+     re-renders. No shift-math: adding/removing a row just changes which array index a
+     node sits at, and render() above recomputes every visible grid-row from scratch. ---------- */
+
+  function renumberZone(zoneId){
+    // collapse this zone's node row_order values to a clean 0..N sequence, preserving
+    // relative order, so gaps left by a delete or an insert-between never accumulate
+    var inZone = NODES.filter(function(n){ return n.zone_id === zoneId; });
+    var rows = [];
+    inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
+    rows.sort(function(a, b){ return a - b; });
+    var map = {};
+    rows.forEach(function(r, i){ map[r] = i; });
+    inZone.forEach(function(n){ n.row_order = map[n.row_order]; });
+  }
+
+  function nextNodeId(){ return 'node-custom-' + Date.now().toString(36); }
+
+  // opts: {label, meta, step, roleId, zoneId, afterRowOrder (row_order to insert after,
+  // -1 = "start of zone"), shape}
+  function addNode(opts){
+    var zoneId = opts.zoneId;
+    var inZone = NODES.filter(function(n){ return n.zone_id === zoneId; });
+    var rows = []; inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
+    rows.sort(function(a, b){ return a - b; });
+    // splice a fresh row_order in right after the chosen anchor (fractional, cleaned up
+    // by renumberZone() right after — simplest way to "insert between" without a special case)
+    var insertAt = opts.afterRowOrder == null || opts.afterRowOrder < 0 ? (rows.length ? rows[0] - 1 : 0) : opts.afterRowOrder + 0.5;
+    var id = nextNodeId();
+    NODES.push({
+      id: id, role_id: opts.roleId, zone_id: zoneId, row_order: insertAt, slot: 0,
+      step_label: opts.step || null, shape: opts.shape || 'process', title: opts.label,
+      meta_text: opts.meta || null, detail_overrides: null
+    });
+    renumberZone(zoneId);
+    markDirty(); render();
+    return id;
+  }
+  window.pslAddBox = addNode;
+
+  // opts: same shape as addNode's, used both to change a box's Role/Zone/Step and its shape
+  function moveNode(id, opts){
+    var n = nodeById(id); if (!n) return;
+    var oldZone = n.zone_id;
+    n.role_id = opts.roleId;
+    n.zone_id = opts.zoneId;
+    n.shape = opts.shape || n.shape;
+    if (opts.step) n.step_label = opts.step;
+    var inZone = NODES.filter(function(x){ return x.zone_id === opts.zoneId && x.id !== id; });
+    var rows = []; inZone.forEach(function(x){ if (rows.indexOf(x.row_order) === -1) rows.push(x.row_order); });
+    rows.sort(function(a, b){ return a - b; });
+    n.row_order = opts.afterRowOrder == null || opts.afterRowOrder < 0 ? (rows.length ? rows[0] - 1 : 0) : opts.afterRowOrder + 0.5;
+    n.slot = 0;
+    renumberZone(opts.zoneId);
+    if (oldZone !== opts.zoneId) renumberZone(oldZone);
+    markDirty(); render();
+    if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
+  }
+  window.pslMoveBox = moveNode;
+
+  function removeNode(id){
+    var n = nodeById(id); if (!n) return;
+    var zoneId = n.zone_id;
+    NODES = NODES.filter(function(x){ return x.id !== id; });
+    // a deleted node's own connections would otherwise publish as dangling references
+    CONNECTIONS = CONNECTIONS.filter(function(c){ return c.from_node_id !== id && c.to_node_id !== id; });
+    renumberZone(zoneId);
+    markDirty(); render();
+    if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
+  }
+  window.pslRemoveBox = removeNode;
+
+  // the add/move-box dialog's "วางถัดจาก" list: one flat, zone-grouped list of every
+  // current row (each a {roleId-agnostic} anchor identified by zoneId+row_order), plus
+  // a "start of this zone" anchor per zone (even an empty one) — mirrors pslNextRowChoices
+  // from the old DOM-based system exactly in shape, just sourced from NODES/ZONES arrays
+  window.pslNextRowChoices = function(zoneIdFilter){
+    var out = [];
+    ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
+      if (zoneIdFilter && z.id !== zoneIdFilter) return;
+      out.push({ zone: z.id, rowOrder: -1, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
+      var inZone = NODES.filter(function(n){ return n.zone_id === z.id; });
+      var rows = []; inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
+      rows.sort(function(a, b){ return a - b; });
+      rows.forEach(function(ro){
+        var label = null;
+        inZone.filter(function(n){ return n.row_order === ro; }).forEach(function(n){ if (n.step_label && label == null) label = n.step_label; });
+        out.push({ zone: z.id, rowOrder: ro, label: label || '(ไม่มีเลขขั้น)' });
+      });
+    });
+    return out;
+  };
 
   /* ---------- editor login: Supabase Auth, per-user accounts (admin/editor roles),
      site-wide — replaces the old shared-password-decrypts-a-token vault entirely.
@@ -242,50 +636,26 @@
   })();
 
     (function(){
-      // the base connection table (FLOW.connections) plus whatever's been added/removed at
-      // runtime — recomputed on every redraw so edits take effect immediately
-      function loadConnEdits(){ return loadState('connEdits') || { added: [], removed: [] }; }
-      function saveConnEdits(ce){ saveState('connEdits', ce); }
-      function effectiveConnections(){
-        var ce = loadConnEdits();
-        var removedSet = {};
-        (ce.removed || []).forEach(function(k){ removedSet[k] = true; });
-        var base = (FLOW.connections || []).filter(function(c){ return !removedSet[c.from + '|' + c.to]; });
-        return base.concat(ce.added || []);
-      }
+      // connections now live in the CONNECTIONS array (fetched from process_connections,
+      // mutated in memory, republished on save) — no more base-table-plus-diff merging
       window.pslAddConnection = function(from, to, label){
         if (!from || !to || from === to) return;
         if (window.pslConnectionExists && window.pslConnectionExists(from, to)) return;
-        var ce = loadConnEdits();
-        ce.added = (ce.added || []).concat([{ from: from, to: to, label: label || '' }]);
-        saveConnEdits(ce);
+        CONNECTIONS.push({ id: 'conn-x' + Date.now().toString(36), from_node_id: from, to_node_id: to, label: label || null, route: null, label_dx: null });
+        markDirty();
         if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
       };
       window.pslRemoveConnection = function(from, to){
-        var ce = loadConnEdits();
-        var key = from + '|' + to;
-        var wasAdded = (ce.added || []).some(function(c){ return (c.from + '|' + c.to) === key; });
-        if (wasAdded) {
-          ce.added = ce.added.filter(function(c){ return (c.from + '|' + c.to) !== key; });
-        } else {
-          ce.removed = (ce.removed || []).concat([key]);
-        }
-        saveConnEdits(ce);
+        CONNECTIONS = CONNECTIONS.filter(function(c){ return !(c.from_node_id === from && c.to_node_id === to); });
+        markDirty();
         if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
       };
       window.pslConnectionExists = function(from, to){
-        return effectiveConnections().some(function(c){ return c.from === from && c.to === to; });
+        return CONNECTIONS.some(function(c){ return c.from_node_id === from && c.to_node_id === to; });
       };
       // every box currently in the flow, for the add-connector dialog's from/to pickers
       window.pslNodeList = function(){
-        var grid = document.getElementById('flow-grid');
-        var list = [];
-        if (!grid) return list;
-        grid.querySelectorAll('.shape-process[id], .shape-decision[id], .shape-terminator[id]').forEach(function(el){
-          var lbl = el.querySelector('strong');
-          list.push({ id: el.id, label: (lbl ? lbl.textContent : el.id).trim() });
-        });
-        return list;
+        return NODES.map(function(n){ return { id: n.id, label: n.title }; });
       };
 
       function draw(){
@@ -296,7 +666,8 @@
         svg.setAttribute('height', gr.height);
         svg.setAttribute('viewBox', '0 0 ' + gr.width + ' ' + gr.height);
         Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-label')).forEach(function(el){ el.remove(); });
-        effectiveConnections().forEach(function(c){
+        CONNECTIONS.forEach(function(cRow){
+          var c = { from: cRow.from_node_id, to: cRow.to_node_id, label: cRow.label, route: cRow.route, labelDx: cRow.label_dx };
           var a = document.getElementById(c.from), b = document.getElementById(c.to);
           if(!a || !b) return;
           var ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -336,7 +707,7 @@
             labelY = y1 + (y2 > y1 ? 13 : -13);
           }
           var edgeKey = c.from + '|' + c.to;
-          var label = window.pslEdgeLabelFor ? window.pslEdgeLabelFor(edgeKey, c.label) : c.label;
+          var label = c.label;
           var path = document.createElementNS('http://www.w3.org/2000/svg','path');
           path.setAttribute('d', d);
           path.setAttribute('class', 'conn-path');
@@ -364,160 +735,6 @@
       window.pslRedrawConnectors = draw;
     })();
 
-    (function(){
-      var grid = document.getElementById('flow-grid');
-      if (!grid) return;
-
-      // lanes can be renamed and added at runtime, so read the department off the lane head
-      function deptForColumn(col){
-        var head = grid.querySelector('.lane-head[style*="grid-column:' + col + ';"]');
-        return (head && head.classList.contains('lane-head-prod')) ? 'prod' : 'rd';
-      }
-
-      function parseGridStyle(el){
-        var style = el.getAttribute('style') || '';
-        var rowM = style.match(/grid-row:\s*([^;]+);/);
-        var colM = style.match(/grid-column:\s*([^;]+);/);
-        function parseRange(str){
-          var parts = str.split('/').map(function(s){ return parseInt(s.trim(), 10); });
-          if (parts.length === 1) return [parts[0], parts[0]];
-          return [parts[0], parts[1] - 1];
-        }
-        return {
-          row: rowM ? parseRange(rowM[1]) : null,
-          col: colM ? parseRange(colM[1]) : null
-        };
-      }
-
-      function getRowOccupancy(row, excludeEl){
-        var occupied = {};
-        var els = grid.querySelectorAll('.lane-cell, .callout');
-        Array.prototype.forEach.call(els, function(el){
-          if (el === excludeEl) return;
-          var g = parseGridStyle(el);
-          if (!g.row || !g.col) return;
-          if (g.row[0] <= row && row <= g.row[1]) {
-            for (var c = g.col[0]; c <= g.col[1]; c++) occupied[c] = true;
-          }
-        });
-        return occupied;
-      }
-
-      function getLaneColumnBounds(){
-        return window.pslLanes.roleHeads().map(function(head){
-          var r = head.getBoundingClientRect();
-          return { col: window.pslLanes.columnOf(head), left: r.left, right: r.right };
-        });
-      }
-
-      function columnForClientX(x, bounds){
-        for (var i = 0; i < bounds.length; i++) {
-          if (x >= bounds[i].left && x < bounds[i].right) return bounds[i].col;
-        }
-        if (bounds.length && x < bounds[0].left) return bounds[0].col;
-        if (bounds.length && x >= bounds[bounds.length - 1].right) return bounds[bounds.length - 1].col;
-        return null;
-      }
-
-      function isDraggableCell(el){
-        if (!el.classList.contains('lane-cell')) return false;
-        var g = parseGridStyle(el);
-        if (!g.col || g.col[0] !== g.col[1]) return false; // skip colspan (decision nodes)
-        return !!el.querySelector('.shape-process');
-      }
-
-      function loadLayout(){ return loadState('laneLayout') || {}; }
-      function saveLayout(layout){ saveState('laneLayout', layout); }
-
-      function applySavedLayout(){
-        var layout = loadLayout();
-        Object.keys(layout).forEach(function(nodeId){
-          var node = document.getElementById(nodeId);
-          if (!node) return;
-          var cell = node.closest('.lane-cell');
-          if (!cell || !isDraggableCell(cell)) return;
-          var col = layout[nodeId];
-          var style = cell.getAttribute('style');
-          style = style.replace(/grid-column:\s*[^;]+;/, 'grid-column:' + col + ';');
-          cell.setAttribute('style', style);
-          cell.setAttribute('data-dept', deptForColumn(col));
-        });
-      }
-      applySavedLayout();
-
-      var draggedCell = null;
-      var dropTargetEl = null;
-
-      // also called for any box added at runtime (pslAddBox), so it can be dragged like the rest
-      function wireDragForCell(cell){
-        if (!isDraggableCell(cell)) return;
-        cell.setAttribute('draggable', 'true');
-        cell.addEventListener('dragstart', function(evt){
-          if (!window.pslIsEditor || !window.pslIsEditor()) { evt.preventDefault(); return; } // moving a box is an edit, same as anything else in the kebab menu
-          draggedCell = cell;
-          cell.classList.add('is-dragging');
-          evt.dataTransfer.effectAllowed = 'move';
-          try{ evt.dataTransfer.setData('text/plain', cell.querySelector('[id^="node-"]').id); }catch(e){}
-        });
-        cell.addEventListener('dragend', function(){
-          cell.classList.remove('is-dragging');
-          if (dropTargetEl) { dropTargetEl.classList.remove('lane-cell-drop-target', 'is-blocked'); dropTargetEl = null; }
-          draggedCell = null;
-        });
-      }
-
-      Array.prototype.forEach.call(grid.querySelectorAll('.lane-cell'), wireDragForCell);
-      window.pslMakeDraggable = wireDragForCell;
-
-      grid.addEventListener('dragover', function(evt){
-        if (!draggedCell) return;
-        evt.preventDefault();
-        var g = parseGridStyle(draggedCell);
-        var row = g.row[0];
-        var bounds = getLaneColumnBounds();
-        var targetCol = columnForClientX(evt.clientX, bounds);
-        if (dropTargetEl) { dropTargetEl.classList.remove('lane-cell-drop-target', 'is-blocked'); dropTargetEl = null; }
-        if (targetCol == null) return;
-        var occupied = getRowOccupancy(row, draggedCell);
-        var blocked = !!occupied[targetCol];
-        var head = grid.querySelector('.lane-head[style*="grid-column:' + targetCol + ';"]');
-        if (head) {
-          head.classList.add('lane-cell-drop-target');
-          if (blocked) head.classList.add('is-blocked');
-          dropTargetEl = head;
-        }
-        evt.dataTransfer.dropEffect = blocked ? 'none' : 'move';
-      });
-
-      grid.addEventListener('drop', function(evt){
-        if (!draggedCell) return;
-        evt.preventDefault();
-        var g = parseGridStyle(draggedCell);
-        var row = g.row[0];
-        var bounds = getLaneColumnBounds();
-        var targetCol = columnForClientX(evt.clientX, bounds);
-        if (targetCol == null) return;
-        var occupied = getRowOccupancy(row, draggedCell);
-        if (occupied[targetCol]) return; // blocked, ignore drop
-        if (targetCol === g.col[0]) return; // no-op, same column
-
-        var style = draggedCell.getAttribute('style');
-        style = style.replace(/grid-column:\s*[^;]+;/, 'grid-column:' + targetCol + ';');
-        draggedCell.setAttribute('style', style);
-        draggedCell.setAttribute('data-dept', deptForColumn(targetCol));
-
-        var nodeEl = draggedCell.querySelector('[id^="node-"]');
-        if (nodeEl) {
-          var layout = loadLayout();
-          layout[nodeEl.id] = targetCol;
-          saveLayout(layout);
-        }
-
-        requestAnimationFrame(function(){
-          requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
-        });
-      });
-    })();
     function setFocus(dept){
       var grid = document.getElementById('flow-grid');
       if (dept === 'all') { grid.removeAttribute('data-focus'); }
@@ -526,12 +743,10 @@
         b.classList.toggle('active', b.dataset.focus === dept);
       });
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
-      // collapse the hidden department's own column tracks to 0px (pslLanes isn't defined yet
-      // during the very first call at page load — applyTemplate() runs once on its own setup to
-      // cover that case) then recompute connectors, since switching tabs now actually hides/shows
-      // boxes (not just dims them) and moves every remaining box's rect; two frames so layout has
-      // settled after both the display:none and grid-template-columns changes
-      if (window.pslLanes && window.pslLanes.applyTemplate) window.pslLanes.applyTemplate();
+      // render() itself is dept-aware (reads this same data-focus attribute) and rebuilds the
+      // whole grid — including hiding the other department's roles/nodes and collapsing their
+      // column tracks — so switching tabs is just one call, not a separate column-collapse step
+      if (window.pslProcessRender) window.pslProcessRender();
       requestAnimationFrame(function(){
         requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
       });
@@ -661,9 +876,19 @@
   }
   function fmtNum(n){ return n.toLocaleString('en-US'); }
 
+  // rich documentation for a node is detail_overrides (if the editor has customized it)
+  // else STAGE_DETAILS[id] (the static reference file, untouched — built-in nodes only)
+  // else null (a custom node nobody has added detail to yet)
+  function richDetailFor(node){
+    return node.detail_overrides || STAGE_DETAILS[node.id] || null;
+  }
   function openBoxDetail(nodeId){
-    var d = STAGE_DETAILS[nodeId];
-    if (!d) return;
+    var n = nodeById(nodeId);
+    if (!n) return;
+    var rich = richDetailFor(n);
+    var d = rich ? JSON.parse(JSON.stringify(rich)) : {};
+    if (!d.title) d.title = n.title;
+    if (!d.dept) d.dept = deptOfRole(n.role_id) === 'prod' ? 'Production' : 'R&D';
     var html = '';
     html += '<div class="box-detail-title" id="box-detail-title">' + d.title + '</div>';
     html += '<span class="box-detail-dept ' + boxDetailDeptClass(d.dept) + '">' + d.dept + '</span>';
@@ -719,7 +944,6 @@
 
   /* ---------- editing a Process box ---------- */
 
-  var ORIGINAL_DETAILS = {};
   var editingNodeId = null;
 
   var SHAPES = ['process', 'terminator', 'decision'];
@@ -769,32 +993,6 @@
     ]}
   ];
 
-  function labelEl(node){ return node.querySelector('strong'); }
-  function metaEl(node){ return node.querySelector('.shape-meta, .shape-split'); }
-
-  function currentShape(node){
-    for (var i = 0; i < SHAPES.length; i++){ if (node.classList.contains('shape-' + SHAPES[i])) return SHAPES[i]; }
-    return 'process';
-  }
-  // rebuilds a box's inner skeleton for a different symbol (Process/Terminator/Decision),
-  // preserving the info/kebab action buttons. Operates on a node reference directly so it also
-  // works on a box that's momentarily detached from the document (mid-reposition).
-  function applyShapeTemplateToNode(node, shape){
-    if (!node || SHAPES.indexOf(shape) === -1 || currentShape(node) === shape) return;
-    var actions = node.querySelector('.box-actions');
-    SHAPES.forEach(function(s){ node.classList.remove('shape-' + s); });
-    node.classList.add('shape-' + shape);
-    node.innerHTML = shape === 'decision'
-      ? '<div class="diamond-inner"><strong></strong><span class="shape-split"></span></div>'
-      : '<strong></strong><span class="shape-meta"></span>';
-    if (actions) node.appendChild(actions);
-  }
-  // label/meta text is re-applied by applyDetailToBox right after this runs, from STAGE_DETAILS,
-  // so switching shapes never loses the underlying data even though the DOM is rebuilt from scratch
-  function applyShapeTemplate(nodeId, shape){
-    applyShapeTemplateToNode(document.getElementById(nodeId), shape);
-  }
-
   function getPath(obj, path){
     return path.split('.').reduce(function(o, k){ return (o == null) ? null : o[k]; }, obj);
   }
@@ -807,104 +1005,6 @@
     }, obj);
     target[last] = value;
   }
-
-  function loadEdits(){ return loadState('stageEdits') || {}; }
-  function saveEdits(edits){ saveState('stageEdits', edits); }
-
-  function applyDetailToBox(nodeId, detail){
-    var node = document.getElementById(nodeId);
-    if (!node) return;
-    if (detail.shape) applyShapeTemplate(nodeId, detail.shape);
-    var lbl = labelEl(node);
-    if (lbl && detail.boxLabel != null) lbl.textContent = detail.boxLabel;
-    var meta = metaEl(node);
-    if (meta && detail.boxMeta != null) meta.textContent = detail.boxMeta;
-  }
-
-  function markEdited(nodeId, isEdited){
-    var node = document.getElementById(nodeId);
-    if (!node) return;
-    node.classList.toggle('is-edited', isEdited);
-    var badge = node.querySelector('.edited-badge');
-    if (isEdited && !badge) {
-      badge = document.createElement('span');
-      badge.className = 'edited-badge';
-      badge.textContent = 'แก้ไขแล้ว';
-      node.insertBefore(badge, node.querySelector('.box-actions'));
-    } else if (!isEdited && badge) {
-      badge.remove();
-    }
-  }
-
-  function registerNode(nodeId){
-    var node = document.getElementById(nodeId);
-    if (!node || node.querySelector('.box-actions')) return;
-    var base = JSON.parse(JSON.stringify(STAGE_DETAILS[nodeId]));
-    var lbl = labelEl(node), meta = metaEl(node);
-    base.boxLabel = lbl ? lbl.textContent : '';
-    base.boxMeta = meta ? meta.textContent : '';
-    base.shape = currentShape(node);
-    ORIGINAL_DETAILS[nodeId] = base;
-    STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(base));
-
-    // a box added at runtime has no info button yet, so make one
-    var info = node.querySelector('.info-btn');
-    if (!info) {
-      info = document.createElement('button');
-      info.type = 'button';
-      info.className = 'info-btn';
-      info.setAttribute('aria-label', 'ดูข้อมูลอ้างอิงโดยละเอียด');
-      info.textContent = 'ⓘ';
-      info.addEventListener('click', function(){ openBoxDetail(nodeId); });
-      node.appendChild(info);
-    }
-    var actions = document.createElement('div');
-    actions.className = 'box-actions';
-    node.insertBefore(actions, info);
-    actions.appendChild(info);
-
-    var kebab = document.createElement('button');
-    kebab.type = 'button';
-    kebab.className = 'kebab-btn';
-    kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
-    kebab.setAttribute('aria-expanded', 'false');
-    kebab.setAttribute('draggable', 'false');
-    kebab.setAttribute('data-editor-only', ''); // editing a step's data needs an unlocked token
-    kebab.hidden = !(window.pslIsEditor && window.pslIsEditor());
-    kebab.innerHTML = '<span></span><span></span><span></span>';
-    kebab.addEventListener('click', function(evt){
-      evt.stopPropagation();
-      toggleKebabMenu(nodeId, kebab);
-    });
-    actions.appendChild(kebab);
-  }
-  window.pslRegisterNode = registerNode;
-
-  (function initEditing(){
-    Object.keys(STAGE_DETAILS).forEach(registerNode);
-
-    var edits = loadEdits();
-    Object.keys(edits).forEach(function(nodeId){
-      if (!ORIGINAL_DETAILS[nodeId]) return;
-      STAGE_DETAILS[nodeId] = edits[nodeId];
-      applyDetailToBox(nodeId, edits[nodeId]);
-      markEdited(nodeId, true);
-    });
-    if (window.pslRedrawConnectors) window.pslRedrawConnectors();
-  })();
-
-  // a mousedown on a button must not start a lane drag
-  document.addEventListener('mousedown', function(evt){
-    var btn = evt.target.closest('button');
-    if (!btn) return;
-    var cell = btn.closest('.lane-cell[draggable="true"]');
-    if (!cell) return;
-    cell.setAttribute('draggable', 'false');
-    document.addEventListener('mouseup', function restore(){
-      cell.setAttribute('draggable', 'true');
-      document.removeEventListener('mouseup', restore);
-    });
-  });
 
   function closeKebabMenu(){
     var menu = document.getElementById('kebab-menu');
@@ -919,7 +1019,8 @@
     closeKebabMenu();
     if (wasOpen) return;
 
-    var isEdited = !!loadEdits()[nodeId];
+    var kNode = nodeById(nodeId);
+    var isEdited = !!(kNode && kNode.detail_overrides);
     menu.innerHTML = '';
     function item(text, handler, danger){
       var b = document.createElement('button');
@@ -964,11 +1065,19 @@
   function fieldInputId(key){ return 'edit-f-' + key.replace(/\./g, '-'); }
 
   function openEditModal(nodeId){
-    var d = STAGE_DETAILS[nodeId];
-    if (!d) return;
+    var n = nodeById(nodeId);
+    if (!n) return;
+    var rich = richDetailFor(n) || {};
+    var d = JSON.parse(JSON.stringify(rich));
+    // the "แสดงบนผังกระบวนการ"/shape fields always reflect the LIVE node (title/meta/shape are
+    // their own always-current columns, not part of the rich-detail override blob) — everything
+    // else in the form comes from richDetailFor() (detail_overrides || STAGE_DETAILS[id] || {})
+    d.boxLabel = n.title;
+    d.boxMeta = n.meta_text || '';
+    d.shape = n.shape;
     editingNodeId = nodeId;
     document.getElementById('edit-node-id').textContent = nodeId;
-    document.getElementById('edit-reset-btn').hidden = !loadEdits()[nodeId];
+    document.getElementById('edit-reset-btn').hidden = !n.detail_overrides;
 
     var body = document.getElementById('edit-body');
     body.innerHTML = EDIT_GROUPS.map(function(group){
@@ -1010,8 +1119,11 @@
   }
 
   function readEditForm(){
-    var detail = JSON.parse(JSON.stringify(ORIGINAL_DETAILS[editingNodeId]));
-    detail.equipment = null;
+    // EDIT_GROUPS covers every STAGE_DETAILS-shaped field there is, so there's no need to
+    // clone a baseline first — starting from {} and filling in exactly what the form has
+    // produces the same complete shape (see saveEditModal(), which then splits this back
+    // into the node's own title/meta/shape columns vs. its detail_overrides blob)
+    var detail = {};
     var equipment = {};
     EDIT_GROUPS.forEach(function(group){
       group.fields.forEach(function(f){
@@ -1041,16 +1153,19 @@
   function saveEditModal(){
     if (!editingNodeId) return;
     var nodeId = editingNodeId;
+    var n = nodeById(nodeId);
+    if (!n) { closeEditModal(); return; }
     var detail = readEditForm();
-    STAGE_DETAILS[nodeId] = detail;
-    var edits = loadEdits();
-    edits[nodeId] = detail;
-    saveEdits(edits);
-    applyDetailToBox(nodeId, detail);
-    markEdited(nodeId, true);
+    n.title = detail.boxLabel || '';
+    n.meta_text = detail.boxMeta || null;
+    n.shape = detail.shape || 'process';
+    var rich = Object.assign({}, detail);
+    delete rich.boxLabel; delete rich.boxMeta; delete rich.shape;
+    n.detail_overrides = rich;
+    markDirty();
     closeEditModal();
+    render();
     if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
-    if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
 
   function resetEditForm(){
@@ -1060,294 +1175,34 @@
     openEditModal(nodeId);
   }
 
+  // "คืนค่าเดิม" only clears the rich-detail override back to STAGE_DETAILS[id] (or nothing,
+  // for a custom node) — it does not also revert title/meta/shape, since there is no
+  // independent "original" retained once Supabase is the single source of truth. A mis-edit
+  // before publish is a page reload away; the JSON backup/restore feature covers post-publish.
   function revertNode(nodeId){
-    var original = ORIGINAL_DETAILS[nodeId];
-    if (!original) return;
-    STAGE_DETAILS[nodeId] = JSON.parse(JSON.stringify(original));
-    var edits = loadEdits();
-    delete edits[nodeId];
-    saveEdits(edits);
-    applyDetailToBox(nodeId, original);
-    markEdited(nodeId, false);
+    var n = nodeById(nodeId);
+    if (!n) return;
+    n.detail_overrides = null;
+    markDirty();
+    render();
     if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
-    if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
 
-  /* ---------- editable lanes, role names and edge labels ---------- */
+  /* ---------- editable lanes, role names, Sections and edge labels ---------- */
+  // render() builds fresh .lane-head/.phase-head markup (with data-role-id/data-zone
+  // attributes) on every call, so this wiring is pure event delegation on #flow-grid plus
+  // a small generic inline editor — none of it holds onto element references across a
+  // re-render the way the old static-HTML version did.
 
   (function(){
     var grid = document.getElementById('flow-grid');
-    if (!grid) return;
+    // a BU without hasProcessDb (e.g. BU101 — not migrated yet) keeps its static "coming
+    // soon" placeholder markup inert: none of this wiring should touch it or its ROLES/
+    // ZONES arrays, which stay permanently empty for that page
+    if (!grid || !FLOW.hasProcessDb) return;
 
-    var customSeq = 0;
-
-    function esc(s){
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-    function colOf(el){
-      var m = (el.getAttribute('style') || '').match(/grid-column:\s*(-?\d+)/);
-      return m ? parseInt(m[1], 10) : null;
-    }
-    function roleHeads(){
-      return Array.prototype.slice.call(grid.querySelectorAll('.lane-head'))
-        .filter(function(h){ return colOf(h) >= 2; })
-        .sort(function(a, b){ return colOf(a) - colOf(b); });
-    }
-    function deptOf(head){ return head.classList.contains('lane-head-prod') ? 'prod' : 'rd'; }
-    function nameOf(head){
-      var n = head.querySelector('.lane-head-name');
-      return n ? n.textContent.trim() : head.textContent.trim();
-    }
-    function setName(head, name){
-      var n = head.querySelector('.lane-head-name');
-      if (n) n.textContent = name;
-    }
-    // the small badge under a Role's name (e.g. "IN-LAB" / "NON-LAB") — free text, optional
-    function tagOf(head){
-      var t = head.querySelector('.lane-head-tag');
-      return t ? t.textContent.trim() : '';
-    }
-    function setTag(head, tag){
-      var t = head.querySelector('.lane-head-tag');
-      if (!tag) { if (t) t.remove(); return; }
-      if (!t) {
-        t = document.createElement('span');
-        t.className = 'lane-head-tag';
-        // keep the badge between the name and the (edit-mode-only) tool buttons, matching
-        // the static markup order — appending after the tools would sit the badge below them
-        var tools = head.querySelector('.lane-head-tools');
-        if (tools) head.insertBefore(t, tools); else head.appendChild(t);
-      }
-      t.textContent = tag;
-    }
-
-    window.pslLanes = {
-      roleHeads: roleHeads, columnOf: colOf,
-      deptOfColumn: function(col){
-        var h = grid.querySelector('.lane-head[style*="grid-column:' + col + ';"]');
-        return h && h.classList.contains('lane-head-prod') ? 'prod' : 'rd';
-      },
-      list: function(){
-        return roleHeads().map(function(h){
-          return { col: colOf(h), name: nameOf(h), dept: deptOf(h) };
-        });
-      },
-      applyTemplate: applyTemplate
-    };
-    // run once at setup so the grid's actual (possibly runtime-edited) lane widths — and any
-    // R&D/Production tab filter already applied by setFocus() before this ran — are reflected
-    // immediately, not just after the next lane add/rename/remove
-    applyTemplate();
-
-    /* --- edge label overrides --- */
-    var edgeLabels = loadState('edgeLabels') || {};
-    window.pslEdgeLabelFor = function(key, fallback){
-      return Object.prototype.hasOwnProperty.call(edgeLabels, key) ? edgeLabels[key] : fallback;
-    };
-    function saveEdges(){ saveState('edgeLabels', edgeLabels); }
-
-    /* --- column bookkeeping --- */
-
-    // shift every grid-column at or past `from` one track to the right (or left when dir is -1)
-    function shiftColumns(from, dir){
-      Array.prototype.forEach.call(grid.children, function(el){
-        if (el.classList.contains('dept-header')) return; // recomputed from the lanes instead
-        var style = el.getAttribute('style') || '';
-        var m = style.match(/grid-column:\s*([^;]+);/);
-        if (!m) return;
-        var parts = m[1].split('/').map(function(x){ return x.trim(); });
-        var next;
-        if (parts.length === 1) {
-          var n = parseInt(parts[0], 10);
-          if (isNaN(n) || n < from) return;
-          next = String(n + dir);
-        } else {
-          var a = parseInt(parts[0], 10), b = parseInt(parts[1], 10);
-          if (isNaN(a) || isNaN(b) || b < 0) return; // leave full-width spans (1 / -1) alone
-          if (b <= from) return;
-          if (a >= from) { a += dir; b += dir; } else { b += dir; }
-          next = a + ' / ' + b;
-        }
-        el.setAttribute('style', style.replace(/grid-column:\s*[^;]+;/, 'grid-column:' + next + ';'));
-      });
-    }
-
-    function laneHasPair(col){
-      return !!grid.querySelector('.lane-cell[style*="grid-column:' + col + ';"] .step-pair');
-    }
-    function laneIsEmpty(col){
-      // .callout markers (e.g. "merge the two lines") are decorative spans, not Process boxes —
-      // they widen to cover a newly-inserted lane automatically, so they must not count as content
-      return !Array.prototype.some.call(grid.querySelectorAll('.lane-cell'), function(el){
-        var m = (el.getAttribute('style') || '').match(/grid-column:\s*(\d+)(?:\s*\/\s*(\d+))?/);
-        if (!m) return false;
-        var a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) - 1 : a;
-        return a <= col && col <= b;
-      });
-    }
-
-    // dept-aware: when the R&D/Production tab filter (data-focus on #flow-grid, see setFocus()
-    // in the other IIFE) hides a lane's boxes, its own column track collapses to 0px too instead
-    // of just sitting there blank — reads roleHeads()/deptOf() live so it never hardcodes which
-    // column belongs to which department, same as the rest of this file's convention.
-    function applyTemplate(){
-      var heads = roleHeads();
-      var focus = grid.getAttribute('data-focus');
-      var tracks = ['64px'], min = 64;
-      heads.forEach(function(h){
-        if (focus && deptOf(h) !== focus) { tracks.push('0px'); return; }
-        var wide = laneHasPair(colOf(h));
-        tracks.push(wide ? 'minmax(310px,2fr)' : 'minmax(140px,1fr)');
-        min += wide ? 310 : 140;
-      });
-      grid.style.gridTemplateColumns = tracks.join(' ');
-      grid.style.minWidth = (min + heads.length * 8 + 80) + 'px';
-    }
-
-    function syncDeptHeaders(){
-      [['rd', '.dept-rd'], ['prod', '.dept-prod']].forEach(function(pair){
-        var heads = roleHeads().filter(function(h){ return deptOf(h) === pair[0]; });
-        var el = grid.querySelector('.dept-header' + pair[1]);
-        if (!el) return;
-        if (!heads.length) { el.hidden = true; return; }
-        el.hidden = false;
-        el.setAttribute('style', 'grid-row:1;grid-column:' + colOf(heads[0]) + ' / ' + (colOf(heads[heads.length - 1]) + 1) + ';');
-      });
-    }
-
-    function redraw(){
-      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
-    }
-
-    /* --- lane operations --- */
-
-    function addLane(dept, name, id, tag, silent){
-      var heads = roleHeads();
-      var mine = heads.filter(function(h){ return deptOf(h) === dept; });
-      var at;
-      if (mine.length) at = colOf(mine[mine.length - 1]) + 1;
-      else if (dept === 'rd') at = 2;
-      else at = (heads.length ? colOf(heads[heads.length - 1]) + 1 : 2);
-
-      shiftColumns(at, 1);
-
-      var head = document.createElement('div');
-      head.className = 'lane-head lane-head-' + dept;
-      head.setAttribute('style', 'grid-row:2;grid-column:' + at + ';');
-      head.setAttribute('data-lane-id', id || ('lane-x' + (++customSeq)));
-      head.innerHTML = '<span class="lane-head-name">' + esc(name) + '</span>';
-      grid.appendChild(head);
-      decorate(head);
-      if (tag) setTag(head, tag);
-      syncDeptHeaders();
-      applyTemplate();
-      if (!silent) { persist(); redraw(); }
-      return head;
-    }
-
-    function removeLane(head){
-      var col = colOf(head);
-      if (!laneIsEmpty(col)) {
-        alert('ลบไม่ได้ — เลนนี้ยังมีกล่อง Process อยู่ ให้ย้ายกล่องออกก่อน (ลากกล่องไปเลนอื่น)');
-        return;
-      }
-      head.remove();
-      shiftColumns(col + 1, -1);
-      syncDeptHeaders();
-      applyTemplate();
-      persist();
-      redraw();
-    }
-
-    function persist(){
-      saveState('lanes', {
-        lanes: roleHeads().map(function(h){
-          return {
-            id: h.getAttribute('data-lane-id'),
-            dept: deptOf(h),
-            name: nameOf(h),
-            tag: tagOf(h),
-            custom: h.getAttribute('data-lane-id').indexOf('lane-x') === 0
-          };
-        })
-      });
-    }
-
-    /* --- edit affordances --- */
-
-    function decorate(head){
-      if (head.querySelector('.lane-head-tools')) return;
-      var tools = document.createElement('span');
-      tools.className = 'lane-head-tools';
-      tools.innerHTML = '<button type="button" class="lane-tool" data-act="rename" title="เปลี่ยนชื่อ Role">แก้ชื่อ</button>' +
-                        '<button type="button" class="lane-tool" data-act="rename-tag" title="เปลี่ยนข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB)">แก้ Tag</button>' +
-                        '<button type="button" class="lane-tool" data-act="remove" title="ลบเลนนี้">ลบ</button>';
-      head.appendChild(tools);
-    }
-
-    // Sections (phase-head/phase-zone pairs) get the same "แก้ชื่อ" affordance as a Role lane —
-    // called both for the zones already in the page markup and for ones added later at runtime
-    function decoratePhaseHead(head){
-      if (head.querySelector('.phase-head-tools')) return;
-      var tools = document.createElement('span');
-      tools.className = 'phase-head-tools';
-      tools.innerHTML = '<button type="button" class="lane-tool phase-tool" data-act="rename-zone" title="เปลี่ยนชื่อ Section">แก้ชื่อ</button>' +
-                        '<button type="button" class="lane-tool phase-tool" data-act="remove-zone" title="ลบ Section นี้">ลบ</button>';
-      head.appendChild(tools);
-    }
-    window.pslDecoratePhaseHead = decoratePhaseHead;
-
-    (function init(){
-      // wrap each role name so renaming does not disturb the tag or the tool buttons
-      roleHeads().forEach(function(h){
-        if (!h.getAttribute('data-lane-id')) h.setAttribute('data-lane-id', 'lane-b' + colOf(h));
-        if (!h.querySelector('.lane-head-name')) {
-          var tag = h.querySelector('.lane-head-tag');
-          var text = h.innerHTML.replace(/<span class="lane-head-tag">[\s\S]*?<\/span>/, '')
-                                .replace(/<br\s*\/?>/gi, ' ').trim();
-          h.innerHTML = '<span class="lane-head-name"></span>' + (tag ? tag.outerHTML : '');
-          h.querySelector('.lane-head-name').textContent = text.replace(/&amp;/g, '&');
-        }
-        decorate(h);
-      });
-
-      grid.querySelectorAll('.phase-head[data-zone]').forEach(decoratePhaseHead);
-
-      [['rd', '.dept-rd'], ['prod', '.dept-prod']].forEach(function(pair){
-        var el = grid.querySelector('.dept-header' + pair[1]);
-        if (!el || el.querySelector('.lane-add')) return;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'lane-tool lane-add';
-        btn.setAttribute('data-dept', pair[0]);
-        btn.textContent = '+ เพิ่ม Role';
-        el.appendChild(btn);
-      });
-
-      // replay saved lanes: first the added ones, then every name + tag
-      var saved = loadState('lanes');
-      if (saved && saved.lanes) {
-        saved.lanes.forEach(function(l){
-          if (!l.custom || grid.querySelector('[data-lane-id="' + l.id + '"]')) return;
-          var n = parseInt(String(l.id).replace('lane-x', ''), 10);
-          if (!isNaN(n) && n > customSeq) customSeq = n;
-          addLane(l.dept, l.name, l.id, l.tag, true);
-        });
-        saved.lanes.forEach(function(l){
-          var h = grid.querySelector('[data-lane-id="' + l.id + '"]');
-          if (!h) return;
-          setName(h, l.name);
-          // older saved lanes have no `tag` key at all — leave those role's badge untouched
-          // rather than reading it as "clear the tag" (only an explicit '' means "no tag")
-          if (Object.prototype.hasOwnProperty.call(l, 'tag')) setTag(h, l.tag);
-        });
-      }
-      applyTemplate();
-      syncDeptHeaders();
-      redraw();
-    })();
-
-    /* --- the small inline editor --- */
+    /* --- the small inline editor (also used by the add-role/add-Section/add-connection
+       dialogs below and by the box-detail "แก้ไขข้อมูล" flow's siblings) --- */
 
     var editor = document.getElementById('inline-editor');
     var editorTarget = null;
@@ -1391,7 +1246,7 @@
     window.pslCloseInlineEditor = closeEditor;
     window.pslOpenInlineEditor = openEditor;
 
-    /* --- wiring --- */
+    /* --- wiring: Role (lane) and Section (zone) tool buttons, edge labels, edit-mode toggle --- */
 
     grid.addEventListener('click', function(evt){
       var btn = evt.target.closest('.lane-tool');
@@ -1404,20 +1259,18 @@
         var dept = btn.getAttribute('data-dept');
         openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อ Role ใหม่', function(v){
           if (!v) return;
-          // added (and persisted) with the name alone first, so cancelling the tag step below
-          // never leaves a Role that exists on screen but was never actually saved
-          var head = addLane(dept, v);
-          // then chain straight into the tag prompt so a new Role gets the same "IN-LAB / NON-LAB"
-          // style badge the built-in Roles have, instead of only ever getting one via "แก้ Tag" later —
-          // deferred a tick because commitEditor() closes the (shared) editor right after this
-          // callback returns, which would instantly hide the very prompt we're about to open
+          // added (and re-rendered) with the name alone first, so cancelling the tag step
+          // below never leaves a Role that exists on screen but was never actually saved
+          var role = addRole(dept, v);
+          // then chain straight into the tag prompt so a new Role gets the same "IN-LAB /
+          // NON-LAB" style badge the built-in Roles have — deferred a tick because
+          // commitEditor() closes the (shared) editor right after this callback returns,
+          // which would instantly hide the very prompt we're about to open
           setTimeout(function(){
             openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
               'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่างได้)', function(tag){
                 if (!tag) return;
-                setTag(head, tag);
-                persist();
-                redraw();
+                setRoleTag(role.id, tag);
               });
           }, 0);
         });
@@ -1431,37 +1284,36 @@
           if (window.pslRemoveZone) window.pslRemoveZone(zoneId);
           return;
         }
-        var current = phead.getAttribute('data-zone-label') ||
-          (phead.querySelector('.phase-head-title') || phead).textContent.trim();
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, current, 'ชื่อ Section', function(v){
+        var z = zoneById(zoneId);
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, z ? z.label : '', 'ชื่อ Section', function(v){
           if (v && window.pslRenameZone) window.pslRenameZone(zoneId, v);
         });
         return;
       }
       var head = btn.closest('.lane-head');
       if (!head) return;
+      var roleId = head.getAttribute('data-role-id');
+      var role = roleById(roleId);
+      if (!role) return;
       if (btn.getAttribute('data-act') === 'rename') {
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, nameOf(head), 'ชื่อ Role', function(v){
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.name, 'ชื่อ Role', function(v){
           if (!v) return;
-          setName(head, v);
-          persist();
-          redraw();
+          renameRole(roleId, v);
         });
       } else if (btn.getAttribute('data-act') === 'rename-tag') {
         // unlike the name, an empty tag is a valid, deliberate choice (no badge shown) —
         // only Cancel/Escape skips this callback entirely, so blank here means "clear it"
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, tagOf(head),
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.tag || '',
           'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่าง = ไม่แสดง)', function(v){
-            setTag(head, v);
-            persist();
-            redraw();
+            setRoleTag(roleId, v);
           });
       } else if (btn.getAttribute('data-act') === 'remove') {
-        removeLane(head);
+        removeRole(roleId);
       }
     });
 
-    // edge labels: click the number, or the line itself to add one
+    // edge labels: click the number, or the line itself to add one — looks up/updates the
+    // matching row in the CONNECTIONS array directly (no more separate edgeLabels overlay map)
     document.getElementById('connector-overlay').addEventListener('click', function(evt){
       if (!grid.hasAttribute('data-editing')) return;
       var el = evt.target.closest('[data-edge]');
@@ -1471,12 +1323,13 @@
       var gr = grid.getBoundingClientRect();
       var x = gr.left + window.scrollX + parseFloat(path.getAttribute('data-label-x'));
       var y = gr.top + window.scrollY + parseFloat(path.getAttribute('data-label-y'));
-      var current = window.pslEdgeLabelFor(key, '') || '';
       var parts = key.split('|');
-      openEditor(x, y + 8, current, 'ตัวเลข/ข้อความบนเส้น (เว้นว่าง = ไม่แสดง)', function(v){
-        edgeLabels[key] = v;
-        saveEdges();
-        redraw();
+      var conn = CONNECTIONS.filter(function(c){ return c.from_node_id === parts[0] && c.to_node_id === parts[1]; })[0];
+      openEditor(x, y + 8, conn ? (conn.label || '') : '', 'ตัวเลข/ข้อความบนเส้น (เว้นว่าง = ไม่แสดง)', function(v){
+        if (!conn) return;
+        conn.label = v || null;
+        markDirty();
+        if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
       }, function(){
         if (!confirm('ลบเส้นเชื่อมนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) return;
         if (window.pslRemoveConnection) window.pslRemoveConnection(parts[0], parts[1]);
@@ -1489,6 +1342,10 @@
       else grid.setAttribute('data-editing', '1');
       this.classList.toggle('is-on', !on);
       this.textContent = on ? 'แก้ไขผัง' : 'เสร็จสิ้นการแก้ไข';
+      // the lane-head/phase-head tool buttons and per-box kebab menus are only rendered when
+      // canEdit (isEditor() && isEditing()) is true, so toggling "แก้ไขผัง" needs a re-render,
+      // not just a CSS/attribute flip — render() itself re-derives canEdit from this attribute
+      if (window.pslProcessRender) window.pslProcessRender();
       if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
     });
 
@@ -1869,527 +1726,19 @@
     }
   })();
 
-  /* ---------- adding a Process box, and publishing edits to the site ---------- */
-
-  (function(){
-    var grid = document.getElementById('flow-grid');
-    if (!grid) return;
-
-    function esc(s){
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-    function rowOf(el){
-      var m = (el.getAttribute('style') || '').match(/grid-row:\s*(-?\d+)/);
-      return m ? parseInt(m[1], 10) : null;
-    }
-    function colOf(el){
-      var m = (el.getAttribute('style') || '').match(/grid-column:\s*(-?\d+)/);
-      return m ? parseInt(m[1], 10) : null;
-    }
-
-    // mirror of the column shifter: open a gap at `from` so a new step can sit there
-    function shiftRows(from, dir){
-      Array.prototype.forEach.call(grid.children, function(el){
-        var style = el.getAttribute('style') || '';
-        var m = style.match(/grid-row:\s*([^;]+);/);
-        if (!m) return;
-        var parts = m[1].split('/').map(function(x){ return x.trim(); });
-        var next;
-        if (parts.length === 1) {
-          var n = parseInt(parts[0], 10);
-          if (isNaN(n) || n < from) return;
-          next = String(n + dir);
-        } else {
-          var a = parseInt(parts[0], 10), b = parseInt(parts[1], 10);
-          if (isNaN(a) || isNaN(b) || b < 0) return;  // leave full-height spans alone
-          if (b < from) return; // a span ending exactly at `from` still needs to grow to include it
-          if (a >= from) { a += dir; b += dir; } else { b += dir; }
-          next = a + ' / ' + b;
-        }
-        el.setAttribute('style', style.replace(/grid-row:\s*[^;]+;/, 'grid-row:' + next + ';'));
-      });
-    }
-
-    function lastContentRow(){
-      var max = 0;
-      Array.prototype.forEach.call(grid.querySelectorAll('.lane-cell, .step-badge, .callout'), function(el){
-        var r = rowOf(el);
-        if (r != null && r > max) max = r;
-      });
-      return max;
-    }
-
-    // true if some OTHER cell still occupies this row — a row commonly holds parallel R&D/
-    // Production boxes side by side, so removing one box must not assume the row is now empty
-    function rowHasContent(row, excludeCell){
-      return Array.prototype.some.call(grid.querySelectorAll('.lane-cell, .callout'), function(el){
-        if (el === excludeCell) return false;
-        return rowOf(el) === row;
-      });
-    }
-
-    function boxInnerHTML(shape, label, meta){
-      if (shape === 'decision') {
-        return '<div class="diamond-inner"><strong>' + esc(label) + '</strong><span class="shape-split">' + esc(meta || '') + '</span></div>';
-      }
-      return '<strong>' + esc(label) + '</strong><span class="shape-meta">' + esc(meta || '') + '</span>';
-    }
-
-    // which zone a row falls in, so a new box inherits the right area filter
-    function zoneForRow(row){
-      var found = null;
-      grid.querySelectorAll('.phase-zone[data-zone]').forEach(function(z){
-        var m = (z.getAttribute('style') || '').match(/grid-row:\s*(\d+)\s*\/\s*(\d+)/);
-        if (m && row >= +m[1] && row < +m[2]) found = z.getAttribute('data-zone');
-      });
-      return found;
-    }
-
-    function addBox(opts){
-      var at = opts.afterRow + 1;
-      shiftRows(at, 1);
-
-      var id = 'node-custom-' + Date.now().toString(36);
-      var dept = window.pslLanes.deptOfColumn(opts.col);
-      var shape = opts.shape || 'process';
-
-      var badge = document.createElement('div');
-      badge.className = 'step-badge';
-      badge.setAttribute('style', 'grid-row:' + at + ';grid-column:1;');
-      badge.textContent = opts.step || 'ขั้นใหม่';
-
-      var cell = document.createElement('div');
-      cell.className = 'lane-cell';
-      cell.setAttribute('data-dept', dept);
-      cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + opts.col + ';');
-      cell.innerHTML = '<div class="shape-' + shape + '" id="' + id + '">' + boxInnerHTML(shape, opts.label, opts.meta) + '</div>';
-
-      var divider = document.createElement('div');
-      divider.className = 'row-divider';
-      divider.setAttribute('style', 'grid-row:' + at + ';');
-
-      grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
-      if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
-
-      var zone = zoneForRow(at);
-      if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
-      removeZonePlaceholder(zone);
-
-      STAGE_DETAILS[id] = {
-        title: opts.label, dept: dept === 'prod' ? 'Production' : 'R&D',
-        dayStart: null, duration: null, formula: null, steps: [],
-        equipment: null, layout: null, rate: null, unit: null,
-        bottlesFrom: null, qtyTo: null, note: null, doc: null, control: null,
-        boxLabel: opts.label, boxMeta: opts.meta || '', shape: shape
-      };
-      if (window.pslRegisterNode) window.pslRegisterNode(id);
-
-      var edits = loadEdits();
-      edits[id] = STAGE_DETAILS[id];
-      saveEdits(edits);
-      saveAddedBoxes(getAddedBoxes().concat([{
-        id: id, step: badge.textContent, label: opts.label, meta: opts.meta || '',
-        col: opts.col, afterRow: opts.afterRow, shape: shape
-      }]));
-
-      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
-      return id;
-    }
-
-    // a zone that had no Process boxes yet (a brand-new BU) shows a "still empty" placeholder —
-    // once a real box lands there it isn't empty any more, so the placeholder has to go
-    function removeZonePlaceholder(zone){
-      if (!zone) return;
-      var ph = grid.querySelector('.zone-placeholder[data-phase="' + zone + '"]');
-      if (ph) ph.remove();
-    }
-
-    /* ---------- Sections (zones): a Process box only ever exists under a Role (lane), a
-       Stage (row position) and a Section — so a brand-new Section has to be a first-class,
-       addable/renameable thing too, not something baked into the page markup. A new Section
-       always appends at the very end of the flow: a phase-head row plus a still-empty
-       placeholder row, exactly the shape an empty built-in zone (e.g. BU101's) already has. */
-    var zoneSeq = 0;
-    var ZONE_PALETTE = ['decision', 'handover', 'loop', 'rd', 'prod'];
-
-    function addZoneDOM(id, label, colorVar){
-      var headRow = lastContentRow() + 1;
-      var phRow = headRow + 1;
-
-      var zoneDiv = document.createElement('div');
-      zoneDiv.className = 'phase-zone';
-      zoneDiv.setAttribute('data-zone', id);
-      zoneDiv.setAttribute('style', '--zone:var(--' + colorVar + ');--zone-soft:var(--' + colorVar + '-soft);' +
-        'grid-row:' + headRow + ' / ' + (headRow + 2) + ';grid-column:1 / -1;');
-
-      var head = document.createElement('div');
-      head.className = 'phase-head';
-      head.setAttribute('data-zone', id);
-      head.setAttribute('data-zone-label', label);
-      head.setAttribute('style', '--zone:var(--' + colorVar + ');grid-row:' + headRow + ';grid-column:1 / -1;');
-      head.innerHTML = '<span class="phase-head-dot"></span><span class="phase-head-title">' + esc(label) + '</span>';
-
-      var ph = document.createElement('div');
-      ph.className = 'zone-placeholder';
-      ph.setAttribute('data-phase', id);
-      ph.setAttribute('style', 'grid-row:' + phRow + ';grid-column:1 / -1;');
-      ph.textContent = 'ยังไม่มีขั้นตอนในโซนนี้';
-
-      grid.appendChild(zoneDiv); grid.appendChild(head); grid.appendChild(ph);
-      if (window.pslDecoratePhaseHead) window.pslDecoratePhaseHead(head);
-      return head;
-    }
-
-    function persistZones(){
-      saveState('zones', window.pslZoneList().map(function(z){
-        return { id: z.id, label: z.name, custom: z.id.indexOf('zone-x') === 0 };
-      }));
-    }
-
-    function addZone(label){
-      var id = 'zone-x' + (++zoneSeq);
-      var used = window.pslZoneList().length;
-      addZoneDOM(id, label, ZONE_PALETTE[used % ZONE_PALETTE.length]);
-      persistZones();
-      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
-      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
-      return id;
-    }
-
-    function renameZone(id, label){
-      var head = grid.querySelector('.phase-head[data-zone="' + id + '"]');
-      if (!head) return;
-      head.setAttribute('data-zone-label', label);
-      var title = head.querySelector('.phase-head-title');
-      if (title) title.textContent = label;
-      persistZones();
-      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
-    }
-
-    window.pslAddZone = addZone;
-    window.pslRenameZone = renameZone;
-
-    // replay Sections that were added or renamed in an earlier session or published to the
-    // site — this has to run before boxes replay below, since a box's zone (and whether it
-    // clears that zone's "still empty" placeholder) depends on the zone already existing
-    // pure DOM removal of a Section (no persistence) — shared by the interactive delete and by
-    // replaying a Section that was deleted in an earlier session (present in the static markup,
-    // but no longer listed in the saved zones snapshot)
-    function removeZoneDOM(id){
-      var head = grid.querySelector('.phase-head[data-zone="' + id + '"]');
-      var zoneDiv = grid.querySelector('.phase-zone[data-zone="' + id + '"]');
-      if (!head || !zoneDiv) return false;
-      var m = (zoneDiv.getAttribute('style') || '').match(/grid-row:\s*(\d+)\s*\/\s*(\d+)/);
-      if (!m) return false;
-      var headRow = +m[1], span = +m[2] - +m[1];
-      var placeholder = grid.querySelector('.zone-placeholder[data-phase="' + id + '"]');
-      head.remove();
-      if (placeholder) placeholder.remove();
-      zoneDiv.remove();
-      shiftRows(headRow + span, -span);
-      return true;
-    }
-
-    function removeZone(id){
-      var hasContent = Array.prototype.some.call(
-        grid.querySelectorAll('.lane-cell[data-phase="' + id + '"], .callout[data-phase="' + id + '"]'),
-        function(){ return true; }
-      );
-      if (hasContent) {
-        alert('ลบไม่ได้ — Section นี้ยังมีขั้นตอนอยู่ ให้ย้ายหรือลบขั้นตอนออกก่อน');
-        return;
-      }
-      if (!removeZoneDOM(id)) return;
-      persistZones();
-      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
-      if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
-    }
-    window.pslRemoveZone = removeZone;
-
-    (function replayZones(){
-      var saved = loadState('zones');
-      if (!saved) return;
-      saved.forEach(function(z){
-        if (!z.custom || grid.querySelector('.phase-head[data-zone="' + z.id + '"]')) return;
-        var n = parseInt(String(z.id).replace('zone-x', ''), 10);
-        if (!isNaN(n) && n > zoneSeq) zoneSeq = n;
-        var used = grid.querySelectorAll('.phase-head[data-zone]').length;
-        addZoneDOM(z.id, z.label, ZONE_PALETTE[used % ZONE_PALETTE.length]);
-      });
-      saved.forEach(function(z){
-        var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
-        if (!head) return;
-        head.setAttribute('data-zone-label', z.label);
-        var title = head.querySelector('.phase-head-title');
-        if (title) title.textContent = z.label;
-      });
-      // a Section present in the static markup but missing from this (non-null, so authoritative)
-      // saved snapshot was deleted in an earlier session and published — remove it here too
-      var keepIds = {};
-      saved.forEach(function(z){ keepIds[z.id] = true; });
-      Array.prototype.slice.call(grid.querySelectorAll('.phase-head[data-zone]')).forEach(function(head){
-        var zid = head.getAttribute('data-zone');
-        if (!keepIds[zid]) removeZoneDOM(zid);
-      });
-      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
-    })();
-
-    // pure DOM removal of a Process box (no persistence) — shared by the interactive delete and
-    // by replaying a box that was deleted in an earlier session
-    function removeBoxDOM(id){
-      var node = document.getElementById(id);
-      if (!node) return false;
-      var cell = node.closest('.lane-cell');
-      if (!cell) return false;
-      var at = rowOf(cell);
-      if (at == null) return false;
-      var pair = node.closest('.step-pair');
-      var sharesCell = pair && pair.querySelectorAll('.shape-process, .shape-decision, .shape-terminator').length > 1;
-      if (sharesCell) {
-        node.remove();
-      } else {
-        cell.remove();
-        if (!rowHasContent(at)) {
-          var badge = grid.querySelector('.step-badge[style*="grid-row:' + at + ';"]');
-          if (badge) badge.remove();
-          var divider = grid.querySelector('.row-divider[style*="grid-row:' + at + ';"]');
-          if (divider) divider.remove();
-          shiftRows(at + 1, -1);
-        }
-      }
-      delete STAGE_DETAILS[id];
-      delete ORIGINAL_DETAILS[id];
-      return true;
-    }
-
-    (function replayRemovedNodes(){
-      (loadState('removedNodes') || []).forEach(function(id){ removeBoxDOM(id); });
-    })();
-
-    // pure DOM reposition of a Process box (no persistence) — shared by the interactive move
-    // and by replaying a box that was moved in an earlier session. Returns the box's new
-    // afterRow/shape/step/label/meta (as actually applied) for the caller to persist, or null
-    // if the box no longer exists.
-    function moveBoxDOM(id, opts){
-      var node = document.getElementById(id);
-      if (!node) return null;
-      var oldCell = node.closest('.lane-cell');
-      if (!oldCell) return null;
-      var oldRow = rowOf(oldCell);
-      var pair = node.closest('.step-pair');
-      var sharesCell = pair && pair.querySelectorAll('.shape-process, .shape-decision, .shape-terminator').length > 1;
-
-      var oldBadgeEl = grid.querySelector('.step-badge[style*="grid-row:' + oldRow + ';"]');
-      var oldBadgeText = oldBadgeEl ? oldBadgeEl.textContent : 'ขั้นใหม่';
-      var label = (labelEl(node) || {}).textContent || '';
-      var metaText = (metaEl(node) || {}).textContent || '';
-      var shape = opts.shape || currentShape(node);
-
-      var removedRow = false;
-      if (sharesCell) {
-        node.remove();
-      } else {
-        oldCell.remove();
-        if (!rowHasContent(oldRow)) {
-          if (oldBadgeEl) oldBadgeEl.remove();
-          var oldDivider = grid.querySelector('.row-divider[style*="grid-row:' + oldRow + ';"]');
-          if (oldDivider) oldDivider.remove();
-          shiftRows(oldRow + 1, -1);
-          removedRow = true;
-        }
-      }
-
-      // the target row the caller computed may itself have shifted if the old position's row
-      // was removed above and sat before it
-      var targetAfterRow = opts.afterRow;
-      if (removedRow && targetAfterRow > oldRow) targetAfterRow -= 1;
-      var at = targetAfterRow + 1;
-      shiftRows(at, 1);
-
-      applyShapeTemplateToNode(node, shape);
-      var lbl = labelEl(node); if (lbl) lbl.textContent = label;
-      var meta = metaEl(node); if (meta) meta.textContent = metaText;
-
-      var dept = window.pslLanes.deptOfColumn(opts.col);
-      var cell = document.createElement('div');
-      cell.className = 'lane-cell';
-      cell.setAttribute('data-dept', dept);
-      cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + opts.col + ';');
-      cell.appendChild(node);
-
-      var badge = document.createElement('div');
-      badge.className = 'step-badge';
-      badge.setAttribute('style', 'grid-row:' + at + ';grid-column:1;');
-      badge.textContent = opts.step || oldBadgeText;
-
-      var divider = document.createElement('div');
-      divider.className = 'row-divider';
-      divider.setAttribute('style', 'grid-row:' + at + ';');
-
-      grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
-      if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
-
-      var zone = zoneForRow(at);
-      if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
-      removeZonePlaceholder(zone);
-
-      if (STAGE_DETAILS[id]) STAGE_DETAILS[id].shape = shape;
-
-      return { afterRow: targetAfterRow, col: opts.col, shape: shape, step: badge.textContent, label: label, meta: metaText };
-    }
-
-    (function replayBoxMoves(){
-      var moves = loadState('boxMoves') || {};
-      Object.keys(moves).forEach(function(id){
-        if (!document.getElementById(id)) return;
-        moveBoxDOM(id, moves[id]);
-      });
-    })();
-
-    function getAddedBoxes(){ return loadState('addedBoxes') || []; }
-    function saveAddedBoxes(list){ saveState('addedBoxes', list); }
-
-    // replay boxes that were added in an earlier session or published to the site
-    (function replay(){
-      // applySavedLayout() (in the drag-setup IIFE) already ran before this box existed, so a
-      // previous drag of this same box has to be re-applied here from the saved layout directly
-      var savedLayout = loadState('laneLayout') || {};
-      getAddedBoxes().forEach(function(b){
-        if (document.getElementById(b.id)) return;
-        var col = savedLayout[b.id] || b.col;
-        var at = b.afterRow + 1;
-        var shape = b.shape || 'process';
-        shiftRows(at, 1);
-        var badge = document.createElement('div');
-        badge.className = 'step-badge';
-        badge.setAttribute('style', 'grid-row:' + at + ';grid-column:1;');
-        badge.textContent = b.step;
-        var cell = document.createElement('div');
-        cell.className = 'lane-cell';
-        cell.setAttribute('data-dept', window.pslLanes.deptOfColumn(col));
-        cell.setAttribute('style', 'grid-row:' + at + ';grid-column:' + col + ';');
-        cell.innerHTML = '<div class="shape-' + shape + '" id="' + b.id + '">' + boxInnerHTML(shape, b.label, b.meta) + '</div>';
-        var divider = document.createElement('div');
-        divider.className = 'row-divider';
-        divider.setAttribute('style', 'grid-row:' + at + ';');
-        grid.appendChild(badge); grid.appendChild(cell); grid.appendChild(divider);
-        if (window.pslMakeDraggable) window.pslMakeDraggable(cell);
-        var zone = zoneForRow(at);
-        if (zone) { badge.setAttribute('data-phase', zone); cell.setAttribute('data-phase', zone); }
-        removeZonePlaceholder(zone);
-        if (!STAGE_DETAILS[b.id]) {
-          STAGE_DETAILS[b.id] = { title: b.label, dept: 'R&D', dayStart: null, duration: null,
-            formula: null, steps: [], equipment: null, layout: null, rate: null, unit: null,
-            bottlesFrom: null, qtyTo: null, note: null, doc: null, control: null,
-            boxLabel: b.label, boxMeta: b.meta || '', shape: shape };
-        }
-        if (window.pslRegisterNode) window.pslRegisterNode(b.id);
-      });
-    })();
-
-    // any Process box can be deleted now, not just ones added through this same feature —
-    // removeBoxDOM already tells apart a shared row/step-pair from a box that's the row's sole
-    // occupant, so the row only actually closes up when nothing else needs it
-    function removeBox(id){
-      if (!removeBoxDOM(id)) return;
-      var isCustom = id.indexOf('node-custom-') === 0;
-      var edits = loadEdits();
-      if (edits[id]) { delete edits[id]; saveEdits(edits); }
-      var layout = loadState('laneLayout') || {};
-      if (layout[id]) { delete layout[id]; saveState('laneLayout', layout); }
-      var moves = loadState('boxMoves') || {};
-      if (moves[id]) { delete moves[id]; saveState('boxMoves', moves); }
-      if (isCustom) {
-        saveAddedBoxes(getAddedBoxes().filter(function(b){ return b.id !== id; }));
-      } else {
-        var removed = loadState('removedNodes') || [];
-        if (removed.indexOf(id) === -1) saveState('removedNodes', removed.concat([id]));
-      }
-
-      if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
-      });
-    }
-
-    // reassigns a box's Role (lane/column), Stage (row position) and/or Section (via the target
-    // row's zone), and optionally its symbol — the same three things the add-box dialog asks for
-    function moveBox(id, opts){
-      var result = moveBoxDOM(id, opts);
-      if (!result) return;
-      var isCustom = id.indexOf('node-custom-') === 0;
-
-      var edits = loadEdits();
-      if (edits[id]) { edits[id].shape = result.shape; saveEdits(edits); }
-
-      var layout = loadState('laneLayout') || {};
-      if (layout[id]) { delete layout[id]; saveState('laneLayout', layout); }
-
-      if (isCustom) {
-        var list = getAddedBoxes().filter(function(b){ return b.id !== id; });
-        list.push({ id: id, step: result.step, label: result.label, meta: result.meta,
-          col: result.col, afterRow: result.afterRow, shape: result.shape });
-        saveAddedBoxes(list);
-      } else {
-        var moves = loadState('boxMoves') || {};
-        moves[id] = { col: result.col, afterRow: result.afterRow, shape: result.shape, step: result.step };
-        saveState('boxMoves', moves);
-      }
-
-      if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
-      });
-    }
-
-    window.pslAddBox = addBox;
-    window.pslRemoveBox = removeBox;
-    window.pslMoveBox = moveBox;
-    window.pslFlowState = function(){
-      return {
-        stageEdits: loadEdits(),
-        lanes: loadState('lanes'),
-        edgeLabels: loadState('edgeLabels'),
-        laneLayout: loadState('laneLayout'),
-        addedBoxes: getAddedBoxes(),
-        zones: loadState('zones'),
-        removedNodes: loadState('removedNodes'),
-        boxMoves: loadState('boxMoves'),
-        connEdits: loadState('connEdits')
-      };
-    };
-    window.pslNextRowChoices = function(zoneId){
-      var seen = {};
-      Array.prototype.forEach.call(grid.querySelectorAll('.step-badge'), function(b){
-        var r = rowOf(b);
-        if (r != null) seen[r] = b.textContent.trim();
-      });
-      var out = [];
-      // every zone needs at least one valid anchor even with zero Process boxes in it yet
-      // (a brand-new BU's zones start out completely empty) — the zone's own header row does
-      window.pslZoneList().forEach(function(z){
-        var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
-        var r = head && rowOf(head);
-        if (r != null) out.push({ row: r, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)', zone: z.id });
-      });
-      Object.keys(seen).map(Number).sort(function(a, b){ return a - b; }).forEach(function(r){
-        out.push({ row: r, label: seen[r], zone: zoneForRow(r) });
-      });
-      var lastRow = lastContentRow();
-      out.push({ row: lastRow, label: 'ท้ายสุดของผัง', zone: zoneForRow(lastRow) });
-      if (zoneId) out = out.filter(function(r){ return r.zone === zoneId; });
-      return out;
-    };
-  })();
-
-  /* ---------- the add-box form, and publishing edits back to the repository ---------- */
+  /* ---------- the add-box/add-Section/add-connection dialogs, and publishing to Supabase ---------- */
+  // No more shift-math, tombstones, or replay order here — addNode/moveNode/removeNode (and
+  // addRole/pslAddZone/etc, all defined near the top of this file) mutate the ROLES/ZONES/
+  // NODES/CONNECTIONS arrays directly and call render(); this IIFE only wires the dialog UI
+  // around them, mirroring how org-chart.js's own add/edit dialogs are just thin wrappers
+  // around its NODES/LEVELS mutations.
 
   (function(){
     var bar = document.querySelector('.focus-bar');
     var grid = document.getElementById('flow-grid');
     var dlg = document.getElementById('add-box-dialog');
     var pubDlg = document.getElementById('publish-dialog');
-    if (!bar || !grid || !dlg || !pubDlg) return;
+    if (!bar || !grid || !dlg || !pubDlg || !FLOW.hasProcessDb) return;
 
     function mkBtn(id, text){
       var b = document.createElement('button');
@@ -2407,11 +1756,11 @@
     // need "แก้ไขผัง" (edit mode) on, same as the lane tools, not just being logged in
     addBtn.hidden = zoneBtn.hidden = !(window.pslIsEditor && window.pslIsEditor() && grid.hasAttribute('data-editing'));
     if (connBtn) connBtn.hidden = addBtn.hidden;
-    var pubBtn = FLOW.repo ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
+    var pubBtn = FLOW.hasProcessDb ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
     // backup/restore are safety nets around publishing, not part of editing the flow itself —
     // visible whenever logged in, same as pubBtn, no need for "แก้ไขผัง" edit mode
-    var backupBtn = FLOW.repo ? mkBtn('backup-btn', 'สำรองข้อมูล') : null;
-    var restoreBtn = FLOW.repo ? mkBtn('restore-btn', 'คืนค่า') : null;
+    var backupBtn = FLOW.hasProcessDb ? mkBtn('backup-btn', 'สำรองข้อมูล') : null;
+    var restoreBtn = FLOW.hasProcessDb ? mkBtn('restore-btn', 'คืนค่า') : null;
 
     // role names and step labels are editable, so they reach this markup as untrusted text
     function esc(s){
@@ -2425,40 +1774,36 @@
       return '<option value="' + o.value + '">' + esc(o.label) + '</option>';
     }).join('');
 
-    // one unified list spanning every Section, grouped under an <optgroup> per Section —
-    // the Section itself is never a separate field the user picks: it's implied by whichever
-    // anchor row they choose here, and `addBox`/`moveBox` derive it straight from that row
-    // (zoneForRow(at)) regardless. An earlier version filtered this list down to a single
-    // Section chosen from its own dropdown (defaulting to the LAST one), which meant every
-    // earlier Section's steps were invisible until you noticed and changed that dropdown first —
-    // in effect, inserting a step anywhere but the very end of the flow looked impossible.
+    // one unified list spanning every Section, grouped under an <optgroup> per Section — the
+    // Section itself is never a separate field the user picks: it's implied by whichever
+    // anchor they choose here. Each option's value is "zoneId|rowOrder" (rowOrder -1 = "start
+    // of this zone") — a single string that carries the (zone, row) pair addNode/moveNode need
+    // as one atomic unit, so two boxes placed at "the same anchor" can never end up with
+    // inconsistent zone/row_order values (see the schema note in 0002_process_flow.sql).
     function populateAfterChoices(){
       var afterField = dlg.querySelector('[data-f="after"]');
-      var choices = window.pslNextRowChoices(null);
-      var zones = window.pslZoneList();
+      var choices = window.pslNextRowChoices(null); // [{zone, rowOrder, label}]
+      var zones = window.pslZoneList(); // [{id, name}]
       if (!zones.length) {
         afterField.innerHTML = choices.map(function(r){
-          return '<option value="' + r.row + '">' + esc(r.label) + '</option>';
+          return '<option value="' + r.zone + '|' + r.rowOrder + '">' + esc(r.label) + '</option>';
         }).join('');
         return;
       }
       var byZone = {};
-      choices.forEach(function(r){
-        var key = r.zone || '';
-        (byZone[key] = byZone[key] || []).push(r);
-      });
+      choices.forEach(function(r){ (byZone[r.zone] = byZone[r.zone] || []).push(r); });
       afterField.innerHTML = zones.map(function(z){
-        var rows = (byZone[z.id] || []).sort(function(a, b){ return a.row - b.row; });
+        var rows = byZone[z.id] || [];
         if (!rows.length) return '';
         return '<optgroup label="' + esc(z.name) + '">' +
-          rows.map(function(r){ return '<option value="' + r.row + '">' + esc(r.label) + '</option>'; }).join('') +
+          rows.map(function(r){ return '<option value="' + z.id + '|' + r.rowOrder + '">' + esc(r.label) + '</option>'; }).join('') +
           '</optgroup>';
       }).join('');
     }
 
     function populateCol(){
       dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
-        return '<option value="' + l.col + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
+        return '<option value="' + l.id + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
       }).join('');
     }
 
@@ -2481,16 +1826,8 @@
     // content (label/meta) is edited separately, through "แก้ไขข้อมูล", so those fields stay hidden here
     window.pslOpenMoveDialog = function(nodeId){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-      var node = document.getElementById(nodeId);
-      if (!node) return;
-      var cell = node.closest('.lane-cell');
-      var colM = (cell.getAttribute('style') || '').match(/grid-column:\s*(\d+)/);
-      var curCol = colM ? colM[1] : null;
-      var rowM = (cell.getAttribute('style') || '').match(/grid-row:\s*(\d+)/);
-      var curRow = rowM ? parseInt(rowM[1], 10) : null;
-      var curShape = ['process', 'terminator', 'decision'].filter(function(s){
-        return node.classList.contains('shape-' + s);
-      })[0] || 'process';
+      var n = nodeById(nodeId);
+      if (!n) return;
 
       dlg.dataset.mode = 'move';
       dlg.dataset.editId = nodeId;
@@ -2499,19 +1836,22 @@
       dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = true; });
       populateCol();
       populateAfterChoices();
-      if (curCol) dlg.querySelector('[data-f="col"]').value = curCol;
-      if (curRow != null) {
-        // default "after" to the anchor immediately above the box's current spot, so opening
-        // the move dialog starts near where the box already is instead of the very first option
-        var afterField = dlg.querySelector('[data-f="after"]');
-        var best = null;
-        Array.prototype.forEach.call(afterField.options, function(o){
-          var r = parseInt(o.value, 10);
-          if (r < curRow && (best == null || r > best)) best = r;
-        });
-        if (best != null) afterField.value = String(best);
-      }
-      shapeField.value = curShape;
+      dlg.querySelector('[data-f="col"]').value = n.role_id;
+
+      // default "after" to the anchor immediately above the box's current spot (same zone,
+      // largest row_order still less than the box's own), so opening the move dialog starts
+      // near where the box already is instead of the very first option
+      var afterField = dlg.querySelector('[data-f="after"]');
+      var best = null;
+      Array.prototype.forEach.call(afterField.options, function(o){
+        var parts = o.value.split('|');
+        if (parts[0] !== n.zone_id) return;
+        var ro = parseFloat(parts[1]);
+        if (ro < n.row_order && (best == null || ro > best)) best = ro;
+      });
+      if (best != null) afterField.value = n.zone_id + '|' + best;
+
+      shapeField.value = n.shape;
       dlg.querySelector('[data-f="step"]').value = '';
       dlg.hidden = false;
     };
@@ -2550,12 +1890,14 @@
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
     dlg.querySelector('[data-act="add"]').addEventListener('click', function(){
       var shape = shapeField.value || 'process';
-      var col = parseInt(dlg.querySelector('[data-f="col"]').value, 10);
-      var afterRow = parseInt(dlg.querySelector('[data-f="after"]').value, 10);
+      var roleId = dlg.querySelector('[data-f="col"]').value;
+      var afterParts = dlg.querySelector('[data-f="after"]').value.split('|');
+      var zoneId = afterParts[0];
+      var afterRowOrder = parseFloat(afterParts[1]);
       var step = dlg.querySelector('[data-f="step"]').value.trim();
 
       if (dlg.dataset.mode === 'move') {
-        window.pslMoveBox(dlg.dataset.editId, { col: col, afterRow: afterRow, shape: shape, step: step || undefined });
+        window.pslMoveBox(dlg.dataset.editId, { roleId: roleId, zoneId: zoneId, afterRowOrder: afterRowOrder, shape: shape, step: step || undefined });
         dlg.hidden = true;
         return;
       }
@@ -2566,8 +1908,9 @@
         label: label,
         meta: dlg.querySelector('[data-f="meta"]').value.trim(),
         step: step,
-        col: col,
-        afterRow: afterRow,
+        roleId: roleId,
+        zoneId: zoneId,
+        afterRowOrder: afterRowOrder,
         shape: shape
       });
       dlg.hidden = true;
@@ -2575,8 +1918,6 @@
 
     if (!pubBtn) return;
 
-    // the actual git write happens inside the git-write Edge Function — this tab never holds
-    // any git token, only the Supabase session pslGitApi() sends along as a bearer JWT
     function say(msg, kind){
       var box = pubDlg.querySelector('.publish-status');
       box.textContent = msg || '';
@@ -2585,37 +1926,21 @@
 
     pubBtn.addEventListener('click', function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-      pubDlg.querySelector('[data-f="msg"]').value = 'อัปเดตผัง ' + (FLOW.bu || '') + ' จากหน้าเว็บ';
       say('');
       pubDlg.hidden = false;
     });
     pubDlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ pubDlg.hidden = true; });
 
-    function fileBody(){
-      return '/* บันทึกจากหน้าเว็บ — เก็บเฉพาะส่วนที่แก้ไปจากผังต้นฉบับ\n' +
-             '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
-             'window.FLOW_OVERRIDES = ' + JSON.stringify(window.pslFlowState(), null, 2) + ';\n';
-    }
-
     pubDlg.querySelector('[data-act="publish"]').addEventListener('click', function(){
       if (!window.pslIsEditor()) { say('ต้องเข้าสู่ระบบก่อน', 'error'); return; }
-      var msg = pubDlg.querySelector('[data-f="msg"]').value.trim() || 'อัปเดตผังจากหน้าเว็บ';
-      var path = (FLOW.bu || 'BU') + '/overrides.js';
-
       say('กำลังบันทึก…');
-      var content = fileBody();
-      // the GET-sha-then-PUT/POST dance against Codeberg now happens entirely inside
-      // the git-write Edge Function (see supabase/functions/git-write) — this just
-      // hands over the final content and lets the server do the rest
-      window.pslGitApi(path, content, msg)
+      window.pslPublishProcess()
         .then(function(){
-          say('บันทึกแล้ว — Codeberg Pages จะ deploy ใหม่ภายใน 1–2 นาที', 'ok');
-          // this tab already has these edits applied locally — don't let the
-          // live-update watcher below mistake the server catching up for someone else's edit
-          if (window.pslMarkOverridesFresh) window.pslMarkOverridesFresh(content);
-          // the draft just became the published baseline — no more "unsaved changes" warning,
-          // and anything edited from here has something correct underneath it to merge with
-          window.pslClearDraft(window.pslFlowState());
+          say('บันทึกแล้ว — เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ', 'ok');
+          // this tab already has these edits applied locally — don't let the live-update
+          // subscription below mistake the server catching up for someone else's edit
+          if (window.pslMarkProcessOverridesFresh) window.pslMarkProcessOverridesFresh();
+          setTimeout(function(){ pubDlg.hidden = true; }, 800);
         })
         .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
     });
@@ -2626,10 +1951,12 @@
     if (backupBtn) backupBtn.addEventListener('click', function(){
       var payload = {
         type: 'psl-backup',
-        version: 1,
+        version: 2, // v2: processOverrides is {roles,zones,nodes,connections} from Supabase,
+                    // not the old git-diff shape ({stageEdits,lanes,...}) — a v1 backup file
+                    // predates this migration and cannot be restored with this build
         bu: FLOW.bu || '',
         exportedAt: new Date().toISOString(),
-        flowOverrides: window.pslPublishedFlowState ? window.pslPublishedFlowState() : null,
+        processOverrides: window.pslPublishedProcessState ? window.pslPublishedProcessState() : null,
         orgOverrides: (window.pslOrg && window.pslOrg.publishedState) ? window.pslOrg.publishedState() : null
       };
       var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2644,9 +1971,9 @@
     });
 
     /* ---------- restore: publish a previously-downloaded backup file back over the current
-       published state (both Process flow's overrides.js via git and Org Chart's Supabase
-       tables via RPC, whichever the file has) — the only undo path, since a publish otherwise
-       cannot be reverted from the page itself ---------- */
+       published state (both Process flow and Org Chart go through their own Supabase RPC now —
+       neither touches git any more) — the only undo path, since a publish otherwise cannot be
+       reverted from the page itself ---------- */
     if (restoreBtn) {
       var restoreInput = document.createElement('input');
       restoreInput.type = 'file';
@@ -2668,8 +1995,8 @@
           var data;
           try { data = JSON.parse(String(reader.result)); }
           catch (e) { alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองที่ถูกต้อง (เปิดอ่านเป็น JSON ไม่ได้)'); return; }
-          if (!data || data.type !== 'psl-backup' || (!data.flowOverrides && !data.orgOverrides)) {
-            alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลของเว็บนี้ หรือไม่มีข้อมูลให้คืนค่า');
+          if (!data || data.type !== 'psl-backup' || (!data.processOverrides && !data.orgOverrides)) {
+            alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลของเว็บนี้ หรือไม่มีข้อมูลให้คืนค่า (ไฟล์สำรองเก่าจากก่อนย้ายผัง Process ไป Supabase ใช้กับเวอร์ชันนี้ไม่ได้แล้ว)');
             return;
           }
           if (data.bu && FLOW.bu && data.bu !== FLOW.bu &&
@@ -2680,14 +2007,9 @@
           if (!confirm('จะคืนค่าเว็บกลับไปเป็นข้อมูลที่สำรองไว้เมื่อ ' + when + ' ทับข้อมูลปัจจุบันบนเว็บทันที — ต้องการดำเนินการต่อหรือไม่?')) return;
 
           var jobs = [];
-          if (data.flowOverrides) {
-            var flowContent = '/* คืนค่าจากไฟล์สำรอง (' + when + ') ผ่านหน้าเว็บ\n' +
-              '   ไฟล์นี้ถูกเขียนทับทั้งไฟล์ทุกครั้งที่กดบันทึก */\n' +
-              'window.FLOW_OVERRIDES = ' + JSON.stringify(data.flowOverrides, null, 2) + ';\n';
-            jobs.push(window.pslGitApi((FLOW.bu || 'BU') + '/overrides.js', flowContent, 'คืนค่าผังจากไฟล์สำรอง (' + when + ')'));
+          if (data.processOverrides && window.pslRestoreProcessFromBackup) {
+            jobs.push(window.pslRestoreProcessFromBackup(data.processOverrides));
           }
-          // org data no longer goes through git at all — restoring it means calling the same
-          // publish_org_chart RPC "บันทึกขึ้นเว็บ" uses, just with the backup's levels/nodes
           if (data.orgOverrides && window.pslOrg && window.pslOrg.restoreFromBackup) {
             jobs.push(window.pslOrg.restoreFromBackup(data.orgOverrides));
           }
@@ -2714,20 +2036,14 @@
     });
   })();
 
-  /* ---------- live update: other open pages pick up a published change on their own ---------- */
+  /* ---------- live update: other open pages pick up a published change on their own, via
+     Supabase Realtime on process_meta (bumped once per publish_process call) instead of the
+     old 30s poll of overrides.js's raw text — matches org-chart.js's own Realtime pattern ---------- */
 
   (function(){
-    // only meaningful once the page is actually served (fetch of overrides.js needs a real origin)
-    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-    // the tag is written with a cache-busting query string (see index.html), so match loosely
-    var scriptEl = document.querySelector('script[src*="overrides.js"]');
-    if (!scriptEl) return;
-    var url = scriptEl.src;
-    var baseline = null; // the overrides.js text this page was rendered from
+    if (!FLOW.hasProcessDb || !window.sb) return;
+    var suppressUntil = 0; // this tab's own publish echoing back — ignore it briefly instead of reloading itself
 
-    function bust(u){ return u + (u.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(); }
-
-    // don't yank the page away from someone mid-action — wait for a natural pause instead
     function midEdit(){
       // an unpublished draft never survives a refresh — never auto-reload it away silently
       if (window.pslIsDirty && window.pslIsDirty()) return true;
@@ -2755,28 +2071,16 @@
       host.insertBefore(b, host.firstChild);
     }
 
-    function check(){
-      if (document.visibilityState !== 'visible') return;
-      fetch(bust(url), { cache: 'no-store' })
-        .then(function(r){ return r.ok ? r.text() : null; })
-        .then(function(text){
-          if (text == null) return;
-          if (baseline === null) { baseline = text; return; } // first read just establishes the baseline
-          if (text === baseline) return;
-          if (midEdit()) { showBanner(); return; }
-          location.reload();
-        })
-        .catch(function(){});
-    }
+    window.sb.channel('process-' + (FLOW.bu || 'BU'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'process_meta', filter: 'bu=eq.' + (FLOW.bu || 'BU') }, function(){
+        if (Date.now() < suppressUntil) return;
+        if (midEdit()) { showBanner(); return; }
+        location.reload();
+      })
+      .subscribe();
 
-    check();
-    setInterval(check, 30000);
-    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') check(); });
-
-    window.pslCheckLiveOverrides = check; // exposed for tests, not a normal call site
-    // the tab that just published already has these edits applied — treat its own write as the new baseline
-    window.pslMarkOverridesFresh = function(text){
-      baseline = text;
+    window.pslMarkProcessOverridesFresh = function(){
+      suppressUntil = Date.now() + 5000;
       var b = document.getElementById('live-update-banner');
       if (b) b.hidden = true;
     };

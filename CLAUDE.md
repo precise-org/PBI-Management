@@ -15,9 +15,11 @@
   ใช้ `org-chart.js` ตัวเดียวกับ BU102 ทุกประการ พิสูจน์ว่า org-chart.js เป็น engine กลางที่ BU-agnostic
   จริงตามที่ตั้งใจออกแบบไว้ (แค่มี `#org-tree`/`#org-toolbar` + แถว `bu = 'BU101'` ใน Supabase ก็ใช้งานได้
   ทันที ไม่ต้องแก้ตัว engine เลย)
-- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `overrides.js`, `actuals.js`
-  (ผัง Organization — ดูหัวข้อด้านล่าง)
-- `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`)
+- `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `flow-data.js`, `actuals.js`
+  (ผัง Organization — ดูหัวข้อด้านล่าง) — **`overrides.js` ถูกลบออกจาก repo แล้ว** ตั้งแต่ผัง Process ย้าย
+  ไป Supabase (ดูหัวข้อ "ผัง Process" ด้านล่าง) — `flow-data.js` เหลือแค่ `{bu, hasProcessDb: true}`
+- `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`) — ข้อมูลผัง Process
+  อ่าน/เขียนจาก Supabase โดยตรง ไม่มี localStorage/git diff เหลืออยู่แล้ว (ดูหัวข้อ "ผัง Process" ด้านล่าง)
 - `org-chart.js` (root) — เอนจินผัง Organization กลาง (แยกจาก flow-engine.js แต่ reuse
   `pslIsEditor()`/`pslAuthReady`/`pslOpenInlineEditor` จากมัน — ต้องโหลดหลัง flow-engine.js เสมอ)
 - `supabase-client.js` (root) — สร้าง Supabase client + ระบบล็อกอินรายคน (ดูหัวข้อ "ฐานข้อมูล
@@ -25,8 +27,12 @@
   `vault.js` ที่ถูกลบออกจาก repo แล้ว)
 - `supabase/` (root) — ไฟล์ SQL/Edge Function ที่รันครั้งเดียวตอนตั้ง Supabase project (ไม่ได้ถูกเสิร์ฟ
   เป็นส่วนหนึ่งของเว็บ เก็บไว้ใน repo เพื่อ reproducibility): `migrations/0001_org_chart.sql` (schema +
-  RLS), `seed/org_chart_seed.sql` (ย้ายข้อมูลเดิมจาก org-data.js/org-overrides.js ครั้งเดียว),
-  `functions/git-write/index.ts` (Edge Function ที่ยังคุม token เขียน Codeberg สำหรับผัง Process)
+  RLS ผัง Organization), `migrations/0002_process_flow.sql` (schema + RLS ผัง Process — ดูหัวข้อ
+  "ผัง Process" ด้านล่าง), `seed/org_chart_seed.sql`/`seed/process_flow_seed.sql` (ย้ายข้อมูลเดิมของ
+  แต่ละผังเข้า Supabase ครั้งเดียว), `functions/git-write/index.ts` (Edge Function เดิมที่เคยคุม token
+  เขียน Codeberg ให้ผัง Process ผ่าน `<BU>/overrides.js` — **ตอนนี้ไม่มีอะไรเรียกใช้ฟังก์ชันนี้แล้ว** ตั้งแต่
+  ผัง Process ย้ายไป Supabase เหมือนผัง Organization ทั้งคู่แล้ว เก็บไว้เฉยๆ เป็น cleanup candidate
+  ในอนาคต ยังไม่ได้ลบทิ้งจริง)
 
 ## ขั้นตอนการทำงาน (สำคัญ)
 
@@ -36,7 +42,7 @@
    รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
    พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `supabase-client.js`,
-   `stage-details.js`, `flow-data.js`, `overrides.js`, `actuals.js`) ผ่าน `files` —
+   `stage-details.js`, `flow-data.js`, `actuals.js`) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../supabase-client.js` /
    `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish
    ทุกไฟล์แบบ flat — **หน้า preview จะล็อกอินไม่ได้จริงถ้ายังไม่ได้ใส่ URL/anon key จริงใน
@@ -92,42 +98,14 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
 
 - `<html data-theme="light">` บังคับธีมสว่างทุกหน้า
 - ผัง swimlane ของ BU102 เป็น CSS Grid — คอลัมน์ 1 = เลขขั้นตอน, 2–8 = lane ตาม Role
-  ตำแหน่งกำหนดด้วย inline `style="grid-row:N;grid-column:M;"` (JS อ่านค่าจากตรงนี้ตอน runtime)
+  ตำแหน่งกำหนดด้วย inline `style="grid-row:N;grid-column:M;"` แต่**ตอนนี้ `#flow-grid` เป็นคอนเทนเนอร์
+  เปล่าใน static HTML แล้ว** (เหมือน `#org-tree` ของผัง Organization) — `render()` ใน flow-engine.js
+  เป็นคนสร้าง DOM ทั้งหมดขึ้นใหม่จาก `ROLES`/`ZONES`/`NODES`/`CONNECTIONS` ทุกครั้งที่มีการแก้ไข ไม่มี
+  static markup ให้ diff/replay ทับอีกต่อไป (ดูหัวข้อ "ผัง Process" ด้านล่างสำหรับรายละเอียดเต็ม)
 - แบ่งพื้นที่ปฏิบัติงาน 2 โซน: ในห้อง LAB (ขั้น 1–10B) / นอกห้อง LAB (ขั้น 11–16)
-- `focus`/`phase` (ตัวกรองมุมมอง) ยังเก็บใน localStorage แบบถาวรตามปกติ — แต่
-  `stageEdits`/`lanes`/`edgeLabels`/`laneLayout`/`addedBoxes`/`zones`
-  (6 key ที่ประกอบเป็น `pslFlowState()`) **ไม่เก็บ localStorage อีกแล้ว** อยู่ในตัวแปร `DRAFT`
-  ในหน่วยความจำเท่านั้น — แก้ไขแล้วไม่กดบันทึกขึ้นเว็บ รีเฟรชแล้วหายกลับไปเป็นค่าที่เผยแพร่ล่าสุด
-  (`beforeunload` เตือนก่อนเสมอถ้ามีแก้ค้างอยู่ `window.pslIsDirty()`) — กด "บันทึกขึ้นเว็บ" สำเร็จ
-  จะเรียก `window.pslClearDraft(window.pslFlowState())` ทำให้ draft กลายเป็น baseline ใหม่ทันที
+- `focus`/`phase` (ตัวกรองมุมมอง) ยังเก็บใน localStorage แบบถาวรตามปกติ
 - ข้อมูลนำ (intro) ซ่อนเสมอตอนโหลด ไม่จำสถานะ — กดปุ่มเปิดดูได้ แต่รีเฟรชแล้วกลับมาซ่อน
-- เพิ่ม Role ได้ตอน runtime — คอลัมน์ที่อยู่ขวาของจุดแทรกจะถูกเลื่อนทั้งหมด อย่า hardcode เลข
-  คอลัมน์ในโค้ดใหม่ ให้อ่านจาก `window.pslLanes.roleHeads()` แทน — Role ทุกตัว (เดิม+เพิ่มใหม่)
-  มีข้อความเล็กใต้ชื่อได้ (`.lane-head-tag` เช่น "IN-LAB"/"NON-LAB") แก้ผ่านปุ่ม "แก้ Tag" ใน
-  lane-head-tools (คู่กับ "แก้ชื่อ"/"ลบ") — ตอน "+ เพิ่ม Role" จะถามชื่อก่อนแล้ว **บันทึก Role ทันที**
-  จากนั้นค่อยเปิด prompt ที่สองถาม tag ต่อ (เว้นว่างได้ ไม่ผูกกับการบันทึกชื่อ) เพื่อไม่ให้กด "ยกเลิก"
-  ตอนถาม tag แล้ว Role ที่เพิ่งเพิ่มหายไปทั้งอัน — ฟิลด์ `tag` เก็บใน `lanes` state (`persist()`) คู่กับ
-  `name`/`dept` เหมือนกัน replay ต้องเช็ค `hasOwnProperty('tag')` ก่อน apply (state เก่าก่อนมีฟีเจอร์นี้
-  ไม่มี key `tag` เลย ต้องไม่ตีความว่า "ลบ tag ทิ้ง") — เปิด prompt ตัวที่สองต้องหน่วงด้วย `setTimeout(...,0)`
-  เพราะ `commitEditor()` ของ inline-editor ตัวเดียวกันจะเรียก `closeEditor()` ต่อท้ายเสมอ ถ้าเปิด prompt
-  ใหม่แบบ synchronous ในนั้นจะโดนปิดทันที
-- ถ้าเพิ่ม/ลบแถวในผัง ต้องไล่แก้ `grid-row` ทุกตัวให้ครบ รวม row-divider และขอบเขตแถบโซน
-- **ทุกการเขียนไฟล์กลับขึ้น repo ไปผ่าน `window.pslGitApi(path, content, message)` ที่เดียวเท่านั้น**
-  (นิยามใน `supabase-client.js`, ย้ายมาจาก `flow-engine.js` เดิมตอนย้ายไป Supabase — ดูหัวข้อ
-  "ฐานข้อมูล (Supabase)") — **สัญญาณ (signature) เปลี่ยนไปจากเดิม**: ไม่มีพารามิเตอร์ `token` อีกต่อไป
-  (ไม่มี git token อยู่ในเบราว์เซอร์เลยตั้งแต่ย้ายมาใช้ Supabase Edge Function) และไม่ต้องทำ
-  GET-sha-then-PUT/POST เองฝั่ง client อีกแล้ว (Edge Function จัดการให้หมด) — เหลือแค่ Process flow's
-  `<BU>/overrides.js` กับ backup-restore ที่ยังเรียกใช้ (Org Chart เขียนตรงเข้า Supabase table ไม่ผ่าน
-  git แล้ว) **ห้ามเขียน `fetch()` ไปหา API ของ git host ตรงๆ ที่อื่นเด็ดขาด**
-- `<BU>/overrides.js` คือสิ่งที่ปุ่ม "บันทึกขึ้นเว็บ" เขียนทับ —
-  โหลดด้วย `document.write` แบบใส่ query string กันแคชเสมอ (`?v=` + timestamp) ห้ามเปลี่ยนกลับเป็น
-  `<script src="overrides.js">` ตรงๆ เพราะ Pages (ทั้ง GitHub และ Codeberg) ตั้ง `Cache-Control`
-  แบบมี max-age ให้ static asset — ถ้าไม่กันแคช หน้าที่เคยโหลดมาก่อนจะเห็นของเก่าแม้ reload แล้ว
-- flow-engine.js มี watcher (`pslCheckLiveOverrides`) poll `overrides.js` ทุก 30 วิ (เฉพาะตอน tab
-  visible) เทียบเนื้อหากับ baseline ตอนโหลด ถ้าต่างและผู้ใช้ไม่ได้กำลังแก้อะไรอยู่ (ไม่มี dialog/edit-mode
-  เปิดค้าง) จะ auto-reload ให้เอง ถ้ากำลังแก้อยู่จะขึ้น banner ให้กดโหลดเองแทน — ฝั่งที่กด "บันทึกขึ้นเว็บ"
-  เองจะเรียก `pslMarkOverridesFresh()` ตั้ง baseline ใหม่ทันทีเพื่อไม่ auto-reload ตัวเอง
-- ปุ่มแก้ไขทั้งหมด (เคบับเมนู, แก้ไขผัง, บันทึกขึ้นเว็บ, ลากกล่องย้ายเลน) ถูกกันไว้หลัง
+- ปุ่มแก้ไขทั้งหมด (เคบับเมนู, แก้ไขผัง, บันทึกขึ้นเว็บ) ถูกกันไว้หลัง
   `window.pslIsEditor()` — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยบัญชี Supabase ก่อน องค์ประกอบใหม่ที่ต้องมี
   `data-editor-only` ให้ถูกซ่อน/แสดงถูกต้อง ต้องเรียก `applyEditorState()`-compatible sweep เอง
   หรือติด attribute แล้วปล่อยให้ sweep จัดการ — ส่วน **"+เพิ่มกล่อง Process" และ "+เพิ่ม Section"
@@ -159,7 +137,10 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     (`signInWithPassword`/`signOut`) **ไม่มีหน้าสมัครสมาชิกในเว็บเลย** — บัญชีสร้างโดย admin ผ่าน
     Supabase Dashboard เท่านั้น (ปิด public sign-up ไว้ที่ฝั่ง Supabase ด้วย) ล็อกอินสำเร็จไม่ได้แปลว่า
     แก้ไขได้ทันที — บัญชีใหม่ role เป็น `null` เสมอ (fail-closed) จนกว่า admin จะไปตั้งใน Table Editor
-  - `window.pslGitApi(path, content, message)` — ดูหัวข้อ `pslGitApi` ด้านบน (ย้ายมาจาก flow-engine.js)
+  - `window.pslGitApi(path, content, message)` — **ตอนนี้ไม่มี caller เหลือแล้วสักที่เดียวในเว็บ**
+    (เดิมย้ายมาจาก flow-engine.js ตอน Process ยังเขียนผ่าน git — ตั้งแต่ผัง Process ย้ายไป Supabase
+    ด้วยแล้ว เหมือนผัง Organization ก่อนหน้า ไม่มีอะไรเรียกฟังก์ชันนี้อีก) ยังไม่ได้ลบทิ้งเผื่อ cleanup
+    ทีหลัง — ดูหัวข้อ `git-write` ด้านล่างประกอบ
   - `window.pslCurrentUserEmail()` — ใช้โชว์ในปุ่ม auth-btn ตอน login แล้ว (`"name@co.com · ออกจากระบบ"`)
   — **`supabase/` (root, ไม่ได้เสิร์ฟเป็นส่วนหนึ่งของเว็บ แค่เก็บไว้ใน repo):**
   - `migrations/0001_org_chart.sql` — รันครั้งเดียวใน Supabase SQL Editor ตอนตั้ง project ใหม่ สร้าง
@@ -173,27 +154,22 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     `publish_org_chart(p_bu, p_levels, p_nodes)` (`security invoker` โดยตั้งใจ — DELETE/INSERT ข้างใน
     รันด้วยสิทธิ์ผู้เรียกเอง จึงโดน RLS ของ `org_levels_write`/`org_nodes_write` บังคับให้อัตโนมัติ ไม่ต้อง
     เช็ค role ซ้ำในฟังก์ชันเอง)
-  - `seed/org_chart_seed.sql` — ย้ายข้อมูลเดิมจาก `org-data.js`(BU101, seed เปล่า)/`org-overrides.js`
-    (BU102, ของจริงที่เคย publish ไว้) เข้า Supabase ครั้งเดียวตอน migrate — คัดลอกมาจากเนื้อหาไฟล์จริง
-    ตอน migrate เป๊ะ ไม่ใช่ข้อมูลสมมติ
-  - `functions/git-write/index.ts` — Supabase Edge Function (Deno) ถือ Codeberg PAT ตัวเดียวเป็น
-    secret ฝั่ง server เท่านั้น (`CODEBERG_PAT`, ไม่เคยหลุดมาเบราว์เซอร์อีกเลยนับจากนี้ — ต่างจาก
-    `vault.js` เดิมที่ถอดรหัสได้จากฝั่ง client) — **เหตุผลที่ยังต้องมี Edge Function ทั้งที่ Org Chart
-    ย้ายไป Supabase แล้ว:** ผัง Process (`<BU>/overrides.js`) ยังคงเก็บผ่าน git เหมือนเดิมโดยตั้งใจ
-    (ไม่ได้อยู่ใน scope ของการย้ายรอบนี้) แต่ต้องมีทางเขียน Codeberg ได้ต่อไปแม้ไม่มี token ฝั่ง client
-    แล้ว — ฟังก์ชันนี้ตรวจ JWT ของ session ผู้เรียก (`supabase.auth.getUser`) เช็ค role ใน `profiles`
-    ผ่าน service-role client แยกต่างหาก (`SB_SERVICE_ROLE_KEY`, secret อีกตัว) **fail closed ถ้า role
-    เป็น null/ไม่มีแถวเลย** แล้วเช็ค `path` กับ allowlist regex `^(BU101|BU102)\/overrides\.js$` **ก่อน**
-    แตะ git ทุกครั้ง (จุดสำคัญที่สุดที่พลาดไม่ได้ — ไม่งั้น editor JWT ใดๆ จะเขียนไฟล์อะไรก็ได้ในทั้ง repo
-    ผ่านฟังก์ชันนี้) จากนั้นทำ GET-sha-then-PUT/POST กับ Forgejo contents API เองฝั่ง server (ย้ายตรรกะ
-    เดิมของ `pslGitApi`/publish flow จาก client มาไว้ที่นี่ทั้งดุ้น) — deploy ด้วย
-    `supabase functions deploy git-write` ตั้ง secret ด้วย `supabase secrets set CODEBERG_PAT=...
-    SB_SERVICE_ROLE_KEY=...` (ไม่เคยผ่านมือ Claude หรือเข้า repo เด็ดขาด)
-  - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียว (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** สร้าง Supabase project
-    → รัน migration แล้ว seed SQL ใน SQL Editor → deploy Edge Function + ตั้ง secret 2 ตัว → ปิด
-    "Allow public sign-ups" ใน Authentication → Settings → สร้างบัญชีทีมใน Authentication → Users
-    ทีละคน แล้วตั้ง `role` ในตาราง `profiles` (Table Editor) ให้แต่ละคน → ส่ง Project URL + anon key
-    กลับมาใส่ใน `supabase-client.js`
+  - `seed/org_chart_seed.sql`/`seed/process_flow_seed.sql` — ย้ายข้อมูลเดิมของแต่ละผังเข้า Supabase
+    ครั้งเดียวตอน migrate — คัดลอก/generate มาจากเนื้อหาจริงตอน migrate เป๊ะ ไม่ใช่ข้อมูลสมมติ (ผัง
+    Process ใช้วิธี generate จากหน้าเว็บจริงแล้ว verify ด้วยสคริปต์แยก แทนการ transcribe ด้วยมือ — ดู
+    หัวข้อ "ผัง Process" ด้านล่าง)
+  - `functions/git-write/index.ts` — Supabase Edge Function (Deno) เดิมถือ Codeberg PAT เป็น secret
+    ฝั่ง server เท่านั้น (`CODEBERG_PAT`) ไว้เขียน `<BU>/overrides.js` ของผัง Process แทน client ที่ไม่มี
+    git token อีกต่อไป — **ตอนนี้ไม่มีอะไรเรียกใช้ฟังก์ชันนี้แล้ว** ตั้งแต่ผัง Process ย้ายไป Supabase
+    เหมือนผัง Organization ทั้งคู่แล้ว (`<BU>/overrides.js` ถูกลบออกจาก repo ไปด้วย) — ฟังก์ชัน,
+    secret (`CODEBERG_PAT`/`SB_SERVICE_ROLE_KEY`), และ deployment ของมันยังคงอยู่เฉยๆ ไม่ได้ถูก
+    ถอดถอนออกจาก Supabase project จริง เป็น cleanup candidate ในอนาคต ไม่ใช่สิ่งที่บล็อกงานนี้
+  - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียวสำหรับผัง Process (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** รัน
+    `migrations/0002_process_flow.sql` แล้ว `seed/process_flow_seed.sql` ใน SQL Editor ของ Supabase
+    project เดียวกับที่ตั้งไว้สำหรับผัง Organization/ระบบล็อกอินอยู่แล้ว (ไม่ต้องสร้าง project ใหม่ ไม่ต้อง
+    แตะ Auth/Edge Function/secret ใดๆ เพิ่ม — ทั้งหมดนั้นตั้งไว้ครั้งเดียวตอน migrate ผัง Organization
+    แล้วใช้ร่วมกันได้เลย) — **ห้าม push โค้ดฝั่ง Process รอบนี้ขึ้น `pages` ก่อนขั้นตอนนี้เสร็จ** ไม่งั้นหน้า
+    BU102 Process จะขึ้นกริดว่างเปล่าบนเว็บจริง (ตาราง `process_*` ยังไม่มี/ไม่มีข้อมูล)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
@@ -223,58 +199,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `<div id="xxx-view" hidden>...</div>` ใน `.app-main` ของหน้านั้น ไม่ต้องแก้ `showView()` เพิ่ม — id ที่ลง
   ท้าย `-view` ต้องไม่ชนกับ element อื่นในหน้าเดียวกัน (ปุ่ม/เมนูที่ยังไม่มีข้อมูลจริงใส่เป็น `.pending-card`
   แบบเดียวกับหน้า "เร็วๆ นี้" ของ BU103/BU104 ได้เลย)
-- **Section (โซน/พื้นที่ปฏิบัติงาน) เพิ่ม/แก้ไขได้ตอน runtime แล้ว** เหมือน Role — ปุ่ม "+ เพิ่ม Section"
-  (`window.pslAddZone`) เพิ่มโซนใหม่เสมอที่ท้ายผัง (`phase-head` + `phase-zone` + `zone-placeholder`
-  ว่างเปล่า) ปุ่ม "แก้ชื่อ" บน `.phase-head` (`window.pslRenameZone`) แก้ `data-zone-label` +
-  `.phase-head-title` พร้อมกัน ทั้งคู่เก็บ state ผ่าน key `zones` ใน `pslFlowState()`/DRAFT เหมือน
-  `lanes` — กล่อง Process ทุกกล่องต้องอยู่ภายใต้ Role (lane) + Stage (ตำแหน่งแถว) + Section (โซน)
-  เท่านั้น แต่ Section **ไม่มีช่องเลือกแยกในฟอร์มแล้ว** — `zoneForRow(at)` เดาจากแถวที่วางเสมอ ตัวเลือก
-  "ต้นโซนนี้ (ก่อนขั้นตอนแรก)" มีให้ทุกโซนแม้ยังไม่มีกล่องเลยสักกล่อง (โซนว่างของ BU101/Section ใหม่)
-  หลัง rebuild ต้อง `window.pslRebuildPhaseTabs()` เสมอ เพื่อให้แท็บกรองพื้นที่
-  (`.focus-tabs[data-group="phase"]`) ตรงกับโซนปัจจุบัน
-- **ช่อง "วางถัดจาก" ของฟอร์ม "+เพิ่มกล่อง Process"/"ย้ายตำแหน่ง" เป็นลิสต์เดียวรวมทุกโซนแล้ว**
-  (`<optgroup>` แยกตามชื่อโซน) — เดิมมีช่อง "โซน" แยกให้เลือกก่อน ซึ่ง**ไม่เคยถูกอ่านค่าไปใช้จริง**
-  (`zoneForRow(at)` เดาโซนจากแถวเสมออยู่แล้ว) แต่ตัวช่องกลับ default ไปที่โซนสุดท้ายทุกครั้งที่เปิดฟอร์ม
-  ทำให้ "วางถัดจาก" โชว์แต่ขั้นตอนของโซนท้ายสุด ผู้ใช้ไม่รู้ว่าต้องสลับโซนก่อนถึงจะเห็นขั้นตอนของโซนอื่น —
-  แก้โดยลบช่อง "โซน" ทิ้ง (`data-f="zone"` ไม่มีในทั้งสอง BU แล้ว) แล้วให้ `populateAfterChoices()`
-  แสดงทุกแถวจากทุกโซนพร้อมกันเป็นลิสต์เดียวเสมอ (`window.pslNextRowChoices(null)` ไม่ filter อีกต่อไป)
-  — ฟอร์ม "ย้ายตำแหน่ง" ยัง auto-select ตัวเลือกที่ใกล้ตำแหน่งปัจจุบันของกล่องให้ (แถวที่ใหญ่ที่สุดที่ยังน้อย
-  กว่าแถวปัจจุบันของกล่อง) เพื่อไม่ต้องเลื่อนหาเองทุกครั้ง
-- **`shiftRows(from, dir)`:** ช่วง `.phase-zone`/`.phase-head` ที่ปลายพอดีกับแถวที่แทรก (`b === from`)
-  ต้องขยายด้วย (`b < from` ถึงจะข้าม ไม่ใช่ `b <= from`) — ถ้าพลาดจุดนี้กล่องที่แทรกท้ายสุดของผังจะหลุด
-  ไม่มีโซนสังกัด (`zoneForRow()` คืน `null`) และ default zone ของฟอร์มเพิ่มกล่องจะเพี้ยนไปด้วย
-- `laneIsEmpty()` เช็คเฉพาะ `.lane-cell` เท่านั้น — ห้ามเพิ่ม `.callout` กลับเข้าไปใน selector เพราะ
-  callout (เช่น "รวมผลผลิตทั้ง 2 สาย") เป็นแถบตกแต่งที่ขยายคลุมเลนใหม่ได้เอง ไม่ใช่กล่อง Process
-  ถ้านับ callout ด้วยจะทำให้ลบเลนที่เพิ่งเพิ่มไม่ได้ทั้งที่ไม่มีกล่องอยู่จริง
-- **กล่อง Process ทุกกล่องลบ/ย้าย/เปลี่ยนสัญลักษณ์ได้แล้ว ไม่ใช่แค่กล่องที่เพิ่มเอง** (เมนูเคบับ: "ย้ายตำแหน่ง
-  (Role/Zone/ขั้นตอน)" + "ลบกล่องนี้") — กล่องเดิม (original) ที่ถูกลบ/ย้ายเก็บ diff ไว้ที่ key ใหม่
-  `removedNodes` (array ของ id) / `boxMoves` ({id: {col, afterRow, shape, step}}) เพราะกล่องเดิมมาจาก
-  static HTML ไม่มี entry ใน `addedBoxes` ให้แก้ตรงๆ — ส่วนกล่องที่เพิ่มเอง (custom) ยังคงแก้ที่
-  `addedBoxes` entry เดิม ตอน replay ต้องรันตามลำดับ **zones → removedNodes → boxMoves → addedBoxes**
-  เท่านั้น (ลบ/ย้ายกล่องเดิมต้องเกิดก่อนกล่องใหม่ replay เพราะเลข row จะอ้างอิงกันเป็นทอดๆ)
-  ลบ/ย้ายกล่องใช้ `removeBoxDOM()`/`moveBoxDOM()` (DOM ล้วน ไม่ persist) เป็นแกนกลาง — ฟังก์ชัน interactive
-  (`removeBox`/`moveBox`) ห่อ persist ไว้อีกชั้น ส่วน replay เรียก DOM-only ตรงๆ กัน `isDirty` เพี้ยนตอนโหลด
-- **ลบ/ย้ายกล่องต้องเช็คว่าแถวนั้นมีกล่องอื่นแชร์อยู่ไหมก่อนปิดช่อง** — 1 แถวอาจมีกล่อง R&D/Production
-  คู่ขนานคนละคอลัมน์ (ใช้ `rowHasContent(row, excludeCell)` เช็ค) หรือกล่อง 2 กล่องอยู่ใน `.step-pair`
-  เดียวกัน (คอลัมน์เดียวกัน ซ้อนแนวตั้งในเซลล์เดียว) — ลบกล่องเดียวต้องไม่ไปลบ badge/divider/shiftRows
-  ถ้ายังมีกล่องอื่นในแถวเดียวกันอยู่ ไม่งั้นเลขขั้นตอนของกล่องที่เหลือจะเพี้ยน
-- **เปลี่ยนสัญลักษณ์ (shape):** `process`/`terminator`/`decision` สลับกันได้ผ่านฟอร์มแก้ไขกล่อง
-  (group แรกใน `EDIT_GROUPS`, field `shape`) เก็บที่ `stageEdits[id].shape` เหมือน field อื่น —
-  `applyShapeTemplateToNode()` สร้างโครง DOM ใหม่ตาม shape (เก็บ `.box-actions` ปุ่ม info/kebab ไว้เดิม)
-  แล้ว `applyDetailToBox()` ค่อยเติม label/meta กลับจาก STAGE_DETAILS เสมอ — label/meta ไม่หายตอนสลับ
-  shape ไปมา เพราะอ่านจาก STAGE_DETAILS ไม่ใช่จาก DOM เดิม
-- **Section ลบได้แล้ว** (ปุ่ม "ลบ" คู่กับ "แก้ชื่อ" บน `.phase-head`, `window.pslRemoveZone`) — บล็อกถ้ายังมี
-  กล่อง/callout ใน zone นั้น วัด row-span จาก `.phase-zone` ตอนลบจริงเสมอ (ไม่ hardcode 2 แถว) เผื่อ zone
-  เคยมีกล่องมาก่อน — ลบ Section ที่เป็น **built-in** (ไม่ใช่ custom) ได้ด้วย ตอน replay ถ้า zone อยู่ใน static
-  HTML แต่ไม่อยู่ใน `zones` ที่ persist ไว้ (และ `zones` ไม่ใช่ null) แปลว่าเคยถูกลบ ต้องลบ DOM ทิ้งด้วย
-  (`removeZoneDOM()` ใน `replayZones()`)
-- **เส้นเชื่อม (connector) เพิ่ม/ลบได้แล้ว** — ปุ่ม "+ เพิ่มเส้นเชื่อม" (ต้องอยู่ในโหมด "แก้ไขผัง" เหมือนกัน)
-  เปิด dialog เลือกจาก/ไป (`window.pslNodeList()` = ทุกกล่องในผัง) แล้วเรียก `window.pslAddConnection()`
-  — ลบเส้นทำผ่านกดที่เส้น/label เดิม (ต้องอยู่ในโหมดแก้ไขผังเหมือนแก้ตัวเลขบนเส้น) แล้วกดปุ่ม "ลบ" ใน
-  inline-editor (`openEditor()` มี arg ที่ 6 เป็น `onDelete` ไม่บังคับ — ใส่เฉพาะตอนเรียกจาก connector,
-  ไม่ใส่ตอนแก้ชื่อ Role/Section) เก็บ diff ที่ `connEdits.added`/`connEdits.removed` (key `"from|to"`) บวก
-  กับ `FLOW.connections` (ฐานจาก flow-data.js) ตอนวาดเส้นทุกครั้ง — เส้นที่ลบเป็นได้ทั้งเส้นที่เคยมีอยู่แล้ว
-  (built-in) หรือเส้นที่เพิ่งเพิ่มเอง (ลบออกจาก `added` เฉยๆ ไม่ต้องไปเก็บใน `removed`)
+- **Section/Role/กล่อง/เส้นเชื่อมของผัง Process เพิ่ม/แก้ไข/ลบได้ทั้งหมดตอน runtime** — กลไกเบื้องหลัง
+  (state model, `render()`, publish) ย้ายไป Supabase หมดแล้ว ดูหัวข้อ **"ผัง Process"** ด้านล่าง
+  สำหรับรายละเอียดเต็ม (ไม่มี `shiftRows`/`zoneForRow`/`replayZones`/`removedNodes`/`boxMoves`/
+  `addedBoxes`/`connEdits`/`applyShapeTemplateToNode` หรือ diff-over-static-HTML ใดๆ หลงเหลืออยู่แล้ว
+  — ทั้งหมดนี้ถูกแทนที่ด้วยการ mutate array แล้วเรียก `render()` ใหม่ทั้งกริดเหมือนผัง Organization)
 - **`--app-header-h` (CSS var):** ความสูงจริงของ `.app-header` วัดด้วย JS แล้ว set ผ่าน
   `document.documentElement.style.setProperty('--app-header-h', ...)` (รันตอนโหลด + resize เพราะ
   header มี hamburger/โลโก้ที่ตกบรรทัดได้บนจอแคบ ความสูงไม่คงที่) — `.app-sidebar`/`.focus-bar` (แท็บ
@@ -486,6 +415,77 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `#org-view` มาตอนนั้นแต่ลืม dialog นี้ — บั๊กเดิมที่ไม่มีใครสังเกตเพราะไม่มีใครลองกด "+ เพิ่มกล่อง"/"แก้ไข"
   บน BU101 มาก่อน) แก้พร้อมกันในรอบนี้โดยเติม markup เดียวกับ BU102 เป๊ะเข้าไปใน `BU101/index.html` —
   ยืนยันด้วย Playwright แล้วว่า BU101 เพิ่ม/เปลี่ยนสังกัดกล่องได้ปกติเหมือน BU102 ทุกประการ
+- **ผัง Process (`flow-engine.js`, ข้อมูลอยู่ใน Supabase — ตาราง `process_roles`/`process_zones`/
+  `process_nodes`/`process_connections`, ดูหัวข้อ "ฐานข้อมูล (Supabase)" สำหรับ schema/RLS เต็มๆ):**
+  ย้ายจาก static-HTML-swimlane-plus-git-diff (`BU102/overrides.js`, ลบออกจาก repo แล้ว) มาเป็นโมเดล
+  เดียวกับผัง Organization ทุกประการ — `#flow-grid` เป็นคอนเทนเนอร์เปล่าใน static HTML แล้ว (เหมือน
+  `#org-tree`), `render()` สร้าง DOM ทั้งกริดใหม่จาก 4 array (`ROLES`/`ZONES`/`NODES`/`CONNECTIONS`,
+  โหลดผ่าน `Promise.all([...4 fetch, pslAuthReady]).then(render)` เหมือน org-chart.js เป๊ะ) ทุกครั้งที่มี
+  การแก้ไข ไม่มี `shiftRows`/`zoneForRow`/replay-order/tombstone (`removedNodes`/`boxMoves`) เหลืออยู่เลย
+  เพราะไม่มี diff-over-static-baseline ให้ทับอีกต่อไป — publish เป็น RPC เดียว (`publish_process`) ที่
+  DELETE แล้ว INSERT ทั้งก้อนของ BU นั้น (เหมือน `publish_org_chart`) ไม่ใช่ diff
+  — **จุดที่เปลี่ยนไปจากผัง Organization เพราะเป็นกริด ไม่ใช่ tree:**
+  - **โมเดลตำแหน่ง = เลือก ไม่ใช่ลาก:** ตามคำขอผู้ใช้ที่ต้องการเลิก drag-and-drop ทั้งหมด (โค้ด
+    `pslMakeDraggable`/`wireDragForCell`/`getRowOccupancy`/`getLaneColumnBounds`/`columnForClientX`
+    ถูกลบทิ้งทั้งดุ้น) — วางกล่องด้วยการเลือก **Role** (`role_id`, dropdown "วางในเลน") + **anchor**
+    ("วางถัดจาก" — ค่าคือคู่ `zoneId|rowOrder` จาก `window.pslNextRowChoices()` ที่แจก anchor ทุกแถวของ
+    ทุกโซนเป็นลิสต์เดียว มี `<optgroup>` แยกตามโซน) — วาง/ย้ายกล่องคือ mutate `role_id`/`zone_id`/
+    `row_order` ในอาเรย์ตรงๆ ไม่มี "ลาก" หรือ "ชนกัน" ให้ต้องจัดการเลย — Section (`zone_id`) จึงไม่มีช่อง
+    เลือกแยกในฟอร์มเหมือนเดิม (อนุมานจาก anchor ที่เลือกเสมอ)
+  - **`row_order` เป็นเลข local scope ต่อ Section เดียว ไม่ใช่ global แถวเดียวกันทั้งผังแบบเดิม** (จุดที่
+    ถูกจับได้ตอน stress-test ออกแบบ schema: ถ้า derive ขอบเขต Section จาก min/max row ของกล่องในนั้น
+    จะไม่มีคำตอบที่ชัดเจนสำหรับ Section ว่างเปล่า และไม่มีอะไรบังคับว่า node R&D กับ node Production ของ
+    "ขั้นเดียวกัน" จะอยู่ Section เดียวกันเสมอ) — แก้ด้วยการให้ทุก node ที่วางที่ anchor เดียวกันได้ทั้ง
+    `zone_id`+`row_order` มาพร้อมกันเป็นคู่เดียวจาก anchor นั้นเสมอ ไม่มีทางเพี้ยนได้โดยโครงสร้าง —
+    `renumberZone(zoneId)` (เรียกทุกครั้งหลัง add/move/remove) ยุบ `row_order` ในโซนนั้นให้เป็นเลข
+    0..N เรียงสวยเสมอ ไม่มีช่องว่างสะสม — render() วนซ้อน 2 ชั้น: `ZONES` เรียงตาม `seq` ก่อน แล้วแต่ละ
+    โซนวน `NODES` ของตัวเองเรียงตาม `row_order`
+  - **`slot`** (0/1, default 0) แยกกล่อง 2 กล่องที่ใช้ `role_id`+`zone_id`+`row_order` เดียวกัน (step-pair
+    เช่น "10A"/"10B" ของ BU102) — constraint `unique(bu, zone_id, role_id, row_order, slot)` กันปุ่มเลือก
+    anchor ผิดจนกล่อง 2 กล่องไปทับ cell เดียวกันโดยไม่ตั้งใจ (publish จะ error ทันทีแทนที่จะเงียบๆ ซ่อนกล่องหนึ่งไป)
+  - **`detail_overrides jsonb` บน `process_nodes`** (nullable) — เมนูเคบับ "แก้ไขข้อมูล" ให้แก้ได้ทุกฟิลด์
+    ใน `STAGE_DETAILS` shape (สูตรอาหาร/อุปกรณ์/ขั้นตอนย่อย/เอกสารอ้างอิง/ฯลฯ) ของกล่องไหนก็ได้ ไม่ใช่แค่
+    กล่องที่เพิ่มเอง — อ่านค่าจริงของกล่องหนึ่งคือ `richDetailFor(node)` = `node.detail_overrides ||
+    STAGE_DETAILS[node.id] || null` (`detail_overrides` ก่อน, ไม่งั้น fallback ไปที่ค่าตั้งต้นจากไฟล์ static
+    `stage-details.js`, ไม่งั้นไม่มีข้อมูลรายละเอียดเลยสำหรับกล่องที่เพิ่มเองที่ยังไม่เคยแก้) — ชื่อกล่อง
+    (`title`)/ข้อมูลย่อ (`meta_text`)/รูปแบบสัญลักษณ์ (`shape`) เป็นคอลัมน์แยกที่ current เสมอ ไม่ได้อยู่ใน
+    `detail_overrides` (ฟอร์มแก้ไขข้อมูลกลุ่มแรก "แสดงบนผังกระบวนการ" เขียนกลับมาที่คอลัมน์เหล่านี้ตรงๆ
+    ส่วนกลุ่มอื่นๆ ทั้งหมดเขียนกลับที่ `detail_overrides`) — **`STAGE_DETAILS`/`stage-details.js` เอง
+    ไม่ถูก migrate ไป Supabase เลย** ยังเป็นไฟล์ static อ่านอย่างเดียว (ขอบเขตเดียวกับที่ผัง Organization
+    ใช้อยู่แล้วตอนอ่านไปทำแท็ก "Stage ที่เกี่ยวข้อง" ของกล่อง org)
+  - **"คืนค่าเดิม" (revert) ตอนนี้ล้าง `detail_overrides` กลับเป็น `null` เท่านั้น** ไม่ได้คืนชื่อ/ข้อมูลย่อ/
+    รูปแบบสัญลักษณ์กลับไปด้วย (จงใจลดความซับซ้อน — ไม่มี "ค่าตั้งต้นที่แท้จริง" ให้เก็บไว้อีกต่อไปเมื่อ
+    Supabase เป็น single source of truth เดียว — พลาดแก้ก่อน publish แค่ reload หน้าก็หายแล้ว, พลาดหลัง
+    publish มีปุ่มสำรอง/คืนค่าทั้งเว็บรองรับอยู่แล้ว)
+  - **badge "Ⓐ วนกลับขั้นที่ 5"/callout "รวมผลผลิตทั้ง 2 สาย" ของกล่อง 4 กล่อง (node-stage5/node-pd-stage5/
+    node-rd-10a/node-pd-10a) ไม่ได้ render บนกล่องอีกแล้ว** — ข้อมูลเดียวกันยังอยู่ใน `STAGE_DETAILS[id].note`
+    ครบ กด "ดูรายละเอียด" เห็นได้เหมือนเดิม แค่ไม่ใช่ decoration บนตัวกล่องโดยตรง
+  - ทุก node (รวม `node-start`/`node-end` ที่ไม่เคยมี `.box-actions` มาก่อนเพราะไม่มี entry ใน
+    `STAGE_DETAILS`) ได้ปุ่ม info+kebab เท่ากันหมดใน `render()` ตอนนี้ — เปลี่ยนแปลงเล็กน้อยที่ทำให้
+    UI สม่ำเสมอขึ้น ไม่ใช่การเสียฟีเจอร์
+  - `window.pslSyncEditToolbar()`/`#edit-flow-btn` toggle `#flow-grid[data-editing]` แล้วต้องเรียก
+    `window.pslProcessRender()` ตามเสมอ (ไม่ใช่แค่ toggle CSS/attribute เฉยๆ) เพราะปุ่มเครื่องมือต่างๆ
+    (lane-head-tools/phase-head-tools/kebab) ถูก render แบบมีเงื่อนไข (`canEdit =
+    isEditor() && isEditing()`) เป็นส่วนหนึ่งของ HTML ที่ `render()` สร้าง ไม่ใช่ element ที่ซ่อน/โชว์
+    ด้วย CSS ล้วนๆ เหมือนเดิม
+  - **`render()` guard ตัวเดียวที่สำคัญที่สุด: `if (!grid || !FLOW.hasProcessDb) return;`** — BU ที่ยังไม่
+    migrate (เช่น BU101 ปัจจุบัน) มี `#flow-grid` พร้อม static placeholder markup อยู่แล้วแต่ไม่มี
+    `FLOW_CONFIG.hasProcessDb` — ต้อง guard ตรงนี้ (จุดเดียว ครอบคลุมทุก call site: initial load,
+    ทุก CRUD, `setFocus()` ตอนสลับแท็บแผนก, `window.pslProcessRender()` จากที่อื่น) ไม่ใช่กระจาย guard
+    ไปที่ทุก call site เอง — พลาดจุดนี้แล้ว BU ที่ยังไม่มีข้อมูลจะโดน `render()` ทับ placeholder ทิ้งเหลือ
+    กริดที่แทบว่างเปล่า (เจอบั๊กนี้จริงระหว่างพัฒนา แก้แล้วด้วยการย้าย guard เข้าไปในตัว `render()` เอง
+    แทนที่จะ guard เฉพาะจุดเรียกตอน initial load)
+  - **`#connector-overlay` (SVG + `<marker>` สำหรับหัวลูกศร) เป็นลูกของ `#flow-grid`** เดิมอยู่ใน static
+    HTML แต่ `render()` เขียนทับ `grid.innerHTML` ทั้งก้อนทุกครั้ง — ต้องสร้าง SVG shell นี้ขึ้นใหม่เป็น
+    ส่วนหนึ่งของ HTML ที่ `render()` เองด้วย (จุดเริ่มต้นของตัวแปร `html`) ไม่งั้น `draw()`
+    (`window.pslRedrawConnectors`) จะหา `#connector-overlay` ไม่เจอหลัง render ครั้งแรก — ตำแหน่งใน DOM
+    ไม่มีผล เพราะเป็น `position:absolute` (paint หลัง element ที่ไม่ positioned เสมอไม่ว่าจะอยู่ตรงไหนใน DOM)
+  - R&D/Production tab filter (`data-focus` บน `#flow-grid`, ปุ่ม `.focus-tab`) เป็นส่วนหนึ่งของ
+    `render()` เองแล้ว (กรอง `rolesVisible`/`NODES` ตาม dept ตรงๆ ในฟังก์ชันเดียว ไม่ใช่ CSS
+    column-collapse hack แยกต่างหากเหมือนตอนที่เพิ่งเปลี่ยนจาก dimming เป็น hide ใหม่ๆ) — connector ที่
+    ปลายทางถูกซ่อน (rect ขนาด 0) ถูก `draw()` ข้ามไปเหมือนเดิม
+  - **backup/restore, publish, live-update (Realtime บน `process_meta`)** ทำงานแบบเดียวกับผัง
+    Organization ทุกประการแล้ว — ดูหัวข้อ "สำรองข้อมูล/คืนค่า" และ "Live-reload" ด้านบน
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process กิ่งพันธุ์" / "Oprins Mapping"** —
   `.mini-tab-row` บนสุดของ `#process-view` มี 2 ปุ่ม `#tab-cutting-btn`/`#tab-oprins-btn` (`role="tab"`,
   สไตล์ underline tab ชิดซ้ายแบบ `.mini-tab`) สลับ panel คู่กัน `#subtab-cutting` (เนื้อหาผังกระบวนการเดิม
@@ -521,22 +521,28 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `.focus-bar`):** เดิมไม่มีทาง undo หลังกด "บันทึกขึ้นเว็บ" สำเร็จเลย ปุ่มคู่นี้คือ safety net —
   แสดงเมื่อ login แล้วเท่านั้น (เหมือน publish-btn ไม่ต้องเปิด "แก้ไขผัง" ก่อน) — **สำรองข้อมูล** ดาวน์โหลด
   ไฟล์ `.json` ลงเครื่องผู้กด (`<a download>`, ไม่มี dialog ยืนยัน เพราะเป็น read-only) เก็บทั้ง
-  `flowOverrides` (จาก `window.pslPublishedFlowState()`) และ `orgOverrides` (จาก
-  `window.pslOrg.publishedState()` ถ้าโหลด org-chart.js ไว้ — ไม่งั้นเป็น `null`) **ของ baseline ที่
-  เผยแพร่แล้วเท่านั้น ไม่รวม draft ที่ยังไม่กด publish** (จงใจ — draft เป็นของชั่วคราวเฉพาะเครื่อง ไม่ควรเข้าใจ
-  ผิดว่าเป็น "ข้อมูลเว็บ" ที่สำรองไว้ได้) — **คืนค่า** เปิด file picker ให้เลือกไฟล์สำรองที่เคยดาวน์โหลดไว้
-  (`<input type="file">` ซ่อนอยู่) parse เป็น JSON ตรวจ `type === 'psl-backup'`+มีข้อมูลอย่างน้อยฝั่งใดฝั่งหนึ่ง
-  แล้ว `confirm()` เตือนเวลาที่สำรองไว้ก่อนเขียนทับเสมอ (เตือนเพิ่มถ้า `bu` ในไฟล์ไม่ตรงกับหน้าปัจจุบัน) — คืนค่า
-  แล้วเขียนทับ **ทั้งสองฝั่งแต่คนละช่องทาง**: `flowOverrides` ผ่าน `pslGitApi` เหมือน publish ปกติ
-  (Process flow ยังเป็น git อยู่) และ `orgOverrides` ผ่าน `window.pslOrg.restoreFromBackup()` ที่เรียก
-  `publish_org_chart` RPC ตัวเดียวกับปุ่ม "บันทึกขึ้นเว็บ" ของผัง Organization (ไม่ใช่ git แล้ว) เสร็จแล้ว
+  `processOverrides` (จาก `window.pslPublishedProcessState()` — `{roles,zones,nodes,connections}`
+  ตรงกับ shape ที่ Supabase เก็บจริง) และ `orgOverrides` (จาก `window.pslOrg.publishedState()` ถ้าโหลด
+  org-chart.js ไว้ — ไม่งั้นเป็น `null`) **ของ baseline ที่เผยแพร่แล้วเท่านั้น ไม่รวม draft ที่ยังไม่กด
+  publish** (จงใจ — draft เป็นของชั่วคราวเฉพาะเครื่อง ไม่ควรเข้าใจผิดว่าเป็น "ข้อมูลเว็บ" ที่สำรองไว้ได้) —
+  **คืนค่า** เปิด file picker ให้เลือกไฟล์สำรองที่เคยดาวน์โหลดไว้ (`<input type="file">` ซ่อนอยู่) parse
+  เป็น JSON ตรวจ `type === 'psl-backup'`+มีข้อมูลอย่างน้อยฝั่งใดฝั่งหนึ่ง แล้ว `confirm()` เตือนเวลาที่
+  สำรองไว้ก่อนเขียนทับเสมอ (เตือนเพิ่มถ้า `bu` ในไฟล์ไม่ตรงกับหน้าปัจจุบัน) — คืนค่าแล้วเขียนทับ **ทั้งสองฝั่ง
+  ผ่าน Supabase RPC เหมือนกันแล้ว** (ไม่มีฝั่งไหนผ่าน git อีกต่อไป): `processOverrides` ผ่าน
+  `window.pslRestoreProcessFromBackup()` (เรียก `publish_process` RPC ตัวเดียวกับปุ่ม "บันทึกขึ้นเว็บ"
+  ของผัง Process) และ `orgOverrides` ผ่าน `window.pslOrg.restoreFromBackup()` (เรียก
+  `publish_org_chart` RPC ตัวเดียวกับปุ่ม "บันทึกขึ้นเว็บ" ของผัง Organization) เสร็จแล้ว
   `location.reload()` ทันที (ไม่พยายาม patch state ในหน้าปัจจุบัน เพราะข้อมูลที่คืนค่าอาจเก่ากว่า DOM
   ปัจจุบันมาก การ reload สะอาดกว่า) — ปุ่มทั้งคู่อ่าน/เขียนเฉพาะ BU ของหน้าที่เปิดอยู่เท่านั้น ไม่ใช่ backup รวม
-  ทั้งเว็บ
-- **Live-reload ของผัง Organization (`org-chart.js`) ใช้ Supabase Realtime แล้ว ไม่ใช่ poll แบบผัง
-  Process ใน flow-engine.js อีกต่อไป:** subscribe `postgres_changes` บนตาราง `org_nodes`/`org_levels`
-  กรองด้วย `bu=eq.<FLOW.bu>` ผ่าน `window.sb.channel(...).on(...).subscribe()` — เร็วกว่า poll 30 วิ
-  ของผัง Process มาก (มาแทบจะทันทีที่มีคนบันทึกจากเครื่องอื่น) ถ้าไม่มีใครกำลังแก้ (`isDirty`/
+  ทั้งเว็บ — **ไฟล์สำรองรุ่นเก่า (`version: 1`, key `flowOverrides` แบบ diff เดิม จากก่อนผัง Process
+  ย้ายมา Supabase) ใช้กับโค้ดเวอร์ชันนี้ไม่ได้แล้ว** (shape เปลี่ยนไปคนละแบบ ไม่มี migration ย้อนกลับ) —
+  ไฟล์สำรองใหม่เป็น `version: 2` ใช้ key `processOverrides` แทน
+- **Live-reload ของทั้งผัง Organization และผัง Process ใช้ Supabase Realtime เหมือนกันแล้ว** (เดิมผัง
+  Process เป็น poll `overrides.js` ทุก 30 วิ — เลิกใช้แล้วพร้อมกับที่ `overrides.js` เองก็ถูกลบออกจาก
+  repo): subscribe `postgres_changes` บนตาราง `org_nodes`/`org_levels` (ผัง Organization) หรือ
+  `process_meta` (ผัง Process — ดูหัวข้อ "ผัง Process" ด้านล่างว่าทำไมต้อง subscribe ที่ตารางนี้แทนที่จะเป็น
+  4 ตารางของมันเอง) กรองด้วย `bu=eq.<FLOW.bu>` ผ่าน `window.sb.channel(...).on(...).subscribe()` —
+  เร็วกว่า poll 30 วิเดิมมาก (มาแทบจะทันทีที่มีคนบันทึกจากเครื่องอื่น) ถ้าไม่มีใครกำลังแก้ (`isDirty`/
   `#org-tree[data-editing]`/`#org-node-dialog`/`#inline-editor` เปิดค้างอยู่) จะ `location.reload()`
   ให้เอง ถ้ากำลังแก้อยู่ขึ้น banner `#org-live-update-banner`
   (`.stale-banner.live-update-banner` คลาสเดียวกับผัง Process — UX เดิมทุกประการ แค่กลไกข้างในเปลี่ยน) —
