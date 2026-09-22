@@ -105,15 +105,29 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
 - แบ่งพื้นที่ปฏิบัติงาน 2 โซน: ในห้อง LAB (ขั้น 1–10B) / นอกห้อง LAB (ขั้น 11–16)
 - `focus`/`phase` (ตัวกรองมุมมอง) ยังเก็บใน localStorage แบบถาวรตามปกติ
 - ข้อมูลนำ (intro) ซ่อนเสมอตอนโหลด ไม่จำสถานะ — กดปุ่มเปิดดูได้ แต่รีเฟรชแล้วกลับมาซ่อน
-- ปุ่มแก้ไขทั้งหมด (เคบับเมนู, แก้ไขผัง, บันทึกขึ้นเว็บ) ถูกกันไว้หลัง
-  `window.pslIsEditor()` — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยบัญชี Supabase ก่อน องค์ประกอบใหม่ที่ต้องมี
-  `data-editor-only` ให้ถูกซ่อน/แสดงถูกต้อง ต้องเรียก `applyEditorState()`-compatible sweep เอง
-  หรือติด attribute แล้วปล่อยให้ sweep จัดการ — ส่วน **"+เพิ่มกล่อง Process" และ "+เพิ่ม Section"
-  ต้องกด "แก้ไขผัง" (เปิด `#flow-grid[data-editing]`) ก่อนด้วย ไม่ใช่แค่ล็อกอิน** เหมือนปุ่มแก้ไข/ลบ Role
-  ที่มีอยู่เดิม — ซิงก์สถานะซ่อน/แสดงของปุ่มทั้งสองผ่าน `window.pslSyncEditToolbar()` (เรียกจากทั้ง
-  `applyEditorState()` และปุ่ม `#edit-flow-btn`) อย่า toggle `.hidden` ตรงๆ ที่อื่น — **`pslIsEditor()`
-  ตอนนี้ resolve แบบ async ตอนโหลดหน้า** (เดิมเป็น memory-only เลย sync เสมอ) ดูหัวข้อ "ฐานข้อมูล
-  (Supabase)" เรื่อง `pslAuthReady`/`pslOnAuthChange` ก่อนเขียนโค้ดใหม่ที่เช็คสิทธิ์ตอน init
+- ปุ่มแก้ไขทั้งหมด (เคบับเมนู, +เพิ่มกล่อง/+เพิ่ม Role/+เพิ่ม Section/+เพิ่มเส้นเชื่อม, บันทึกขึ้นเว็บ) ถูกกันไว้
+  หลัง `window.pslIsEditor()` **อย่างเดียว** — ต้อง "เข้าสู่ระบบเพื่อแก้ไข" ด้วยบัญชี Supabase ก่อน
+  องค์ประกอบใหม่ที่ต้องมี `data-editor-only` ให้ถูกซ่อน/แสดงถูกต้อง ต้องเรียก
+  `applyEditorState()`-compatible sweep เอง หรือติด attribute แล้วปล่อยให้ sweep จัดการ — **ไม่มีโหมด
+  "แก้ไขผัง"/`#edit-flow-btn`/`#flow-grid[data-editing]` แยกต่างหากอีกต่อไปแล้ว** (ลบออกทั้งปุ่มและ
+  attribute ตามคำขอผู้ใช้ที่ระบุตรงๆ ว่า "การล็อกอินเข้าหน้าเว็บมาคือการล็อกอินเข้ามาเพื่อแก้ไขอยู่แล้ว
+  ไม่จำเป็นต้องกดแก้ไขอีกรอบ") — เดิมปุ่ม "+เพิ่มกล่อง Process"/"+เพิ่ม Section" ต้องกด "แก้ไขผัง" ก่อนด้วย
+  นอกเหนือจากล็อกอิน ตอนนี้ล็อกอินแล้วเห็น/ใช้ได้ทันทีเหมือนปุ่มแก้ไข/ลบ Role — `canEdit` ใน `render()`
+  ของ flow-engine.js เหลือแค่ `isEditor()` เฉยๆ (จากเดิม `isEditor() && isEditing()`) — เมนูเคบับ
+  "แก้ไขข้อมูล"/"ดูรายละเอียด" ของกล่องก็ทำนองเดียวกัน ไม่ต้องเปิดโหมดแก้ไขผังก่อนอีกแล้ว —
+  `window.pslSyncEditToolbar()` ยังอยู่ (เรียก `pslProcessRender()` + `window.pslOrg.syncToolbar()`
+  เพื่อ re-render ทั้งสองผังให้ `canEdit` สะท้อนสิทธิ์ปัจจุบัน) แต่เรียกจาก `applyEditorState()` เท่านั้น
+  (ไม่มีปุ่ม `#edit-flow-btn` ให้เรียกจากอีกแล้ว) — **ระวัง: `render()` ห้ามเรียก
+  `pslSyncEditToolbar()` ที่ท้ายฟังก์ชันตัวเอง** (เคยมีบั๊ก stack overflow จริงตอนพัฒนารอบนี้ เพราะ
+  `pslSyncEditToolbar()` เรียก `pslProcessRender()` ซึ่งคือ `render()` เอง กลายเป็น recursion วนไม่รู้จบ
+  จนปุ่มล็อกอินเปิด dialog ไม่ได้เลย — แก้แล้วด้วยการตัด self-call ออกจาก `render()`, เหลือจุดเรียก
+  `pslSyncEditToolbar()` แค่จุดเดียวคือใน `applyEditorState()`) — CSS ที่เคยอ้าง
+  `#flow-grid[data-editing]` (ปุ่มเครื่องมือ lane/phase head, connector ที่คลิกได้) เปลี่ยนเป็น
+  unconditional (ถ้า JS คุม DOM presence ด้วย `isEditor()` อยู่แล้ว) หรือ `body.is-editor` selector
+  แทน (สำหรับ element ที่มีอยู่ใน DOM เสมอไม่ว่าสิทธิ์อะไร เช่น `#connector-overlay`/`.conn-path`/
+  `.conn-label` — `applyEditorState()` toggle class `is-editor` บน `document.body` อยู่แล้ว) —
+  **`pslIsEditor()` ยัง resolve แบบ async ตอนโหลดหน้า** (เดิมเป็น memory-only เลย sync เสมอ) ดูหัวข้อ
+  "ฐานข้อมูล (Supabase)" เรื่อง `pslAuthReady`/`pslOnAuthChange` ก่อนเขียนโค้ดใหม่ที่เช็คสิทธิ์ตอน init
 - **ฐานข้อมูล (Supabase) + ระบบล็อกอินรายคน — แทนที่ `vault.js`/รหัสผ่านเดียวใช้ร่วมกันทั้งเว็บทั้งหมด
   แล้ว:** ผู้ใช้ขอย้าย 2 อย่างพร้อมกัน (1) ข้อมูลผัง Organization ไปเก็บใน Postgres จริง (Supabase) แทน
   `<BU>/org-data.js`/`org-overrides.js` ที่ลบออกจาก repo แล้ว เพื่อรองรับข้อมูลจริงที่ใหญ่ขึ้นและแก้ไข
@@ -395,12 +409,19 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เปลี่ยนไปตามที่เลื่อน ถ้าไม่ redraw เส้นจะค้างอยู่ตำแหน่งเดิมไม่ตามกล่องที่เลื่อนไป — `justify-content:center;
   justify-content:safe center;` (ประกาศซ้อนกัน 2 บรรทัดจงใจ) กัน bug ของ flexbox ที่การจัดกึ่งกลาง container
   ที่ overflow จะทำให้เลื่อนไปสุดด้านที่ล้นไม่ถึง (เบราว์เซอร์ที่ไม่รู้จัก `safe` จะใช้ `center` เฉยๆ แทน)
-  — ปุ่มแก้ไขทั้งหมดกันไว้หลัง `window.pslIsEditor()` **และ** โหมด "แก้ไของค์กร" (`#org-tree[data-editing]`,
-  toggle โดย `#edit-org-btn`) เหมือนกับ `#flow-grid[data-editing]`/`#edit-flow-btn` ของผัง Process ทุก
-  ประการ — `pslSyncEditToolbar()` (ของผัง Process) เรียก `window.pslOrg.syncToolbar()` ต่อท้ายเสมอ และ
-  logout (`applyEditorState(false)`) เรียก `window.pslOrg.forceEditOff()` ด้วย เพื่อให้ปิดโหมดแก้ไของค์กร
-  พร้อมกันเสมอ ไม่มีทางเปิดค้างหลัง logout — `window.pslOrgIsDirty()` ถูกรวมเข้ากับ `beforeunload` เดิมของ
-  ผัง Process แล้ว (เตือนถ้าแก้ค้างฝั่งไหนก็ได้) — **บันทึกขึ้นเว็บเรียก `publish_org_chart` RPC ผ่าน
+  — ปุ่มแก้ไขทั้งหมดกันไว้หลัง `window.pslIsEditor()` **อย่างเดียว** — **ไม่มีโหมด "แก้ไของค์กร"/
+  `#org-tree[data-editing]`/`#edit-org-btn` แยกต่างหากอีกต่อไปแล้ว** (ลบทั้งปุ่มและฟังก์ชัน
+  `window.pslOrg.toggleEditMode()`/`forceEditOff()`/`editing()` ทิ้งทั้งหมดพร้อมกับที่ผัง Process ตัด
+  โหมด "แก้ไขผัง" ทิ้ง ตามคำขอผู้ใช้เดียวกันที่ต้องการให้ล็อกอินแล้วแก้ไขได้ทันทีทั้ง 2 หน้า) — `canEdit`
+  ใน `renderNodeDetailView()`/`render()` ของ org-chart.js เหลือแค่ `isEditor()` เฉยๆ (จากเดิม
+  `isEditor() && editing()`) — `window.pslOrg.syncToolbar()` (เดิมทำหน้าที่ toggle ปุ่ม
+  `#edit-org-btn`/`#org-publish-btn` ด้วยตัวเอง) ตอนนี้แค่เรียก `render()` เพื่อ re-render ทั้งผังให้
+  `canEdit` สะท้อนสิทธิ์ปัจจุบัน — การซ่อน/แสดงปุ่ม `#org-publish-btn` เองเป็นหน้าที่ของ
+  `[data-editor-only]` sweep ใน `applyEditorState()` (flow-engine.js) เหมือนปุ่ม publish/backup/
+  restore ของผัง Process ทุกประการ ไม่ต้องมี logic แยกใน org-chart.js อีก — `pslSyncEditToolbar()`
+  (ของผัง Process) เรียก `window.pslOrg.syncToolbar()` ต่อท้ายเสมอ — `window.pslOrgIsDirty()` ถูกรวม
+  เข้ากับ `beforeunload` เดิมของผัง Process แล้ว (เตือนถ้าแก้ค้างฝั่งไหนก็ได้) — **บันทึกขึ้นเว็บเรียก
+  `publish_org_chart` RPC ผ่าน
   `window.sb.rpc(...)` โดยตรง ไม่ผ่าน git/pslGitApi อีกต่อไป** (`#org-publish-btn` → `window.pslOrg.publish()`
   ใน org-chart.js) — **live-reload เปลี่ยนจากไม่มีเลย มาเป็น Supabase Realtime** (`sb.channel(...).on
   ('postgres_changes', ...)` subscribe ตาราง `org_nodes`/`org_levels` กรองด้วย `bu` — ดูหัวข้อ "ฐานข้อมูล
@@ -467,10 +488,18 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   - **โมเดลตำแหน่ง = เลือก ไม่ใช่ลาก:** ตามคำขอผู้ใช้ที่ต้องการเลิก drag-and-drop ทั้งหมด (โค้ด
     `pslMakeDraggable`/`wireDragForCell`/`getRowOccupancy`/`getLaneColumnBounds`/`columnForClientX`
     ถูกลบทิ้งทั้งดุ้น) — วางกล่องด้วยการเลือก **Role** (`role_id`, dropdown "วางในเลน") + **anchor**
-    ("วางถัดจาก" — ค่าคือคู่ `zoneId|rowOrder` จาก `window.pslNextRowChoices()` ที่แจก anchor ทุกแถวของ
-    ทุกโซนเป็นลิสต์เดียว มี `<optgroup>` แยกตามโซน) — วาง/ย้ายกล่องคือ mutate `role_id`/`zone_id`/
-    `row_order` ในอาเรย์ตรงๆ ไม่มี "ลาก" หรือ "ชนกัน" ให้ต้องจัดการเลย — Section (`zone_id`) จึงไม่มีช่อง
-    เลือกแยกในฟอร์มเหมือนเดิม (อนุมานจาก anchor ที่เลือกเสมอ)
+    ("วางถัดจาก" — ค่าคือคู่ `zoneId|rowOrder` จาก `window.pslNextRowChoices(zoneIdFilter, deptFilter)`
+    ที่แจก anchor ทุกแถวของทุกโซนเป็นลิสต์เดียว มี `<optgroup>` แยกตามโซน) — วาง/ย้ายกล่องคือ mutate
+    `role_id`/`zone_id`/`row_order` ในอาเรย์ตรงๆ ไม่มี "ลาก" หรือ "ชนกัน" ให้ต้องจัดการเลย — Section
+    (`zone_id`) จึงไม่มีช่องเลือกแยกในฟอร์มเหมือนเดิม (อนุมานจาก anchor ที่เลือกเสมอ) — **`deptFilter`
+    (พารามิเตอร์ที่ 2 ของ `pslNextRowChoices`, ส่ง `grid.getAttribute('data-focus')` เข้ามาเสมอ) เป็น
+    บั๊กฟิกที่พบระหว่างตรวจสอบ dropdown ทุกตัวของหน้านี้ตามคำขอผู้ใช้** ("ตอนเลือกใน Dropdown ยังไม่เป็น
+    เฉพาะหน้าของตัวเอง") — เดิม anchor list ไม่กรอง dept เลย เพราะ `row_order` เป็น local scope **ต่อโซน**
+    ไม่ใช่ต่อ dept (โซนเดียวกันใช้ร่วมกันทุก dept แล้ว `renumberZone()` ยุบเลขให้แน่นข้าม dept ด้วย) —
+    ผลคือ dept ที่มีจำนวนแถวในโซนนั้นน้อยกว่าอีก dept จะเห็น anchor "ผี" ที่ไม่มีแถวของตัวเองอยู่จริง พร้อม
+    label ขั้นตอนที่หยิบยืมมาจาก node ของอีก dept หนึ่งมาแปะผิดๆ ให้ — แก้โดยกรอง `NODES` ที่ใช้คำนวณ
+    anchor list ด้วย `deptOfRole(n.role_id) === deptFilter` ก่อนเสมอ (`populateAfterChoices()` เรียก
+    `window.pslNextRowChoices(null, grid.getAttribute('data-focus'))`)
   - **`row_order` เป็นเลข local scope ต่อ Section เดียว ไม่ใช่ global แถวเดียวกันทั้งผังแบบเดิม** (จุดที่
     ถูกจับได้ตอน stress-test ออกแบบ schema: ถ้า derive ขอบเขต Section จาก min/max row ของกล่องในนั้น
     จะไม่มีคำตอบที่ชัดเจนสำหรับ Section ว่างเปล่า และไม่มีอะไรบังคับว่า node R&D กับ node Production ของ
@@ -502,11 +531,14 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   - ทุก node (รวม `node-start`/`node-end` ที่ไม่เคยมี `.box-actions` มาก่อนเพราะไม่มี entry ใน
     `STAGE_DETAILS`) ได้ปุ่ม info+kebab เท่ากันหมดใน `render()` ตอนนี้ — เปลี่ยนแปลงเล็กน้อยที่ทำให้
     UI สม่ำเสมอขึ้น ไม่ใช่การเสียฟีเจอร์
-  - `window.pslSyncEditToolbar()`/`#edit-flow-btn` toggle `#flow-grid[data-editing]` แล้วต้องเรียก
-    `window.pslProcessRender()` ตามเสมอ (ไม่ใช่แค่ toggle CSS/attribute เฉยๆ) เพราะปุ่มเครื่องมือต่างๆ
-    (lane-head-tools/phase-head-tools/kebab) ถูก render แบบมีเงื่อนไข (`canEdit =
-    isEditor() && isEditing()`) เป็นส่วนหนึ่งของ HTML ที่ `render()` สร้าง ไม่ใช่ element ที่ซ่อน/โชว์
-    ด้วย CSS ล้วนๆ เหมือนเดิม
+  - **ไม่มี `isEditing()`/`#edit-flow-btn`/`#flow-grid[data-editing]` แล้ว** (ดูหัวข้อ "ปุ่มแก้ไขทั้งหมด...
+    ถูกกันไว้หลัง `window.pslIsEditor()` อย่างเดียว" ด้านบน) — `window.pslSyncEditToolbar()` เรียก
+    `window.pslProcessRender()` (= `render()`) เสมอเวลา auth state เปลี่ยน เพราะปุ่มเครื่องมือต่างๆ
+    (lane-head-tools/phase-head-tools/kebab) ถูก render แบบมีเงื่อนไข (`canEdit = isEditor()` เดี่ยวๆ
+    ตอนนี้) เป็นส่วนหนึ่งของ HTML ที่ `render()` สร้าง ไม่ใช่ element ที่ซ่อน/โชว์ด้วย CSS ล้วนๆ —
+    **ห้ามเรียก `pslSyncEditToolbar()` จากภายใน `render()` เอง** (จะวนซ้ำไม่รู้จบเพราะ
+    `pslSyncEditToolbar()` เรียก `render()` กลับมาอีกที — เจอบั๊กนี้จริงตอนตัดโหมด "แก้ไขผัง" ทิ้ง แก้แล้ว
+    ด้วยการเรียก `pslSyncEditToolbar()` จาก `applyEditorState()` จุดเดียวเท่านั้น)
   - **`render()` guard ตัวเดียวที่สำคัญที่สุด: `if (!grid || !FLOW.hasProcessDb) return;`** — BU ที่ยังไม่
     migrate (เช่น BU101 ปัจจุบัน) มี `#flow-grid` พร้อม static placeholder markup อยู่แล้วแต่ไม่มี
     `FLOW_CONFIG.hasProcessDb` — ต้อง guard ตรงนี้ (จุดเดียว ครอบคลุมทุก call site: initial load,
@@ -519,26 +551,38 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ส่วนหนึ่งของ HTML ที่ `render()` เองด้วย (จุดเริ่มต้นของตัวแปร `html`) ไม่งั้น `draw()`
     (`window.pslRedrawConnectors`) จะหา `#connector-overlay` ไม่เจอหลัง render ครั้งแรก — ตำแหน่งใน DOM
     ไม่มีผล เพราะเป็น `position:absolute` (paint หลัง element ที่ไม่ positioned เสมอไม่ว่าจะอยู่ตรงไหนใน DOM)
-  - **`.dept-header` (แถบสีบนสุดเหนือหัว Role ของแต่ละแผนก) ไม่มีข้อความ "Main"/"R&D"/"Production"
-    อีกต่อไป** (ผู้ใช้แจ้งว่าซ้ำซ้อน เพราะ dropdown ด้านบนก็บอกอยู่แล้วว่ากำลังดูแผนกไหน — swimlane
-    นี้แสดงได้แค่แผนกเดียวต่อครั้งเสมอ เพราะ `focus` (`data-focus` บน `#flow-grid`) ถูก set เป็นค่าใดค่า
-    หนึ่งใน `'main'`/`'rd'`/`'prod'` เสมอ ไม่มีทางว่างเปล่า — ดูหัวข้อ "Sub-tab" ด้านล่างสำหรับที่มา) —
-    render() วน `['main', 'rd', 'prod'].forEach(dept => ...)` สร้างแถบตามลำดับนี้ แต่มีแถบเดียวเท่านั้นที่
-    จะไม่ว่าง (ตรงกับ `focus` ปัจจุบัน) เพราะ `rolesVisible` ถูกกรองด้วย `r.dept === focus` ไปแล้วก่อนหน้านี้
-    — ปุ่ม **"+ เพิ่ม Role"** (โชว์เฉพาะตอนแก้ไขผัง) เปลี่ยนจากปุ่มพิลล์มีขอบ/พื้นหลัง (สไตล์เดียวกับปุ่ม
-    "แก้ชื่อ"/"ลบ" ของ Role) มาเป็น **Text link ธรรมดา + ไอคอนวงกลม "+"** (`.dept-add-role-icon`) แทน —
-    ยังคง class `lane-tool lane-add` เดิมไว้ (แค่เพิ่ม class `dept-add-role` สำหรับ style hook) เพราะ
-    click-delegate ใน `render()`'s wiring IIFE จับที่ `.closest('.lane-tool')` ก่อนเช็ค
-    `classList.contains('lane-add')` แยกต่างหาก — ถอด `.lane-tool` ออกจะทำให้ปุ่มกดไม่ทำงานเงียบๆ (ปุ่มอื่น
-    ในหน้านี้ที่ยังเป็นทรงพิลล์เดิม เช่น "แก้ชื่อ Role"/"ลบ Section" ไม่ต้องแก้อะไร ไม่เกี่ยวกับตัวนี้) —
-    ตำแหน่งปุ่มยังอยู่ใน `.dept-header` (แถว 1 ของกริด) เหมือนเดิม ซึ่งก็คือ "อยู่เหนือแถว Role" (แถว 2)
-    อยู่แล้วโดยโครงสร้าง ไม่ต้องย้าย element — **`.dept-header` ยังคง render อยู่เสมอแม้ไม่มีข้อความ/ปุ่มเลย
-    (ตอนไม่ได้ล็อกอิน/ไม่ได้เปิดโหมดแก้ไข)** เพราะเป็น sticky band ที่ `.lane-head`'s `top:38px` คำนวณ
-    offset ไว้ให้พอดีกับความสูงของมัน (`position:sticky; top:0`) — ถ้าลบ element ทิ้งไปเลยตอนไม่มีเนื้อหา
-    จะทำให้ความสูงของแถบยุบลงกะทันหันและเกิดช่องว่างเล็กๆ ระหว่างสอง sticky band ตอนเลื่อนจอ จึงเพิ่ม
-    `min-height:18px` ให้ `.dept-header` แทน (กันความสูงไว้คงที่ไม่ว่าจะมีเนื้อหาข้างในหรือไม่ก็ตาม) —
-    สีพื้นหลังต่อแผนก (`.dept-rd`/`.dept-prod`/**`.dept-main` ใหม่, สีม่วง `--main-dept`/`--main-dept-soft`
-    ใน `:root`**) ยังอยู่เหมือนเดิมทุกประการ ผู้ใช้ขอแค่เอาข้อความออก ไม่ได้ขอเอาแถบสีออก
+  - **`.dept-header` (แถบบางเหนือหัว Role, sticky top:0) ไม่มีข้อความ "Main"/"R&D"/"Production" และ
+    ไม่มีพื้นหลังสีต่อแผนกแล้ว — ส่วน `.lane-head` (กล่องชื่อ Role เอง, sticky top:38px ใต้ `.dept-header`
+    อีกที) ก็ไม่มีพื้นหลังสีต่อแผนกด้วยเช่นกัน** — รอบแรกตัดแค่ข้อความของ `.dept-header` ออก (ผู้ใช้แจ้งว่า
+    ซ้ำซ้อนกับ dropdown ด้านบนที่บอกอยู่แล้วว่ากำลังดูแผนกไหน) ยังเหลือพื้นหลังสีของทั้ง `.dept-header`
+    (`.dept-rd`/`.dept-prod`/`.dept-main`) และ `.lane-head` (`.lane-head-rd`/`.lane-head-prod`/
+    `.lane-head-main`) ไว้เหมือนเดิม แต่ผู้ใช้แจ้งกลับมารอบถัดมาตรงๆ ว่า "แถบสีด้านบน Role ยังไม่ถูกนำออก"
+    — **ตรวจสอบแล้วพบว่าแถบสีที่ผู้ใช้เห็นจริงๆ (แถบใหญ่มีชื่อ Role อยู่ข้างใน เช่น "กระบวนการหลัก") คือ
+    `.lane-head` ไม่ใช่ `.dept-header`** (`.dept-header` เป็นแถบบางๆ สูงแค่ ~18px อยู่เหนือมันอีกที เกือบมอง
+    ไม่เห็นเพราะไม่มีเนื้อหา/สีแล้วตั้งแต่รอบแรก) — รอบแรกที่แก้ไปแล้วยังไม่ตรงจุดที่ผู้ใช้หมายถึง จึงลบสีของ
+    `.lane-head-rd`/`.lane-head-prod`/`.lane-head-main` ออกด้วยในรอบนี้ (เหลือ comment อธิบายไว้ว่า class
+    พวกนี้ยังต้องอยู่ในองค์ประกอบเพื่อให้ `.flow-grid[data-focus="…"] .lane-head-xxx` (ตัวกรองซ่อนเลนของ
+    dept ที่ไม่ตรงกับแท็บปัจจุบัน) ยังทำงานได้ปกติ แค่ไม่มี background สีของตัวเองอีกต่อไป — ใช้
+    `background:var(--ink)` เดียวกับกล่อง "ขั้นที่" ทุก Role ไม่ว่าจะเป็น dept ไหน) — ตัวแปรสี
+    `--main-dept`/`--main-dept-soft` ใน `:root` ไม่ได้ถูกลบเพราะยังใช้ที่อื่นอยู่ (`.box-detail-dept.
+    dept-main-tag` — แท็กสีแผนกในกล่อง "ดูรายละเอียด" ของกล่อง Process ที่ไม่เกี่ยวกับแถบสีบน Role นี้เลย)
+    — swimlane นี้แสดงได้แค่แผนกเดียวต่อครั้งเสมออยู่แล้ว
+    (`focus`/`data-focus` บน `#flow-grid` เป็นค่าใดค่าหนึ่งใน `'main'`/`'rd'`/`'prod'` เสมอ — ดูหัวข้อ
+    "Sub-tab" ด้านล่างสำหรับที่มา) — render() ยังวน `['main', 'rd', 'prod'].forEach(dept => ...)` สร้าง
+    แถบตามลำดับนี้เหมือนเดิม (มีแถบเดียวเท่านั้นที่ไม่ว่างตรงกับ `focus` ปัจจุบัน) แค่ไม่มี class สีต่างกัน
+    ให้ใส่แล้ว — ปุ่ม **"+ เพิ่ม Role"** (ตอนนี้โชว์ทันทีที่ล็อกอิน ไม่ต้องเปิดโหมด "แก้ไขผัง" ก่อนอีกแล้ว —
+    ดูหัวข้อด้านบน) เป็น **Text link ธรรมดา + ไอคอนวงกลม "+"** (`.dept-add-role-icon`, สี
+    `var(--brand)`/`var(--brand-soft)` แทนที่จะพึ่งพื้นหลังสีของ `.dept-header` เดิม) — ยังคง class
+    `lane-tool lane-add` เดิมไว้ (แค่เพิ่ม class `dept-add-role` สำหรับ style hook) เพราะ click-delegate
+    ใน `render()`'s wiring IIFE จับที่ `.closest('.lane-tool')` ก่อนเช็ค `classList.contains('lane-add')`
+    แยกต่างหาก — ถอด `.lane-tool` ออกจะทำให้ปุ่มกดไม่ทำงานเงียบๆ (ปุ่มอื่นในหน้านี้ที่ยังเป็นทรงพิลล์เดิม เช่น
+    "แก้ชื่อ Role"/"ลบ Section" ไม่ต้องแก้อะไร ไม่เกี่ยวกับตัวนี้) — ตำแหน่งปุ่มยังอยู่ใน `.dept-header`
+    (แถว 1 ของกริด) เหมือนเดิม ซึ่งก็คือ "อยู่เหนือแถว Role" (แถว 2) อยู่แล้วโดยโครงสร้าง ไม่ต้องย้าย
+    element — **`.dept-header` ยังคง render อยู่เสมอแม้ไม่มีข้อความ/ปุ่มเลย (ตอนไม่ได้ล็อกอิน)** เพราะ
+    เป็น sticky band ที่ `.lane-head`'s `top:38px` คำนวณ offset ไว้ให้พอดีกับความสูงของมัน
+    (`position:sticky; top:0`) — ถ้าลบ element ทิ้งไปเลยตอนไม่มีเนื้อหาจะทำให้ความสูงของแถบยุบลงกะทันหัน
+    และเกิดช่องว่างเล็กๆ ระหว่างสอง sticky band ตอนเลื่อนจอ จึงมี `min-height:18px` ให้ `.dept-header`
+    (กันความสูงไว้คงที่ไม่ว่าจะมีเนื้อหาข้างในหรือไม่ก็ตาม)
   - Main/R&D/Production tab filter (`data-focus` บน `#flow-grid`, `<select id="dept-focus-select">`
     ใน `.focus-bar`) เป็นส่วนหนึ่งของ `render()` เองแล้ว (กรอง `rolesVisible`/`NODES` ตาม dept ตรงๆ ใน
     ฟังก์ชันเดียว ไม่ใช่ CSS column-collapse hack แยกต่างหาก) — connector ที่ปลายทางถูกซ่อน (rect ขนาด 0)
@@ -604,16 +648,21 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Role ของ dept `'main'` ทันทีถ้าไม่กรอง/ไม่แก้ป้าย** — ผลพลอยได้อีกอย่าง: ตอนนี้ "ย้ายตำแหน่ง" ก็ย้าย
   ข้าม dept ไม่ได้แล้วด้วย (เดิมเป็นช่องโหว่ที่กล่องที่กำลังดูอยู่ในแท็บหนึ่งอาจถูกย้ายไปอยู่ Role ของอีกแท็บ
   จนหายไปจากมุมมองปัจจุบันโดยไม่ตั้งใจ)
-  — **Node picker ของ "+เพิ่มเส้นเชื่อม" (`window.pslNodeList` — ลบทิ้งไปแล้ว, logic ย้ายเข้ามาที่ตัว
-  click handler ตรงๆ) จงใจ "ไม่" กรองตาม dept ปัจจุบัน — ตรงข้ามกับ populateCol() ข้างต้น** เพราะพบว่า
-  ขั้นที่ 14–16/`node-end` ของ rd/prod ถูก model เป็น Role ของ Production ล้วนๆ อยู่แล้ว (`node-stage14`/
-  `15`/`16`/`node-end` ทั้งหมดมี `role_id` ชี้ไปที่ `lane-b7`/`lane-b8` ซึ่ง dept เป็น `'prod'` — ตรวจสอบ
-  จาก seed data โดยตรง) ในขณะที่เส้นเชื่อมจริงในข้อมูล seed (`conn-28`/`conn-29`:
-  `node-hard-rd-13`→`node-stage14`, `node-hard-pd-13`→`node-stage14`) เชื่อมจาก R&D's chain ตรงเข้าไปหา
-  กล่องที่เป็นของ Production — เป็น**รูปแบบ convergence ที่ถูกต้องตามจริง** ไม่ใช่ edge case ที่ควรกันไว้ —
-  ลองกรองตาม dept ในรอบแรกที่เขียนโค้ดนี้แล้วพบว่าทำให้สร้างเส้นเชื่อมแบบเดียวกับ `conn-28`/`conn-29`
-  จากแท็บ "R&D Process" ไม่ได้อีกเลย (มองไม่เห็น `node-stage14` ในดรอปดาวน์เพราะเป็น Role ของ prod) —
-  แก้กลับเป็นไม่กรองตาม dept เหมือนเดิม (list ทุก node ในผังไม่ว่าอยู่แท็บไหน)
+  — **Node picker ของ "+เพิ่มเส้นเชื่อม" ตอนนี้กรองตาม dept ปัจจุบันแล้ว** (`deptOfRole(n.role_id) ===
+  grid.getAttribute('data-focus')`) — **กลับคำจากการตัดสินใจเดิมในรอบก่อนหน้านี้** ที่เคยจงใจปล่อยไม่กรอง
+  เพราะพบ convergence ที่ถูกต้องตามจริงในข้อมูล seed: ขั้นที่ 14–16/`node-end` ของ rd/prod ถูก model เป็น
+  Role ของ Production ล้วนๆ (`node-stage14`/`15`/`16`/`node-end` มี `role_id` ชี้ไปที่ `lane-b7`/`lane-b8`
+  dept เป็น `'prod'`) แต่เส้นเชื่อมจริงในข้อมูล seed (`conn-28`/`conn-29`: `node-hard-rd-13`→
+  `node-stage14`, `node-hard-pd-13`→`node-stage14`) เชื่อมจาก R&D's chain ตรงเข้าไปหากล่องที่เป็นของ
+  Production ตอนนั้นเลยปล่อยไม่กรองเพื่อให้ยังสร้างเส้นแบบนี้ใหม่จากแท็บ "R&D Process" ได้ — **ผู้ใช้แจ้ง
+  รอบนี้ตรงๆ ว่าทุก Dropdown ต้องเป็นเฉพาะหน้าของตัวเองเท่านั้น ("ใน Dropdown มีกล่องทุกกล่องที่ไม่ใช่
+  เฉพาะหน้าของตัวเองอยู่ด้วย") ครอบคลุมกรณีนี้ด้วยโดยตรง จึงกรองตาม dept แล้วในรอบนี้** — **ผลกระทบที่
+  ยอมรับ:** เส้นเชื่อมข้าม dept แบบ `conn-28`/`conn-29` ที่มีอยู่เดิมยังทำงาน/แสดงผล/แก้ไขได้ปกติ (เป็น
+  ข้อมูลที่มีอยู่แล้วใน Supabase ไม่ถูกลบ) แต่**สร้างใหม่จาก UI จากแท็บที่ "ผิด" (เช่น สร้างเส้นจาก R&D ไปหา
+  กล่องที่เป็น Role ของ Production) ไม่ได้อีกต่อไป** ต้องสลับไปแท็บที่เป็นเจ้าของกล่องปลายทางก่อนถ้าจะสร้าง
+  แบบเดียวกันใหม่ — ถือเป็น tradeoff ที่ผู้ใช้ยอมรับโดยนัยจากคำสั่งที่ระบุชัดเจน — ปุ่ม
+  "แก้ไข"/`window.pslIsEditor()` ต้อง unlock ก่อนถึงจะเห็น dialog นี้เหมือนเดิมทุกประการ ไม่มีอะไรเปลี่ยน
+  ในส่วนนั้น
   — เพิ่ม sub-tab ใหม่ (เช่น "Process เมล็ด" ตามแผนผู้ใช้) แค่เพิ่มปุ่ม `.mini-tab` (พร้อม `data-subtab`
   ชี้ panel ที่มีอยู่แล้ว หรือ panel ใหม่) คู่กับ panel `#subtab-xxx` ตาม convention เดิม ไม่ต้องแก้
   `showProcessTab()` — no-op ถ้าหน้าไม่มี `#subtab-*` เลย (เช่น BU101/BU103/BU104) จึงไม่กระทบ BU อื่น —
@@ -645,7 +694,8 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (ไม่มี "[สาย R&D]"/"[สาย Production]" ต่อท้ายเหมือนในผัง) ตามเจตนาเดิมที่ไม่ให้ Role/แผนกมาเกี่ยวข้อง
 - **สำรองข้อมูล/คืนค่า (`backup-btn`/`restore-btn` ใน flow-engine.js, วางคู่กับ `publish-btn` ใน
   `.focus-bar`):** เดิมไม่มีทาง undo หลังกด "บันทึกขึ้นเว็บ" สำเร็จเลย ปุ่มคู่นี้คือ safety net —
-  แสดงเมื่อ login แล้วเท่านั้น (เหมือน publish-btn ไม่ต้องเปิด "แก้ไขผัง" ก่อน) — **สำรองข้อมูล** ดาวน์โหลด
+  แสดงเมื่อ login แล้วเท่านั้น (เหมือน publish-btn — ไม่มีโหมด "แก้ไขผัง" แยกต่างหากให้ต้องเปิดก่อนอีกแล้ว
+  ดูหัวข้อด้านบน) — **สำรองข้อมูล** ดาวน์โหลด
   ไฟล์ `.json` ลงเครื่องผู้กด (`<a download>`, ไม่มี dialog ยืนยัน เพราะเป็น read-only) เก็บทั้ง
   `processOverrides` (จาก `window.pslPublishedProcessState()` — `{roles,zones,nodes,connections}`
   ตรงกับ shape ที่ Supabase เก็บจริง) และ `orgOverrides` (จาก `window.pslOrg.publishedState()` ถ้าโหลด
@@ -669,7 +719,8 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `process_meta` (ผัง Process — ดูหัวข้อ "ผัง Process" ด้านล่างว่าทำไมต้อง subscribe ที่ตารางนี้แทนที่จะเป็น
   4 ตารางของมันเอง) กรองด้วย `bu=eq.<FLOW.bu>` ผ่าน `window.sb.channel(...).on(...).subscribe()` —
   เร็วกว่า poll 30 วิเดิมมาก (มาแทบจะทันทีที่มีคนบันทึกจากเครื่องอื่น) ถ้าไม่มีใครกำลังแก้ (`isDirty`/
-  `#org-tree[data-editing]`/`#org-node-dialog`/`#inline-editor` เปิดค้างอยู่) จะ `location.reload()`
+  `#org-node-dialog`/`#inline-editor` เปิดค้างอยู่ — ไม่มี `[data-editing]` attribute ให้เช็คอีกต่อไป
+  ตั้งแต่ตัดโหมด "แก้ไของค์กร" ทิ้ง) จะ `location.reload()`
   ให้เอง ถ้ากำลังแก้อยู่ขึ้น banner `#org-live-update-banner`
   (`.stale-banner.live-update-banner` คลาสเดียวกับผัง Process — UX เดิมทุกประการ แค่กลไกข้างในเปลี่ยน) —
   ฝั่งที่กด "บันทึกขึ้นเว็บ" เองเรียก `window.pslOrg.markOverridesFresh()` (ไม่มีพารามิเตอร์ text อีกแล้ว

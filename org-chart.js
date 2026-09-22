@@ -59,41 +59,23 @@
   function markDirty(){ isDirty = true; }
   window.pslOrgIsDirty = function(){ return isDirty; };
 
+  // logging in already means "logged in to edit" — there is no separate "แก้ไของค์กร" mode to
+  // turn on first any more (removed per user request, matching flow-engine.js's own Process
+  // page: every editor-gated control depends on isEditor() alone)
   function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
-  function editing(){ return tree.hasAttribute('data-editing'); }
 
   window.pslOrg = window.pslOrg || {};
   window.pslOrg.publishedState = function(){ return clone(PUBLISHED); };
 
-  /* ---------- edit-mode toggle (mirrors #edit-flow-btn: logged in isn't enough on its own) ---------- */
+  /* ---------- re-render on auth change — org-publish-btn's own visibility is handled by the
+     shared [data-editor-only] sweep in flow-engine.js's applyEditorState(), same as
+     publish-btn/backup-btn/restore-btn on the Process page; this just needs to rebuild the
+     tree so canEdit (now isEditor() alone) is reflected in its cards/buttons right away ---------- */
 
   function syncToolbar(){
-    var on = isEditor();
-    var editBtn = document.getElementById('edit-org-btn');
-    if (editBtn) editBtn.hidden = !on;
-    var pubBtn = document.getElementById('org-publish-btn');
-    if (pubBtn) pubBtn.hidden = !on;
     render();
   }
   window.pslOrg.syncToolbar = syncToolbar;
-
-  window.pslOrg.forceEditOff = function(){
-    tree.removeAttribute('data-editing');
-    var editBtn = document.getElementById('edit-org-btn');
-    if (editBtn) { editBtn.classList.remove('is-on'); editBtn.textContent = 'แก้ไของค์กร'; }
-  };
-
-  window.pslOrg.toggleEditMode = function(){
-    var on = editing();
-    if (on) tree.removeAttribute('data-editing');
-    else tree.setAttribute('data-editing', '1');
-    var editBtn = document.getElementById('edit-org-btn');
-    if (editBtn) {
-      editBtn.classList.toggle('is-on', !on);
-      editBtn.textContent = on ? 'แก้ไของค์กร' : 'เสร็จสิ้นการแก้ไข';
-    }
-    syncToolbar();
-  };
 
   /* ---------- level rows: rename only — the org chart is fixed at these 3 levels (Top
      Management / ฝ่าย-แผนก / ทีม-บุคคล), no adding or removing levels ---------- */
@@ -255,7 +237,7 @@
   }
 
   function renderNodeDetailView(node){
-    var canEdit = isEditor() && editing();
+    var canEdit = isEditor();
     var html = '<div class="box-detail-title" id="box-detail-title">' + esc(node.title) + '</div>';
     html += detailRow('ผู้รับผิดชอบ', esc(node.owner || '—'));
     html += detailRow('รายละเอียดงาน', node.detail
@@ -459,7 +441,7 @@
       tree.innerHTML = '<p class="org-level-empty">กำลังโหลดผัง Organization…</p>';
       return;
     }
-    var canEdit = isEditor() && editing();
+    var canEdit = isEditor();
     var html = levelManagerHTML(canEdit);
     var root = rootNode();
     if (!root) {
@@ -714,13 +696,9 @@
       fsBtn.textContent = document.fullscreenElement === tree ? 'ออกจากเต็มจอ' : 'ดูเต็มจอ';
     });
 
-    var editBtn = mkBtn('edit-org-btn', 'แก้ไของค์กร', 'edit-flow-btn');
-    editBtn.setAttribute('data-editor-only', '');
-    editBtn.hidden = !isEditor();
-    editBtn.addEventListener('click', function(){ window.pslOrg.toggleEditMode(); });
-
     var pubBtn = mkBtn('org-publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary');
-    pubBtn.hidden = true;
+    pubBtn.setAttribute('data-editor-only', '');
+    pubBtn.hidden = !isEditor();
     pubBtn.addEventListener('click', function(){ window.pslOrg.publish(); });
   })();
 
@@ -734,7 +712,6 @@
     // don't yank the page away from someone mid-action — wait for a natural pause instead
     function midEdit(){
       if (isDirty) return true;
-      if (editing()) return true;
       var d = document.getElementById('org-node-dialog');
       if (d && !d.hidden) return true;
       var ie = document.getElementById('inline-editor');

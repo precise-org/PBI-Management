@@ -190,24 +190,32 @@ p{margin:0;}
   position:sticky; top:0; z-index:3; text-align:left; font-family:Kanit,sans-serif;
   font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:0;
   margin-bottom:-26px; transition:opacity .2s ease;
-  /* no dept label text renders here any more (see render() in flow-engine.js) — only the
-     "+ เพิ่ม Role" link in edit mode — min-height keeps this band's height (and therefore
-     .lane-head's sticky top:38px offset just below it) unchanged whether or not that link
-     is showing, so the two sticky bands never leave a gap between them while scrolling */
+  /* no dept label text OR colored band here any more (per user request — the dropdown above
+     already says which dept this is) — only the "+ เพิ่ม Role" link, styled as a plain text
+     link. Still needs its OWN opaque background (matching .flow-grid's) since it's sticky and
+     sits above content that scrolls underneath it — without one, scrolled-past boxes would
+     show through behind the link instead of being properly masked. min-height keeps this
+     band's height (and therefore .lane-head's sticky top:38px offset just below it) unchanged
+     whether or not the link is showing, so the two sticky bands never leave a gap between
+     them while scrolling */
   min-height:18px;
+  background:var(--surface); color:var(--ink-soft);
 }
-.dept-rd{background:var(--rd); color:var(--surface);}
-.dept-prod{background:var(--prod); color:var(--surface);}
-.dept-main{background:var(--main-dept); color:var(--surface);}
+/* dept-rd/dept-prod/dept-main classes still exist on the element (for tests/selectors, and
+   because .flow-grid[data-focus="…"] rules below key off them) — they just carry no styling
+   of their own any more now that the colored band is gone */
 .lane-head{
   position:sticky; top:38px; z-index:2; background:var(--ink); color:var(--paper);
   font-size:11.5px; font-weight:600; text-align:center; padding:9px 6px; border-radius:6px;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   line-height:1.25; transition:opacity .2s ease;
 }
-.lane-head.lane-head-rd{background:color-mix(in srgb, var(--rd) 80%, var(--ink) 20%);}
-.lane-head.lane-head-prod{background:color-mix(in srgb, var(--prod) 78%, var(--ink) 22%);}
-.lane-head.lane-head-main{background:color-mix(in srgb, var(--main-dept) 78%, var(--ink) 22%);}
+/* .lane-head-rd/-prod/-main classes still exist on the element (flow-engine.js's
+   .flow-grid[data-focus="…"] rules below key off them to hide the wrong dept's lanes) — they
+   just carry no color of their own any more (per user request: "แถบสีด้านบน Role ยังไม่ถูก
+   นำออก" — this Role-name bar itself, not .dept-header above it, was the colored band the user
+   meant) — every dept's lane-head now shares the same plain --ink background as the "ขั้นที่"
+   header cell */
 
 .step-badge{
   align-self:start; justify-self:center; margin-top:4px;
@@ -281,42 +289,46 @@ p{margin:0;}
   align-self:center;
 }
 .edit-flow-btn:hover{border-color:var(--brand); color:var(--brand);}
-.edit-flow-btn.is-on{background:var(--brand); border-color:var(--brand); color:#fff;}
 
-.lane-head-tools{display:none; gap:4px; margin-top:5px;}
+/* logging in IS being in edit mode now (no separate "แก้ไขผัง" toggle) — render() only ever
+   puts .lane-head-tools/.dept-header .lane-add/.phase-head-tools in the DOM at all when
+   isEditor() is true, so these can just always be visible whenever they exist, no runtime
+   attribute to gate them on separately any more */
+.lane-head-tools{display:flex; gap:4px; margin-top:5px;}
 /* "+ เพิ่ม Role" — a plain text link with a plus icon, not a bordered/filled button chip like
    the other .lane-tool buttons, since it now sits alone in the (label-less) dept-header band
    above the Role row instead of next to a heading */
 .dept-header .lane-add{
-  display:none; align-items:center; gap:5px; margin-left:0;
+  display:inline-flex; align-items:center; gap:5px; margin-left:0;
   border:none; background:none; padding:0; border-radius:0;
   font-family:Sarabun,sans-serif; font-size:12.5px; font-weight:600;
-  text-decoration:underline; text-underline-offset:2px; color:inherit;
+  text-decoration:underline; text-underline-offset:2px; color:var(--brand);
 }
-.dept-header .lane-add:hover{background:none; opacity:.82;}
+.dept-header .lane-add:hover{background:none; opacity:.78;}
 .dept-add-role-icon{
   display:inline-flex; align-items:center; justify-content:center; flex:none;
-  width:14px; height:14px; border-radius:50%; background:rgba(255,255,255,.92);
-  color:var(--ink); font-size:11px; font-weight:800; line-height:1;
+  width:14px; height:14px; border-radius:50%; background:var(--brand-soft);
+  color:var(--brand); font-size:11px; font-weight:800; line-height:1;
 }
-#flow-grid[data-editing] .lane-head-tools{display:flex;}
-#flow-grid[data-editing] .dept-header .lane-add{display:inline-flex;}
 
-.phase-head-tools{display:none; gap:4px; margin-left:auto;}
-#flow-grid[data-editing] .phase-head-tools{display:flex;}
+.phase-head-tools{display:flex; gap:4px; margin-left:auto;}
 .lane-tool{
   font:inherit; font-size:9.5px; font-weight:600; cursor:pointer; padding:2px 7px; border-radius:4px;
   border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.16); color:inherit;
 }
 .lane-tool:hover{background:rgba(255,255,255,.3);}
 
-#flow-grid[data-editing] .conn-label{cursor:pointer; pointer-events:auto;}
-#flow-grid[data-editing] .conn-path{cursor:pointer; pointer-events:stroke; stroke-width:2.4;}
-#flow-grid[data-editing] #connector-overlay{pointer-events:auto;}
-#flow-grid[data-editing] .conn-path:hover{stroke:var(--decision);}
+/* edge-label/connector-path clickability is still conditional (the SVG itself always draws,
+   editor or not — draw() doesn't know or care) — gated on body.is-editor (toggled by
+   applyEditorState() in flow-engine.js on every auth change) instead of the removed
+   #flow-grid[data-editing] attribute */
+body.is-editor .conn-label{cursor:pointer; pointer-events:auto;}
+body.is-editor .conn-path{cursor:pointer; pointer-events:stroke; stroke-width:2.4;}
+body.is-editor #connector-overlay{pointer-events:auto;}
+body.is-editor .conn-path:hover{stroke:var(--decision);}
 
 .edit-flow-btn.is-extra{display:none;}
-#flow-grid[data-editing] ~ * .edit-flow-btn.is-extra, .focus-bar .edit-flow-btn.is-extra{display:inline-block;}
+.focus-bar .edit-flow-btn.is-extra{display:inline-block;}
 
 .side-dialog{
   position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:85;

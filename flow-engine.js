@@ -36,8 +36,11 @@
   function zoneById(id){ return ZONES.filter(function(z){ return z.id === id; })[0] || null; }
   function nodeById(id){ return NODES.filter(function(n){ return n.id === id; })[0] || null; }
   function deptOfRole(roleId){ var r = roleById(roleId); return r ? r.dept : 'rd'; }
+  // logging in already means "logged in to edit" — there is no separate "แก้ไขผัง" mode to turn
+  // on first any more (removed per user request: every editor-gated control, from the kebab
+  // menu to +เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม to Role/Section rename-delete, now depends
+  // on isEditor() alone)
   function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
-  function isEditing(){ return !!(grid && grid.hasAttribute('data-editing')); }
 
   function fetchProcessState(){
     if (!grid || !FLOW.hasProcessDb) return Promise.resolve();
@@ -158,7 +161,7 @@
     // (the focus bar, dialogs, etc.) lives elsewhere in the page and is untouched
     grid.innerHTML = '';
 
-    var canEdit = isEditor() && isEditing();
+    var canEdit = isEditor();
     // 'main' | 'rd' | 'prod' — three equal peer depts, always set (see setFocus()). Main Process
     // is a first-class, independently editable process (its own Role/box/connection data), not a
     // derived read-only summary of R&D+Production — it uses this exact same render() as they do.
@@ -319,7 +322,6 @@
 
     if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
     if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
-    if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
   }
   window.pslProcessRender = render;
 
@@ -469,13 +471,19 @@
   // the add/move-box dialog's "วางถัดจาก" list: one flat, zone-grouped list of every
   // current row (each a {roleId-agnostic} anchor identified by zoneId+row_order), plus
   // a "start of this zone" anchor per zone (even an empty one) — mirrors pslNextRowChoices
-  // from the old DOM-based system exactly in shape, just sourced from NODES/ZONES arrays
-  window.pslNextRowChoices = function(zoneIdFilter){
+  // from the old DOM-based system exactly in shape, just sourced from NODES/ZONES arrays.
+  // deptFilter scopes the candidate rows to one dept's own nodes only — zones themselves are
+  // shared BU-wide (the same "ในห้อง LAB"/"นอกห้อง LAB" bands apply to every dept), but a
+  // zone's row_order sequence is compacted globally across ALL depts sharing it (see
+  // renumberZone()), so without this filter a dept with fewer rows in a zone than another
+  // would see "phantom" anchor entries — and a misleading step_label from a completely
+  // different dept's node — for rows that don't actually correspond to any row of its own
+  window.pslNextRowChoices = function(zoneIdFilter, deptFilter){
     var out = [];
     ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
       if (zoneIdFilter && z.id !== zoneIdFilter) return;
       out.push({ zone: z.id, rowOrder: -1, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
-      var inZone = NODES.filter(function(n){ return n.zone_id === z.id; });
+      var inZone = NODES.filter(function(n){ return n.zone_id === z.id && (!deptFilter || deptOfRole(n.role_id) === deptFilter); });
       var rows = []; inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
       rows.sort(function(a, b){ return a - b; });
       rows.forEach(function(ro){
@@ -495,16 +503,13 @@
      including ones that happen asynchronously (a session finishing its check on
      page load, or an external logout) via window.pslOnAuthChange. */
   (function(){
-    // add/remove-Process-box tools and the Section tools only make sense once "แก้ไขผัง" is
-    // on — being logged in alone (`on`) is not enough, matching how lane tools already work
+    // being logged in IS being in edit mode now — there's no separate "แก้ไขผัง" toggle any
+    // more, so the only thing left to do when auth state changes is re-render both grids (their
+    // own render() derives canEdit from isEditor() directly and adds/removes every editor-only
+    // control — lane/phase tools, kebab menus, +เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม — as
+    // part of the HTML they generate, so a plain DOM sweep can't handle those on its own)
     window.pslSyncEditToolbar = function(){
-      var grid = document.getElementById('flow-grid');
-      var editing = !!(grid && grid.hasAttribute('data-editing'));
-      var on = window.pslIsEditor && window.pslIsEditor();
-      ['add-box-btn', 'add-zone-btn', 'add-conn-btn'].forEach(function(id){
-        var btn = document.getElementById(id);
-        if (btn) btn.hidden = !(on && editing);
-      });
+      if (window.pslProcessRender) window.pslProcessRender();
       if (window.pslOrg && window.pslOrg.syncToolbar) window.pslOrg.syncToolbar();
     };
 
@@ -516,13 +521,9 @@
         btn.textContent = on ? (window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() + ' · ออกจากระบบ') : 'ออกจากระบบ') : 'เข้าสู่ระบบ';
         btn.classList.toggle('is-editor', on);
       }
-      if (!on) {
-        var grid = document.getElementById('flow-grid');
-        if (grid) grid.removeAttribute('data-editing');
-        var efb = document.getElementById('edit-flow-btn');
-        if (efb) { efb.classList.remove('is-on'); efb.textContent = 'แก้ไขผัง'; }
-        if (window.pslOrg && window.pslOrg.forceEditOff) window.pslOrg.forceEditOff();
-      }
+      // logging out mid-edit shouldn't leave an inline editor (role/zone rename, edge label)
+      // open and unusable behind now-hidden controls
+      if (!on && window.pslCloseInlineEditor) window.pslCloseInlineEditor();
       window.pslSyncEditToolbar();
     }
     window.pslApplyEditorState = applyEditorState;
@@ -777,20 +778,16 @@
       var sel = document.getElementById('dept-focus-select');
       if (sel && sel.value !== dept) sel.value = dept;
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
-      // the color-band legend below the grid describes THIS dept's own header colour and (for
-      // R&D/Production only) the Hardening-column-split rationale — swap its text per dept
-      // rather than leaving one static caption that only ever described two of the three
+      // this note used to explain what each dept's colored header band meant — that band is
+      // gone now (per user request, no more color bar above the Role row), so it only ever
+      // needs to explain the still-true step-pair/scroll/placeholder-doc-code points now
       var noteEl = document.getElementById('dept-color-note');
       if (noteEl) {
         var pairNote = 'ขั้นที่ 10 วางกล่อง A (คัดแม่พันธุ์) และ B (เร่งราก) คู่กันในเลนเดียว เพราะเป็นผลผลิตชุดเดียวกันที่แบ่งครึ่ง' +
           (dept === 'main' ? '' : ' และผู้รับผิดชอบเป็นคนเดียวกัน');
         var tail = ' — ผังกว้างกว่าจอ เลื่อนดูด้านข้างได้ — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท';
-        if (dept === 'main') {
-          noteEl.textContent = 'แถบสีม่วงบน = กระบวนการหลัก (ไม่แยกแผนก R&D/Production) — ' + pairNote + tail;
-        } else {
-          var head = dept === 'rd' ? 'แถบสีน้ำเงินเข้มบน = สาย R&D' : 'แถบสีเขียวน้ำเงินบน = สาย Production';
-          noteEl.textContent = head + ' — คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน ส่วน' + pairNote + tail;
-        }
+        var hardeningNote = dept === 'main' ? '' : 'คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน ส่วน';
+        noteEl.textContent = hardeningNote + pairNote + tail;
       }
       // render() itself is dept-aware (reads this same data-focus attribute) and rebuilds the
       // whole grid — including hiding the other department's roles/nodes and collapsing their
@@ -1375,7 +1372,7 @@
     // edge labels: click the number, or the line itself to add one — looks up/updates the
     // matching row in the CONNECTIONS array directly (no more separate edgeLabels overlay map)
     document.getElementById('connector-overlay').addEventListener('click', function(evt){
-      if (!grid.hasAttribute('data-editing')) return;
+      if (!isEditor()) return;
       var el = evt.target.closest('[data-edge]');
       if (!el) return;
       var key = el.getAttribute('data-edge');
@@ -1394,19 +1391,6 @@
         if (!confirm('ลบเส้นเชื่อมนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) return;
         if (window.pslRemoveConnection) window.pslRemoveConnection(parts[0], parts[1]);
       });
-    });
-
-    document.getElementById('edit-flow-btn').addEventListener('click', function(){
-      var on = grid.hasAttribute('data-editing');
-      if (on) { grid.removeAttribute('data-editing'); closeEditor(); }
-      else grid.setAttribute('data-editing', '1');
-      this.classList.toggle('is-on', !on);
-      this.textContent = on ? 'แก้ไขผัง' : 'เสร็จสิ้นการแก้ไข';
-      // the lane-head/phase-head tool buttons and per-box kebab menus are only rendered when
-      // canEdit (isEditor() && isEditing()) is true, so toggling "แก้ไขผัง" needs a re-render,
-      // not just a CSS/attribute flip — render() itself re-derives canEdit from this attribute
-      if (window.pslProcessRender) window.pslProcessRender();
-      if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
     });
 
     document.addEventListener('keydown', function(e){
@@ -1812,10 +1796,6 @@
     var zoneBtn = mkBtn('add-zone-btn', '+ เพิ่ม Section');
     var connDlg = document.getElementById('add-conn-dialog');
     var connBtn = connDlg ? mkBtn('add-conn-btn', '+ เพิ่มเส้นเชื่อม') : null;
-    // a Process box only ever exists under a Role, a Stage and a Section — so all of these
-    // need "แก้ไขผัง" (edit mode) on, same as the lane tools, not just being logged in
-    addBtn.hidden = zoneBtn.hidden = !(window.pslIsEditor && window.pslIsEditor() && grid.hasAttribute('data-editing'));
-    if (connBtn) connBtn.hidden = addBtn.hidden;
     var pubBtn = FLOW.hasProcessDb ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
     // backup/restore are safety nets around publishing, not part of editing the flow itself —
     // visible whenever logged in, same as pubBtn, no need for "แก้ไขผัง" edit mode
@@ -1842,7 +1822,8 @@
     // inconsistent zone/row_order values (see the schema note in 0002_process_flow.sql).
     function populateAfterChoices(){
       var afterField = dlg.querySelector('[data-f="after"]');
-      var choices = window.pslNextRowChoices(null); // [{zone, rowOrder, label}]
+      // scoped to the current dept — see the comment on pslNextRowChoices for why
+      var choices = window.pslNextRowChoices(null, grid.getAttribute('data-focus')); // [{zone, rowOrder, label}]
       var zones = window.pslZoneList(); // [{id, name}]
       if (!zones.length) {
         afterField.innerHTML = choices.map(function(r){
@@ -1932,14 +1913,16 @@
     if (connBtn) {
       connBtn.addEventListener('click', function(){
         if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-        // deliberately NOT scoped to the current dept — steps 14-16/node-end are modeled as
-        // Production-owned roles even though R&D's own chain connects into them (see
-        // conn-28/29 in the seed: node-hard-rd-13 -> node-stage14, a legitimate cross-dept
-        // convergence), so the picker must keep listing every node regardless of which dept
-        // view is currently open, or that pattern could never be recreated from the R&D tab
-        var opts = NODES.map(function(n){
-          return '<option value="' + n.id + '">' + esc(n.title) + '</option>';
-        }).join('');
+        // scoped to the current dept only, per the user's explicit request that every picker
+        // on this page show just its own dept's boxes — note this means a cross-dept
+        // convergence like the seed's conn-28/29 (node-hard-rd-13 -> node-stage14, a
+        // Production-owned box) can no longer be newly created from this dialog; it can still
+        // be viewed/edited as existing data, just not authored fresh from the "wrong" tab
+        var focus = grid.getAttribute('data-focus');
+        var opts = NODES.filter(function(n){ return deptOfRole(n.role_id) === focus; })
+          .map(function(n){
+            return '<option value="' + n.id + '">' + esc(n.title) + '</option>';
+          }).join('');
         connDlg.querySelector('[data-f="from"]').innerHTML = opts;
         connDlg.querySelector('[data-f="to"]').innerHTML = opts;
         connDlg.querySelector('[data-f="label"]').value = '';
@@ -2116,8 +2099,6 @@
     function midEdit(){
       // an unpublished draft never survives a refresh — never auto-reload it away silently
       if (window.pslIsDirty && window.pslIsDirty()) return true;
-      var grid = document.getElementById('flow-grid');
-      if (grid && grid.hasAttribute('data-editing')) return true;
       return ['add-box-dialog', 'publish-dialog', 'edit-overlay', 'kebab-menu', 'box-detail-overlay']
         .some(function(id){ var el = document.getElementById(id); return el && !el.hidden; });
     }
