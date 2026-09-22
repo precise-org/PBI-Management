@@ -856,34 +856,18 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;}
 .org-scroll-hint{color:var(--ink-soft); font-size:12px; font-style:italic; margin:0 0 14px;}
 
-/* level manager — a small control strip listing each level with its rename/remove/add-box
-   buttons, separate from the tree below. Levels no longer render as one horizontal band each
-   (see .org-branch-children) so there's no single row left to hang these controls on. */
-.org-level-manager{display:flex; flex-direction:column; gap:8px; margin-bottom:22px;}
-.org-level-manager-row{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;}
-.org-level-title{
-  font-family:Kanit,sans-serif; font-weight:700; font-size:13px; letter-spacing:.02em;
-  color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 16px;
-}
-.org-level-tools{display:flex; gap:6px; flex-wrap:wrap;}
-.org-level-tools button{
-  font:inherit; font-size:11.5px; font-weight:600; color:var(--ink-soft);
-  background:var(--surface-2); border:1px solid var(--line-strong); border-radius:999px;
-  padding:4px 10px; cursor:pointer;
-}
-.org-level-tools button:hover{border-color:var(--brand); color:var(--brand);}
-.org-level-tools button.is-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
-.org-level-tools button.is-primary:hover{filter:brightness(1.1); color:#fff;}
-
 /* the tree itself: root box on top, its children fan out in a row (.org-root-children), and
    every other box's children stack in a column directly beneath it (.org-branch-children) —
    matches a standard compact org chart instead of one full-width row per generation.
    padding-left reserves a dedicated gutter for level-name tabs (see .org-level-band below) so
    they can never render on top of a box or connector line — they used to sit at literal left:0
    overlapping the tree's own content, which was wide enough to cover column 1's connector
-   trunk (the column closest to the left edge) whenever the tabs were in their stuck position. */
-.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px 180px;}
-.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px 24px 24px 180px;}
+   trunk (the column closest to the left edge) whenever the tabs were in their stuck position.
+   Widened from 180 to 340px when แก้ชื่อ/+เพิ่มกล่อง moved into this same gutter, next to the
+   label (see .org-level-tab-tools below) — a label plus both buttons needs more room than the
+   label alone did. */
+.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px 340px;}
+.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px 24px 24px 340px;}
 .org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
 .org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
 .org-level-divider{position:absolute; left:0; right:0; height:1px; background:var(--line);}
@@ -891,21 +875,37 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
 
 /* one band per level, spanning from that level's own topmost box down to the next level's —
-   entirely confined to the reserved left gutter (width stops well short of the 180px padding,
-   leaving a clear ~30px buffer before any tree content starts) so it can never overlap a box
-   or connector regardless of how a branch's depth varies. The label used to be `position:sticky`
+   entirely confined to the reserved left gutter (width stops well short of the 340px padding,
+   leaving a clear buffer before any tree content starts) so it can never overlap a box or
+   connector regardless of how a branch's depth varies. The label used to be `position:sticky`
    (pinned to the viewport's top edge while scrolling through its level's territory) — removed
    per user request ("ไม่ต้อง stick อยู่ที่ขอบบนของหน้า"): it now just sits at the top of its own
-   band (`position:absolute; top:0`), scrolling normally with the tree instead of tracking the
-   viewport. */
-.org-level-band{position:absolute; left:0; width:150px; overflow:visible;}
+   band, scrolling normally with the tree instead of tracking the viewport.
+   Laid out as a flex row (label, then แก้ชื่อ/+เพิ่มกล่อง when editing) instead of the label alone
+   at a fixed width, so the buttons sit right after the label regardless of how long it is —
+   #org-level-guides itself is pointer-events:none (so the guide layer never blocks clicks on
+   tree content painted at the same z-layer) so this band opts back into pointer-events on its
+   own, otherwise แก้ชื่อ/+เพิ่มกล่อง would render but never receive a click. */
+.org-level-band{
+  position:absolute; left:0; z-index:5; overflow:visible;
+  display:flex; align-items:center; gap:8px; white-space:nowrap;
+  pointer-events:auto;
+}
 .org-level-tab{
-  position:absolute; top:0; z-index:5;
-  display:inline-block; white-space:nowrap;
+  display:inline-block; white-space:nowrap; flex:none;
   font-family:Kanit,sans-serif; font-weight:700; font-size:12px; letter-spacing:.02em;
   color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 14px;
   box-shadow:0 3px 10px rgba(0,0,0,.15);
 }
+.org-level-tab-tools{display:flex; gap:6px; flex:none;}
+.org-level-tab-tools button{
+  font:inherit; font-size:11px; font-weight:600; color:var(--ink-soft); white-space:nowrap;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:999px;
+  padding:4px 10px; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.10);
+}
+.org-level-tab-tools button:hover{border-color:var(--brand); color:var(--brand);}
+.org-level-tab-tools button.is-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
+.org-level-tab-tools button.is-primary:hover{filter:brightness(1.1); color:#fff;}
 
 .org-root-children{
   display:flex; flex-direction:row; flex-wrap:nowrap; gap:44px; margin-top:56px;
@@ -951,4 +951,11 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 @media (max-width:600px){
   .org-node-card{width:100%; max-width:280px;}
+  /* the 340px gutter (see .org-tree) assumes room for label + แก้ชื่อ + เพิ่มกล่อง side by side —
+     too wide to spare on a phone screen, so stack them in a column instead of shrinking the
+     gutter itself (which would just make the buttons wrap and overlap the tree content below) */
+  .org-tree{padding-left:150px;}
+  .org-tree:fullscreen, .org-tree:-webkit-full-screen{padding-left:150px;}
+  .org-level-band{flex-direction:column; align-items:flex-start; gap:4px;}
+  .org-level-tab-tools{flex-wrap:wrap;}
 }

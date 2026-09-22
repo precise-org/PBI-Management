@@ -328,12 +328,36 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   แก้ที่ต้นเหตุจริงๆ (layout ต้องกลุ่มตาม parent ให้ตรงกับ hierarchy จริงตั้งแต่แรก) — **ห้ามเปลี่ยนกลับไปใช้
   แถวแบนหรือ `sameLevel()` อีก** ถ้ามีปัญหาเรื่องตำแหน่ง/เส้นไขว้ในอนาคต ให้ตรวจสอบที่อัลกอริทึมวาด connector
   (`drawConnectors()`) หรือโครงสร้าง parent-child ของข้อมูลก่อน ไม่ใช่ไปคลายกติกา same-parent ของ order
-  — **level management (แก้ชื่อ/ลบระดับ/+เพิ่มกล่อง) ย้ายจาก header ของแต่ละแถวเลเวล มาเป็น strip แยกต่างหาก
-  ด้านบนผัง** (`levelManagerHTML()`, class `.org-level-manager` > `.org-level-manager-row` ต่อเลเวล)
-  เพราะ tree แบบใหม่ไม่มี "1 เลเวล = 1 แถวแนวนอน" ให้แขวนปุ่มพวกนี้ไว้ที่เดียวอีกต่อไป (กล่องของเลเวลเดียวกัน
-  กระจายอยู่คนละกิ่ง/คนละความสูงกันไปตามจริง) — strip นี้โชว์เฉพาะตอน `canEdit` เหมือนเดิม ปุ่มยังทำงานแบบ
-  เดิมทุกอย่าง (`renameLevel`/`removeLevel`/`openAddDialog`) แค่หา `levelId` จาก
-  `.closest('.org-level-manager-row')` แทน `.closest('.org-level')` เดิม
+  — **level management (แก้ชื่อ/+เพิ่มกล่อง) ผ่านมาแล้ว 2 ตำแหน่ง:** รอบแรกอยู่ที่ header ของแต่ละแถวเลเวล
+  (สมัยผังยังเป็นแถวแนวนอน) รอบสองย้ายมาเป็น strip แยกต่างหากด้านบนผัง (`levelManagerHTML()`, class
+  `.org-level-manager` > `.org-level-manager-row` ต่อเลเวล) เพราะ tree แบบ compact ไม่มี "1 เลเวล = 1
+  แถวแนวนอน" ให้แขวนปุ่มพวกนี้ไว้ที่เดียวอีกต่อไป — **ตอนนี้ย้ายมาอยู่รอบที่ 3 (ปัจจุบัน) คือใน sticky
+  gutter label เอง ต่อท้ายชื่อเลเวลทันที** ตามคำขอผู้ใช้ที่ส่งภาพวงตรงจุดพร้อมลายมือ "แก้ชื่อ"/"+เพิ่มกล่อง"
+  มาให้ ("ตัดที่กากบาทออกแล้วเอาปุ่มแก้ชื่อและเพิ่มกล่องไปใส่ไว้หลังชื่อเลย") — เหตุผลที่ทำได้ตอนนี้: gutter
+  band (`.org-level-band`/`.org-level-tab`, ดู `drawLevelGuides()`) ที่เพิ่งสร้างไว้ก่อนหน้านี้ (เพื่อแก้ปัญหา
+  ชื่อเลเวลถูกทับ) ก็ track ตำแหน่ง Y ของแต่ละเลเวลแม่นยำอยู่แล้วโดยตัวมันเอง จึงเป็นที่แขวนปุ่มที่ดีกว่า strip
+  แยก ไม่ต้องมี element คนละก้อนสองที่ให้ดูแลอีกต่อไป — **`levelManagerHTML()` ถูกลบทิ้งทั้งฟังก์ชัน** (ไม่ใช่
+  แค่ซ่อน) `render()` ไม่ prepend อะไรก่อนตัวผังแล้ว, `wireCards()` ไม่มี wiring ของ
+  `.org-level-manager-row` อีกต่อไป — ปุ่มยังทำงานแบบเดิมทุกอย่าง (`renameLevel`/`openAddDialog`, ไม่มี
+  `removeLevel` อยู่แล้วตั้งแต่ก่อนหน้านี้เพราะล็อก 3 ระดับตายตัว) แค่หา `levelId` จาก
+  `data-level-id` attribute บนปุ่มเองตรงๆ (ไม่ต้อง `.closest()` หา parent row อีกต่อไปเพราะปุ่มอยู่ใน
+  `.org-level-tab-tools` เดียวกับ label เลย) — `drawLevelGuides()` เป็นคน render+wire ปุ่มพวกนี้เอง
+  ทุกครั้งที่มันรัน (ซึ่งคือทุกจุดที่ redraw: `render()`/resize/scroll/`document.fonts.ready`/
+  `window.pslOrg.redraw`) เพราะมันเขียนทับ `#org-level-guides` ทั้งก้อนทุกครั้งเหมือน `render()` เขียนทับ
+  `tree.innerHTML` — ปุ่มเก่าที่ผูก listener ไว้ก่อนหน้าจะหายไปพร้อม element เดิมเสมอ ต้อง wire ใหม่ทุกรอบ
+  — **root (`levels[0]`, "Top Management") ยังไม่มีปุ่ม "+ เพิ่มกล่อง" เหมือนเดิม** (`isRoot` guard ใน
+  `drawLevelGuides()` เช็คจาก index ในลูป `LEVELS.forEach(function(lvl, idx){...})` ตรงๆ แทนที่จะ derive
+  จาก DOM structure แบบเดิม) มีแต่ "แก้ชื่อ" — ตรงกับ invariant เดิมที่ root แก้ได้แต่ชื่อ/มีกล่องเดียวเสมอ
+  — **`.org-tree`'s reserved left gutter (`padding-left`) ขยายจาก 180px เป็น 340px** เพราะตอนนี้ gutter
+  ต้องมีที่พอสำหรับ label + ปุ่ม "แก้ชื่อ" + ปุ่ม "+ เพิ่มกล่อง" เรียงกันแนวนอน ไม่ใช่แค่ label เดี่ยวๆ เหมือน
+  ก่อน (`.org-level-band` เปลี่ยนจาก `width:150px` คงที่ + child positioned แยกกัน มาเป็น flex row
+  ธรรมดา ให้ปุ่มไหลต่อท้าย label อัตโนมัติไม่ว่า label จะยาวแค่ไหน) — เพิ่ม `pointer-events:auto` ให้
+  `.org-level-band` ด้วย (จำเป็นเพราะ parent `#org-level-guides` ทั้งก้อนเป็น `pointer-events:none`
+  ตั้งแต่ต้น กันไม่ให้ guide layer บังคลิกทับกล่อง/เส้นที่อยู่ z-layer เดียวกัน — ปุ่มที่เพิ่งย้ายเข้ามาไม่ได้
+  auto ได้ pointer-events กลับมาเองถ้าไม่เปิดไว้ตรงนี้) — **จอมือถือ (`@media max-width:600px`) กันไว้
+  แยก:** ไม่ขยาย gutter ตามไปเป็น 340px (แคบเกินไปสำหรับจอโทรศัพท์) แต่ให้ `.org-level-band` สลับเป็น
+  `flex-direction:column` แทน (label อยู่บน ปุ่มอยู่ใต้ ห่อบรรทัดได้ด้วย `flex-wrap` บน
+  `.org-level-tab-tools`) คง gutter ไว้ที่ 150px เดิมเหมือนก่อนรอบนี้เลย
   — **connector เปลี่ยนจากเส้นโค้ง bezier 1 เส้นต่อคู่ parent-child มาเป็นเส้นฉาก (orthogonal/elbow)
   จัดกลุ่มต่อ parent ในคราวเดียว** (`drawConnectors()` วน `NODES` หา parent ที่มีลูก แล้ววาดทั้งกลุ่มพร้อมกัน
   ไม่ใช่วนทีละคู่แบบเดิม) แยกเป็น 2 สไตล์ตามทิศทางที่ layout จัดไว้: **(1) ลูกของ root** (กระจายแนวนอนใน

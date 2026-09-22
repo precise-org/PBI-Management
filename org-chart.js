@@ -417,32 +417,17 @@
     return html;
   }
 
-  // level management (rename/add-box) no longer has a single row to live on — each level's
-  // boxes are scattered across whatever branches they belong to — so it's a small standalone
-  // control strip above the tree instead, shown only while editing. The org chart is fixed at
-  // exactly these 3 levels, so there's no add/remove-level button here — rename only.
-  function levelManagerHTML(canEdit){
-    if (!canEdit) return '';
-    var rows = LEVELS.map(function(lvl, idx){
-      var isRoot = idx === 0;
-      return '<div class="org-level-manager-row" data-level-id="' + lvl.id + '">' +
-               '<span class="org-level-title">' + esc(lvl.label) + '</span>' +
-               '<span class="org-level-tools">' +
-                 '<button type="button" data-act="rename-level">แก้ชื่อ</button>' +
-                 (!isRoot ? '<button type="button" class="is-primary" data-act="add-node">+ เพิ่มกล่อง</button>' : '') +
-               '</span>' +
-             '</div>';
-    }).join('');
-    return '<div class="org-level-manager">' + rows + '</div>';
-  }
-
   function render(){
     if (!dataLoaded) {
       tree.innerHTML = '<p class="org-level-empty">กำลังโหลดผัง Organization…</p>';
       return;
     }
     var canEdit = isEditor();
-    var html = levelManagerHTML(canEdit);
+    // level management (rename/add-box) used to live in a standalone control strip above the
+    // tree — moved per user request to sit right next to each level's own name tab in the left
+    // gutter instead (see drawLevelGuides()), since that tab already tracks each level's exact
+    // position — no separate strip needed at all now.
+    var html = '';
     var root = rootNode();
     if (!root) {
       html += '<p class="org-level-empty">ยังไม่มีกล่องใน Top Management</p>';
@@ -464,16 +449,9 @@
   }
 
   function wireCards(){
-    tree.querySelectorAll('.org-level-manager-row [data-act="rename-level"]').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        renameLevel(btn.closest('.org-level-manager-row').getAttribute('data-level-id'), btn);
-      });
-    });
-    tree.querySelectorAll('.org-level-manager-row [data-act="add-node"]').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        window.pslOrg.openAddDialog(btn.closest('.org-level-manager-row').getAttribute('data-level-id'));
-      });
-    });
+    // rename-level/add-node buttons now render inside drawLevelGuides()'s own #org-level-guides
+    // (next to each level's name tab), which rebuilds its innerHTML on every redraw — so they're
+    // wired there, not here, same as everything else drawLevelGuides() owns.
     tree.querySelectorAll('.org-node-card').forEach(function(card){
       card.addEventListener('dragstart', onDragStart);
       card.addEventListener('dragover', onDragOver);
@@ -576,30 +554,56 @@
   // it used to be `position:sticky` (pinned to the viewport's top edge while scrolling through
   // its level), removed per user request so the label no longer sticks to the page's top edge
   // and just scrolls with the tree like everything else.
+  // rename-level/+เพิ่มกล่อง now render right after the label itself, inside this same band, in
+  // place of the old standalone level-manager strip above the tree (moved per user request:
+  // "เอาที่กากบาทออกแล้วเอาปุ่มแก้ชื่อและเพิ่มกล่องไปใส่ไว้หลังชื่อเลย") — this band already tracks each
+  // level's exact Y position, so it's the natural place to hang these controls instead of a
+  // strip with no single row of its own to sit on.
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;
+    var canEdit = isEditor();
     var tr = tree.getBoundingClientRect();
     var bands = [];
-    LEVELS.forEach(function(lvl){
+    LEVELS.forEach(function(lvl, idx){
       var tops = NODES.filter(function(n){ return n.levelId === lvl.id; })
         .map(function(n){
           var el = tree.querySelector('.org-node-card[data-node-id="' + n.id + '"]');
           return el ? el.getBoundingClientRect().top - tr.top : null;
         })
         .filter(function(y){ return y !== null; });
-      if (tops.length) bands.push({ label: lvl.label, startY: Math.min.apply(null, tops) });
+      if (tops.length) bands.push({ id: lvl.id, label: lvl.label, isRoot: idx === 0, startY: Math.min.apply(null, tops) });
     });
     var html = '';
     bands.forEach(function(b, i){
       if (i > 0) html += '<div class="org-level-divider" style="top:' + (b.startY - 18) + 'px;"></div>';
       var endY = (i + 1 < bands.length) ? bands[i + 1].startY : tr.height;
       var bandHeight = Math.max(0, endY - b.startY);
+      // root's box can only ever be renamed through its own card (there's no level above it to
+      // add a box into) — never offer "+ เพิ่มกล่อง" on levels[0]'s tab, matching the isRoot guard
+      // the old level-manager strip used
+      var tools = canEdit
+        ? '<span class="org-level-tab-tools">' +
+            '<button type="button" data-act="rename-level" data-level-id="' + b.id + '">แก้ชื่อ</button>' +
+            (!b.isRoot ? '<button type="button" class="is-primary" data-act="add-node" data-level-id="' + b.id + '">+ เพิ่มกล่อง</button>' : '') +
+          '</span>'
+        : '';
       html += '<div class="org-level-band" style="top:' + b.startY + 'px; height:' + bandHeight + 'px;">' +
-                '<span class="org-level-tab">' + esc(b.label) + '</span>' +
+                '<span class="org-level-tab">' + esc(b.label) + '</span>' + tools +
               '</div>';
     });
     host.innerHTML = html;
+    // #org-level-guides itself is pointer-events:none (so it never blocks clicks on the tree
+    // content painted at the same z-layer) — .org-level-band opts back into pointer-events on
+    // its own (see CSS) so these two buttons stay clickable
+    if (canEdit) {
+      host.querySelectorAll('[data-act="rename-level"]').forEach(function(btn){
+        btn.addEventListener('click', function(){ renameLevel(btn.getAttribute('data-level-id'), btn); });
+      });
+      host.querySelectorAll('[data-act="add-node"]').forEach(function(btn){
+        btn.addEventListener('click', function(){ window.pslOrg.openAddDialog(btn.getAttribute('data-level-id')); });
+      });
+    }
   }
   window.addEventListener('resize', function(){ requestAnimationFrame(function(){ drawConnectors(); drawLevelGuides(); }); });
   // Kanit (used for .org-node-title) loads async over the network — if it finishes after the
