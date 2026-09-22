@@ -523,25 +523,56 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (ไม่ reset) เพราะ dropdown เป็นส่วนหนึ่งของ `#subtab-cutting` panel เดิม ไม่ได้ถูกสร้างใหม่ตอนสลับ sub-tab เลย
   — **`"rd"`/`"prod"` render() ผังละเอียดเหมือนเดิมทุกประการ (dept-filter เดิม) แต่ `"all"` (Main Process)
   ไม่ใช่แค่ "เอา filter ออก" แล้วโชว์ผังละเอียดทั้ง 2 แผนกรวมกันเหมือนตอนเป็น "ทั้งหมด" รุ่นก่อนๆ อีกต่อไป —
-  ผู้ใช้ระบุชัดว่า Main Process ไม่ต้องแยก R&D/Production เลย แค่ให้เห็นว่ามีขั้นตอนที่ 1–16 ก็พอ** จึงเป็น
+  ผู้ใช้ระบุชัดว่า Main Process ไม่ต้องแยก R&D/Production เลย แต่**ยังต้องเป็นผัง flow chart จริง (กล่อง
+  Process แบบเดียวกับผังละเอียด + เส้นลูกศรเชื่อม) ไม่ใช่ stepper/สรุปแบบอื่น** (ลองแบบ stepper วงกลม
+  `.stage-progress-chart` มาก่อนในรอบก่อนหน้านี้ ผู้ใช้แก้กลับมาว่าต้องการกล่อง Process เหมือนเดิม) จึงเป็น
   `render()`'s branch ที่แยกออกไปทำงานคนละแบบจริงๆ: `renderMainProcess()` (เรียกจาก `render()` ทันทีที่
-  `!focus`, ก่อนคำนวณ `rolesVisible`/สร้างกริดเลย ไม่ใช่กิ่งเดียวกับผังละเอียด) แสดงเป็น **stepper แนวนอนธรรมดา
-  1 อันต่อโซน** (reuse `.stage-progress-chart`/`.spc-row`/`.spc-step`/`.spc-marker`/`.spc-body`/
-  `.spc-step-no`/`.spc-label` ตัวเดียวกับที่หน้า Management Report ใช้แสดง plan-vs-actual — ที่นี่ทุก marker
-  เป็น `.is-actual` (ทึบ) หมดเพราะไม่มีแนวคิด "มี/ไม่มีข้อมูลจริง" ในภาพรวมของแผนเอง) ไม่ใช่กริด CSS Grid
-  แบบผังละเอียดเลย (`grid.style.display = 'block'` ทับ `display:grid` ของ `.flow-grid` class ไปตรงๆ,
-  reset `gridTemplateColumns`/`minWidth` ด้วย — สลับกลับไป `"rd"`/`"prod"` ทีหลัง render() ฝั่งผังละเอียด
-  set `grid.style.display = 'grid'` กลับคืนเองทุกครั้ง)
+  `!focus`, ก่อนคำนวณ `rolesVisible`/สร้างกริดเลย ไม่ใช่กิ่งเดียวกับผังละเอียด) เรนเดอร์กล่องจริงด้วย
+  `nodeBoxHTML()` **ตัวเดียวกับที่ผังละเอียดใช้** (`.shape-process`/`.shape-terminator`, `id`/`data-node-id`
+  ตรงตาม node จริง) แค่จัดเรียงเป็น**คอลัมน์เดียวแนวตั้ง** (`.main-process-view` เป็น flex column ธรรมดา
+  ไม่ใช่ CSS Grid หลาย Role เหมือนผังละเอียด — `grid.style.display = 'block'` ทับ `display:grid` ของ
+  `.flow-grid` class ไปตรงๆ, reset `gridTemplateColumns` และ **ต้องตั้ง `grid.style.minWidth = 'auto'`
+  ไม่ใช่ `''`** เพราะ `.flow-grid` class เองมี `min-width:1520px` ติดตัวอยู่แล้ว — เคลียร์ด้วย string ว่าง
+  แค่ลบ inline override ออก แล้วมันจะ fallback กลับไปใช้ 1520px ของ class เดิมทันที ทำให้กล่องแคบๆ คอลัมน์
+  เดียวของ Main Process ไปลอยชิดซ้ายสุดของกล่องกว้าง 1520px แทนที่จะอยู่กึ่งกลาง — เจอบั๊กนี้จริงระหว่างพัฒนา
+  ด้วย screenshot) — สลับกลับไป `"rd"`/`"prod"` ทีหลัง render() ฝั่งผังละเอียด set
+  `grid.style.display = 'grid'` กลับคืนเองทุกครั้ง
   — **ขั้นตอน R&D/Production ที่ทำคู่ขนานกัน (ชื่อกล่องมีคำต่อท้าย `[สาย R&D]`/`[สาย Production]`) ถูก
-  deduplicate เหลือ 1 รายการต่อขั้นตอนใน Main Process** ด้วยคีย์ `zoneId + step_label + cleanTitle` (ตัด
-  suffix `[สาย ...]` ออกด้วย `stripDeptSuffix()` ก่อนเทียบ — ฟังก์ชันเดียวกับแนวคิดที่ตาราง Oprins Mapping
-  ใช้อยู่แล้วสำหรับคอลัมน์ "ขั้นตอนจริงของ BU102") — คู่ 10A/10B (ทั้งคู่มี `step_label` เดียวกันคือ "ขั้นที่ 10"
-  แต่ title คนละคำ "คัดแม่พันธุ์"/"เร่งราก") ยังคงแยกเป็น 2 รายการเหมือนเดิม เพราะคีย์ต่างกันที่ `cleanTitle`
-  ไม่ใช่ `step_label` — nodes ที่ไม่มี `step_label` เลย (decision อย่าง `node-decision9`/`node-rd-split`/
-  `node-pd-split` และ terminator `node-start`/`node-end`) ถูกกรองออกจาก Main Process โดยอัตโนมัติ (ตรงตาม
-  ที่ผู้ใช้บอกว่า "แค่ให้เห็นว่ามีขั้นตอนที่ 1-16")
-  — **โหมด read-only ล้วน ไม่มีปุ่มแก้ไขใดๆ**: ไม่มี `.box-actions`(info/kebab)/`.lane-tool`/connector
-  บนกล่องของ Main Process เลย (ต่างจากผังละเอียดที่ทุก node มีปุ่มพวกนี้) — ต้องสลับ dropdown ไป R&D หรือ
+  deduplicate เหลือ 1 กล่องต่อขั้นตอนใน Main Process** ด้วยคีย์ `zoneId + step_label + cleanTitle` (ตัด
+  suffix `[สาย ...]`/`[R&D]`/`[Production]` ออกด้วย `stripDeptSuffix()` ก่อนเทียบ — ฟังก์ชันเดียวกับแนวคิด
+  ที่ตาราง Oprins Mapping ใช้อยู่แล้วสำหรับคอลัมน์ "ขั้นตอนจริงของ BU102") — เลือกตัวแทน 1 node ต่อกลุ่ม
+  (เลือก node ฝั่ง R&D ก่อนถ้ามีทั้งคู่ แค่เพื่อความ deterministic ไม่ได้มีความหมายพิเศษ) แล้ว**ตัด suffix ออก
+  จาก title ตอน render ด้วย** (ไม่ใช่แค่ตอนคำนวณ key เทียบ — พลาดจุดนี้ตอนแรกที่เขียน ทำให้กล่องบนจอยังโชว์
+  "Sub-culture #1 [สาย R&D]" ค้างอยู่ทั้งที่ deduplicate ถูกแล้ว) — คู่ 10A/10B (ทั้งคู่มี `step_label`
+  เดียวกันคือ "ขั้นที่ 10" แต่ title คนละคำ "คัดแม่พันธุ์"/"เร่งราก") ยังคงแยกเป็น 2 กล่องเหมือนเดิม เพราะคีย์
+  ต่างกันที่ `cleanTitle` ไม่ใช่ `step_label` — วางเป็น `.step-pair` (flex row) คู่กันในเซลล์เดียวกัน
+  เหมือนที่ผังละเอียดทำกับ step-pair ทุกประการ (คือ node ที่ `zone_id`+`row_order` เดียวกัน สอง node ติดกัน
+  ใน layout loop) — nodes ที่ shape เป็น `decision` (`node-decision9`/`node-rd-split`/`node-pd-split` —
+  ทั้งหมดมีไว้แค่แบ่งสัดส่วนผลผลิตระหว่าง R&D/Production เท่านั้น ไม่ใช่ขั้นตอนที่มีเลขกำกับจริง) ไม่ถูกวาดเป็น
+  กล่องใน Main Process เลย แต่**เส้นเชื่อมที่วิ่งผ่าน decision พวกนี้ต้อง "เชื่อมข้าม" ไปหา node จริงถัดไป
+  ให้ได้ ไม่ใช่ขาดหายไปเฉยๆ** (ดูหัวข้อ "การเชื่อมเส้นข้าม decision" ด้านล่าง) — `node-start`/`node-end`
+  (terminator) ยังคงโชว์เป็นกล่องหัว-ท้ายผังตามปกติ (คนละแบบกับ decision — เป็น node จริงที่ไม่มี dept
+  คู่ขนานอยู่แล้ว ไม่ต้อง dedupe)
+  — **การเชื่อมเส้นข้าม decision (bridging):** `renderMainProcess()` สร้าง adjacency map จาก
+  `CONNECTIONS` ทั้งก้อน (รวม node ที่เป็น decision ด้วย) แล้วสำหรับ node ตัวแทนแต่ละกลุ่ม เดินตาม edge
+  ขาออกของ**ทุก member ในกลุ่ม** (ทั้งฝั่ง R&D และ Production ที่ถูก dedupe ไปแล้ว) — ถ้าเจอ node ที่เป็น
+  decision ให้เดินต่อไปตาม edge ขาออกของ decision นั้นไปเรื่อยๆ (bridge ข้ามได้หลายชั้นถ้า decision ต่อ
+  decision) จนกว่าจะเจอ node จริงที่ไม่ใช่ decision แล้วบันทึกกลุ่มของ node นั้นเป็นปลายทาง — ผลลัพธ์คือ
+  edge ใหม่ระหว่าง "ตัวแทนกลุ่มต้นทาง" → "ตัวแทนกลุ่มปลายทาง" โดยตรง ไม่มี decision box ให้เห็นเลย (เช่น
+  "Sub-culture #5" เชื่อมตรงไปทั้ง "คัดแม่พันธุ์" และ "เร่งราก (Rooting)" ข้าม `node-decision9`→
+  `node-rd-split`/`node-pd-split` ไปเลย 2 ชั้น) — dedupe edge ซ้ำด้วย (เพราะ member ทั้งฝั่ง R&D/Production
+  มักจะ bridge ไปเจอกลุ่มปลายทางเดียวกันเสมอ ถ้าไม่ dedupe จะได้เส้นซ้อนกัน 2 เส้น) — ผลลัพธ์เก็บไว้ที่
+  `window.pslMainProcessConnections` (array shape เดียวกับแถวของ `process_connections`:
+  `{from_node_id,to_node_id,label,route,label_dx}` แค่ `label`/`route`/`label_dx` เป็น `null` เสมอ
+  เพราะ Main Process ไม่มี label/route แบบ custom) — **`draw()` (ตัวเดิมที่วาดเส้นของผังละเอียด) เช็ค
+  `grid.getAttribute('data-focus')` เอง**: มีค่า (`'rd'`/`'prod'`) ใช้ `CONNECTIONS` ตามปกติ, ไม่มีค่า
+  (Main Process) ใช้ `window.pslMainProcessConnections` แทน — ใช้ฟังก์ชันวาดเส้น bezier ตัวเดียวกันทั้งคู่
+  (หา element ด้วย `document.getElementById(c.from_node_id/to_node_id)` เหมือนเดิมทุกประการ ใช้ได้เพราะ
+  กล่องของ Main Process มี `id` ตรงกับ node จริงเป๊ะ ผ่าน `nodeBoxHTML()` ตัวเดียวกัน) ไม่ต้องเขียนตัววาด
+  เส้นแยกต่างหากสำหรับ Main Process เลย
+  — **โหมด read-only ล้วน ไม่มีปุ่มแก้ไขใดๆ**: ไม่มี `.box-actions`(info/kebab)/`.lane-tool` บนกล่องของ
+  Main Process เลย (ต่างจากผังละเอียดที่ทุก node มีปุ่มพวกนี้ — ส่วนนี้ไม่เปลี่ยนจากดีไซน์เดิม แค่ยังคง
+  ตัดสินใจไว้ว่า Main Process ไม่มีปุ่มแก้ไข ผู้ใช้ไม่ได้ขอเปลี่ยนจุดนี้) ต้องสลับ dropdown ไป R&D หรือ
   Production ก่อนถึงจะแก้ไขกล่องใดๆ ได้ ("แก้ไขผัง"/เพิ่มกล่อง/เพิ่ม Section ทำงานปกติเฉพาะตอนอยู่ใน 2
   มุมมองนั้น ไม่ใช่ตอนอยู่ Main Process)
   — **บั๊กที่เจอและแก้ระหว่างทำ Main Process รอบนี้ (สำคัญมาก, พลาดจุดนี้แล้วทั้งหน้าเว็บพังตั้งแต่โหลด):**

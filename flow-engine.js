@@ -329,11 +329,12 @@
   }
   window.pslProcessRender = render;
 
-  /* ---------- "Main Process" — the simplified overview shown when the dept dropdown is
-     "Main Process" (no data-focus). Per the user's own framing: don't separate R&D/Production,
-     just show that steps 1-16 exist, grouped by Section (ในห้อง LAB/นอกห้อง LAB) — a plain
-     numbered stepper, not the full editable swimlane. Read-only: no kebab menus, no connector
-     lines, no box-actions — switch the dropdown to R&D/Production to edit a box. ---------- */
+  /* ---------- "Main Process" — the merged overview shown when the dept dropdown is
+     "Main Process" (no data-focus). Per the user's own framing: still real flow-chart Process
+     boxes (the same .shape-process/.shape-terminator look as the detailed swimlane) connected
+     by arrows, just without splitting R&D and Production into separate lanes — one box per
+     step 1-16 (10A/10B stay as a pair, same as the detailed view). Read-only: no kebab menus,
+     no box-actions — switch the dropdown to R&D/Production to edit a box. ---------- */
 
   // R&D and Production run the same step in parallel with titles that only differ by this
   // suffix (e.g. "Sub-culture #1 [สาย R&D]" / "Sub-culture #1 [สาย Production]") — stripping it
@@ -343,40 +344,122 @@
     return String(title || '').replace(/\s*\[(?:สาย\s*)?(?:R&D|Production)\]\s*$/i, '').trim();
   }
 
-  function renderMainProcess(){
-    var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
-    var seen = {}; // "zoneId|step_label|cleanTitle" -> true, so an R&D/Production pair for the
-    // same step collapses into one entry, but distinct steps sharing a step_label (e.g. the
-    // "10A"/"10B" pair, both labelled "ขั้นที่ 10") stay separate because their titles differ
-    var zonesHtml = '';
+  // populated by renderMainProcess(), read by draw() below instead of the global CONNECTIONS
+  // array whenever #flow-grid has no data-focus — see the comment above draw()'s definition
+  window.pslMainProcessConnections = [];
 
-    zonesSorted.forEach(function(z){
-      var inZone = NODES.filter(function(n){ return n.zone_id === z.id && n.step_label; })
-        .sort(function(a, b){ return a.row_order - b.row_order || a.slot - b.slot; });
-      var stepsHtml = '';
-      inZone.forEach(function(n){
-        var cleanTitle = stripDeptSuffix(n.title);
-        var key = z.id + '|' + n.step_label + '|' + cleanTitle;
-        if (seen[key]) return;
-        seen[key] = true;
-        stepsHtml += '<div class="spc-step is-actual">' +
-          '<div class="spc-marker"></div>' +
-          '<div class="spc-body">' +
-            '<div class="spc-step-no">ขั้นที่ ' + esc(n.step_label) + '</div>' +
-            '<div class="spc-label">' + esc(cleanTitle) + '</div>' +
-          '</div>' +
-        '</div>';
+  function renderMainProcess(){
+    // 'decision' boxes here only exist to route material between the R&D/Production split
+    // (e.g. "แบ่งผลผลิต Sub-culture #5", "แบ่งสาย R&D"/"แบ่งสาย Production") — they aren't one of
+    // the numbered steps, so they're never drawn as boxes, but the arrows that pass THROUGH them
+    // still have to be bridged over (see bridgedNextKeys below) so e.g. step 9 connects straight
+    // to step 10A/10B instead of dead-ending at a decision box that no longer exists on screen
+    function isBridge(n){ return n.shape === 'decision'; }
+
+    // one representative node per step (preferring the R&D copy when both exist, arbitrarily but
+    // deterministically — which dept "owns" the box on screen doesn't matter since the box shows
+    // the dept-suffix-stripped title either way), grouped by the same key as the old stepper used
+    var candidates = NODES.filter(function(n){ return !isBridge(n); })
+      .slice().sort(function(a, b){
+        var da = deptOfRole(a.role_id), db = deptOfRole(b.role_id);
+        return da === db ? 0 : (da === 'rd' ? -1 : 1);
       });
-      if (!stepsHtml) return;
+    var keyOf = {}; // node id -> group key
+    var groups = {}; // group key -> { rep: Node, members: [Node,...] }
+    candidates.forEach(function(n){
+      var key = n.zone_id + '|' + (n.step_label || ('__solo__' + n.id)) + '|' + stripDeptSuffix(n.title);
+      keyOf[n.id] = key;
+      if (!groups[key]) groups[key] = { rep: n, members: [] };
+      groups[key].members.push(n);
+    });
+
+    var adj = {}; // node id -> [node id, ...], over ALL nodes including bridges
+    var nodeIndex = {};
+    NODES.forEach(function(n){ nodeIndex[n.id] = n; });
+    CONNECTIONS.forEach(function(c){
+      (adj[c.from_node_id] = adj[c.from_node_id] || []).push(c.to_node_id);
+    });
+
+    // walk forward from startId through any number of chained bridge (decision) nodes, returning
+    // the group keys of the first non-bridge nodes reached on every branch
+    function bridgedNextKeys(startId){
+      var seen = {}, out = {};
+      var stack = (adj[startId] || []).slice();
+      while (stack.length){
+        var id = stack.pop();
+        if (seen[id]) continue;
+        seen[id] = true;
+        var n = nodeIndex[id];
+        if (!n) continue;
+        if (isBridge(n)) { (adj[id] || []).forEach(function(x){ stack.push(x); }); }
+        else if (keyOf[id]) { out[keyOf[id]] = true; }
+      }
+      return Object.keys(out);
+    }
+
+    // representative-to-representative edges, deduped (the R&D and Production copies of a step
+    // almost always bridge to the same next step, so without dedup every edge would be added twice)
+    var edgeSeen = {};
+    var mainConns = [];
+    Object.keys(groups).forEach(function(key){
+      var g = groups[key];
+      var nextKeys = {};
+      g.members.forEach(function(m){ bridgedNextKeys(m.id).forEach(function(k){ nextKeys[k] = true; }); });
+      Object.keys(nextKeys).forEach(function(toKey){
+        if (toKey === key || !groups[toKey]) return;
+        var edgeKey = key + '=>' + toKey;
+        if (edgeSeen[edgeKey]) return;
+        edgeSeen[edgeKey] = true;
+        mainConns.push({ from_node_id: g.rep.id, to_node_id: groups[toKey].rep.id, label: null, route: null, label_dx: null });
+      });
+    });
+    window.pslMainProcessConnections = mainConns;
+
+    // ---- layout: one box (or a 10A/10B-style pair sharing a row_order) per group, stacked in a
+    // single column, grouped under a phase-head band per Section same as the detailed swimlane ----
+    var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
+    var zonesHtml = '';
+    zonesSorted.forEach(function(z, zi){
+      var repsInZone = Object.keys(groups).map(function(k){ return groups[k]; })
+        .filter(function(g){ return g.rep.zone_id === z.id; })
+        .sort(function(a, b){ return a.rep.row_order - b.rep.row_order || a.rep.slot - b.rep.slot; });
+      if (!repsInZone.length) return;
+
+      // the representative node's own title still carries its dept's "[สาย R&D]"/"[R&D]" suffix
+      // (it's a real process_nodes row, just picked to stand in for the merged step) — strip it
+      // for display here since Main Process never shows which dept a step belongs to
+      function boxHTMLNoSuffix(n){
+        return nodeBoxHTML(Object.assign({}, n, { title: stripDeptSuffix(n.title) }));
+      }
+
+      var cellsHtml = '';
+      for (var i = 0; i < repsInZone.length; ){
+        var cur = repsInZone[i], next = repsInZone[i + 1];
+        if (next && next.rep.row_order === cur.rep.row_order) {
+          cellsHtml += '<div class="lane-cell main-process-cell"><div class="step-pair">' +
+            boxHTMLNoSuffix(cur.rep) + boxHTMLNoSuffix(next.rep) + '</div></div>';
+          i += 2;
+        } else {
+          cellsHtml += '<div class="lane-cell main-process-cell">' + boxHTMLNoSuffix(cur.rep) + '</div>';
+          i += 1;
+        }
+      }
+
       zonesHtml += '<div class="main-process-zone">' +
-        '<div class="main-process-zone-title">' + esc(z.label) + '</div>' +
-        '<div class="stage-progress-chart"><div class="spc-row">' + stepsHtml + '</div></div>' +
+        '<div class="phase-head" style="--zone:var(--' + zoneColorVar(z, zi) + ');">' +
+          '<span class="phase-head-dot"></span><span class="phase-head-title">' + esc(z.label) + '</span>' +
+        '</div>' +
+        '<div class="main-process-cells">' + cellsHtml + '</div>' +
       '</div>';
     });
 
     grid.style.display = 'block';
     grid.style.gridTemplateColumns = '';
-    grid.style.minWidth = '';
+    // the swimlane branch below sets an explicit min-width in px for its many role columns —
+    // an empty string here would just fall back to .flow-grid's own CSS min-width:1520px rule
+    // instead of actually clearing it, leaving Main Process's single narrow column stranded on
+    // the left edge of a much wider (mostly empty) box
+    grid.style.minWidth = 'auto';
     grid.innerHTML = CONNECTOR_OVERLAY_SHELL_HTML + '<div class="main-process-view">' +
       (zonesHtml || '<p class="zone-placeholder">ยังไม่มีขั้นตอนในผัง</p>') + '</div>';
   }
@@ -744,7 +827,12 @@
         svg.setAttribute('height', gr.height);
         svg.setAttribute('viewBox', '0 0 ' + gr.width + ' ' + gr.height);
         Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-label')).forEach(function(el){ el.remove(); });
-        CONNECTIONS.forEach(function(cRow){
+        // Main Process (no data-focus) draws the merged representative-box edges computed by
+        // renderMainProcess() instead of the real per-dept CONNECTIONS rows — same {from_node_id,
+        // to_node_id, label, route, label_dx} shape either way, so the drawing code below never
+        // needs to know which mode it's in
+        var conns = grid.getAttribute('data-focus') ? CONNECTIONS : (window.pslMainProcessConnections || []);
+        conns.forEach(function(cRow){
           var c = { from: cRow.from_node_id, to: cRow.to_node_id, label: cRow.label, route: cRow.route, labelDx: cRow.label_dx };
           var a = document.getElementById(c.from), b = document.getElementById(c.to);
           if(!a || !b) return;

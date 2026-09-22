@@ -720,12 +720,18 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
 
-/* ---------- "Main Process" — simplified step-1-16 overview (dept dropdown = "all") ---------- */
-/* reuses .stage-progress-chart/.spc-* (defined below) as a plain sequence, not a plan-vs-actual
-   comparison — every step shown here is a filled/solid marker since there's no "no data yet"
-   concept in an overview of what the process IS, only in a report of what actually happened */
-.main-process-view{display:flex; flex-direction:column; gap:24px; padding:20px 24px;}
-.main-process-zone-title{font-family:Kanit,sans-serif; font-size:15px; font-weight:700; color:var(--ink); margin-bottom:10px;}
+/* ---------- "Main Process" — merged flow chart, ขั้นตอนที่ 1-16 without splitting R&D/Production
+   (dept dropdown = "all") — real .shape-process/.shape-terminator boxes and arrows (same look as
+   the detailed swimlane, see nodeBoxHTML()/draw() in flow-engine.js), just laid out as one plain
+   vertical column instead of a CSS-Grid swimlane with per-Role lanes ---------- */
+.main-process-view{display:flex; flex-direction:column; gap:28px; padding:24px 24px 40px;}
+.main-process-zone{display:flex; flex-direction:column; gap:18px;}
+.main-process-cells{display:flex; flex-direction:column; align-items:center; gap:36px;}
+.main-process-cell{width:100%; display:flex; justify-content:center;}
+.main-process-cell > .shape-process, .main-process-cell > .shape-terminator, .main-process-cell > .shape-decision{
+  width:min(360px, 92%);
+}
+.main-process-cell > .step-pair{width:min(720px, 96%);}
 
 /* ---------- Management Report: Stage progress chart (แผน vs จริง, replaces the old plain table) ---------- */
 /* A dot never implies "reached and passed" — the underlying data is isolated Brance-lot evidence
