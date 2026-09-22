@@ -1038,13 +1038,18 @@
   ];
   window.pslShapeOptions = SHAPE_OPTIONS;
 
+  // `basic:true` marks the fields that make sense on EVERY shape, including terminator
+  // (start/end) and decision boxes — not just process steps. openEditModal() shows the full
+  // list for shape 'process' but only the basic-marked fields otherwise (per user request:
+  // start/end boxes should be able to edit name + a basic description, without the full
+  // battery of Process-only fields like formula/equipment/quantities that don't apply to them)
   var EDIT_GROUPS = [
     { title:'รูปแบบสัญลักษณ์', fields:[
-      { key:'shape', label:'รูปแบบสัญลักษณ์', type:'select', options:SHAPE_OPTIONS }
+      { key:'shape', label:'รูปแบบสัญลักษณ์', type:'select', options:SHAPE_OPTIONS, basic:true }
     ]},
     { title:'แสดงบนผังกระบวนการ', fields:[
-      { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true },
-      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz' }
+      { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true, basic:true },
+      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz', basic:true }
     ]},
     { title:'ข้อมูลทั่วไป', fields:[
       { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
@@ -1072,7 +1077,7 @@
       { key:'rate', label:'อัตราการขยาย', type:'text' }
     ]},
     { title:'อื่นๆ', fields:[
-      { key:'note', label:'หมายเหตุ', type:'textarea', wide:true },
+      { key:'note', label:'หมายเหตุ', type:'textarea', wide:true, basic:true },
       { key:'control', label:'Control Item', type:'textarea', wide:true }
     ]}
   ];
@@ -1163,8 +1168,24 @@
     document.getElementById('edit-node-id').textContent = nodeId;
     document.getElementById('edit-reset-btn').hidden = !n.detail_overrides;
 
+    // a terminator (start/end) or decision box only ever needs its name + a basic
+    // description — the Process-only groups (formula/steps/equipment/quantities/etc.) never
+    // applied to them in the first place, so hide those groups entirely rather than showing a
+    // form full of fields with no meaning for this shape. Judged by the box's CURRENT shape at
+    // open time — switching the shape dropdown mid-edit doesn't reshuffle the form live, same
+    // as every other field here (only takes effect after re-opening once saved).
+    var isBasicShape = n.shape !== 'process';
+    var groupsToShow = EDIT_GROUPS.map(function(group){
+      var fields = isBasicShape ? group.fields.filter(function(f){ return f.basic; }) : group.fields;
+      if (!fields.length) return null;
+      // the lone remaining field in "อื่นๆ" once Process-only "Control Item" is hidden is the
+      // free-text "หมายเหตุ" description — rename the group heading to say so plainly
+      var title = (isBasicShape && group.title === 'อื่นๆ') ? 'รายละเอียดเบื้องต้น' : group.title;
+      return { title: title, fields: fields };
+    }).filter(Boolean);
+
     var body = document.getElementById('edit-body');
-    body.innerHTML = EDIT_GROUPS.map(function(group){
+    body.innerHTML = groupsToShow.map(function(group){
       var fields = group.fields.map(function(f){
         var raw = getPath(d, f.key);
         var value;

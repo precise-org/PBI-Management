@@ -583,6 +583,33 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   - ทุก node (รวม `node-start`/`node-end` ที่ไม่เคยมี `.box-actions` มาก่อนเพราะไม่มี entry ใน
     `STAGE_DETAILS`) ได้ปุ่ม info+kebab เท่ากันหมดใน `render()` ตอนนี้ — เปลี่ยนแปลงเล็กน้อยที่ทำให้
     UI สม่ำเสมอขึ้น ไม่ใช่การเสียฟีเจอร์
+  - **บั๊กที่เจอและแก้: กล่องเริ่มต้น/สิ้นสุด (terminator) และกล่องตัดสินใจ (decision) กดปุ่ม info/kebab
+    ไม่ได้เลยทั้งที่ปุ่มอยู่ใน DOM จริงและมองเห็นด้วยตา** — ผู้ใช้แจ้งตรงๆ ว่า "กล่องเริ่มต้น/สิ้นสุด
+    ไม่สามารถกดแก้ไขอะไรได้เลย" — สาเหตุคือ CSS stacking: `#connector-overlay` เป็น `position:absolute`
+    (คลุมทั้งกริด) และได้ `pointer-events:auto` ตอน `body.is-editor` (เพิ่มมาตอนตัดโหมด "แก้ไขผัง" ทิ้ง
+    เพื่อให้เส้น/label เชื่อมยังคลิกแก้ได้อยู่) — กติกา stacking ของ CSS คือ element ที่มี position
+    (แม้ z-index จะเป็น auto) จะ paint ทับ element ที่เป็น position:static เสมอไม่ว่าใครจะมาก่อน-หลังใน
+    DOM — `.shape-process` มี `position:relative` อยู่แล้วเดิม (เลยไม่โดนบัง) แต่ **`.shape-terminator`/
+    `.shape-decision` ไม่เคยมี `position` เลย** ทำให้ปุ่ม info/kebab ของสองชนิดนี้ถูก `#connector-overlay`
+    บังคลิกไปตลอดตั้งแต่เพิ่ม `pointer-events:auto` เข้ามา (ผู้ใช้ทั่วไปไม่ล็อกอินจะไม่เจอบั๊กนี้เลยเพราะ
+    `pointer-events:auto` เกิดเฉพาะตอน `body.is-editor` เท่านั้น) — แก้โดยเพิ่ม `position:relative` ให้ทั้ง
+    `.shape-terminator` และ `.shape-decision` ใน style.css ให้เหมือน `.shape-process` — ยืนยันด้วย
+    Playwright แล้วว่ากดปุ่ม kebab ของทั้ง node-start และกล่อง decision เปิดเมนูได้ปกติ ไม่กระทบกล่อง
+    Process เดิม
+  - **"แก้ไขข้อมูล" ของกล่อง terminator/decision ตอนนี้เห็นแค่ฟิลด์พื้นฐานแล้ว ไม่ใช่ฟอร์มเต็มเหมือนกล่อง
+    Process** ตามคำขอผู้ใช้ ("จริงๆต้องกดแก้ไขชื่อและรายละเอียดเบื้องต้นได้ ไม่ต้องมีเท่ากับกล่อง Process")
+    — `EDIT_GROUPS`'s fields แต่ละตัวมี flag `basic:true` เฉพาะฟิลด์ที่สมเหตุสมผลกับทุก shape
+    (`shape` เลือกรูปแบบ, `boxLabel`/`boxMeta` ในกลุ่ม "แสดงบนผังกระบวนการ", `note` ในกลุ่ม "อื่นๆ")
+    — `openEditModal()` เช็ค `n.shape !== 'process'` (ตัดสินจาก shape ปัจจุบันตอนเปิดฟอร์ม ไม่ reactive
+    ตามที่เปลี่ยน dropdown ระหว่างแก้) แล้วกรองเหลือแค่ฟิลด์ `basic` เท่านั้น ซ่อนกลุ่ม "ข้อมูลทั่วไป"/
+    "ระยะเวลา"/"การดำเนินงาน"/"อุปกรณ์และการจัดวาง"/"ปริมาณและอัตราการขยาย" ไปทั้งกลุ่ม (ไม่มีฟิลด์ basic
+    เหลือเลยสักตัว) — กลุ่ม "อื่นๆ" เหลือแค่ `note` (ตัด `control` ออกเพราะเป็นแนวคิดเฉพาะ Process) จึง
+    เปลี่ยนหัวข้อกลุ่มเป็น "รายละเอียดเบื้องต้น" ให้ตรงความหมายแทน "อื่นๆ" ที่เดิมทีสื่อถึงฟิลด์ 2 ตัว —
+    ผลคือกล่อง terminator/decision เหลือแค่ 3 กลุ่ม/4 ฟิลด์ (รูปแบบสัญลักษณ์, ชื่อบนกล่อง+ข้อมูลย่อ,
+    รายละเอียดเบื้องต้น) เทียบกับกล่อง Process ที่ยังมีครบ 8 กลุ่ม/20 ฟิลด์เหมือนเดิม — `readEditForm()`/
+    `saveEditModal()` ไม่ต้องแก้อะไรเลย (ยังวนอ่านทุกฟิลด์ใน `EDIT_GROUPS` เดิม แต่ฟิลด์ที่ไม่ได้ render
+    ในฟอร์มจะหา `document.getElementById()` ไม่เจอแล้วข้ามไปเฉยๆ ผ่าน `if (!el) return;` ที่มีอยู่แล้ว —
+    ปลอดภัยเพราะ terminator/decision ไม่เคยมีข้อมูล rich fields เหล่านั้นมาก่อนอยู่แล้ว ไม่มีอะไรถูกลบทิ้งจริง)
   - **ไม่มี `isEditing()`/`#edit-flow-btn`/`#flow-grid[data-editing]` แล้ว** (ดูหัวข้อ "ปุ่มแก้ไขทั้งหมด...
     ถูกกันไว้หลัง `window.pslIsEditor()` อย่างเดียว" ด้านบน) — `window.pslSyncEditToolbar()` เรียก
     `window.pslProcessRender()` (= `render()`) เสมอเวลา auth state เปลี่ยน เพราะปุ่มเครื่องมือต่างๆ

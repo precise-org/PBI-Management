@@ -230,15 +230,25 @@ p{margin:0;}
 .lane-cell.is-dragging{opacity:.35;}
 .lane-cell-drop-target{outline:2px dashed var(--handover); outline-offset:2px; border-radius:6px;}
 .lane-cell-drop-target.is-blocked{outline-color:#c0392b;}
+/* position:relative on every shape (not just .shape-process) matters more than it looks —
+   #connector-overlay is position:absolute and, once logged in as editor, gets
+   pointer-events:auto (body.is-editor #connector-overlay, so edge labels/paths stay
+   clickable) — a POSITIONED element always paints above plain static-flow content
+   regardless of DOM order, so any shape left without its own position would sit
+   UNDER that overlay and have its info/kebab buttons silently unclickable while editing.
+   This was exactly the bug reported for start/end (terminator) boxes: .shape-terminator
+   had no position set, so the overlay covered its .box-actions row even though the
+   buttons were rendered and visible. Decision boxes had the same latent bug (never
+   reported, but the same missing position:relative), fixed here too. */
 .shape-terminator{
   margin:auto; width:100%; text-align:center; background:var(--surface); border:1.6px solid var(--handover);
-  border-radius:999px; padding:10px 14px; font-size:12.5px;
+  border-radius:999px; padding:10px 14px; font-size:12.5px; position:relative;
 }
 .shape-process{
   width:100%; background:var(--surface); border:1.6px solid var(--handover); border-radius:4px;
   padding:9px 11px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; position:relative;
 }
-.shape-decision{width:100%; display:flex; flex-direction:column; align-items:center;}
+.shape-decision{width:100%; display:flex; flex-direction:column; align-items:center; position:relative;}
 .diamond-inner{
   margin:auto; width:100%; max-width:300px; aspect-ratio:1.5; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
   background:var(--surface); border:1.6px solid var(--handover);
