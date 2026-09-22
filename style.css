@@ -4,6 +4,7 @@
   --brand:#1B4F8A; --brand-soft:#E8EFF7;
   --rd:#1B4F8A; --rd-soft:#E8EFF7;
   --prod:#0E6E7F; --prod-soft:#E0EFF1;
+  --main-dept:#6B4FA0; --main-dept-soft:#EFEAF7;
   --decision:#8E6B1C; --decision-soft:#F6EFDC;
   --handover:#3A6494; --handover-soft:#E9F0F8;
   --loop:#5A5F96; --loop-soft:#ECEDF6;
@@ -18,6 +19,7 @@
     --brand:#7FB0E8; --brand-soft:#1A2941;
     --rd:#7FB0E8; --rd-soft:#1A2941;
     --prod:#5FC3D4; --prod-soft:#123037;
+    --main-dept:#B9A0E0; --main-dept-soft:#2A2140;
     --decision:#D9B45F; --decision-soft:#332B15;
     --handover:#8FB6E0; --handover-soft:#1B2B40;
     --loop:#A3A7DC; --loop-soft:#23253D;
@@ -32,6 +34,7 @@
   --brand:#7FB0E8; --brand-soft:#1A2941;
   --rd:#7FB0E8; --rd-soft:#1A2941;
   --prod:#5FC3D4; --prod-soft:#123037;
+  --main-dept:#B9A0E0; --main-dept-soft:#2A2140;
   --decision:#D9B45F; --decision-soft:#332B15;
   --handover:#8FB6E0; --handover-soft:#1B2B40;
   --loop:#A3A7DC; --loop-soft:#23253D;
@@ -195,6 +198,7 @@ p{margin:0;}
 }
 .dept-rd{background:var(--rd); color:var(--surface);}
 .dept-prod{background:var(--prod); color:var(--surface);}
+.dept-main{background:var(--main-dept); color:var(--surface);}
 .lane-head{
   position:sticky; top:38px; z-index:2; background:var(--ink); color:var(--paper);
   font-size:11.5px; font-weight:600; text-align:center; padding:9px 6px; border-radius:6px;
@@ -203,6 +207,7 @@ p{margin:0;}
 }
 .lane-head.lane-head-rd{background:color-mix(in srgb, var(--rd) 80%, var(--ink) 20%);}
 .lane-head.lane-head-prod{background:color-mix(in srgb, var(--prod) 78%, var(--ink) 22%);}
+.lane-head.lane-head-main{background:color-mix(in srgb, var(--main-dept) 78%, var(--ink) 22%);}
 
 .step-badge{
   align-self:start; justify-self:center; margin-top:4px;
@@ -482,6 +487,7 @@ p{margin:0;}
 .box-detail-dept{display:inline-block; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; margin-bottom:18px;}
 .box-detail-dept.dept-rd-tag{background:var(--rd-soft); color:var(--rd);}
 .box-detail-dept.dept-prod-tag{background:var(--prod-soft); color:var(--prod);}
+.box-detail-dept.dept-main-tag{background:var(--main-dept-soft); color:var(--main-dept);}
 .box-detail-dept.dept-both-tag{background:var(--handover-soft); color:var(--handover);}
 .box-detail-section{margin-bottom:16px;}
 .box-detail-k{font-size:11px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.02em; margin-bottom:5px;}
@@ -719,19 +725,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 @media (min-width:520px){ .report-dim-select{width:auto;} }
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
-
-/* ---------- "Main Process" — merged flow chart, ขั้นตอนที่ 1-16 without splitting R&D/Production
-   (dept dropdown = "all") — real .shape-process/.shape-terminator boxes and arrows (same look as
-   the detailed swimlane, see nodeBoxHTML()/draw() in flow-engine.js), just laid out as one plain
-   vertical column instead of a CSS-Grid swimlane with per-Role lanes ---------- */
-.main-process-view{display:flex; flex-direction:column; gap:28px; padding:24px 24px 40px;}
-.main-process-zone{display:flex; flex-direction:column; gap:18px;}
-.main-process-cells{display:flex; flex-direction:column; align-items:center; gap:36px;}
-.main-process-cell{width:100%; display:flex; justify-content:center;}
-.main-process-cell > .shape-process, .main-process-cell > .shape-terminator, .main-process-cell > .shape-decision{
-  width:min(360px, 92%);
-}
-.main-process-cell > .step-pair{width:min(720px, 96%);}
 
 /* ---------- Management Report: Stage progress chart (แผน vs จริง, replaces the old plain table) ---------- */
 /* A dot never implies "reached and passed" — the underlying data is isolated Brance-lot evidence

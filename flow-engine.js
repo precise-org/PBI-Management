@@ -159,16 +159,10 @@
     grid.innerHTML = '';
 
     var canEdit = isEditor() && isEditing();
-    var focus = grid.getAttribute('data-focus'); // 'rd' | 'prod' | null — the tab filter
-
-    // "Main Process" (no focus = dropdown on "all") is a deliberately simplified overview, not
-    // the detailed swimlane with both depts' lanes shown side by side — see renderMainProcess()
-    if (!focus) {
-      renderMainProcess();
-      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
-      if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
-      return;
-    }
+    // 'main' | 'rd' | 'prod' — three equal peer depts, always set (see setFocus()). Main Process
+    // is a first-class, independently editable process (its own Role/box/connection data), not a
+    // derived read-only summary of R&D+Production — it uses this exact same render() as they do.
+    var focus = grid.getAttribute('data-focus');
 
     var rolesVisible = ROLES.filter(function(r){ return !focus || r.dept === focus; })
       .slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : (a.dept === 'rd' ? -1 : 1); });
@@ -181,12 +175,12 @@
     var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
     // ---- dept header band (row 1) ----
-    ['rd', 'prod'].forEach(function(dept){
+    ['main', 'rd', 'prod'].forEach(function(dept){
       var cols = rolesVisible.filter(function(r){ return r.dept === dept; }).map(function(r){ return colOfRole[r.id]; });
       if (!cols.length) return;
-      // no dept label text here (R&D/Production) — this swimlane only ever shows ONE dept at a
-      // time (focus is always 'rd' or 'prod' to reach this branch, see the guard above), so the
-      // page's own tab/dropdown already says which dept this is; a repeated label was redundant
+      // no dept label text here (Main/R&D/Production) — this swimlane only ever shows ONE dept
+      // at a time (focus is always exactly one of the three), so the page's own dropdown already
+      // says which one this is; a repeated label was redundant
       html += '<div class="dept-header dept-' + dept + '" style="grid-row:1;grid-column:' +
         Math.min.apply(null, cols) + ' / ' + (Math.max.apply(null, cols) + 1) + ';">' +
         (canEdit ? '<button type="button" class="lane-tool lane-add dept-add-role" data-dept="' + dept + '">' +
@@ -328,141 +322,6 @@
     if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
   }
   window.pslProcessRender = render;
-
-  /* ---------- "Main Process" — the merged overview shown when the dept dropdown is
-     "Main Process" (no data-focus). Per the user's own framing: still real flow-chart Process
-     boxes (the same .shape-process/.shape-terminator look as the detailed swimlane) connected
-     by arrows, just without splitting R&D and Production into separate lanes — one box per
-     step 1-16 (10A/10B stay as a pair, same as the detailed view). Read-only: no kebab menus,
-     no box-actions — switch the dropdown to R&D/Production to edit a box. ---------- */
-
-  // R&D and Production run the same step in parallel with titles that only differ by this
-  // suffix (e.g. "Sub-culture #1 [สาย R&D]" / "Sub-culture #1 [สาย Production]") — stripping it
-  // is what lets the two dept-owned nodes for "the same step" collapse into one entry below,
-  // the same convention the Oprins Mapping table already uses for its own step-name column
-  function stripDeptSuffix(title){
-    return String(title || '').replace(/\s*\[(?:สาย\s*)?(?:R&D|Production)\]\s*$/i, '').trim();
-  }
-
-  // populated by renderMainProcess(), read by draw() below instead of the global CONNECTIONS
-  // array whenever #flow-grid has no data-focus — see the comment above draw()'s definition
-  window.pslMainProcessConnections = [];
-
-  function renderMainProcess(){
-    // 'decision' boxes here only exist to route material between the R&D/Production split
-    // (e.g. "แบ่งผลผลิต Sub-culture #5", "แบ่งสาย R&D"/"แบ่งสาย Production") — they aren't one of
-    // the numbered steps, so they're never drawn as boxes, but the arrows that pass THROUGH them
-    // still have to be bridged over (see bridgedNextKeys below) so e.g. step 9 connects straight
-    // to step 10A/10B instead of dead-ending at a decision box that no longer exists on screen
-    function isBridge(n){ return n.shape === 'decision'; }
-
-    // one representative node per step (preferring the R&D copy when both exist, arbitrarily but
-    // deterministically — which dept "owns" the box on screen doesn't matter since the box shows
-    // the dept-suffix-stripped title either way), grouped by the same key as the old stepper used
-    var candidates = NODES.filter(function(n){ return !isBridge(n); })
-      .slice().sort(function(a, b){
-        var da = deptOfRole(a.role_id), db = deptOfRole(b.role_id);
-        return da === db ? 0 : (da === 'rd' ? -1 : 1);
-      });
-    var keyOf = {}; // node id -> group key
-    var groups = {}; // group key -> { rep: Node, members: [Node,...] }
-    candidates.forEach(function(n){
-      var key = n.zone_id + '|' + (n.step_label || ('__solo__' + n.id)) + '|' + stripDeptSuffix(n.title);
-      keyOf[n.id] = key;
-      if (!groups[key]) groups[key] = { rep: n, members: [] };
-      groups[key].members.push(n);
-    });
-
-    var adj = {}; // node id -> [node id, ...], over ALL nodes including bridges
-    var nodeIndex = {};
-    NODES.forEach(function(n){ nodeIndex[n.id] = n; });
-    CONNECTIONS.forEach(function(c){
-      (adj[c.from_node_id] = adj[c.from_node_id] || []).push(c.to_node_id);
-    });
-
-    // walk forward from startId through any number of chained bridge (decision) nodes, returning
-    // the group keys of the first non-bridge nodes reached on every branch
-    function bridgedNextKeys(startId){
-      var seen = {}, out = {};
-      var stack = (adj[startId] || []).slice();
-      while (stack.length){
-        var id = stack.pop();
-        if (seen[id]) continue;
-        seen[id] = true;
-        var n = nodeIndex[id];
-        if (!n) continue;
-        if (isBridge(n)) { (adj[id] || []).forEach(function(x){ stack.push(x); }); }
-        else if (keyOf[id]) { out[keyOf[id]] = true; }
-      }
-      return Object.keys(out);
-    }
-
-    // representative-to-representative edges, deduped (the R&D and Production copies of a step
-    // almost always bridge to the same next step, so without dedup every edge would be added twice)
-    var edgeSeen = {};
-    var mainConns = [];
-    Object.keys(groups).forEach(function(key){
-      var g = groups[key];
-      var nextKeys = {};
-      g.members.forEach(function(m){ bridgedNextKeys(m.id).forEach(function(k){ nextKeys[k] = true; }); });
-      Object.keys(nextKeys).forEach(function(toKey){
-        if (toKey === key || !groups[toKey]) return;
-        var edgeKey = key + '=>' + toKey;
-        if (edgeSeen[edgeKey]) return;
-        edgeSeen[edgeKey] = true;
-        mainConns.push({ from_node_id: g.rep.id, to_node_id: groups[toKey].rep.id, label: null, route: null, label_dx: null });
-      });
-    });
-    window.pslMainProcessConnections = mainConns;
-
-    // ---- layout: one box (or a 10A/10B-style pair sharing a row_order) per group, stacked in a
-    // single column, grouped under a phase-head band per Section same as the detailed swimlane ----
-    var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
-    var zonesHtml = '';
-    zonesSorted.forEach(function(z, zi){
-      var repsInZone = Object.keys(groups).map(function(k){ return groups[k]; })
-        .filter(function(g){ return g.rep.zone_id === z.id; })
-        .sort(function(a, b){ return a.rep.row_order - b.rep.row_order || a.rep.slot - b.rep.slot; });
-      if (!repsInZone.length) return;
-
-      // the representative node's own title still carries its dept's "[สาย R&D]"/"[R&D]" suffix
-      // (it's a real process_nodes row, just picked to stand in for the merged step) — strip it
-      // for display here since Main Process never shows which dept a step belongs to
-      function boxHTMLNoSuffix(n){
-        return nodeBoxHTML(Object.assign({}, n, { title: stripDeptSuffix(n.title) }));
-      }
-
-      var cellsHtml = '';
-      for (var i = 0; i < repsInZone.length; ){
-        var cur = repsInZone[i], next = repsInZone[i + 1];
-        if (next && next.rep.row_order === cur.rep.row_order) {
-          cellsHtml += '<div class="lane-cell main-process-cell"><div class="step-pair">' +
-            boxHTMLNoSuffix(cur.rep) + boxHTMLNoSuffix(next.rep) + '</div></div>';
-          i += 2;
-        } else {
-          cellsHtml += '<div class="lane-cell main-process-cell">' + boxHTMLNoSuffix(cur.rep) + '</div>';
-          i += 1;
-        }
-      }
-
-      zonesHtml += '<div class="main-process-zone">' +
-        '<div class="phase-head" style="--zone:var(--' + zoneColorVar(z, zi) + ');">' +
-          '<span class="phase-head-dot"></span><span class="phase-head-title">' + esc(z.label) + '</span>' +
-        '</div>' +
-        '<div class="main-process-cells">' + cellsHtml + '</div>' +
-      '</div>';
-    });
-
-    grid.style.display = 'block';
-    grid.style.gridTemplateColumns = '';
-    // the swimlane branch below sets an explicit min-width in px for its many role columns —
-    // an empty string here would just fall back to .flow-grid's own CSS min-width:1520px rule
-    // instead of actually clearing it, leaving Main Process's single narrow column stranded on
-    // the left edge of a much wider (mostly empty) box
-    grid.style.minWidth = 'auto';
-    grid.innerHTML = CONNECTOR_OVERLAY_SHELL_HTML + '<div class="main-process-view">' +
-      (zonesHtml || '<p class="zone-placeholder">ยังไม่มีขั้นตอนในผัง</p>') + '</div>';
-  }
 
   /* ---------- role (Role/lane) CRUD — mutates ROLES, renumbers seq, re-renders ---------- */
 
@@ -674,6 +533,20 @@
     // login/logout, wherever they're triggered from (this also cascades into
     // org-chart.js's own toolbar, since pslSyncEditToolbar() calls pslOrg.syncToolbar())
     window.pslOnAuthChange = function(){ applyEditorState(window.pslIsEditor()); };
+    // supabase-client.js's onAuthStateChange callback (which calls window.pslOnAuthChange)
+    // can fire its very first ('INITIAL_SESSION') event in the gap BETWEEN <script> tags —
+    // e.g. while the browser is still fetching/parsing THIS file — i.e. before the assignment
+    // above has even run yet. When that happens the call is a silent no-op (supabase-client.js
+    // just checks `if (window.pslOnAuthChange)`), role/session end up correctly resolved, but
+    // the UI never gets told — e.g. an already-logged-in visitor's editor-only buttons
+    // (gated by isEditor() read fresh at their own creation time, further down this same file)
+    // show up correctly, while #auth-btn's label (which ONLY ever updates from inside
+    // applyEditorState) stays stuck on "เข้าสู่ระบบ" forever, since that one-time event already
+    // fired and won't fire again until the next real login/logout. window.pslAuthReady is a
+    // Promise, not a plain callback, so it doesn't have this race — chaining onto it here
+    // re-syncs once auth genuinely finishes resolving regardless of whether pslOnAuthChange
+    // was ready in time for the original event (a harmless redundant call if it was).
+    if (window.pslAuthReady) window.pslAuthReady.then(function(){ applyEditorState(window.pslIsEditor()); });
 
     var authBtn = document.getElementById('auth-btn');
     var dlg = document.getElementById('auth-dialog');
@@ -814,10 +687,6 @@
       window.pslConnectionExists = function(from, to){
         return CONNECTIONS.some(function(c){ return c.from_node_id === from && c.to_node_id === to; });
       };
-      // every box currently in the flow, for the add-connector dialog's from/to pickers
-      window.pslNodeList = function(){
-        return NODES.map(function(n){ return { id: n.id, label: n.title }; });
-      };
 
       function draw(){
         var grid = document.getElementById('flow-grid');
@@ -827,12 +696,7 @@
         svg.setAttribute('height', gr.height);
         svg.setAttribute('viewBox', '0 0 ' + gr.width + ' ' + gr.height);
         Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-label')).forEach(function(el){ el.remove(); });
-        // Main Process (no data-focus) draws the merged representative-box edges computed by
-        // renderMainProcess() instead of the real per-dept CONNECTIONS rows — same {from_node_id,
-        // to_node_id, label, route, label_dx} shape either way, so the drawing code below never
-        // needs to know which mode it's in
-        var conns = grid.getAttribute('data-focus') ? CONNECTIONS : (window.pslMainProcessConnections || []);
-        conns.forEach(function(cRow){
+        CONNECTIONS.forEach(function(cRow){
           var c = { from: cRow.from_node_id, to: cRow.to_node_id, label: cRow.label, route: cRow.route, labelDx: cRow.label_dx };
           var a = document.getElementById(c.from), b = document.getElementById(c.to);
           if(!a || !b) return;
@@ -903,14 +767,31 @@
 
     function setFocus(dept){
       var grid = document.getElementById('flow-grid');
-      if (dept === 'all') { grid.removeAttribute('data-focus'); }
-      else { grid.setAttribute('data-focus', dept); }
+      // 'main'/'rd'/'prod' are three equal peer depts now (Main Process is a first-class,
+      // independently editable process, not a derived "no filter" view) — data-focus is always
+      // set to exactly one of them, never removed
+      grid.setAttribute('data-focus', dept);
       // the dept choice is a <select> inside the single "Process" tab now (Main Process/R&D/
       // Production) — sync its value here too, not just from its own onchange, so a dept
       // restored from localStorage on page load shows the right option immediately
       var sel = document.getElementById('dept-focus-select');
       if (sel && sel.value !== dept) sel.value = dept;
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
+      // the color-band legend below the grid describes THIS dept's own header colour and (for
+      // R&D/Production only) the Hardening-column-split rationale — swap its text per dept
+      // rather than leaving one static caption that only ever described two of the three
+      var noteEl = document.getElementById('dept-color-note');
+      if (noteEl) {
+        var pairNote = 'ขั้นที่ 10 วางกล่อง A (คัดแม่พันธุ์) และ B (เร่งราก) คู่กันในเลนเดียว เพราะเป็นผลผลิตชุดเดียวกันที่แบ่งครึ่ง' +
+          (dept === 'main' ? '' : ' และผู้รับผิดชอบเป็นคนเดียวกัน');
+        var tail = ' — ผังกว้างกว่าจอ เลื่อนดูด้านข้างได้ — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท';
+        if (dept === 'main') {
+          noteEl.textContent = 'แถบสีม่วงบน = กระบวนการหลัก (ไม่แยกแผนก R&D/Production) — ' + pairNote + tail;
+        } else {
+          var head = dept === 'rd' ? 'แถบสีน้ำเงินเข้มบน = สาย R&D' : 'แถบสีเขียวน้ำเงินบน = สาย Production';
+          noteEl.textContent = head + ' — คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน ส่วน' + pairNote + tail;
+        }
+      }
       // render() itself is dept-aware (reads this same data-focus attribute) and rebuilds the
       // whole grid — including hiding the other department's roles/nodes and collapsing their
       // column tracks — so switching tabs is just one call, not a separate column-collapse step
@@ -983,13 +864,14 @@
     buildPhaseTabs();
 
     (function(){
-      // "Main Process" (all depts together, grouped by Section/zone — ในห้อง LAB/นอกห้อง LAB —
-      // instead of by dept) is the default view again, matching #dept-focus-select's first
-      // <option> in the static HTML — R&D/Production are picked from the same dropdown
-      var savedDept = 'all';
+      // "Main Process" (dept 'main' — the primary, independently editable process for the whole
+      // BU) is the default view, matching #dept-focus-select's first <option> in the static HTML
+      // — R&D/Production (their own dept-specific sub-processes) are picked from the same dropdown
+      var savedDept = 'main';
       try{
         var v = localStorage.getItem(skey('focus'));
-        if (v === 'rd' || v === 'prod' || v === 'all') savedDept = v;
+        if (v === 'rd' || v === 'prod' || v === 'main') savedDept = v;
+        else if (v === 'all') savedDept = 'main'; // migrate the old pre-'main'-dept value
       }catch(e){}
       setFocus(savedDept);
     })();
@@ -1046,6 +928,7 @@
   function boxDetailDeptClass(dept){
     if (dept === 'R&D') return 'dept-rd-tag';
     if (dept === 'Production') return 'dept-prod-tag';
+    if (dept === 'Main Process') return 'dept-main-tag';
     return 'dept-both-tag';
   }
   function fmtNum(n){ return n.toLocaleString('en-US'); }
@@ -1062,7 +945,10 @@
     var rich = richDetailFor(n);
     var d = rich ? JSON.parse(JSON.stringify(rich)) : {};
     if (!d.title) d.title = n.title;
-    if (!d.dept) d.dept = deptOfRole(n.role_id) === 'prod' ? 'Production' : 'R&D';
+    if (!d.dept) {
+      var boxDept = deptOfRole(n.role_id);
+      d.dept = boxDept === 'prod' ? 'Production' : (boxDept === 'main' ? 'Main Process' : 'R&D');
+    }
     var html = '';
     html += '<div class="box-detail-title" id="box-detail-title">' + d.title + '</div>';
     html += '<span class="box-detail-dept ' + boxDetailDeptClass(d.dept) + '">' + d.dept + '</span>';
@@ -1976,9 +1862,13 @@
     }
 
     function populateCol(){
-      dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list().map(function(l){
-        return '<option value="' + l.id + '">' + esc(l.name) + ' (' + (l.dept === 'prod' ? 'Production' : 'R&D') + ')</option>';
-      }).join('');
+      // scoped to whichever dept (Main/R&D/Production) is currently open — a box added while
+      // viewing Main Process should only ever be placeable under a Main Process Role, same as
+      // R&D/Production already only ever show their own Roles here
+      var focus = grid.getAttribute('data-focus');
+      dlg.querySelector('[data-f="col"]').innerHTML = window.pslLanes.list()
+        .filter(function(l){ return l.dept === focus; })
+        .map(function(l){ return '<option value="' + l.id + '">' + esc(l.name) + '</option>'; }).join('');
     }
 
     addBtn.addEventListener('click', function(){
@@ -2042,8 +1932,13 @@
     if (connBtn) {
       connBtn.addEventListener('click', function(){
         if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-        var opts = window.pslNodeList().map(function(n){
-          return '<option value="' + n.id + '">' + esc(n.label) + '</option>';
+        // deliberately NOT scoped to the current dept — steps 14-16/node-end are modeled as
+        // Production-owned roles even though R&D's own chain connects into them (see
+        // conn-28/29 in the seed: node-hard-rd-13 -> node-stage14, a legitimate cross-dept
+        // convergence), so the picker must keep listing every node regardless of which dept
+        // view is currently open, or that pattern could never be recreated from the R&D tab
+        var opts = NODES.map(function(n){
+          return '<option value="' + n.id + '">' + esc(n.title) + '</option>';
         }).join('');
         connDlg.querySelector('[data-f="from"]').innerHTML = opts;
         connDlg.querySelector('[data-f="to"]').innerHTML = opts;

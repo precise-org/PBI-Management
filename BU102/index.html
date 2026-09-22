@@ -138,7 +138,7 @@
   </p> -->
   <div class="focus-bar">
   <select id="dept-focus-select" class="dept-focus-select" aria-label="เลือกมุมมองแผนก" onchange="setFocus(this.value)">
-    <option value="all">Main Process (ภาพรวมทั้งหมด)</option>
+    <option value="main">Main Process (กระบวนการหลัก)</option>
     <option value="rd">R&amp;D Process</option>
     <option value="prod">Production Process</option>
   </select>
@@ -148,7 +148,7 @@
   <div class="flow-scroll">
     <div class="flow-grid" id="flow-grid"></div>
   </div>
-  <p class="section-note">แถบสีน้ำเงินเข้มบน = สาย R&amp;D, แถบสีเขียวน้ำเงินบน = สาย Production — คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน ส่วนขั้นที่ 10 วางกล่อง A (คัดแม่พันธุ์) และ B (เร่งราก) คู่กันในเลนเดียว เพราะเป็นผลผลิตชุดเดียวกันที่แบ่งครึ่ง และผู้รับผิดชอบเป็นคนเดียวกัน — ผังกว้างกว่าจอ เลื่อนดูด้านข้างได้ — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท</p>
+  <p class="section-note" id="dept-color-note"></p>
 </section>
 
 <section class="section">

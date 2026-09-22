@@ -133,6 +133,33 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ใหม่ — flow-engine.js ทำแบบนี้อยู่แล้ว (`applyEditorState(false)` ก่อน แล้ว re-sync ใน
     `pslOnAuthChange`), org-chart.js รอทั้ง `pslAuthReady` และข้อมูลจาก Supabase พร้อมกันด้วย
     `Promise.all` ก่อน render ครั้งแรกครั้งเดียว (ไม่ flash UI ผิดสิทธิ์)
+    — **บั๊กที่เจอและแก้: `pslOnAuthChange` อย่างเดียวไม่พอ เพราะเป็น callback ธรรมดา ไม่ใช่ Promise**
+    (ผู้ใช้แจ้งว่าเห็นปุ่ม "บันทึกขึ้นเว็บ"/"สำรองข้อมูล"/"คืนค่า" (ซึ่งกันไว้หลัง `isEditor()` เท่านั้น)
+    โผล่ขึ้นมาทั้งที่ปุ่ม auth-btn บนหัวเว็บยังขึ้น "เข้าสู่ระบบ" อยู่ — สอง UI ที่ควร sync กันเสมอกลับไม่ตรงกัน)
+    — สาเหตุคือ `supabase-client.js`'s `sb.auth.onAuthStateChange(cb)` ยิง event แรก
+    (`'INITIAL_SESSION'`) ได้เร็วพอที่จะเกิดขึ้น**ในช่วงว่างระหว่างสอง `<script>` tag** (เช่น ระหว่างที่
+    เบราว์เซอร์กำลังโหลด/parse `flow-engine.js` อยู่ — เป็นจังหวะที่ event loop ยอมประมวลผล microtask/
+    macrotask ที่ค้างอยู่ได้) **ก่อนที่บรรทัด `window.pslOnAuthChange = function(){...}` ใน flow-engine.js
+    จะทันรัน** — ทำให้ `if (window.pslOnAuthChange) window.pslOnAuthChange();` ใน supabase-client.js
+    เช็คเจอ `undefined` แล้วข้ามเงียบๆ ไปเลยครั้งนั้น (ไม่ error, ไม่มีใครรู้) — ผลคือ `session`/`role`
+    ถูก set ถูกต้องจริง (โค้ดอื่นที่เช็ค `isEditor()` สดๆ ตอน render จึงเห็นค่าถูกต้อง เช่นปุ่ม publish/backup/
+    restore ที่เช็คตอนสร้าง element) แต่ `applyEditorState()` (ฟังก์ชันเดียวที่อัปเดตข้อความปุ่ม auth-btn)
+    ไม่เคยถูกเรียกด้วยค่า `true` เลยสักครั้ง เพราะ event เดียวที่จะ trigger มันได้ (INITIAL_SESSION) ยิงไป
+    แล้วตอนที่ยังไม่มีใครฟัง และจะไม่ยิงซ้ำอีกจนกว่าจะ login/logout จริงครั้งถัดไป — reproduce ได้แน่นอน
+    100% ด้วย mock ที่จำลอง session ที่ persist ไว้ก่อนโหลดหน้า (`mock-supabase.js` แก้ให้ `currentSession`
+    ไม่ใช่ `null` ตั้งแต่ต้น) ตัด `page.waitForTimeout` ให้พอสำหรับ auth event ยิงก่อน — ยืนยันด้วย log
+    ว่า `applyEditorState` ถูกเรียกแค่ครั้งเดียวด้วย `on=false` แต่ `mkBtn()` (เช็ค `isEditor()` สดๆ
+    ตอนสร้างปุ่ม publish/backup/restore) เห็นค่า `true` แล้วในเวลานั้น — ยืนยันชัดว่าเป็น race นี้จริง
+    ไม่ใช่แค่ทฤษฎี — **แก้โดยเพิ่ม `if (window.pslAuthReady) window.pslAuthReady.then(function(){
+    applyEditorState(window.pslIsEditor()); });` ต่อท้าย `window.pslOnAuthChange = ...` ใน
+    flow-engine.js** เพราะ `pslAuthReady` เป็น **Promise จริง** ไม่ใช่ callback ธรรมดา — Promise ที่
+    resolve ไปแล้วก่อนมีคน `.then()` ยังคง fire callback นั้นได้เสมอ (คุณสมบัติพื้นฐานของ Promise ที่แก้
+    race แบบนี้ได้โดยธรรมชาติ ต่างจาก event/callback ธรรมดาที่ต้องลงทะเบียนฟังไว้ก่อนถึงจะรับ event ได้)
+    เรียกซ้ำแม้ `pslOnAuthChange` จะทำงานถูกต้องอยู่แล้วก็ไม่เป็นไร (แค่เรียก `applyEditorState()` ซ้ำ
+    เฉยๆ ไม่มีผลข้างเคียง) — **บทเรียน: จุดใดก็ตามที่ต้อง sync UI ตาม auth state ตอน init ให้เกาะกับ
+    `pslAuthReady` (Promise) เป็นหลักเสมอ ไม่ใช่พึ่ง `pslOnAuthChange` (callback) เพียงอย่างเดียว** เพราะ
+    callback มีโอกาสพลาด event แรกได้เสมอถ้าโค้ดที่ลงทะเบียน handler มาไม่ทันจังหวะ ส่วน Promise ไม่มีทาง
+    พลาดได้โดยดีไซน์
   - `window.pslLogin(email, password)`/`window.pslLogout()` — เรียก Supabase Auth ตรงๆ
     (`signInWithPassword`/`signOut`) **ไม่มีหน้าสมัครสมาชิกในเว็บเลย** — บัญชีสร้างโดย admin ผ่าน
     Supabase Dashboard เท่านั้น (ปิด public sign-up ไว้ที่ฝั่ง Supabase ด้วย) ล็อกอินสำเร็จไม่ได้แปลว่า
@@ -170,6 +197,18 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     แตะ Auth/Edge Function/secret ใดๆ เพิ่ม — ทั้งหมดนั้นตั้งไว้ครั้งเดียวตอน migrate ผัง Organization
     แล้วใช้ร่วมกันได้เลย) — **ห้าม push โค้ดฝั่ง Process รอบนี้ขึ้น `pages` ก่อนขั้นตอนนี้เสร็จ** ไม่งั้นหน้า
     BU102 Process จะขึ้นกริดว่างเปล่าบนเว็บจริง (ตาราง `process_*` ยังไม่มี/ไม่มีข้อมูล)
+  - **`migrations/0003_process_main_dept.sql` + `seed/process_main_dept_seed.sql` (ใหม่, รันครั้งเดียว
+    เพิ่มหลัง 0002/seed เดิมข้างบน — Claude ทำแทนไม่ได้เหมือนกัน):** ขยาย `process_roles.dept` check
+    constraint จาก `in ('rd','prod')` เป็น `in ('rd','prod','main')` (หา constraint เดิมด้วย
+    `pg_constraint`/`pg_get_constraintdef` แบบ dynamic แทนเดาชื่อ เพราะเป็น inline check ไม่มีชื่อระบุ
+    เอง — Postgres auto-name ให้) แล้ว seed Role+node+connection ของ dept `'main'` ("กระบวนการหลัก") —
+    ทำให้ Main Process เปลี่ยนจาก view ที่คำนวณ/dedupe จาก R&D+Production สด (ของเดิม) มาเป็น **dept
+    ที่ 3 ที่มีข้อมูลจริงเป็นของตัวเองใน Supabase เท่ากับ rd/prod ทุกประการ** — ดูหัวข้อ "ผัง Process" ▸
+    "Sub-tab" ด้านล่างสำหรับเหตุผล/รายละเอียดเต็ม — **ห้าม push โค้ดฝั่งนี้ขึ้น `pages` ก่อนขั้นตอนนี้เสร็จ
+    เหมือนกัน** ไม่งั้น dropdown "Main Process" จะขึ้นกริดว่างเปล่า (ไม่มี Role dept `'main'` ให้กรองเจอ)
+    ทั้งที่ R&D/Production ยังใช้งานได้ปกติ (ทั้งสองไม่ได้แตะต้องเลยในการ migrate รอบนี้) — verify
+    migration+seed ทั้งคู่แล้วด้วย local Postgres จริงก่อนส่งให้ผู้ใช้ (constraint เก่าถูก drop/แทนที่ถูก,
+    เดิม dept ผิดยังโดน reject, seed idempotent รันซ้ำได้ไม่พัง)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
@@ -480,12 +519,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ส่วนหนึ่งของ HTML ที่ `render()` เองด้วย (จุดเริ่มต้นของตัวแปร `html`) ไม่งั้น `draw()`
     (`window.pslRedrawConnectors`) จะหา `#connector-overlay` ไม่เจอหลัง render ครั้งแรก — ตำแหน่งใน DOM
     ไม่มีผล เพราะเป็น `position:absolute` (paint หลัง element ที่ไม่ positioned เสมอไม่ว่าจะอยู่ตรงไหนใน DOM)
-  - **`.dept-header` (แถบสีบนสุดเหนือหัว Role ของแต่ละแผนก) ไม่มีข้อความ "R&D"/"Production" อีกต่อไป**
-    (ผู้ใช้แจ้งว่าซ้ำซ้อน เพราะหน้า "R&D Process"/"Production Process" ก็บอกอยู่แล้วผ่าน dropdown
-    ด้านบน — swimlane นี้แสดงได้แค่แผนกเดียวต่อครั้งเสมอ เพราะ `render()` แตกกิ่ง Main Process ออกไปที่
-    `renderMainProcess()` ตั้งแต่ต้นแล้วถ้า `focus` ว่าง ดูหัวข้อด้านบนของ "Sub-tab" — ทำให้กิ่ง swimlane
-    นี้เห็น `focus` เป็น `'rd'`/`'prod'` เสมอ ไม่มีทางที่ `.dept-header` สองอันจะ render พร้อมกันเลย) —
-    ปุ่ม **"+ เพิ่ม Role"** (โชว์เฉพาะตอนแก้ไขผัง) เปลี่ยนจากปุ่มพิลล์มีขอบ/พื้นหลัง (สไตล์เดียวกับปุ่ม
+  - **`.dept-header` (แถบสีบนสุดเหนือหัว Role ของแต่ละแผนก) ไม่มีข้อความ "Main"/"R&D"/"Production"
+    อีกต่อไป** (ผู้ใช้แจ้งว่าซ้ำซ้อน เพราะ dropdown ด้านบนก็บอกอยู่แล้วว่ากำลังดูแผนกไหน — swimlane
+    นี้แสดงได้แค่แผนกเดียวต่อครั้งเสมอ เพราะ `focus` (`data-focus` บน `#flow-grid`) ถูก set เป็นค่าใดค่า
+    หนึ่งใน `'main'`/`'rd'`/`'prod'` เสมอ ไม่มีทางว่างเปล่า — ดูหัวข้อ "Sub-tab" ด้านล่างสำหรับที่มา) —
+    render() วน `['main', 'rd', 'prod'].forEach(dept => ...)` สร้างแถบตามลำดับนี้ แต่มีแถบเดียวเท่านั้นที่
+    จะไม่ว่าง (ตรงกับ `focus` ปัจจุบัน) เพราะ `rolesVisible` ถูกกรองด้วย `r.dept === focus` ไปแล้วก่อนหน้านี้
+    — ปุ่ม **"+ เพิ่ม Role"** (โชว์เฉพาะตอนแก้ไขผัง) เปลี่ยนจากปุ่มพิลล์มีขอบ/พื้นหลัง (สไตล์เดียวกับปุ่ม
     "แก้ชื่อ"/"ลบ" ของ Role) มาเป็น **Text link ธรรมดา + ไอคอนวงกลม "+"** (`.dept-add-role-icon`) แทน —
     ยังคง class `lane-tool lane-add` เดิมไว้ (แค่เพิ่ม class `dept-add-role` สำหรับ style hook) เพราะ
     click-delegate ใน `render()`'s wiring IIFE จับที่ `.closest('.lane-tool')` ก่อนเช็ค
@@ -497,103 +537,83 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     offset ไว้ให้พอดีกับความสูงของมัน (`position:sticky; top:0`) — ถ้าลบ element ทิ้งไปเลยตอนไม่มีเนื้อหา
     จะทำให้ความสูงของแถบยุบลงกะทันหันและเกิดช่องว่างเล็กๆ ระหว่างสอง sticky band ตอนเลื่อนจอ จึงเพิ่ม
     `min-height:18px` ให้ `.dept-header` แทน (กันความสูงไว้คงที่ไม่ว่าจะมีเนื้อหาข้างในหรือไม่ก็ตาม) —
-    สีพื้นหลังต่อแผนก (`.dept-rd`/`.dept-prod`) ยังอยู่เหมือนเดิมทุกประการ ผู้ใช้ขอแค่เอาข้อความออก ไม่ได้
-    ขอเอาแถบสีออก
-  - R&D/Production tab filter (`data-focus` บน `#flow-grid`, ปุ่ม `.focus-tab`) เป็นส่วนหนึ่งของ
-    `render()` เองแล้ว (กรอง `rolesVisible`/`NODES` ตาม dept ตรงๆ ในฟังก์ชันเดียว ไม่ใช่ CSS
-    column-collapse hack แยกต่างหากเหมือนตอนที่เพิ่งเปลี่ยนจาก dimming เป็น hide ใหม่ๆ) — connector ที่
-    ปลายทางถูกซ่อน (rect ขนาด 0) ถูก `draw()` ข้ามไปเหมือนเดิม
+    สีพื้นหลังต่อแผนก (`.dept-rd`/`.dept-prod`/**`.dept-main` ใหม่, สีม่วง `--main-dept`/`--main-dept-soft`
+    ใน `:root`**) ยังอยู่เหมือนเดิมทุกประการ ผู้ใช้ขอแค่เอาข้อความออก ไม่ได้ขอเอาแถบสีออก
+  - Main/R&D/Production tab filter (`data-focus` บน `#flow-grid`, `<select id="dept-focus-select">`
+    ใน `.focus-bar`) เป็นส่วนหนึ่งของ `render()` เองแล้ว (กรอง `rolesVisible`/`NODES` ตาม dept ตรงๆ ใน
+    ฟังก์ชันเดียว ไม่ใช่ CSS column-collapse hack แยกต่างหาก) — connector ที่ปลายทางถูกซ่อน (rect ขนาด 0)
+    ถูก `draw()` ข้ามไปเหมือนเดิม
   - **backup/restore, publish, live-update (Realtime บน `process_meta`)** ทำงานแบบเดียวกับผัง
     Organization ทุกประการแล้ว — ดูหัวข้อ "สำรองข้อมูล/คืนค่า" และ "Live-reload" ด้านบน
-- **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — กลับมาเหลือ
-  2 ปุ่มเหมือนเดิมอีกครั้ง (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`,
-  `showProcessTab(btn)` ตัวเดียวกัน ไม่ต้องแก้) — **ประวัติสั้นๆ ของจุดนี้ (2 รอบก่อนหน้า ทั้งคู่ถูกแทนที่
-  แล้วในรอบนี้):** รอบแรกสุดมีแท็บเดียว "Process กิ่งพันธุ์" (รวม 2 แผนก) ซ่อนตัวกรองแผนกไว้เป็นแถบ
-  `.focus-tabs[data-group="dept"]` อีกชั้นข้างใน — รอบถัดมา (ก่อนรอบนี้) ยกตัวกรองนั้นขึ้นมาเป็น 2 ปุ่มแท็บ
-  บนสุดแยกกันเลย ("R&D Process"/"Production Process", ไม่มีมุมมองรวมอีกต่อไป) — **ผู้ใช้แจ้งกลับว่าอยากได้
-  แท็บเดียว "Process" ที่มี Dropdown อยู่ข้างในแทน ไม่ใช่แยกเป็น 2 แท็บบนสุด** จึงยุบกลับเหลือ 1 ปุ่มแท็บ
-  ("Process") แล้วย้ายตัวเลือกแผนกไปเป็น `<select id="dept-focus-select" class="dept-focus-select">`
-  ใน `.focus-bar` แทน (สไตล์เดียวกับ `.report-dim-select` ของหน้า Report แต่ย่อให้เข้ากับ toolbar แนวนอน
-  แทนที่จะเป็น block เต็มความกว้าง) — `onchange="setFocus(this.value)"` เรียกฟังก์ชันเดิมตรงๆ ไม่มีอะไรใหม่
-  ฝั่ง render — **`dept-focus-select` มี 3 ตัวเลือก: `"all"` (Main Process, ค่า default), `"rd"`,
-  `"prod"`** — ค่า persist (`focus` key ใน localStorage) ยอมรับทั้ง 3 ค่า (ค่าอื่นที่ไม่รู้จัก fallback
-  `'all'`) — **`setFocus()` sync ค่า `<select>` กลับด้วยเสมอ** (`sel.value = dept`) ไม่ใช่แค่จาก `onchange`
-  ของมันเอง เพื่อให้ตอนโหลดหน้าแล้ว restore แผนกจาก localStorage มา ตัวเลือกที่ถูกต้องติดอยู่ในกล่องตั้งแต่แรก
-  โดยไม่ต้องรอ interact — สลับ sub-tab ไป Oprins Mapping แล้วกลับมา Process ค่าที่เลือกไว้ใน dropdown ยังคงอยู่
-  (ไม่ reset) เพราะ dropdown เป็นส่วนหนึ่งของ `#subtab-cutting` panel เดิม ไม่ได้ถูกสร้างใหม่ตอนสลับ sub-tab เลย
-  — **`"rd"`/`"prod"` render() ผังละเอียดเหมือนเดิมทุกประการ (dept-filter เดิม) แต่ `"all"` (Main Process)
-  ไม่ใช่แค่ "เอา filter ออก" แล้วโชว์ผังละเอียดทั้ง 2 แผนกรวมกันเหมือนตอนเป็น "ทั้งหมด" รุ่นก่อนๆ อีกต่อไป —
-  ผู้ใช้ระบุชัดว่า Main Process ไม่ต้องแยก R&D/Production เลย แต่**ยังต้องเป็นผัง flow chart จริง (กล่อง
-  Process แบบเดียวกับผังละเอียด + เส้นลูกศรเชื่อม) ไม่ใช่ stepper/สรุปแบบอื่น** (ลองแบบ stepper วงกลม
-  `.stage-progress-chart` มาก่อนในรอบก่อนหน้านี้ ผู้ใช้แก้กลับมาว่าต้องการกล่อง Process เหมือนเดิม) จึงเป็น
-  `render()`'s branch ที่แยกออกไปทำงานคนละแบบจริงๆ: `renderMainProcess()` (เรียกจาก `render()` ทันทีที่
-  `!focus`, ก่อนคำนวณ `rolesVisible`/สร้างกริดเลย ไม่ใช่กิ่งเดียวกับผังละเอียด) เรนเดอร์กล่องจริงด้วย
-  `nodeBoxHTML()` **ตัวเดียวกับที่ผังละเอียดใช้** (`.shape-process`/`.shape-terminator`, `id`/`data-node-id`
-  ตรงตาม node จริง) แค่จัดเรียงเป็น**คอลัมน์เดียวแนวตั้ง** (`.main-process-view` เป็น flex column ธรรมดา
-  ไม่ใช่ CSS Grid หลาย Role เหมือนผังละเอียด — `grid.style.display = 'block'` ทับ `display:grid` ของ
-  `.flow-grid` class ไปตรงๆ, reset `gridTemplateColumns` และ **ต้องตั้ง `grid.style.minWidth = 'auto'`
-  ไม่ใช่ `''`** เพราะ `.flow-grid` class เองมี `min-width:1520px` ติดตัวอยู่แล้ว — เคลียร์ด้วย string ว่าง
-  แค่ลบ inline override ออก แล้วมันจะ fallback กลับไปใช้ 1520px ของ class เดิมทันที ทำให้กล่องแคบๆ คอลัมน์
-  เดียวของ Main Process ไปลอยชิดซ้ายสุดของกล่องกว้าง 1520px แทนที่จะอยู่กึ่งกลาง — เจอบั๊กนี้จริงระหว่างพัฒนา
-  ด้วย screenshot) — สลับกลับไป `"rd"`/`"prod"` ทีหลัง render() ฝั่งผังละเอียด set
-  `grid.style.display = 'grid'` กลับคืนเองทุกครั้ง
-  — **ขั้นตอน R&D/Production ที่ทำคู่ขนานกัน (ชื่อกล่องมีคำต่อท้าย `[สาย R&D]`/`[สาย Production]`) ถูก
-  deduplicate เหลือ 1 กล่องต่อขั้นตอนใน Main Process** ด้วยคีย์ `zoneId + step_label + cleanTitle` (ตัด
-  suffix `[สาย ...]`/`[R&D]`/`[Production]` ออกด้วย `stripDeptSuffix()` ก่อนเทียบ — ฟังก์ชันเดียวกับแนวคิด
-  ที่ตาราง Oprins Mapping ใช้อยู่แล้วสำหรับคอลัมน์ "ขั้นตอนจริงของ BU102") — เลือกตัวแทน 1 node ต่อกลุ่ม
-  (เลือก node ฝั่ง R&D ก่อนถ้ามีทั้งคู่ แค่เพื่อความ deterministic ไม่ได้มีความหมายพิเศษ) แล้ว**ตัด suffix ออก
-  จาก title ตอน render ด้วย** (ไม่ใช่แค่ตอนคำนวณ key เทียบ — พลาดจุดนี้ตอนแรกที่เขียน ทำให้กล่องบนจอยังโชว์
-  "Sub-culture #1 [สาย R&D]" ค้างอยู่ทั้งที่ deduplicate ถูกแล้ว) — คู่ 10A/10B (ทั้งคู่มี `step_label`
-  เดียวกันคือ "ขั้นที่ 10" แต่ title คนละคำ "คัดแม่พันธุ์"/"เร่งราก") ยังคงแยกเป็น 2 กล่องเหมือนเดิม เพราะคีย์
-  ต่างกันที่ `cleanTitle` ไม่ใช่ `step_label` — วางเป็น `.step-pair` (flex row) คู่กันในเซลล์เดียวกัน
-  เหมือนที่ผังละเอียดทำกับ step-pair ทุกประการ (คือ node ที่ `zone_id`+`row_order` เดียวกัน สอง node ติดกัน
-  ใน layout loop) — nodes ที่ shape เป็น `decision` (`node-decision9`/`node-rd-split`/`node-pd-split` —
-  ทั้งหมดมีไว้แค่แบ่งสัดส่วนผลผลิตระหว่าง R&D/Production เท่านั้น ไม่ใช่ขั้นตอนที่มีเลขกำกับจริง) ไม่ถูกวาดเป็น
-  กล่องใน Main Process เลย แต่**เส้นเชื่อมที่วิ่งผ่าน decision พวกนี้ต้อง "เชื่อมข้าม" ไปหา node จริงถัดไป
-  ให้ได้ ไม่ใช่ขาดหายไปเฉยๆ** (ดูหัวข้อ "การเชื่อมเส้นข้าม decision" ด้านล่าง) — `node-start`/`node-end`
-  (terminator) ยังคงโชว์เป็นกล่องหัว-ท้ายผังตามปกติ (คนละแบบกับ decision — เป็น node จริงที่ไม่มี dept
-  คู่ขนานอยู่แล้ว ไม่ต้อง dedupe)
-  — **การเชื่อมเส้นข้าม decision (bridging):** `renderMainProcess()` สร้าง adjacency map จาก
-  `CONNECTIONS` ทั้งก้อน (รวม node ที่เป็น decision ด้วย) แล้วสำหรับ node ตัวแทนแต่ละกลุ่ม เดินตาม edge
-  ขาออกของ**ทุก member ในกลุ่ม** (ทั้งฝั่ง R&D และ Production ที่ถูก dedupe ไปแล้ว) — ถ้าเจอ node ที่เป็น
-  decision ให้เดินต่อไปตาม edge ขาออกของ decision นั้นไปเรื่อยๆ (bridge ข้ามได้หลายชั้นถ้า decision ต่อ
-  decision) จนกว่าจะเจอ node จริงที่ไม่ใช่ decision แล้วบันทึกกลุ่มของ node นั้นเป็นปลายทาง — ผลลัพธ์คือ
-  edge ใหม่ระหว่าง "ตัวแทนกลุ่มต้นทาง" → "ตัวแทนกลุ่มปลายทาง" โดยตรง ไม่มี decision box ให้เห็นเลย (เช่น
-  "Sub-culture #5" เชื่อมตรงไปทั้ง "คัดแม่พันธุ์" และ "เร่งราก (Rooting)" ข้าม `node-decision9`→
-  `node-rd-split`/`node-pd-split` ไปเลย 2 ชั้น) — dedupe edge ซ้ำด้วย (เพราะ member ทั้งฝั่ง R&D/Production
-  มักจะ bridge ไปเจอกลุ่มปลายทางเดียวกันเสมอ ถ้าไม่ dedupe จะได้เส้นซ้อนกัน 2 เส้น) — ผลลัพธ์เก็บไว้ที่
-  `window.pslMainProcessConnections` (array shape เดียวกับแถวของ `process_connections`:
-  `{from_node_id,to_node_id,label,route,label_dx}` แค่ `label`/`route`/`label_dx` เป็น `null` เสมอ
-  เพราะ Main Process ไม่มี label/route แบบ custom) — **`draw()` (ตัวเดิมที่วาดเส้นของผังละเอียด) เช็ค
-  `grid.getAttribute('data-focus')` เอง**: มีค่า (`'rd'`/`'prod'`) ใช้ `CONNECTIONS` ตามปกติ, ไม่มีค่า
-  (Main Process) ใช้ `window.pslMainProcessConnections` แทน — ใช้ฟังก์ชันวาดเส้น bezier ตัวเดียวกันทั้งคู่
-  (หา element ด้วย `document.getElementById(c.from_node_id/to_node_id)` เหมือนเดิมทุกประการ ใช้ได้เพราะ
-  กล่องของ Main Process มี `id` ตรงกับ node จริงเป๊ะ ผ่าน `nodeBoxHTML()` ตัวเดียวกัน) ไม่ต้องเขียนตัววาด
-  เส้นแยกต่างหากสำหรับ Main Process เลย
-  — **โหมด read-only ล้วน ไม่มีปุ่มแก้ไขใดๆ**: ไม่มี `.box-actions`(info/kebab)/`.lane-tool` บนกล่องของ
-  Main Process เลย (ต่างจากผังละเอียดที่ทุก node มีปุ่มพวกนี้ — ส่วนนี้ไม่เปลี่ยนจากดีไซน์เดิม แค่ยังคง
-  ตัดสินใจไว้ว่า Main Process ไม่มีปุ่มแก้ไข ผู้ใช้ไม่ได้ขอเปลี่ยนจุดนี้) ต้องสลับ dropdown ไป R&D หรือ
-  Production ก่อนถึงจะแก้ไขกล่องใดๆ ได้ ("แก้ไขผัง"/เพิ่มกล่อง/เพิ่ม Section ทำงานปกติเฉพาะตอนอยู่ใน 2
-  มุมมองนั้น ไม่ใช่ตอนอยู่ Main Process)
-  — **บั๊กที่เจอและแก้ระหว่างทำ Main Process รอบนี้ (สำคัญมาก, พลาดจุดนี้แล้วทั้งหน้าเว็บพังตั้งแต่โหลด):**
-  โค้ดหลายจุดที่รันตอน page load (เช่น edge-label click handler ในหัวข้อ "editable lanes" ข้างบน,
-  `draw()`) เรียก `document.getElementById('connector-overlay')` **โดยไม่เช็ค null** เพราะสมมติว่า
-  `render()` สร้าง SVG shell นี้ไว้เสมอ (ดูหัวข้อ "ผัง Process" — เหตุผลที่ `render()` ต้องสร้าง SVG นี้ขึ้นใหม่
-  ทุกครั้งเพราะ `grid.innerHTML` ถูกเขียนทับหมด) — พอ `renderMainProcess()` เป็น branch ใหม่ที่ไม่ได้สร้าง
-  SVG shell นี้ (ตอนแรกที่เขียน ลืมใส่) ผลคือ **การเรียก `render()` ครั้งแรกสุดตอนโหลดหน้า** (ก่อน
-  `fetchProcessState()` จะ resolve เสร็จ — ตอนนั้น `grid` ยังไม่มี attribute `data-focus` เลยสักตัว เพราะ
-  `setFocus(savedDept)` ยังไม่ทันรันเลย) **เข้า branch Main Process โดยปริยายเสมอ** ลบ `#connector-overlay`
-  ทิ้งไปตั้งแต่ต้น แล้วโค้ด synchronous ที่รันต่อมาทันทีในไฟล์เดียวกัน (edge-label handler ที่ผูก
-  `.addEventListener` ตอน parse เวลาเดียวกัน) throw `TypeError: Cannot read properties of null` — เพราะ
-  error synchronous ที่ throw ระหว่าง parse ตัวสคริปต์ **ทำให้โค้ดที่เหลือทั้งไฟล์หลังจุดนั้นไม่รันเลย** (รวมถึง
-  IIFE ที่สร้างปุ่ม "+เพิ่มกล่อง Process" ที่อยู่ท้ายไฟล์) หน้าเว็บทั้งหน้าจึงพังแบบเงียบๆ (ปุ่มแก้ไขหายไปหมด
-  ไม่มี error message ให้เห็นชัดในหน้าเว็บ ต้องเปิด console ถึงจะเห็น) — **แก้โดยดึง SVG shell string ออกมา
-  เป็นตัวแปรกลาง `CONNECTOR_OVERLAY_SHELL_HTML`** แล้วให้ทั้ง `render()` (กิ่งผังละเอียด) และ
-  `renderMainProcess()` ใช้ตัวเดียวกันเสมอ ไม่ว่า branch ไหนก็ไม่ลบ `#connector-overlay` ทิ้งอีกต่อไป —
-  **บทเรียนสำหรับโค้ดใหม่ในอนาคต: ถ้า `render()` มี branch ใหม่ที่เขียนทับ `grid.innerHTML` ทั้งก้อน ต้อง
-  เช็คเสมอว่ามี element ตัวไหนที่โค้ดอื่นในไฟล์ (โดยเฉพาะโค้ดที่รันตอน synchronous script load ไม่ใช่แค่ใน
-  event handler) สมมติว่ามีอยู่เสมอแบบไม่เช็ค null บ้าง** — grep หา `getElementById('connector-overlay')`
-  ทุกจุดก่อนเพิ่ม render branch ใหม่ในอนาคต
+- **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
+  (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
+  "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`
+  (สไตล์เดียวกับ `.report-dim-select` ของหน้า Report แต่ย่อให้เข้ากับ toolbar แนวนอน) —
+  `onchange="setFocus(this.value)"`.
+  — **`dept-focus-select` มี 3 ตัวเลือกที่เป็น dept จริงเท่ากันหมด: `"main"` (Main Process, ค่า default),
+  `"rd"`, `"prod"`** — **Main Process ไม่ใช่ view ที่ derive/คำนวณจาก R&D+Production อีกต่อไปแล้ว
+  (ต่างจากการออกแบบ 2 รอบก่อนหน้านี้ทั้งคู่ — รอบแรกลอง merge ผังละเอียด 2 แผนกเข้าด้วยกันแบบมีปุ่มกรอง,
+  รอบสองลอง dedupe+bridge เป็น flow chart แบบ read-only บนอากาศ) — ผู้ใช้ระบุชัดเจนว่า Main Process
+  ต้อง "ทำงานได้เหมือนกับหน้า R&D และ Production" คือเพิ่ม/ลด/แก้ไขขั้นตอนได้เองอิสระ เพราะเป็น
+  กระบวนการหลักของทั้ง Business 102 ส่วนการแยก R&D/Production เป็นแค่รายละเอียดของบางหน่วยย่อยเท่านั้น**
+  จึงเปลี่ยน `process_roles.dept` จาก `check (dept in ('rd','prod'))` เป็น
+  `check (dept in ('rd','prod','main'))` (migration `0003_process_main_dept.sql` — ดูหัวข้อ "ฐานข้อมูล
+  (Supabase)") แล้วให้ `'main'` เป็น **dept ที่ 3 เทียบเท่า rd/prod ทุกประการในทุก code path** — มี
+  Role/node/connection ของตัวเองจริงใน Supabase (ไม่ใช่คำนวณจาก rd/prod แบบ dedup อีกแล้ว), ผ่าน `render()`
+  กิ่งเดียวกับ rd/prod เป๊ะ (ไม่มี `renderMainProcess()`/`stripDeptSuffix()`/bridging logic อะไรเหลืออยู่
+  เลยในโค้ดตอนนี้ — ลบทิ้งทั้งหมดตอนย้ายมาโมเดลนี้), แก้ไขได้ทุกอย่างเหมือน rd/prod (+เพิ่ม Role/+เพิ่ม
+  Section/+เพิ่มกล่อง Process/+เพิ่มเส้นเชื่อม, ลาก/ย้าย/ลบกล่อง, publish, backup/restore) — เพียงแค่
+  โดย**ความจริงของข้อมูล** BU102 ปัจจุบันมักจะมีแค่ Role เดียวใน dept `'main'` (`lane-main`
+  "กระบวนการหลัก") เพราะเนื้อผังหลักไม่มีเหตุต้องแบ่งเลนหลายคน — แต่โครงสร้างรองรับเพิ่ม Role ที่ 2/3 ใน
+  `'main'` ได้เหมือน rd/prod ทุกประการถ้าจำเป็นในอนาคต
+  — **seed เริ่มต้นของ `'main'`** (`supabase/seed/process_main_dept_seed.sql`, รันครั้งเดียวหลัง
+  0003_process_main_dept.sql — Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase เหมือนการ migrate ครั้งก่อนๆ)
+  ให้ Role เดียว (`lane-main`) กับ 19 กล่อง (17 ขั้นตอนที่มีเลข + `node-main-start`/`node-main-end`, 18
+  เส้นเชื่อม) — **เนื้อหาตรงกับสิ่งที่เคยเห็นในเวอร์ชัน "Main Process derived" เป๊ะ** (title/meta_text
+  transcribe มาจาก node ฝั่ง R&D ตรงๆ พร้อมตัด suffix `[สาย R&D]`/`[R&D]` ออก, ลำดับ/การแตกกิ่งที่ขั้น 10
+  เป็น A/B คู่กันเหมือนเดิม) เพื่อให้ผู้ใช้เห็นผังเดิมทันทีหลัง migrate แล้วค่อยแก้ไข/เพิ่ม/ลบขั้นตอนต่อเองได้อิสระ
+  จากจุดนั้น — id ทั้งหมดขึ้นต้น `node-main-`/`conn-main-` (ไม่ชนกับ id เดิมของ rd/prod เพราะ
+  `process_nodes` primary key คือ `(bu, id)` เท่านั้น ต้อง unique ข้าม dept ด้วย ไม่ใช่แค่ unique ในตัวเอง)
+  — seed script **ปลอดภัยที่จะรันซ้ำ** (ลบ role/node/connection ของ `lane-main` เดิมทั้งหมดก่อน insert
+  ใหม่เสมอ, verify แล้วด้วย local Postgres จริง)
+  — **สิ่งที่ยังไม่ได้ทำ (จงใจ, ไม่ใช่บั๊ก):** node id ใหม่ (`node-main-*`) ไม่มี entry ใน
+  `STAGE_DETAILS`/`stage-details.js` (ไฟล์ static เดิม คีย์ด้วย node id ของ rd/prod เท่านั้น) เพราะเป็น
+  แถวใหม่ที่ primary key ต้อง unique จะ "ใช้ id เดิมซ้ำ" ข้าม dept ไม่ได้เลย — เหมือนกล่องที่เพิ่มเองทุกกล่อง
+  (`node-custom-*`) ตามปกติ กล่องของ Main Process จะไม่มีข้อมูลอ้างอิงเชิงลึก (สูตรอาหาร/อุปกรณ์/ขั้นตอนย่อย)
+  จนกว่าจะมีคนใช้เมนู "แก้ไขข้อมูล" กรอกเข้า `detail_overrides` เอง — ถ้าต้องการให้มีข้อมูลอ้างอิงสมบูรณ์
+  ตั้งแต่ต้นเหมือน rd/prod ต้องคุยกับผู้ใช้ก่อนว่าจะให้ Claude generate `detail_overrides` เริ่มต้นจาก
+  STAGE_DETAILS ฝั่ง rd ให้หรือไม่ (ยังไม่ได้ทำในรอบนี้ ไม่ใช่สิ่งที่โจทย์เดิมขอ)
+  — **ค่า persist (`focus` key ใน localStorage) migrate เองจากค่าเก่า:** `savedDept` เดิมยอมรับ
+  `'all'`/`'rd'`/`'prod'` (สมัยที่ `'all'` แปลว่า "ไม่กรอง แสดง derived Main Process") — ตอนนี้ค่า `'all'`
+  ที่ค้างอยู่ใน localStorage ของผู้ใช้เดิม (จากก่อน migrate) ถูก map เป็น `'main'` อัตโนมัติตอนโหลดหน้า
+  (`else if (v === 'all') savedDept = 'main';`) ไม่ทำให้ใครเห็นค่าที่ไม่รู้จักค้างอยู่ — **`setFocus()`
+  ไม่มี "ค่า all พิเศษที่ลบ attribute" อีกต่อไปแล้ว** (`grid.setAttribute('data-focus', dept)` เสมอ
+  ไม่มีเงื่อนไข removeAttribute เหมือนก่อน) เพราะ dept ทั้ง 3 เป็น peer เท่ากันหมด ไม่มีแนวคิด "ไม่กรอง"
+  หลงเหลืออยู่แล้ว — sync ค่า `<select>` กลับด้วยเสมอ (`sel.value = dept`) เหมือนเดิมทุกประการ
+  — **โน้ตสีใต้ผัง (`#dept-color-note`, เดิมเป็น `<p class="section-note">` ข้อความตายตัว) เปลี่ยนเป็น
+  สร้างข้อความใหม่ทุกครั้งใน `setFocus()`** แทนที่จะเป็นข้อความอธิบายแค่สาย R&D/Production ตายตัว
+  (เดิมพูดถึงแค่ 2 สี ไม่มีสีม่วงของ Main Process เลย, ประโยคอธิบาย "Hardening แยกคอลัมน์ตามสาย" ก็ไม่จริง
+  สำหรับ Main Process ที่ไม่มีการแยกแผนกให้ต้องแยกคอลัมน์อยู่แล้ว) — ส่วนที่ยังจริงทั้ง 3 dept คือคำอธิบาย
+  "ขั้นที่ 10 วางกล่อง A/B คู่กันในเลนเดียว" (step-pair ที่ Main Process ก็ seed มาเป็นคู่เหมือนกัน) —
+  แยก head/tail/pair-note เป็น string ประกอบกันตาม `dept` แทนการเขียนข้อความเดียวตายตัว
+  — **Role picker ของ "+เพิ่มกล่อง Process"/"ย้ายตำแหน่ง" (`populateCol()`) กรองตาม dept ปัจจุบันแล้ว**
+  (`window.pslLanes.list().filter(l => l.dept === focus)`) ไม่โชว์ Role ข้ามแผนกอีกต่อไป (เดิมโชว์ Role
+  ของทั้ง rd+prod รวมกันเสมอไม่ว่าจะเปิดแท็บไหนอยู่ — ป้ายกำกับ dept ต่อท้ายชื่อ Role อย่าง
+  "(R&D)"/"(Production)" เดิมก็เอาออกไปด้วยเพราะซ้ำซ้อนกับ dropdown แล้ว) — **แก้พร้อมกับรอบนี้เพราะ
+  ป้ายกำกับเดิม `dept === 'prod' ? 'Production' : 'R&D'` เป็น ternary 2 ทาง จะ label ผิดเป็น "R&D" ให้กับ
+  Role ของ dept `'main'` ทันทีถ้าไม่กรอง/ไม่แก้ป้าย** — ผลพลอยได้อีกอย่าง: ตอนนี้ "ย้ายตำแหน่ง" ก็ย้าย
+  ข้าม dept ไม่ได้แล้วด้วย (เดิมเป็นช่องโหว่ที่กล่องที่กำลังดูอยู่ในแท็บหนึ่งอาจถูกย้ายไปอยู่ Role ของอีกแท็บ
+  จนหายไปจากมุมมองปัจจุบันโดยไม่ตั้งใจ)
+  — **Node picker ของ "+เพิ่มเส้นเชื่อม" (`window.pslNodeList` — ลบทิ้งไปแล้ว, logic ย้ายเข้ามาที่ตัว
+  click handler ตรงๆ) จงใจ "ไม่" กรองตาม dept ปัจจุบัน — ตรงข้ามกับ populateCol() ข้างต้น** เพราะพบว่า
+  ขั้นที่ 14–16/`node-end` ของ rd/prod ถูก model เป็น Role ของ Production ล้วนๆ อยู่แล้ว (`node-stage14`/
+  `15`/`16`/`node-end` ทั้งหมดมี `role_id` ชี้ไปที่ `lane-b7`/`lane-b8` ซึ่ง dept เป็น `'prod'` — ตรวจสอบ
+  จาก seed data โดยตรง) ในขณะที่เส้นเชื่อมจริงในข้อมูล seed (`conn-28`/`conn-29`:
+  `node-hard-rd-13`→`node-stage14`, `node-hard-pd-13`→`node-stage14`) เชื่อมจาก R&D's chain ตรงเข้าไปหา
+  กล่องที่เป็นของ Production — เป็น**รูปแบบ convergence ที่ถูกต้องตามจริง** ไม่ใช่ edge case ที่ควรกันไว้ —
+  ลองกรองตาม dept ในรอบแรกที่เขียนโค้ดนี้แล้วพบว่าทำให้สร้างเส้นเชื่อมแบบเดียวกับ `conn-28`/`conn-29`
+  จากแท็บ "R&D Process" ไม่ได้อีกเลย (มองไม่เห็น `node-stage14` ในดรอปดาวน์เพราะเป็น Role ของ prod) —
+  แก้กลับเป็นไม่กรองตาม dept เหมือนเดิม (list ทุก node ในผังไม่ว่าอยู่แท็บไหน)
   — เพิ่ม sub-tab ใหม่ (เช่น "Process เมล็ด" ตามแผนผู้ใช้) แค่เพิ่มปุ่ม `.mini-tab` (พร้อม `data-subtab`
   ชี้ panel ที่มีอยู่แล้ว หรือ panel ใหม่) คู่กับ panel `#subtab-xxx` ตาม convention เดิม ไม่ต้องแก้
   `showProcessTab()` — no-op ถ้าหน้าไม่มี `#subtab-*` เลย (เช่น BU101/BU103/BU104) จึงไม่กระทบ BU อื่น —
