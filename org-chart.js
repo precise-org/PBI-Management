@@ -413,7 +413,7 @@
       '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
-        (node.detail ? '<div class="org-node-detail">' + esc(node.detail) + '</div>' : '') +
+        (node.detail ? '<div class="org-node-detail" title="' + esc(node.detail) + '">' + esc(node.detail) + '</div>' : '') +
         '<div class="org-node-actions">' +
           '<button type="button" class="org-node-detail-btn" data-act="view-detail">ดูรายละเอียด</button>' +
           (canReparent ? '<button type="button" class="org-node-edit-btn" data-act="reparent-node">เปลี่ยนสังกัด</button>' : '') +
@@ -583,19 +583,17 @@
 
   // a thin divider between consecutive levels, positioned at the topmost box of the LOWER level
   // (min Y across every node with that levelId), since branch depth varies so a level has no
-  // single clean row height — level NAMES themselves are a sticky tab strip now (org-level-tabs
-  // in render()), not positioned per-Y, because pinning labels to a Y scrolls them out of view
-  // on a tall tree; this only draws the dividers.
+  // single clean row height — this only draws the dividers.
   // each level's name sits in a dedicated left gutter (.org-tree's own padding-left — see CSS)
   // that the tree's actual content never draws into, so it can never cover a connector line —
   // that's exactly what happened with the previous "all 3 tabs bunched at top-left" version:
   // the tab strip's own width reached past column 1's connector trunk (closest to the left
-  // edge) and visually erased it while stuck. Each label is wrapped in a band spanning from
-  // that level's own topmost box down to the next level's topmost box (or the tree's bottom
-  // for the last one), with the label itself `position:sticky` inside that band — so it stays
-  // pinned in front of its own level's row while scrolling through it, and is naturally pushed
-  // out by the next band once you scroll past this level's territory (standard sticky-within-
-  // a-bounded-parent behavior), instead of a fixed generic strip that never moves.
+  // edge) and visually erased it. Each label is wrapped in a band spanning from that level's
+  // own topmost box down to the next level's topmost box (or the tree's bottom for the last
+  // one), with the label sitting at the band's own top (`position:absolute; top:0` in CSS) —
+  // it used to be `position:sticky` (pinned to the viewport's top edge while scrolling through
+  // its level), removed per user request so the label no longer sticks to the page's top edge
+  // and just scrolls with the tree like everything else.
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;

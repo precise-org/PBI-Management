@@ -843,13 +843,14 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 /* one band per level, spanning from that level's own topmost box down to the next level's —
    entirely confined to the reserved left gutter (width stops well short of the 180px padding,
    leaving a clear ~30px buffer before any tree content starts) so it can never overlap a box
-   or connector regardless of how a branch's depth varies. The label inside is sticky, so it
-   stays pinned in front of its own level's row while scrolling through it, and gets pushed out
-   by the next band the moment you scroll past this level's territory — standard sticky-within-
-   a-bounded-parent behavior, not a fixed strip that never moves. */
+   or connector regardless of how a branch's depth varies. The label used to be `position:sticky`
+   (pinned to the viewport's top edge while scrolling through its level's territory) — removed
+   per user request ("ไม่ต้อง stick อยู่ที่ขอบบนของหน้า"): it now just sits at the top of its own
+   band (`position:absolute; top:0`), scrolling normally with the tree instead of tracking the
+   viewport. */
 .org-level-band{position:absolute; left:0; width:150px; overflow:visible;}
 .org-level-tab{
-  position:sticky; top:calc(var(--app-header-h,72px) + 10px); z-index:5;
+  position:absolute; top:0; z-index:5;
   display:inline-block; white-space:nowrap;
   font-family:Kanit,sans-serif; font-weight:700; font-size:12px; letter-spacing:.02em;
   color:var(--surface); background:var(--ink); border-radius:999px; padding:6px 14px;
@@ -882,7 +883,13 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-node-card.org-drop-blocked{outline:2px solid #9B2C2C; outline-offset:2px; cursor:not-allowed;}
 .org-node-title{font-family:Kanit,sans-serif; font-weight:700; font-size:13.5px; color:var(--ink);}
 .org-node-owner{font-size:11.5px; color:var(--ink-soft);}
-.org-node-detail{font-size:11.5px; color:var(--ink-soft); line-height:1.45;}
+/* clamped to 2 lines so a long detail never grows the card past its neighbours in the same
+   lane/branch column — full text is still in the DOM (title tooltip) and always reachable in
+   full via the "ดูรายละเอียด" overlay, this is a visual clamp only, not a data truncation */
+.org-node-detail{
+  font-size:11.5px; color:var(--ink-soft); line-height:1.45;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-clamp:2; overflow:hidden;
+}
 .org-node-actions{display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:4px;}
 .org-node-detail-btn, .org-node-edit-btn{
   font:inherit; font-size:11px; font-weight:600; background:none; border:none; cursor:pointer; padding:0;
