@@ -130,7 +130,7 @@ p{margin:0;}
 .section-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px;}
 .section-head .num{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); font-size:13px;}
 .section-head h2{font-size:18px; font-weight:600;}
-.section-note{color:var(--ink-soft); font-size:13px; margin-top:8px;}
+.section-note{color:var(--ink-soft); font-size:13px; margin-top:8px; margin-bottom:16px;}
 
 /* ---------- narrative fields (matches WI narrative page) ---------- */
 .narrative{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 22px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:14px;}
