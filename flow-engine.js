@@ -212,6 +212,10 @@
     var dividerRows = [];
     var zoneBandsHtml = ''; // accumulated separately, prepended once at the end (see below) so
     // every band paints behind ALL content regardless of which zone rendered first
+    // "ขั้นที่ N" is counted here, never typed — runs across every zone in this dept's flow (not
+    // reset per zone), since the visible sequence continues past a zone boundary (e.g. ขั้นที่ 10
+    // ends "ในห้อง LAB" and ขั้นที่ 11 opens "นอกห้อง LAB" immediately after, same counter)
+    var stepCounter = 0;
 
     zonesSorted.forEach(function(z, zi){
       var nodesInZone = NODES.filter(function(n){ return n.zone_id === z.id && (!focus || deptOfRole(n.role_id) === focus); });
@@ -237,11 +241,20 @@
         distinctRows.forEach(function(ro, ri){
           rowOfZoneStep[z.id + '|' + ro] = globalRow;
           if (ri > 0) dividerRows.push(globalRow);
-          var stepLabel = null;
-          nodesInZone.filter(function(n){ return n.row_order === ro; }).forEach(function(n){
-            if (n.step_label && stepLabel == null) stepLabel = n.step_label;
-          });
-          html += '<div class="step-badge" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:1;">' + esc(stepLabel || '') + '</div>';
+          // a row counts as a step only if it holds an actual process box — a row that's
+          // start/end (terminator) or decision-only never gets a number, and never advances
+          // the counter, so inserting a decision "between" two numbered steps (or moving a
+          // process box to a new row) can never shift or duplicate a number elsewhere; the
+          // old approach (a free-text step_label stored on whichever node happened to carry
+          // it) traveled WITH that node when moved, silently leaving the visible sequence
+          // wrong until someone noticed and retyped every label after it by hand
+          var rowNodes = nodesInZone.filter(function(n){ return n.row_order === ro; });
+          var stepLabel = '';
+          if (rowNodes.some(function(n){ return n.shape === 'process'; })) {
+            stepCounter++;
+            stepLabel = String(stepCounter);
+          }
+          html += '<div class="step-badge" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:1;">' + esc(stepLabel) + '</div>';
           globalRow++;
         });
       }
@@ -414,8 +427,8 @@
 
   function nextNodeId(){ return 'node-custom-' + Date.now().toString(36); }
 
-  // opts: {label, meta, step, roleId, zoneId, afterRowOrder (row_order to insert after,
-  // -1 = "start of zone"), shape}
+  // opts: {label, meta, roleId, zoneId, afterRowOrder (row_order to insert after,
+  // -1 = "start of zone"), shape} — no manual step number any more, render() counts it
   function addNode(opts){
     var zoneId = opts.zoneId;
     var inZone = NODES.filter(function(n){ return n.zone_id === zoneId; });
@@ -427,7 +440,7 @@
     var id = nextNodeId();
     NODES.push({
       id: id, role_id: opts.roleId, zone_id: zoneId, row_order: insertAt, slot: 0,
-      step_label: opts.step || null, shape: opts.shape || 'process', title: opts.label,
+      shape: opts.shape || 'process', title: opts.label,
       meta_text: opts.meta || null, detail_overrides: null
     });
     renumberZone(zoneId);
@@ -443,7 +456,8 @@
     n.role_id = opts.roleId;
     n.zone_id = opts.zoneId;
     n.shape = opts.shape || n.shape;
-    if (opts.step) n.step_label = opts.step;
+    // step numbers are counted at render time from row position + shape now — nothing to
+    // write back here any more (see render()'s stepCounter)
     var inZone = NODES.filter(function(x){ return x.zone_id === opts.zoneId && x.id !== id; });
     var rows = []; inZone.forEach(function(x){ if (rows.indexOf(x.row_order) === -1) rows.push(x.row_order); });
     rows.sort(function(a, b){ return a - b; });
@@ -476,20 +490,33 @@
   // shared BU-wide (the same "ในห้อง LAB"/"นอกห้อง LAB" bands apply to every dept), but a
   // zone's row_order sequence is compacted globally across ALL depts sharing it (see
   // renumberZone()), so without this filter a dept with fewer rows in a zone than another
-  // would see "phantom" anchor entries — and a misleading step_label from a completely
-  // different dept's node — for rows that don't actually correspond to any row of its own
+  // would see "phantom" anchor entries — for rows that don't actually correspond to any row
+  // of its own.
+  // The label counts the step number exactly the same way render() does (same rowNodes-has-a-
+  // 'process'-shape test, same running counter across every zone in seq order, never reset
+  // per zone) so this dropdown always agrees with what's actually painted on the grid — it also
+  // names the row's own box(es), since a bare number alone (the old step_label text) doesn't
+  // say what's actually at that anchor.
   window.pslNextRowChoices = function(zoneIdFilter, deptFilter){
     var out = [];
+    var stepCounter = 0;
     ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
-      if (zoneIdFilter && z.id !== zoneIdFilter) return;
-      out.push({ zone: z.id, rowOrder: -1, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
+      var include = !zoneIdFilter || z.id === zoneIdFilter;
+      if (include) out.push({ zone: z.id, rowOrder: -1, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
       var inZone = NODES.filter(function(n){ return n.zone_id === z.id && (!deptFilter || deptOfRole(n.role_id) === deptFilter); });
       var rows = []; inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
       rows.sort(function(a, b){ return a - b; });
       rows.forEach(function(ro){
-        var label = null;
-        inZone.filter(function(n){ return n.row_order === ro; }).forEach(function(n){ if (n.step_label && label == null) label = n.step_label; });
-        out.push({ zone: z.id, rowOrder: ro, label: label || '(ไม่มีเลขขั้น)' });
+        var rowNodes = inZone.filter(function(n){ return n.row_order === ro; });
+        var titles = rowNodes.map(function(n){ return n.title; }).join(' + ');
+        var label;
+        if (rowNodes.some(function(n){ return n.shape === 'process'; })) {
+          stepCounter++;
+          label = 'ขั้นที่ ' + stepCounter + ' — ' + titles;
+        } else {
+          label = '(ไม่มีเลขขั้น) ' + titles;
+        }
+        if (include) out.push({ zone: z.id, rowOrder: ro, label: label });
       });
     });
     return out;
@@ -1862,7 +1889,7 @@
       populateCol();
       populateAfterChoices();
       shapeField.value = 'process';
-      ['label', 'meta', 'step'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
+      ['label', 'meta'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
       dlg.hidden = false;
       dlg.querySelector('[data-f="label"]').focus();
     });
@@ -1897,7 +1924,6 @@
       if (best != null) afterField.value = n.zone_id + '|' + best;
 
       shapeField.value = n.shape;
-      dlg.querySelector('[data-f="step"]').value = '';
       dlg.hidden = false;
     };
 
@@ -1946,10 +1972,9 @@
       var afterParts = dlg.querySelector('[data-f="after"]').value.split('|');
       var zoneId = afterParts[0];
       var afterRowOrder = parseFloat(afterParts[1]);
-      var step = dlg.querySelector('[data-f="step"]').value.trim();
 
       if (dlg.dataset.mode === 'move') {
-        window.pslMoveBox(dlg.dataset.editId, { roleId: roleId, zoneId: zoneId, afterRowOrder: afterRowOrder, shape: shape, step: step || undefined });
+        window.pslMoveBox(dlg.dataset.editId, { roleId: roleId, zoneId: zoneId, afterRowOrder: afterRowOrder, shape: shape });
         dlg.hidden = true;
         return;
       }
@@ -1959,7 +1984,6 @@
       window.pslAddBox({
         label: label,
         meta: dlg.querySelector('[data-f="meta"]').value.trim(),
-        step: step,
         roleId: roleId,
         zoneId: zoneId,
         afterRowOrder: afterRowOrder,
