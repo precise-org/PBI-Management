@@ -480,6 +480,25 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ส่วนหนึ่งของ HTML ที่ `render()` เองด้วย (จุดเริ่มต้นของตัวแปร `html`) ไม่งั้น `draw()`
     (`window.pslRedrawConnectors`) จะหา `#connector-overlay` ไม่เจอหลัง render ครั้งแรก — ตำแหน่งใน DOM
     ไม่มีผล เพราะเป็น `position:absolute` (paint หลัง element ที่ไม่ positioned เสมอไม่ว่าจะอยู่ตรงไหนใน DOM)
+  - **`.dept-header` (แถบสีบนสุดเหนือหัว Role ของแต่ละแผนก) ไม่มีข้อความ "R&D"/"Production" อีกต่อไป**
+    (ผู้ใช้แจ้งว่าซ้ำซ้อน เพราะหน้า "R&D Process"/"Production Process" ก็บอกอยู่แล้วผ่าน dropdown
+    ด้านบน — swimlane นี้แสดงได้แค่แผนกเดียวต่อครั้งเสมอ เพราะ `render()` แตกกิ่ง Main Process ออกไปที่
+    `renderMainProcess()` ตั้งแต่ต้นแล้วถ้า `focus` ว่าง ดูหัวข้อด้านบนของ "Sub-tab" — ทำให้กิ่ง swimlane
+    นี้เห็น `focus` เป็น `'rd'`/`'prod'` เสมอ ไม่มีทางที่ `.dept-header` สองอันจะ render พร้อมกันเลย) —
+    ปุ่ม **"+ เพิ่ม Role"** (โชว์เฉพาะตอนแก้ไขผัง) เปลี่ยนจากปุ่มพิลล์มีขอบ/พื้นหลัง (สไตล์เดียวกับปุ่ม
+    "แก้ชื่อ"/"ลบ" ของ Role) มาเป็น **Text link ธรรมดา + ไอคอนวงกลม "+"** (`.dept-add-role-icon`) แทน —
+    ยังคง class `lane-tool lane-add` เดิมไว้ (แค่เพิ่ม class `dept-add-role` สำหรับ style hook) เพราะ
+    click-delegate ใน `render()`'s wiring IIFE จับที่ `.closest('.lane-tool')` ก่อนเช็ค
+    `classList.contains('lane-add')` แยกต่างหาก — ถอด `.lane-tool` ออกจะทำให้ปุ่มกดไม่ทำงานเงียบๆ (ปุ่มอื่น
+    ในหน้านี้ที่ยังเป็นทรงพิลล์เดิม เช่น "แก้ชื่อ Role"/"ลบ Section" ไม่ต้องแก้อะไร ไม่เกี่ยวกับตัวนี้) —
+    ตำแหน่งปุ่มยังอยู่ใน `.dept-header` (แถว 1 ของกริด) เหมือนเดิม ซึ่งก็คือ "อยู่เหนือแถว Role" (แถว 2)
+    อยู่แล้วโดยโครงสร้าง ไม่ต้องย้าย element — **`.dept-header` ยังคง render อยู่เสมอแม้ไม่มีข้อความ/ปุ่มเลย
+    (ตอนไม่ได้ล็อกอิน/ไม่ได้เปิดโหมดแก้ไข)** เพราะเป็น sticky band ที่ `.lane-head`'s `top:38px` คำนวณ
+    offset ไว้ให้พอดีกับความสูงของมัน (`position:sticky; top:0`) — ถ้าลบ element ทิ้งไปเลยตอนไม่มีเนื้อหา
+    จะทำให้ความสูงของแถบยุบลงกะทันหันและเกิดช่องว่างเล็กๆ ระหว่างสอง sticky band ตอนเลื่อนจอ จึงเพิ่ม
+    `min-height:18px` ให้ `.dept-header` แทน (กันความสูงไว้คงที่ไม่ว่าจะมีเนื้อหาข้างในหรือไม่ก็ตาม) —
+    สีพื้นหลังต่อแผนก (`.dept-rd`/`.dept-prod`) ยังอยู่เหมือนเดิมทุกประการ ผู้ใช้ขอแค่เอาข้อความออก ไม่ได้
+    ขอเอาแถบสีออก
   - R&D/Production tab filter (`data-focus` บน `#flow-grid`, ปุ่ม `.focus-tab`) เป็นส่วนหนึ่งของ
     `render()` เองแล้ว (กรอง `rolesVisible`/`NODES` ตาม dept ตรงๆ ในฟังก์ชันเดียว ไม่ใช่ CSS
     column-collapse hack แยกต่างหากเหมือนตอนที่เพิ่งเปลี่ยนจาก dimming เป็น hide ใหม่ๆ) — connector ที่
@@ -497,23 +516,53 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ใน `.focus-bar` แทน (สไตล์เดียวกับ `.report-dim-select` ของหน้า Report แต่ย่อให้เข้ากับ toolbar แนวนอน
   แทนที่จะเป็น block เต็มความกว้าง) — `onchange="setFocus(this.value)"` เรียกฟังก์ชันเดิมตรงๆ ไม่มีอะไรใหม่
   ฝั่ง render — **`dept-focus-select` มี 3 ตัวเลือก: `"all"` (Main Process, ค่า default), `"rd"`,
-  `"prod"`** — เพิ่ม `"all"` กลับเข้ามาใหม่ (ตอนเป็น 2-แท็บ-บนสุดไม่มีตัวเลือกนี้เลย) เพราะผู้ใช้ต้องการหน้า
-  "Main Process" ที่โชว์ทั้งกระบวนการของ BU102 พร้อมกัน **จัดกลุ่มตามโซน (ในห้อง LAB/นอกห้อง LAB) แทนที่จะ
-  แยกตามแผนก** — ข้อนี้ได้มาฟรีโดยไม่ต้องเขียนโค้ดใหม่เลย เพราะ `render()` วาดแถบโซน (`.phase-zone`/
-  `.phase-head`) ครอบทุก node เสมออยู่แล้วไม่ว่าจะกรองแผนกไหน (ดูหัวข้อ "ผัง Process") — `setFocus('all')`
-  แค่ลบ attribute `data-focus` ออกจาก `#flow-grid` (branch นี้มีอยู่แล้วตั้งแต่ก่อนรอบที่แล้ว ไม่เคยถูกลบ
-  แค่ไม่มี UI ให้กดถึงชั่วคราว) ทำให้ `render()`'s `!focus || r.dept === focus` ผ่านทุก role — **`setFocus()`
-  sync ค่า `<select>` กลับด้วยเสมอ** (`sel.value = dept`) ไม่ใช่แค่จาก `onchange` ของมันเอง เพื่อให้ตอนโหลด
-  หน้าแล้ว restore แผนกจาก localStorage มา ตัวเลือกที่ถูกต้องติดอยู่ในกล่องตั้งแต่แรกโดยไม่ต้องรอ interact —
-  ค่า persist (`focus` key ใน localStorage) ยอมรับทั้ง `'all'`/`'rd'`/`'prod'` อีกครั้ง (ค่าอื่นที่ไม่รู้จัก
-  fallback `'all'`) — สลับ sub-tab ไป Oprins Mapping แล้วกลับมา Process ค่าที่เลือกไว้ใน dropdown ยัง
-  คงอยู่ (ไม่ reset) เพราะ dropdown เป็นส่วนหนึ่งของ `#subtab-cutting` panel เดิม ไม่ได้ถูกสร้างใหม่ตอน
-  สลับ sub-tab เลย
-  — **ข้อควรรู้ที่ยังจริงอยู่: ขั้นที่ 14–16 กับ `node-end` (ปลายทางสุดท้ายที่ทั้ง R&D และ Production
-  ไหลมารวมกัน) เป็น Role ของ Production ทั้งหมด (`lane-b7`/`lane-b8`)** ดังนั้นเลือก `"rd"` ในดรอปดาวน์
-  (filter เฉพาะ `dept='rd'`) จะไม่เห็นกล่อง 3 ขั้นนี้ เส้นจาก `node-hard-rd-13` ไปหา `node-stage14` จึงถูก
-  `draw()` ข้ามไปด้วย (ปลายทางไม่มีใน DOM) — **มุมมอง "Main Process" (`"all"`) ไม่มีปัญหานี้เลย** เพราะโชว์
-  ทุก node พร้อมกันอยู่แล้ว นี่คือเหตุผลเพิ่มเติมที่ทำให้ "Main Process" เป็นมุมมองที่เห็นภาพสมบูรณ์ที่สุด
+  `"prod"`** — ค่า persist (`focus` key ใน localStorage) ยอมรับทั้ง 3 ค่า (ค่าอื่นที่ไม่รู้จัก fallback
+  `'all'`) — **`setFocus()` sync ค่า `<select>` กลับด้วยเสมอ** (`sel.value = dept`) ไม่ใช่แค่จาก `onchange`
+  ของมันเอง เพื่อให้ตอนโหลดหน้าแล้ว restore แผนกจาก localStorage มา ตัวเลือกที่ถูกต้องติดอยู่ในกล่องตั้งแต่แรก
+  โดยไม่ต้องรอ interact — สลับ sub-tab ไป Oprins Mapping แล้วกลับมา Process ค่าที่เลือกไว้ใน dropdown ยังคงอยู่
+  (ไม่ reset) เพราะ dropdown เป็นส่วนหนึ่งของ `#subtab-cutting` panel เดิม ไม่ได้ถูกสร้างใหม่ตอนสลับ sub-tab เลย
+  — **`"rd"`/`"prod"` render() ผังละเอียดเหมือนเดิมทุกประการ (dept-filter เดิม) แต่ `"all"` (Main Process)
+  ไม่ใช่แค่ "เอา filter ออก" แล้วโชว์ผังละเอียดทั้ง 2 แผนกรวมกันเหมือนตอนเป็น "ทั้งหมด" รุ่นก่อนๆ อีกต่อไป —
+  ผู้ใช้ระบุชัดว่า Main Process ไม่ต้องแยก R&D/Production เลย แค่ให้เห็นว่ามีขั้นตอนที่ 1–16 ก็พอ** จึงเป็น
+  `render()`'s branch ที่แยกออกไปทำงานคนละแบบจริงๆ: `renderMainProcess()` (เรียกจาก `render()` ทันทีที่
+  `!focus`, ก่อนคำนวณ `rolesVisible`/สร้างกริดเลย ไม่ใช่กิ่งเดียวกับผังละเอียด) แสดงเป็น **stepper แนวนอนธรรมดา
+  1 อันต่อโซน** (reuse `.stage-progress-chart`/`.spc-row`/`.spc-step`/`.spc-marker`/`.spc-body`/
+  `.spc-step-no`/`.spc-label` ตัวเดียวกับที่หน้า Management Report ใช้แสดง plan-vs-actual — ที่นี่ทุก marker
+  เป็น `.is-actual` (ทึบ) หมดเพราะไม่มีแนวคิด "มี/ไม่มีข้อมูลจริง" ในภาพรวมของแผนเอง) ไม่ใช่กริด CSS Grid
+  แบบผังละเอียดเลย (`grid.style.display = 'block'` ทับ `display:grid` ของ `.flow-grid` class ไปตรงๆ,
+  reset `gridTemplateColumns`/`minWidth` ด้วย — สลับกลับไป `"rd"`/`"prod"` ทีหลัง render() ฝั่งผังละเอียด
+  set `grid.style.display = 'grid'` กลับคืนเองทุกครั้ง)
+  — **ขั้นตอน R&D/Production ที่ทำคู่ขนานกัน (ชื่อกล่องมีคำต่อท้าย `[สาย R&D]`/`[สาย Production]`) ถูก
+  deduplicate เหลือ 1 รายการต่อขั้นตอนใน Main Process** ด้วยคีย์ `zoneId + step_label + cleanTitle` (ตัด
+  suffix `[สาย ...]` ออกด้วย `stripDeptSuffix()` ก่อนเทียบ — ฟังก์ชันเดียวกับแนวคิดที่ตาราง Oprins Mapping
+  ใช้อยู่แล้วสำหรับคอลัมน์ "ขั้นตอนจริงของ BU102") — คู่ 10A/10B (ทั้งคู่มี `step_label` เดียวกันคือ "ขั้นที่ 10"
+  แต่ title คนละคำ "คัดแม่พันธุ์"/"เร่งราก") ยังคงแยกเป็น 2 รายการเหมือนเดิม เพราะคีย์ต่างกันที่ `cleanTitle`
+  ไม่ใช่ `step_label` — nodes ที่ไม่มี `step_label` เลย (decision อย่าง `node-decision9`/`node-rd-split`/
+  `node-pd-split` และ terminator `node-start`/`node-end`) ถูกกรองออกจาก Main Process โดยอัตโนมัติ (ตรงตาม
+  ที่ผู้ใช้บอกว่า "แค่ให้เห็นว่ามีขั้นตอนที่ 1-16")
+  — **โหมด read-only ล้วน ไม่มีปุ่มแก้ไขใดๆ**: ไม่มี `.box-actions`(info/kebab)/`.lane-tool`/connector
+  บนกล่องของ Main Process เลย (ต่างจากผังละเอียดที่ทุก node มีปุ่มพวกนี้) — ต้องสลับ dropdown ไป R&D หรือ
+  Production ก่อนถึงจะแก้ไขกล่องใดๆ ได้ ("แก้ไขผัง"/เพิ่มกล่อง/เพิ่ม Section ทำงานปกติเฉพาะตอนอยู่ใน 2
+  มุมมองนั้น ไม่ใช่ตอนอยู่ Main Process)
+  — **บั๊กที่เจอและแก้ระหว่างทำ Main Process รอบนี้ (สำคัญมาก, พลาดจุดนี้แล้วทั้งหน้าเว็บพังตั้งแต่โหลด):**
+  โค้ดหลายจุดที่รันตอน page load (เช่น edge-label click handler ในหัวข้อ "editable lanes" ข้างบน,
+  `draw()`) เรียก `document.getElementById('connector-overlay')` **โดยไม่เช็ค null** เพราะสมมติว่า
+  `render()` สร้าง SVG shell นี้ไว้เสมอ (ดูหัวข้อ "ผัง Process" — เหตุผลที่ `render()` ต้องสร้าง SVG นี้ขึ้นใหม่
+  ทุกครั้งเพราะ `grid.innerHTML` ถูกเขียนทับหมด) — พอ `renderMainProcess()` เป็น branch ใหม่ที่ไม่ได้สร้าง
+  SVG shell นี้ (ตอนแรกที่เขียน ลืมใส่) ผลคือ **การเรียก `render()` ครั้งแรกสุดตอนโหลดหน้า** (ก่อน
+  `fetchProcessState()` จะ resolve เสร็จ — ตอนนั้น `grid` ยังไม่มี attribute `data-focus` เลยสักตัว เพราะ
+  `setFocus(savedDept)` ยังไม่ทันรันเลย) **เข้า branch Main Process โดยปริยายเสมอ** ลบ `#connector-overlay`
+  ทิ้งไปตั้งแต่ต้น แล้วโค้ด synchronous ที่รันต่อมาทันทีในไฟล์เดียวกัน (edge-label handler ที่ผูก
+  `.addEventListener` ตอน parse เวลาเดียวกัน) throw `TypeError: Cannot read properties of null` — เพราะ
+  error synchronous ที่ throw ระหว่าง parse ตัวสคริปต์ **ทำให้โค้ดที่เหลือทั้งไฟล์หลังจุดนั้นไม่รันเลย** (รวมถึง
+  IIFE ที่สร้างปุ่ม "+เพิ่มกล่อง Process" ที่อยู่ท้ายไฟล์) หน้าเว็บทั้งหน้าจึงพังแบบเงียบๆ (ปุ่มแก้ไขหายไปหมด
+  ไม่มี error message ให้เห็นชัดในหน้าเว็บ ต้องเปิด console ถึงจะเห็น) — **แก้โดยดึง SVG shell string ออกมา
+  เป็นตัวแปรกลาง `CONNECTOR_OVERLAY_SHELL_HTML`** แล้วให้ทั้ง `render()` (กิ่งผังละเอียด) และ
+  `renderMainProcess()` ใช้ตัวเดียวกันเสมอ ไม่ว่า branch ไหนก็ไม่ลบ `#connector-overlay` ทิ้งอีกต่อไป —
+  **บทเรียนสำหรับโค้ดใหม่ในอนาคต: ถ้า `render()` มี branch ใหม่ที่เขียนทับ `grid.innerHTML` ทั้งก้อน ต้อง
+  เช็คเสมอว่ามี element ตัวไหนที่โค้ดอื่นในไฟล์ (โดยเฉพาะโค้ดที่รันตอน synchronous script load ไม่ใช่แค่ใน
+  event handler) สมมติว่ามีอยู่เสมอแบบไม่เช็ค null บ้าง** — grep หา `getElementById('connector-overlay')`
+  ทุกจุดก่อนเพิ่ม render branch ใหม่ในอนาคต
   — เพิ่ม sub-tab ใหม่ (เช่น "Process เมล็ด" ตามแผนผู้ใช้) แค่เพิ่มปุ่ม `.mini-tab` (พร้อม `data-subtab`
   ชี้ panel ที่มีอยู่แล้ว หรือ panel ใหม่) คู่กับ panel `#subtab-xxx` ตาม convention เดิม ไม่ต้องแก้
   `showProcessTab()` — no-op ถ้าหน้าไม่มี `#subtab-*` เลย (เช่น BU101/BU103/BU104) จึงไม่กระทบ BU อื่น —

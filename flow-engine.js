@@ -137,6 +137,17 @@
     return '<div class="shape-' + n.shape + '" id="' + n.id + '" data-node-id="' + n.id + '">' + inner + '</div>';
   }
 
+  // #connector-overlay is a plain static SVG shell (defs/marker only — draw() repopulates its
+  // actual <path>/<text> children separately from CONNECTIONS) but it lives INSIDE #flow-grid
+  // in the markup, so wiping grid.innerHTML on every render() would silently delete it unless
+  // EVERY branch that sets grid.innerHTML rebuilds it — including renderMainProcess(), which
+  // has no connector lines of its own to draw but still must not delete the element other code
+  // (the edge-label click handler further down, draw() itself) unconditionally looks up via
+  // document.getElementById('connector-overlay') and assumes always exists
+  var CONNECTOR_OVERLAY_SHELL_HTML = '<svg id="connector-overlay"><defs>' +
+    '<marker id="conn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" class="conn-marker"/></marker></defs></svg>';
+
   function render(){
     // a BU without hasProcessDb (e.g. BU101 — not migrated yet) keeps its static "coming
     // soon" placeholder markup untouched — every call site funnels through here (the
@@ -150,6 +161,15 @@
     var canEdit = isEditor() && isEditing();
     var focus = grid.getAttribute('data-focus'); // 'rd' | 'prod' | null — the tab filter
 
+    // "Main Process" (no focus = dropdown on "all") is a deliberately simplified overview, not
+    // the detailed swimlane with both depts' lanes shown side by side — see renderMainProcess()
+    if (!focus) {
+      renderMainProcess();
+      if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+      if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
+      return;
+    }
+
     var rolesVisible = ROLES.filter(function(r){ return !focus || r.dept === focus; })
       .slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : (a.dept === 'rd' ? -1 : 1); });
     var colOfRole = {};
@@ -158,22 +178,19 @@
     var pairRoles = {};
     NODES.forEach(function(n){ if (n.slot > 0) pairRoles[n.role_id] = true; });
 
-    // #connector-overlay is a plain static SVG shell (defs/marker only — draw() repopulates
-    // its actual <path>/<text> children separately from CONNECTIONS) but it lives INSIDE
-    // #flow-grid in the markup, so wiping grid.innerHTML on every render() would silently
-    // delete it too unless it's rebuilt here as part of the same HTML string
-    var html = '<svg id="connector-overlay"><defs>' +
-      '<marker id="conn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-      '<path d="M0,0 L10,5 L0,10 z" class="conn-marker"/></marker></defs></svg>';
+    var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
     // ---- dept header band (row 1) ----
     ['rd', 'prod'].forEach(function(dept){
       var cols = rolesVisible.filter(function(r){ return r.dept === dept; }).map(function(r){ return colOfRole[r.id]; });
       if (!cols.length) return;
+      // no dept label text here (R&D/Production) — this swimlane only ever shows ONE dept at a
+      // time (focus is always 'rd' or 'prod' to reach this branch, see the guard above), so the
+      // page's own tab/dropdown already says which dept this is; a repeated label was redundant
       html += '<div class="dept-header dept-' + dept + '" style="grid-row:1;grid-column:' +
         Math.min.apply(null, cols) + ' / ' + (Math.max.apply(null, cols) + 1) + ';">' +
-        (dept === 'rd' ? 'R&amp;D' : 'Production') +
-        (canEdit ? '<button type="button" class="lane-tool lane-add" data-dept="' + dept + '">+ เพิ่ม Role</button>' : '') +
+        (canEdit ? '<button type="button" class="lane-tool lane-add dept-add-role" data-dept="' + dept + '">' +
+          '<span class="dept-add-role-icon" aria-hidden="true">+</span> เพิ่ม Role</button>' : '') +
         '</div>';
     });
 
@@ -267,6 +284,9 @@
     grid.innerHTML = html;
 
     // ---- column widths: dept-aware, matches pslLanes.applyTemplate()'s old job ----
+    // (also resets display/minWidth back from renderMainProcess()'s plain-block layout, in
+    // case the dropdown was just switched away from "Main Process")
+    grid.style.display = 'grid';
     var tracks = ['64px'];
     rolesVisible.forEach(function(r){ tracks.push(pairRoles[r.id] ? 'minmax(310px,2fr)' : 'minmax(140px,1fr)'); });
     grid.style.gridTemplateColumns = tracks.join(' ');
@@ -308,6 +328,58 @@
     if (window.pslSyncEditToolbar) window.pslSyncEditToolbar();
   }
   window.pslProcessRender = render;
+
+  /* ---------- "Main Process" — the simplified overview shown when the dept dropdown is
+     "Main Process" (no data-focus). Per the user's own framing: don't separate R&D/Production,
+     just show that steps 1-16 exist, grouped by Section (ในห้อง LAB/นอกห้อง LAB) — a plain
+     numbered stepper, not the full editable swimlane. Read-only: no kebab menus, no connector
+     lines, no box-actions — switch the dropdown to R&D/Production to edit a box. ---------- */
+
+  // R&D and Production run the same step in parallel with titles that only differ by this
+  // suffix (e.g. "Sub-culture #1 [สาย R&D]" / "Sub-culture #1 [สาย Production]") — stripping it
+  // is what lets the two dept-owned nodes for "the same step" collapse into one entry below,
+  // the same convention the Oprins Mapping table already uses for its own step-name column
+  function stripDeptSuffix(title){
+    return String(title || '').replace(/\s*\[(?:สาย\s*)?(?:R&D|Production)\]\s*$/i, '').trim();
+  }
+
+  function renderMainProcess(){
+    var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
+    var seen = {}; // "zoneId|step_label|cleanTitle" -> true, so an R&D/Production pair for the
+    // same step collapses into one entry, but distinct steps sharing a step_label (e.g. the
+    // "10A"/"10B" pair, both labelled "ขั้นที่ 10") stay separate because their titles differ
+    var zonesHtml = '';
+
+    zonesSorted.forEach(function(z){
+      var inZone = NODES.filter(function(n){ return n.zone_id === z.id && n.step_label; })
+        .sort(function(a, b){ return a.row_order - b.row_order || a.slot - b.slot; });
+      var stepsHtml = '';
+      inZone.forEach(function(n){
+        var cleanTitle = stripDeptSuffix(n.title);
+        var key = z.id + '|' + n.step_label + '|' + cleanTitle;
+        if (seen[key]) return;
+        seen[key] = true;
+        stepsHtml += '<div class="spc-step is-actual">' +
+          '<div class="spc-marker"></div>' +
+          '<div class="spc-body">' +
+            '<div class="spc-step-no">ขั้นที่ ' + esc(n.step_label) + '</div>' +
+            '<div class="spc-label">' + esc(cleanTitle) + '</div>' +
+          '</div>' +
+        '</div>';
+      });
+      if (!stepsHtml) return;
+      zonesHtml += '<div class="main-process-zone">' +
+        '<div class="main-process-zone-title">' + esc(z.label) + '</div>' +
+        '<div class="stage-progress-chart"><div class="spc-row">' + stepsHtml + '</div></div>' +
+      '</div>';
+    });
+
+    grid.style.display = 'block';
+    grid.style.gridTemplateColumns = '';
+    grid.style.minWidth = '';
+    grid.innerHTML = CONNECTOR_OVERLAY_SHELL_HTML + '<div class="main-process-view">' +
+      (zonesHtml || '<p class="zone-placeholder">ยังไม่มีขั้นตอนในผัง</p>') + '</div>';
+  }
 
   /* ---------- role (Role/lane) CRUD — mutates ROLES, renumbers seq, re-renders ---------- */
 

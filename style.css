@@ -184,9 +184,14 @@ p{margin:0;}
   background:var(--surface); border:1px solid var(--line); border-radius:10px;
 }
 .dept-header{
-  position:sticky; top:0; z-index:3; text-align:center; font-family:Kanit,sans-serif;
+  position:sticky; top:0; z-index:3; text-align:left; font-family:Kanit,sans-serif;
   font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:0;
   margin-bottom:-26px; transition:opacity .2s ease;
+  /* no dept label text renders here any more (see render() in flow-engine.js) — only the
+     "+ เพิ่ม Role" link in edit mode — min-height keeps this band's height (and therefore
+     .lane-head's sticky top:38px offset just below it) unchanged whether or not that link
+     is showing, so the two sticky bands never leave a gap between them while scrolling */
+  min-height:18px;
 }
 .dept-rd{background:var(--rd); color:var(--surface);}
 .dept-prod{background:var(--prod); color:var(--surface);}
@@ -274,9 +279,23 @@ p{margin:0;}
 .edit-flow-btn.is-on{background:var(--brand); border-color:var(--brand); color:#fff;}
 
 .lane-head-tools{display:none; gap:4px; margin-top:5px;}
-.dept-header .lane-add{display:none; margin-left:10px;}
+/* "+ เพิ่ม Role" — a plain text link with a plus icon, not a bordered/filled button chip like
+   the other .lane-tool buttons, since it now sits alone in the (label-less) dept-header band
+   above the Role row instead of next to a heading */
+.dept-header .lane-add{
+  display:none; align-items:center; gap:5px; margin-left:0;
+  border:none; background:none; padding:0; border-radius:0;
+  font-family:Sarabun,sans-serif; font-size:12.5px; font-weight:600;
+  text-decoration:underline; text-underline-offset:2px; color:inherit;
+}
+.dept-header .lane-add:hover{background:none; opacity:.82;}
+.dept-add-role-icon{
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  width:14px; height:14px; border-radius:50%; background:rgba(255,255,255,.92);
+  color:var(--ink); font-size:11px; font-weight:800; line-height:1;
+}
 #flow-grid[data-editing] .lane-head-tools{display:flex;}
-#flow-grid[data-editing] .dept-header .lane-add{display:inline-block;}
+#flow-grid[data-editing] .dept-header .lane-add{display:inline-flex;}
 
 .phase-head-tools{display:none; gap:4px; margin-left:auto;}
 #flow-grid[data-editing] .phase-head-tools{display:flex;}
@@ -700,6 +719,13 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 @media (min-width:520px){ .report-dim-select{width:auto;} }
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
+
+/* ---------- "Main Process" — simplified step-1-16 overview (dept dropdown = "all") ---------- */
+/* reuses .stage-progress-chart/.spc-* (defined below) as a plain sequence, not a plan-vs-actual
+   comparison — every step shown here is a filled/solid marker since there's no "no data yet"
+   concept in an overview of what the process IS, only in a report of what actually happened */
+.main-process-view{display:flex; flex-direction:column; gap:24px; padding:20px 24px;}
+.main-process-zone-title{font-family:Kanit,sans-serif; font-size:15px; font-weight:700; color:var(--ink); margin-bottom:10px;}
 
 /* ---------- Management Report: Stage progress chart (แผน vs จริง, replaces the old plain table) ---------- */
 /* A dot never implies "reached and passed" — the underlying data is isolated Brance-lot evidence
