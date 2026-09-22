@@ -447,17 +447,42 @@
 
   function nextNodeId(){ return 'node-custom-' + Date.now().toString(36); }
 
-  // opts: {label, meta, roleId, zoneId, afterRowOrder (row_order to insert after,
-  // -1 = "start of zone"), shape} — no manual step number any more, render() counts it
+  // opts: {label, meta, roleId, zoneId, afterRowOrder, mode, shape}. mode is 'after' (default —
+  // insert a brand-new row right after the anchor, -1 = "start of zone") or 'same' (join the
+  // anchor's EXACT existing row_order as a step-pair, e.g. BU102's 10A/10B — afterRowOrder here
+  // is the row to join, not "insert after"; roleId must be the anchor node's own role_id, which
+  // pslNextRowChoices already guarantees for its mode:'same' entries). No manual step number any
+  // more, render() counts it. Returns the new node's id, or null if 'same' couldn't find room
+  // (both slots already taken — a race with another edit, since the dropdown only offers rows
+  // with a free slot at the time it was built).
   function addNode(opts){
     var zoneId = opts.zoneId;
+    var mode = opts.mode || 'after';
+    var id = nextNodeId();
+    if (mode === 'same') {
+      var rowOrder = opts.afterRowOrder;
+      var occupants = NODES.filter(function(n){ return n.zone_id === zoneId && n.row_order === rowOrder && n.role_id === opts.roleId; });
+      if (occupants.length >= 2) {
+        alert('แถวนี้มีกล่องครบคู่แล้ว (สูงสุด 2 กล่องต่อบทบาทต่อขั้นตอน) กรุณาเลือกตำแหน่งอื่น');
+        return null;
+      }
+      var slot = occupants.some(function(n){ return n.slot === 0; }) ? 1 : 0;
+      NODES.push({
+        id: id, role_id: opts.roleId, zone_id: zoneId, row_order: rowOrder, slot: slot,
+        shape: opts.shape || 'process', title: opts.label,
+        meta_text: opts.meta || null, detail_overrides: null
+      });
+      // row_order set for this zone is unchanged (we joined an existing row, not created a
+      // new one) — no gap introduced, so renumberZone() has nothing to do here
+      markDirty(); render();
+      return id;
+    }
     var inZone = NODES.filter(function(n){ return n.zone_id === zoneId; });
     var rows = []; inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
     rows.sort(function(a, b){ return a - b; });
     // splice a fresh row_order in right after the chosen anchor (fractional, cleaned up
     // by renumberZone() right after — simplest way to "insert between" without a special case)
     var insertAt = opts.afterRowOrder == null || opts.afterRowOrder < 0 ? (rows.length ? rows[0] - 1 : 0) : opts.afterRowOrder + 0.5;
-    var id = nextNodeId();
     NODES.push({
       id: id, role_id: opts.roleId, zone_id: zoneId, row_order: insertAt, slot: 0,
       shape: opts.shape || 'process', title: opts.label,
@@ -469,10 +494,37 @@
   }
   window.pslAddBox = addNode;
 
-  // opts: same shape as addNode's, used both to change a box's Role/Zone/Step and its shape
+  // opts: same shape as addNode's, used both to change a box's Role/Zone/Step and its shape.
+  // Returns true/false (or null if the node itself vanished) so the dialog only closes on
+  // success — a 'same' request that lost the race for the last free slot leaves it open so
+  // the user can immediately pick a different anchor.
   function moveNode(id, opts){
-    var n = nodeById(id); if (!n) return;
+    var n = nodeById(id); if (!n) return null;
     var oldZone = n.zone_id;
+    var mode = opts.mode || 'after';
+
+    if (mode === 'same') {
+      var zoneId = opts.zoneId;
+      var rowOrder = opts.afterRowOrder;
+      var occupants = NODES.filter(function(x){ return x.zone_id === zoneId && x.row_order === rowOrder && x.role_id === opts.roleId && x.id !== id; });
+      if (occupants.length >= 2) {
+        alert('แถวนี้มีกล่องครบคู่แล้ว (สูงสุด 2 กล่องต่อบทบาทต่อขั้นตอน) กรุณาเลือกตำแหน่งอื่น');
+        return false;
+      }
+      var slot = occupants.some(function(x){ return x.slot === 0; }) ? 1 : 0;
+      n.role_id = opts.roleId;
+      n.zone_id = zoneId;
+      n.shape = opts.shape || n.shape;
+      n.row_order = rowOrder;
+      n.slot = slot;
+      // joining an existing row leaves that zone's row_order set unchanged — only the zone
+      // this node came FROM might now have a gap to close
+      if (oldZone !== zoneId) renumberZone(oldZone);
+      markDirty(); render();
+      if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
+      return true;
+    }
+
     n.role_id = opts.roleId;
     n.zone_id = opts.zoneId;
     n.shape = opts.shape || n.shape;
@@ -487,6 +539,7 @@
     if (oldZone !== opts.zoneId) renumberZone(oldZone);
     markDirty(); render();
     if (window.pslRefreshStaleBanner) window.pslRefreshStaleBanner();
+    return true;
   }
   window.pslMoveBox = moveNode;
 
@@ -517,26 +570,52 @@
   // per zone) so this dropdown always agrees with what's actually painted on the grid — it also
   // names the row's own box(es), since a bare number alone (the old step_label text) doesn't
   // say what's actually at that anchor.
-  window.pslNextRowChoices = function(zoneIdFilter, deptFilter){
+  // excludeNodeId (used only when re-opening this list for the "ย้ายตำแหน่ง" dialog on an
+  // EXISTING node) hides that node from occupancy checks below, so a box already sitting at
+  // some row never blocks itself from being offered as its own move target.
+  // Each row can ALSO surface one or more mode:'same' entries — "จับคู่กับ <box>" — one per
+  // existing node in that row whose OWN role still has a free slot. This is what makes
+  // step-pairs like BU102's "10A"/"10B" (two boxes stacked in one lane/cell) actually
+  // reachable from the UI: before this, addNode()/moveNode() always computed a brand-new
+  // row_order (a +0.5 offset immediately collapsed by renumberZone()) and hardcoded
+  // slot:0, so there was structurally no way to land a second box on an already-occupied
+  // (zone_id, role_id, row_order) triple — the exact combination process_nodes' own
+  // `unique(bu, zone_id, role_id, row_order, slot)` constraint defines a step-pair by. A
+  // pair requires the SAME role_id too (not just the same visual row), because two nodes at
+  // the same row_order but different roles are just two ordinary boxes in the same "step"
+  // across different lanes, not a pair sharing one lane — so occupancy here is checked per
+  // (role_id, zone_id, row_order), and the option carries that node's own role_id so the
+  // save handler can force the new/moved box into the exact same lane, regardless of
+  // whatever the separate Role <select> happens to show.
+  window.pslNextRowChoices = function(zoneIdFilter, deptFilter, excludeNodeId){
     var out = [];
     var stepCounter = 0;
     ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
       var include = !zoneIdFilter || z.id === zoneIdFilter;
-      if (include) out.push({ zone: z.id, rowOrder: -1, label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
+      if (include) out.push({ zone: z.id, rowOrder: -1, mode: 'after', label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
       var inZone = NODES.filter(function(n){ return n.zone_id === z.id && (!deptFilter || deptOfRole(n.role_id) === deptFilter); });
       var rows = []; inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
       rows.sort(function(a, b){ return a - b; });
       rows.forEach(function(ro){
         var rowNodes = inZone.filter(function(n){ return n.row_order === ro; });
         var titles = rowNodes.map(function(n){ return n.title; }).join(' + ');
-        var label;
+        var stepText;
         if (rowNodes.some(function(n){ return n.shape === 'process'; })) {
           stepCounter++;
-          label = 'ขั้นที่ ' + stepCounter + ' — ' + titles;
+          stepText = 'ขั้นที่ ' + stepCounter;
         } else {
-          label = '(ไม่มีเลขขั้น) ' + titles;
+          stepText = '(ไม่มีเลขขั้น)';
         }
-        if (include) out.push({ zone: z.id, rowOrder: ro, label: label });
+        if (include) {
+          out.push({ zone: z.id, rowOrder: ro, mode: 'after', label: stepText + ' — ' + titles });
+          rowNodes.forEach(function(n){
+            if (n.id === excludeNodeId) return;
+            var sameRoleOccupants = rowNodes.filter(function(x){ return x.role_id === n.role_id && x.id !== excludeNodeId; });
+            if (sameRoleOccupants.length >= 2) return; // that lane's pair (slot 0+1) is already full
+            out.push({ zone: z.id, rowOrder: ro, mode: 'same', roleId: n.role_id,
+              label: 'จับคู่กับ "' + n.title + '" (' + stepText + ')' });
+          });
+        }
       });
     });
     return out;
@@ -1924,14 +2003,22 @@
     // of this zone") — a single string that carries the (zone, row) pair addNode/moveNode need
     // as one atomic unit, so two boxes placed at "the same anchor" can never end up with
     // inconsistent zone/row_order values (see the schema note in 0002_process_flow.sql).
-    function populateAfterChoices(){
+    // option values are always the 4-part "zoneId|rowOrder|mode|roleId" string (roleId empty
+    // for mode:'after', since that mode places the box under whatever the separate Role
+    // <select> says; mode:'same' always carries the pair-anchor's own role_id — see the save
+    // handler below and the comment on pslNextRowChoices)
+    function afterOptVal(r){ return r.zone + '|' + r.rowOrder + '|' + r.mode + '|' + (r.roleId || ''); }
+
+    // excludeId: pass the node's own id when reopening this for "ย้ายตำแหน่ง" on an EXISTING
+    // node, so it never appears as a mode:'same' pairing target for itself
+    function populateAfterChoices(excludeId){
       var afterField = dlg.querySelector('[data-f="after"]');
       // scoped to the current dept — see the comment on pslNextRowChoices for why
-      var choices = window.pslNextRowChoices(null, grid.getAttribute('data-focus')); // [{zone, rowOrder, label}]
+      var choices = window.pslNextRowChoices(null, grid.getAttribute('data-focus'), excludeId); // [{zone, rowOrder, mode, roleId, label}]
       var zones = window.pslZoneList(); // [{id, name}]
       if (!zones.length) {
         afterField.innerHTML = choices.map(function(r){
-          return '<option value="' + r.zone + '|' + r.rowOrder + '">' + esc(r.label) + '</option>';
+          return '<option value="' + afterOptVal(r) + '">' + esc(r.label) + '</option>';
         }).join('');
         return;
       }
@@ -1941,7 +2028,7 @@
         var rows = byZone[z.id] || [];
         if (!rows.length) return '';
         return '<optgroup label="' + esc(z.name) + '">' +
-          rows.map(function(r){ return '<option value="' + z.id + '|' + r.rowOrder + '">' + esc(r.label) + '</option>'; }).join('') +
+          rows.map(function(r){ return '<option value="' + afterOptVal(r) + '">' + esc(r.label) + '</option>'; }).join('') +
           '</optgroup>';
       }).join('');
     }
@@ -1984,21 +2071,22 @@
       dlg.querySelector('[data-act="add"]').textContent = 'ย้าย/บันทึก';
       dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = true; });
       populateCol();
-      populateAfterChoices();
+      populateAfterChoices(nodeId);
       dlg.querySelector('[data-f="col"]').value = n.role_id;
 
       // default "after" to the anchor immediately above the box's current spot (same zone,
-      // largest row_order still less than the box's own), so opening the move dialog starts
+      // largest row_order still less than the box's own, mode 'after' only — never
+      // pre-select a mode:'same' pairing automatically), so opening the move dialog starts
       // near where the box already is instead of the very first option
       var afterField = dlg.querySelector('[data-f="after"]');
       var best = null;
       Array.prototype.forEach.call(afterField.options, function(o){
         var parts = o.value.split('|');
-        if (parts[0] !== n.zone_id) return;
+        if (parts[0] !== n.zone_id || parts[2] !== 'after') return;
         var ro = parseFloat(parts[1]);
         if (ro < n.row_order && (best == null || ro > best)) best = ro;
       });
-      if (best != null) afterField.value = n.zone_id + '|' + best;
+      if (best != null) afterField.value = n.zone_id + '|' + best + '|after|';
 
       shapeField.value = n.shape;
       dlg.hidden = false;
@@ -2044,31 +2132,44 @@
       });
     }
 
+    // when the chosen anchor is a mode:'same' pairing, sync the Role <select> to reflect the
+    // lane it will actually land in — purely cosmetic (the save handler below always uses the
+    // anchor's own roleId for mode:'same', regardless of what the select shows), but leaving
+    // the select showing a mismatched Role would look like a bug when the pair lands elsewhere
+    dlg.querySelector('[data-f="after"]').addEventListener('change', function(){
+      var parts = this.value.split('|');
+      if (parts[2] === 'same' && parts[3]) dlg.querySelector('[data-f="col"]').value = parts[3];
+    });
+
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
     dlg.querySelector('[data-act="add"]').addEventListener('click', function(){
       var shape = shapeField.value || 'process';
-      var roleId = dlg.querySelector('[data-f="col"]').value;
       var afterParts = dlg.querySelector('[data-f="after"]').value.split('|');
       var zoneId = afterParts[0];
       var afterRowOrder = parseFloat(afterParts[1]);
+      var mode = afterParts[2] || 'after';
+      // mode:'same' always uses the pair anchor's own role_id (a pair must share a lane), not
+      // whatever the separate Role <select> happens to show
+      var roleId = (mode === 'same' && afterParts[3]) ? afterParts[3] : dlg.querySelector('[data-f="col"]').value;
 
       if (dlg.dataset.mode === 'move') {
-        window.pslMoveBox(dlg.dataset.editId, { roleId: roleId, zoneId: zoneId, afterRowOrder: afterRowOrder, shape: shape });
-        dlg.hidden = true;
+        var moved = window.pslMoveBox(dlg.dataset.editId, { roleId: roleId, zoneId: zoneId, afterRowOrder: afterRowOrder, mode: mode, shape: shape });
+        if (moved) dlg.hidden = true; // stays open on a rejected 'same' (row filled since the list was built) so the user can retry
         return;
       }
 
       var label = dlg.querySelector('[data-f="label"]').value.trim();
       if (!label) { dlg.querySelector('[data-f="label"]').focus(); return; }
-      window.pslAddBox({
+      var added = window.pslAddBox({
         label: label,
         meta: dlg.querySelector('[data-f="meta"]').value.trim(),
         roleId: roleId,
         zoneId: zoneId,
         afterRowOrder: afterRowOrder,
+        mode: mode,
         shape: shape
       });
-      dlg.hidden = true;
+      if (added) dlg.hidden = true;
     });
 
     if (!pubBtn) return;
