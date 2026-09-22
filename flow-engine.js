@@ -1559,11 +1559,27 @@
     function durationChart(host, dept){
       if (!host) return;
       var furthestId = D.productionActualProgress && D.productionActualProgress.furthestRealStage;
+      var deptLabel = dept === 'rnd' ? 'R&D' : 'Production';
       var html = D.durationByStage.map(function(s){
+        // presence of the key (not its value) is what says a stage is in this department's
+        // scope at all — a stage with no node for this dept in the real swimlane (e.g. 1-4
+        // have no Production box, 14-16 have no R&D box) omits the key entirely; `null` means
+        // the stage IS this dept's own work but no real Brance-lot evidence reached it yet.
+        var inScope = s.isStart || Object.prototype.hasOwnProperty.call(s, dept);
+        var label = String(s.label).replace(/^ขั้นที่\s*\S+\s*—\s*/, '');
+        if (!inScope) {
+          return '<div class="spc-step is-outscope">' +
+            '<div class="spc-marker"></div>' +
+            '<div class="spc-body">' +
+              '<div class="spc-step-no">ขั้นที่ ' + esc(s.step) + '</div>' +
+              '<div class="spc-label">' + esc(label) + '</div>' +
+              '<div class="spc-plan">อยู่นอกขอบเขตของ ' + deptLabel + '</div>' +
+            '</div>' +
+          '</div>';
+        }
         var d = s[dept];
         var hasActual = s.isStart || !!d;
         var isFurthest = !s.isStart && s.step === furthestId && !!d;
-        var label = String(s.label).replace(/^ขั้นที่\s*\S+\s*—\s*/, '');
         var planText = s.isStart ? 'จุดเริ่มต้นกระบวนการ'
           : (s.planCumDays == null ? 'แผน: ไม่ระบุวันสะสม' : 'แผน: ' + s.planCumDays + ' วัน (สะสม)');
         var actualHtml = s.isStart ? '' :

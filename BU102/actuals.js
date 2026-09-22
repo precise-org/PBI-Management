@@ -72,21 +72,38 @@ window.BU102_ACTUALS = {
     "furthestRealStagePlanCumDays": 177
   },
   "byDeptReport": {
+    /* ครบทั้ง 16 ขั้นแล้ว (เดิมมีแค่ถึง 10B — ขั้นที่ 8, 11, 12, 13, 14, 15, 16 หายไปทั้งหมด ทำให้ผัง
+       "Production Report" ไม่มีทางแสดงขั้นที่เป็นงานหลักของ Production เองเลยสักขั้น) ตรวจสอบขอบเขตแผนก
+       ต่อขั้นจาก swimlane จริง (BU102/index.html + stage-details.js, ไม่ใช่จากตาราง 02 ของ "ภาพรวม" ที่เป็น
+       เส้นเวลาอ้างอิงรอบแรกรอบเดียวแบบง่าย): ขั้นที่ 1–4 มีแค่ node ของ R&D เท่านั้น (ไม่มี node-pd-stage1..4)
+       จึงไม่มี key "production" เลย (ไม่ใช่ null — ไม่มี key แปลว่า "อยู่นอกขอบเขตของแผนกนี้โดยโครงสร้าง"
+       ต่างจาก null ที่แปลว่า "อยู่ในขอบเขตแต่ยังไม่มีข้อมูลจริง") — ขั้นที่ 5–13 มี node คู่ขนานทั้ง R&D
+       (node-stage5..9/node-rd-10a/node-rd-10b/node-hard-rd-11..13) และ Production
+       (node-pd-stage5..9/node-pd-10a/node-pd-10b/node-hard-pd-11..13) จริง จึงมี key ทั้งคู่เสมอ — ขั้นที่
+       14–16 มีแค่ node ของ Production เท่านั้น (ไม่มี key "rnd") ดู durationChart() ใน flow-engine.js
+       ที่แยก 2 กรณีนี้ (out-of-scope vs in-scope-no-data) ด้วย hasOwnProperty(dept) */
     "durationByStage": [
       { "step": "1", "label": "ขั้นที่ 1 — ตัดชิ้นส่วนไผ่ใส่ขวด", "planCumDays": 0, "isStart": true },
       { "step": "2", "label": "ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1", "planCumDays": 75,
-        "rnd": { "medianDays": 27.5, "minDays": 14, "maxDays": 49, "n": 6 }, "production": null },
-      { "step": "3", "label": "ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2", "planCumDays": 105, "rnd": null, "production": null },
-      { "step": "4", "label": "ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3", "planCumDays": 135, "rnd": null, "production": null },
+        "rnd": { "medianDays": 27.5, "minDays": 14, "maxDays": 49, "n": 6 } },
+      { "step": "3", "label": "ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2", "planCumDays": 105, "rnd": null },
+      { "step": "4", "label": "ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3", "planCumDays": 135, "rnd": null },
       { "step": "5", "label": "ขั้นที่ 5 — Sub-culture #1", "planCumDays": 156, "rnd": null, "production": null },
       { "step": "6", "label": "ขั้นที่ 6 — Sub-culture #2", "planCumDays": 177,
         "rnd": { "medianDays": 162.5, "minDays": 152, "maxDays": 173, "n": 2 }, "production": null },
       { "step": "7", "label": "ขั้นที่ 7 — Sub-culture #3", "planCumDays": 198, "rnd": null, "production": null },
+      { "step": "8", "label": "ขั้นที่ 8 — Sub-culture #4", "planCumDays": 219, "rnd": null, "production": null },
       { "step": "9", "label": "ขั้นที่ 9 — Sub-culture #5", "planCumDays": 240, "rnd": null, "production": null },
       { "step": "10A", "label": "ขั้นที่ 10A — คัดแม่พันธุ์", "planCumDays": null, "rnd": null, "production": null },
-      { "step": "10B", "label": "ขั้นที่ 10B — เร่งราก (Rooting)", "planCumDays": 285, "rnd": null, "production": null }
+      { "step": "10B", "label": "ขั้นที่ 10B — เร่งราก (Rooting)", "planCumDays": 285, "rnd": null, "production": null },
+      { "step": "11", "label": "ขั้นที่ 11 — ปรับอุณหภูมิ เตรียม Hardening", "planCumDays": 286, "rnd": null, "production": null },
+      { "step": "12", "label": "ขั้นที่ 12 — ล้างราก + แช่ยากันเชื้อรา", "planCumDays": 287, "rnd": null, "production": null },
+      { "step": "13", "label": "ขั้นที่ 13 — Hardening ลงตะกร้า", "planCumDays": 332, "rnd": null, "production": null },
+      { "step": "14", "label": "ขั้นที่ 14 — ย้ายลงถุง 3 นิ้ว", "planCumDays": 407, "production": null },
+      { "step": "15", "label": "ขั้นที่ 15 — เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง", "planCumDays": 527, "production": null },
+      { "step": "16", "label": "ขั้นที่ 16 — เลี้ยงจนสูง 100 ซม.", "planCumDays": 527, "production": null }
     ],
-    "durationNote": "เฉพาะขั้นที่ 2 และ 6 เท่านั้นที่มีข้อมูลจริงของสาย Brance (n=6 และ n=2 ตามลำดับ — ตัวอย่างน้อยมาก อย่าอ่านเป็นค่าเฉลี่ยที่เชื่อถือได้) ขั้นที่เหลือไม่มีล็อต Brance ที่บันทึก Stage ไว้เลย 'จริง' คำนวณจากวันที่เข้ารหัสอยู่ในรหัสล็อตเอง (DDMMYY ท้ายรหัส) เทียบกับวันที่บันทึกการเปลี่ยนอาหารครั้งนั้น — ไม่ใช่ field วันที่ตรงๆ เพราะแท็บการเพาะเลี้ยงเริ่มต้นไม่มีคอลัมน์วันที่",
+    "durationNote": "เฉพาะขั้นที่ 2 และ 6 เท่านั้นที่มีข้อมูลจริงของสาย Brance (n=6 และ n=2 ตามลำดับ — ตัวอย่างน้อยมาก อย่าอ่านเป็นค่าเฉลี่ยที่เชื่อถือได้) ขั้นที่เหลือไม่มีล็อต Brance ที่บันทึก Stage ไว้เลย 'จริง' คำนวณจากวันที่เข้ารหัสอยู่ในรหัสล็อตเอง (DDMMYY ท้ายรหัส) เทียบกับวันที่บันทึกการเปลี่ยนอาหารครั้งนั้น — ไม่ใช่ field วันที่ตรงๆ เพราะแท็บการเพาะเลี้ยงเริ่มต้นไม่มีคอลัมน์วันที่ — จุดที่จางกว่าและมีเส้นประในผังคือขั้นที่อยู่นอกขอบเขตของแผนกนั้นโดยโครงสร้าง (เช่น ขั้นที่ 1–4 ไม่ใช่งานของ Production เลย ขั้นที่ 14–16 ไม่ใช่งานของ R&D เลย) ไม่ใช่ \"ข้อมูลหาย\"",
     "contaminationCumulative": {
       "planPct": 5,
       "actualPct": 33.7,

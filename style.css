@@ -712,6 +712,9 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .spc-actual{font-size:10.5px; margin-top:2px; font-weight:600;}
 .spc-actual.is-ok{color:var(--prod);}
 .spc-actual.is-none{color:var(--ink-soft); font-weight:400; font-style:italic;}
+.spc-step.is-outscope{opacity:.4;}
+.spc-step.is-outscope .spc-marker{background:transparent; border-style:dashed;}
+.spc-step.is-outscope .spc-plan{font-style:italic;}
 .spc-outcome{
   display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding:10px 14px;
   background:var(--surface-2); border-radius:10px;
