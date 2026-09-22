@@ -603,15 +603,21 @@
   // matched by id convention #subtab-{name} / #tab-{name}-btn. Pages without this pair (no
   // #subtab-cutting) just no-op, so this is safe to load on BUs that don't have the sub-tabs yet.
   // Not persisted — like the intro toggle, every visit starts back on "cutting".
-  function showProcessTab(name){
+  // takes the clicked button itself (not a name string) because "R&D Process" and
+  // "Production Process" are two distinct buttons that both point at the SAME panel
+  // (#subtab-cutting) — only their data-dept-focus differs — so aria-selected has to be
+  // tracked per button, not derived from which panel ended up visible
+  function showProcessTab(btn){
+    var name = btn.getAttribute('data-subtab');
     var panels = document.querySelectorAll('[id^="subtab-"]');
     if (!panels.length) return;
-    panels.forEach(function(p){
-      var isTarget = p.id === 'subtab-' + name;
-      p.hidden = !isTarget;
-      var btn = document.getElementById('tab-' + p.id.slice('subtab-'.length) + '-btn');
-      if (btn) btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+    panels.forEach(function(p){ p.hidden = (p.id !== 'subtab-' + name); });
+    var row = btn.closest('.mini-tab-row');
+    if (row) row.querySelectorAll('.mini-tab').forEach(function(b){
+      b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
     });
+    var dept = btn.getAttribute('data-dept-focus');
+    if (dept && window.setFocus) window.setFocus(dept);
   }
 
   // the sidebar and the focus-bar (dept/area filter tabs) both stick below the sticky header —
@@ -739,8 +745,12 @@
       var grid = document.getElementById('flow-grid');
       if (dept === 'all') { grid.removeAttribute('data-focus'); }
       else { grid.setAttribute('data-focus', dept); }
-      document.querySelectorAll('.focus-tabs[data-group="dept"] .focus-tab').forEach(function(b){
-        b.classList.toggle('active', b.dataset.focus === dept);
+      // the dept choice IS the mini-tab now ("R&D Process"/"Production Process" both point at
+      // #subtab-cutting, distinguished only by data-dept-focus) — sync aria-selected here too,
+      // not just from the click handler in showProcessTab(), so a restored dept from
+      // localStorage on page load reflects correctly on whichever button matches it
+      document.querySelectorAll('.mini-tab-row .mini-tab[data-dept-focus]').forEach(function(b){
+        b.setAttribute('aria-selected', b.getAttribute('data-dept-focus') === dept ? 'true' : 'false');
       });
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
       // render() itself is dept-aware (reads this same data-focus attribute) and rebuilds the
@@ -815,8 +825,15 @@
     buildPhaseTabs();
 
     (function(){
-      var savedDept = 'all';
-      try{ savedDept = localStorage.getItem(skey('focus')) || 'all'; }catch(e){}
+      // there's no combined "ทั้งหมด" view any more — the top-level mini-tabs ARE the dept
+      // choice now (see showProcessTab()) — a leftover 'all' from localStorage predating this
+      // change (or anything else unrecognized) falls back to 'rd', matching the tab that's
+      // marked active by default in the static HTML
+      var savedDept = 'rd';
+      try{
+        var v = localStorage.getItem(skey('focus'));
+        if (v === 'rd' || v === 'prod') savedDept = v;
+      }catch(e){}
       setFocus(savedDept);
     })();
 
