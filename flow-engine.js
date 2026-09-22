@@ -178,6 +178,14 @@
     var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
     // ---- dept header band (row 1) ----
+    // +เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม moved here from the shared focus-bar
+    // (per user request, pointed at a screenshot circling those three buttons) — they sit right
+    // above the Role row they'd actually add into, next to +เพิ่ม Role, instead of a bar shared
+    // by the whole page. All four now share one plain pill-button look (+เพิ่ม Role used to be a
+    // bare text link) via the .dept-header-tools scoped rule in style.css. Their dialogs/logic
+    // are unchanged — just triggered from here via data-act through the click delegation below
+    // instead of a persistent button in the focus-bar.
+    var hasConnDialog = !!document.getElementById('add-conn-dialog');
     ['main', 'rd', 'prod'].forEach(function(dept){
       var cols = rolesVisible.filter(function(r){ return r.dept === dept; }).map(function(r){ return colOfRole[r.id]; });
       if (!cols.length) return;
@@ -186,8 +194,12 @@
       // says which one this is; a repeated label was redundant
       html += '<div class="dept-header dept-' + dept + '" style="grid-row:1;grid-column:' +
         Math.min.apply(null, cols) + ' / ' + (Math.max.apply(null, cols) + 1) + ';">' +
-        (canEdit ? '<button type="button" class="lane-tool lane-add dept-add-role" data-dept="' + dept + '">' +
-          '<span class="dept-add-role-icon" aria-hidden="true">+</span> เพิ่ม Role</button>' : '') +
+        (canEdit ? '<div class="dept-header-tools">' +
+          '<button type="button" class="lane-tool lane-add dept-add-role" data-dept="' + dept + '">+ เพิ่ม Role</button>' +
+          '<button type="button" class="lane-tool" data-act="add-box">+ เพิ่มกล่อง Process</button>' +
+          '<button type="button" class="lane-tool" data-act="add-zone">+ เพิ่ม Section</button>' +
+          (hasConnDialog ? '<button type="button" class="lane-tool" data-act="add-conn">+ เพิ่มเส้นเชื่อม</button>' : '') +
+          '</div>' : '') +
         '</div>';
     });
 
@@ -292,6 +304,14 @@
     });
 
     grid.innerHTML = html;
+
+    // .lane-head's sticky top used to be a hardcoded 38px, tuned for the old single-line "+
+    // เพิ่ม Role" text link — now that .dept-header can hold up to 4 pill buttons (wrapping on
+    // narrow screens), its real height varies, so measure it instead (same pattern as
+    // --app-header-h below): without this, .lane-head would stick too early/late and overlap
+    // or gap against .dept-header as soon as the button row isn't exactly 38px tall.
+    var deptHeaderEl = grid.querySelector('.dept-header');
+    document.documentElement.style.setProperty('--dept-header-h', (deptHeaderEl ? deptHeaderEl.getBoundingClientRect().height : 38) + 'px');
 
     // ---- column widths: dept-aware, matches pslLanes.applyTemplate()'s old job ----
     // (also resets display/minWidth back from renderMainProcess()'s plain-block layout, in
@@ -694,6 +714,20 @@
     // for that. Anything sticky below the header (including org-chart.js's own level tabs) would
     // stay pinned to the stale height until the user happened to resize their window. Re-sync
     // once the real fonts are actually in.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
+  })();
+
+  // --dept-header-h (see render()) also needs a resize re-sync: a narrower window can wrap the
+  // dept-header's button row onto more lines, growing its height, without anything else
+  // triggering a full render() to remeasure it
+  (function(){
+    var grid = document.getElementById('flow-grid');
+    if (!grid || !FLOW.hasProcessDb) return;
+    function sync(){
+      var el = grid.querySelector('.dept-header');
+      if (el) document.documentElement.style.setProperty('--dept-header-h', el.getBoundingClientRect().height + 'px');
+    }
+    window.addEventListener('resize', sync);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
   })();
 
@@ -1360,6 +1394,14 @@
       evt.stopPropagation();
       var r = btn.getBoundingClientRect();
 
+      // +เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม now live in .dept-header-tools (see
+      // render()) instead of a persistent button in the focus-bar — their dialogs/logic are
+      // exposed on window by the "add-box/add-Section/add-connection dialogs" IIFE further down
+      var act = btn.getAttribute('data-act');
+      if (act === 'add-box') { if (window.pslOpenAddBoxDialog) window.pslOpenAddBoxDialog(); return; }
+      if (act === 'add-zone') { if (window.pslOpenAddZonePrompt) window.pslOpenAddZonePrompt(r); return; }
+      if (act === 'add-conn') { if (window.pslOpenAddConnDialog) window.pslOpenAddConnDialog(); return; }
+
       if (btn.classList.contains('lane-add')) {
         var dept = btn.getAttribute('data-dept');
         openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อ Role ใหม่', function(v){
@@ -1419,7 +1461,20 @@
 
     // edge labels: click the number, or the line itself to add one — looks up/updates the
     // matching row in the CONNECTIONS array directly (no more separate edgeLabels overlay map)
-    document.getElementById('connector-overlay').addEventListener('click', function(evt){
+    // BUG FOUND AND FIXED: this used to bind directly to #connector-overlay (`document.
+    // getElementById('connector-overlay').addEventListener(...)`), but render() rebuilds
+    // #flow-grid's ENTIRE innerHTML (including the connector-overlay SVG shell) on every
+    // single edit — add/move/remove a box, add a Role/Section, publish, switch dept, etc. —
+    // which tears down and recreates that SVG element as a brand-new DOM node each time. A
+    // listener bound directly to the ORIGINAL element from page load becomes permanently
+    // orphaned the moment the very first render() after initial load runs, silently
+    // attached to a node no longer in the document — clicking a label/line afterward does
+    // nothing at all, with no error to notice. Delegating on `grid` (#flow-grid itself,
+    // which render() only ever repopulates via innerHTML, never replaces as an element)
+    // fixes this the same way the .lane-tool click delegation just above already does —
+    // confirmed via Playwright that deleting a connection line now actually works after
+    // other edits have already triggered a re-render, not just on a freshly-loaded page.
+    grid.addEventListener('click', function(evt){
       if (!isEditor()) return;
       var el = evt.target.closest('[data-edge]');
       if (!el) return;
@@ -1829,22 +1884,23 @@
     var bar = document.querySelector('.focus-bar');
     var grid = document.getElementById('flow-grid');
     var dlg = document.getElementById('add-box-dialog');
-    var pubDlg = document.getElementById('publish-dialog');
-    if (!bar || !grid || !dlg || !pubDlg || !FLOW.hasProcessDb) return;
+    if (!bar || !grid || !dlg || !FLOW.hasProcessDb) return;
 
-    function mkBtn(id, text){
+    function mkBtn(id, text, className){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'edit-flow-btn is-extra'; b.id = id; b.textContent = text;
+      b.type = 'button'; b.className = className || 'edit-flow-btn is-extra'; b.id = id; b.textContent = text;
       b.setAttribute('data-editor-only', '');
       b.hidden = !(window.pslIsEditor && window.pslIsEditor());
       bar.appendChild(b);
       return b;
     }
-    var addBtn = mkBtn('add-box-btn', '+ เพิ่มกล่อง Process');
-    var zoneBtn = mkBtn('add-zone-btn', '+ เพิ่ม Section');
+    // +เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม no longer get their own persistent button
+    // here — they moved into each dept's own .dept-header-tools (see render()), triggered via
+    // window.pslOpenAddBoxDialog()/pslOpenAddZonePrompt()/pslOpenAddConnDialog() below instead
     var connDlg = document.getElementById('add-conn-dialog');
-    var connBtn = connDlg ? mkBtn('add-conn-btn', '+ เพิ่มเส้นเชื่อม') : null;
-    var pubBtn = FLOW.hasProcessDb ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ') : null;
+    // matches org-chart.js's own publish button exactly (class + direct-publish behavior, no
+    // confirm dialog) per user request — see this IIFE's publish wiring further down
+    var pubBtn = FLOW.hasProcessDb ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary') : null;
     // backup/restore are safety nets around publishing, not part of editing the flow itself —
     // visible whenever logged in, same as pubBtn, no need for "แก้ไขผัง" edit mode
     var backupBtn = FLOW.hasProcessDb ? mkBtn('backup-btn', 'สำรองข้อมูล') : null;
@@ -1900,7 +1956,7 @@
         .map(function(l){ return '<option value="' + l.id + '">' + esc(l.name) + '</option>'; }).join('');
     }
 
-    addBtn.addEventListener('click', function(){
+    window.pslOpenAddBoxDialog = function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       dlg.dataset.mode = 'add';
       dlg.dataset.editId = '';
@@ -1913,7 +1969,7 @@
       ['label', 'meta'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
       dlg.hidden = false;
       dlg.querySelector('[data-f="label"]').focus();
-    });
+    };
 
     // reuses the same dialog to reassign an EXISTING box's Role/Zone/Stage and/or symbol —
     // content (label/meta) is edited separately, through "แก้ไขข้อมูล", so those fields stay hidden here
@@ -1948,17 +2004,19 @@
       dlg.hidden = false;
     };
 
-    zoneBtn.addEventListener('click', function(){
+    // rect is the clicked +เพิ่ม Section button's own bounding box (from render()'s click
+    // delegation), used to anchor the inline editor popup right under wherever it was clicked
+    window.pslOpenAddZonePrompt = function(rect){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-      var r = zoneBtn.getBoundingClientRect();
+      var r = rect || { left: 0, bottom: 0 };
       window.pslOpenInlineEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
         'ชื่อ Section ใหม่ (เช่น คลังสินค้า)', function(v){
           if (v && window.pslAddZone) window.pslAddZone(v);
         });
-    });
+    };
 
-    if (connBtn) {
-      connBtn.addEventListener('click', function(){
+    if (connDlg) {
+      window.pslOpenAddConnDialog = function(){
         if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
         // scoped to the current dept only, per the user's explicit request that every picker
         // on this page show just its own dept's boxes — note this means a cross-dept
@@ -1974,7 +2032,7 @@
         connDlg.querySelector('[data-f="to"]').innerHTML = opts;
         connDlg.querySelector('[data-f="label"]').value = '';
         connDlg.hidden = false;
-      });
+      };
       connDlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ connDlg.hidden = true; });
       connDlg.querySelector('[data-act="add"]').addEventListener('click', function(){
         var from = connDlg.querySelector('[data-f="from"]').value;
@@ -2015,21 +2073,20 @@
 
     if (!pubBtn) return;
 
+    // matches org-chart.js's window.pslOrg.publish exactly: publish immediately on click, no
+    // confirm dialog in between (per user request — the old #publish-dialog step is gone, along
+    // with every reference to it: the Escape handler below and the live-update watcher's
+    // midEdit() list) — status shows inline via #process-publish-status instead of inside a dialog
+    var pubStatusEl = document.getElementById('process-publish-status');
     function say(msg, kind){
-      var box = pubDlg.querySelector('.publish-status');
-      box.textContent = msg || '';
-      box.className = 'publish-status' + (kind ? ' is-' + kind : '');
+      if (!pubStatusEl) return;
+      pubStatusEl.hidden = !msg;
+      pubStatusEl.textContent = msg || '';
+      pubStatusEl.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
 
     pubBtn.addEventListener('click', function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-      say('');
-      pubDlg.hidden = false;
-    });
-    pubDlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ pubDlg.hidden = true; });
-
-    pubDlg.querySelector('[data-act="publish"]').addEventListener('click', function(){
-      if (!window.pslIsEditor()) { say('ต้องเข้าสู่ระบบก่อน', 'error'); return; }
       say('กำลังบันทึก…');
       window.pslPublishProcess()
         .then(function(){
@@ -2037,7 +2094,6 @@
           // this tab already has these edits applied locally — don't let the live-update
           // subscription below mistake the server catching up for someone else's edit
           if (window.pslMarkProcessOverridesFresh) window.pslMarkProcessOverridesFresh();
-          setTimeout(function(){ pubDlg.hidden = true; }, 800);
         })
         .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
     });
@@ -2129,7 +2185,6 @@
     document.addEventListener('keydown', function(e){
       if (e.key !== 'Escape') return;
       dlg.hidden = true;
-      pubDlg.hidden = true;
     });
   })();
 
@@ -2144,7 +2199,7 @@
     function midEdit(){
       // an unpublished draft never survives a refresh — never auto-reload it away silently
       if (window.pslIsDirty && window.pslIsDirty()) return true;
-      return ['add-box-dialog', 'publish-dialog', 'edit-overlay', 'kebab-menu', 'box-detail-overlay']
+      return ['add-box-dialog', 'edit-overlay', 'kebab-menu', 'box-detail-overlay']
         .some(function(id){ var el = document.getElementById(id); return el && !el.hidden; });
     }
 

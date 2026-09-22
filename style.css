@@ -191,13 +191,14 @@ p{margin:0;}
   font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:0;
   margin-bottom:-26px; transition:opacity .2s ease;
   /* no dept label text OR colored band here any more (per user request — the dropdown above
-     already says which dept this is) — only the "+ เพิ่ม Role" link, styled as a plain text
-     link. Still needs its OWN opaque background (matching .flow-grid's) since it's sticky and
-     sits above content that scrolls underneath it — without one, scrolled-past boxes would
-     show through behind the link instead of being properly masked. min-height keeps this
-     band's height (and therefore .lane-head's sticky top:38px offset just below it) unchanged
-     whether or not the link is showing, so the two sticky bands never leave a gap between
-     them while scrolling */
+     already says which dept this is) — just the .dept-header-tools button row below. Still
+     needs its OWN opaque background (matching .flow-grid's) since it's sticky and sits above
+     content that scrolls underneath it — without one, scrolled-past boxes would show through
+     behind it instead of being properly masked. min-height only matters for the EMPTY state
+     (logged out — no buttons at all), keeping the band from collapsing to 0; when the button
+     row is present its real height varies (it can wrap on a narrow screen), which is why
+     .lane-head's sticky offset below reads a JS-measured CSS var instead of a fixed number
+     tuned for one specific height */
   min-height:18px;
   background:var(--surface); color:var(--ink-soft);
 }
@@ -205,7 +206,7 @@ p{margin:0;}
    because .flow-grid[data-focus="…"] rules below key off them) — they just carry no styling
    of their own any more now that the colored band is gone */
 .lane-head{
-  position:sticky; top:38px; z-index:2; background:var(--ink); color:var(--paper);
+  position:sticky; top:var(--dept-header-h, 38px); z-index:2; background:var(--ink); color:var(--paper);
   font-size:11.5px; font-weight:600; text-align:center; padding:9px 6px; border-radius:6px;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   line-height:1.25; transition:opacity .2s ease;
@@ -301,25 +302,22 @@ p{margin:0;}
 .edit-flow-btn:hover{border-color:var(--brand); color:var(--brand);}
 
 /* logging in IS being in edit mode now (no separate "แก้ไขผัง" toggle) — render() only ever
-   puts .lane-head-tools/.dept-header .lane-add/.phase-head-tools in the DOM at all when
+   puts .lane-head-tools/.dept-header-tools/.phase-head-tools in the DOM at all when
    isEditor() is true, so these can just always be visible whenever they exist, no runtime
    attribute to gate them on separately any more */
 .lane-head-tools{display:flex; gap:4px; margin-top:5px;}
-/* "+ เพิ่ม Role" — a plain text link with a plus icon, not a bordered/filled button chip like
-   the other .lane-tool buttons, since it now sits alone in the (label-less) dept-header band
-   above the Role row instead of next to a heading */
-.dept-header .lane-add{
-  display:inline-flex; align-items:center; gap:5px; margin-left:0;
-  border:none; background:none; padding:0; border-radius:0;
-  font-family:Sarabun,sans-serif; font-size:12.5px; font-weight:600;
-  text-decoration:underline; text-underline-offset:2px; color:var(--brand);
+/* +เพิ่ม Role/+เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม, all in one row above the Role
+   headers (moved here from a shared bar above the whole page — see render()'s dept-header
+   block) — one consistent pill-button look for all four, per user request ("+ เพิ่ม Role" used
+   to be a bare underlined text link, different from the others). Scoped to override the base
+   .lane-tool look (a small translucent chip meant for sitting on top of a colored header,
+   see below) rather than fighting it on specificity via source order. */
+.dept-header-tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.dept-header-tools .lane-tool{
+  font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:8px 18px;
+  border-radius:999px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--ink-soft);
 }
-.dept-header .lane-add:hover{background:none; opacity:.78;}
-.dept-add-role-icon{
-  display:inline-flex; align-items:center; justify-content:center; flex:none;
-  width:14px; height:14px; border-radius:50%; background:var(--brand-soft);
-  color:var(--brand); font-size:11px; font-weight:800; line-height:1;
-}
+.dept-header-tools .lane-tool:hover{border-color:var(--brand); color:var(--brand);}
 
 .phase-head-tools{display:flex; gap:4px; margin-left:auto;}
 .lane-tool{

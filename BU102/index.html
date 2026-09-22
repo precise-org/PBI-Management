@@ -144,6 +144,7 @@
   </select>
   <div class="focus-tabs" role="tablist" data-group="phase" aria-label="โฟกัสดูเฉพาะพื้นที่ปฏิบัติงาน"></div>
   </div>
+  <p class="publish-status" id="process-publish-status" hidden></p>
   <div class="flow-scroll">
     <div class="flow-grid" id="flow-grid"></div>
   </div>
@@ -640,18 +641,6 @@
     <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบกล่องนี้</button>
     <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
     <button type="button" class="btn btn-primary" data-act="save">บันทึก</button>
-  </div>
-</div>
-
-<div id="publish-dialog" class="side-dialog" hidden>
-  <h3>บันทึกขึ้นเว็บ</h3>
-  <p class="side-dialog-note">
-    บันทึกสิ่งที่แก้ไว้ในเครื่องนี้ขึ้นฐานข้อมูลกลาง (Supabase) — ทุกคนที่เปิดเว็บอยู่จะเห็นการเปลี่ยนแปลงนี้เกือบทันที
-  </p>
-  <span class="publish-status"></span>
-  <div class="side-dialog-actions">
-    <button type="button" class="btn" data-act="cancel">ปิด</button>
-    <button type="button" class="btn btn-primary" data-act="publish">บันทึก</button>
   </div>
 </div>
 

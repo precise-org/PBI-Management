@@ -649,25 +649,74 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     (`focus`/`data-focus` บน `#flow-grid` เป็นค่าใดค่าหนึ่งใน `'main'`/`'rd'`/`'prod'` เสมอ — ดูหัวข้อ
     "Sub-tab" ด้านล่างสำหรับที่มา) — render() ยังวน `['main', 'rd', 'prod'].forEach(dept => ...)` สร้าง
     แถบตามลำดับนี้เหมือนเดิม (มีแถบเดียวเท่านั้นที่ไม่ว่างตรงกับ `focus` ปัจจุบัน) แค่ไม่มี class สีต่างกัน
-    ให้ใส่แล้ว — ปุ่ม **"+ เพิ่ม Role"** (ตอนนี้โชว์ทันทีที่ล็อกอิน ไม่ต้องเปิดโหมด "แก้ไขผัง" ก่อนอีกแล้ว —
-    ดูหัวข้อด้านบน) เป็น **Text link ธรรมดา + ไอคอนวงกลม "+"** (`.dept-add-role-icon`, สี
-    `var(--brand)`/`var(--brand-soft)` แทนที่จะพึ่งพื้นหลังสีของ `.dept-header` เดิม) — ยังคง class
-    `lane-tool lane-add` เดิมไว้ (แค่เพิ่ม class `dept-add-role` สำหรับ style hook) เพราะ click-delegate
-    ใน `render()`'s wiring IIFE จับที่ `.closest('.lane-tool')` ก่อนเช็ค `classList.contains('lane-add')`
-    แยกต่างหาก — ถอด `.lane-tool` ออกจะทำให้ปุ่มกดไม่ทำงานเงียบๆ (ปุ่มอื่นในหน้านี้ที่ยังเป็นทรงพิลล์เดิม เช่น
-    "แก้ชื่อ Role"/"ลบ Section" ไม่ต้องแก้อะไร ไม่เกี่ยวกับตัวนี้) — ตำแหน่งปุ่มยังอยู่ใน `.dept-header`
-    (แถว 1 ของกริด) เหมือนเดิม ซึ่งก็คือ "อยู่เหนือแถว Role" (แถว 2) อยู่แล้วโดยโครงสร้าง ไม่ต้องย้าย
-    element — **`.dept-header` ยังคง render อยู่เสมอแม้ไม่มีข้อความ/ปุ่มเลย (ตอนไม่ได้ล็อกอิน)** เพราะ
-    เป็น sticky band ที่ `.lane-head`'s `top:38px` คำนวณ offset ไว้ให้พอดีกับความสูงของมัน
-    (`position:sticky; top:0`) — ถ้าลบ element ทิ้งไปเลยตอนไม่มีเนื้อหาจะทำให้ความสูงของแถบยุบลงกะทันหัน
-    และเกิดช่องว่างเล็กๆ ระหว่างสอง sticky band ตอนเลื่อนจอ จึงมี `min-height:18px` ให้ `.dept-header`
-    (กันความสูงไว้คงที่ไม่ว่าจะมีเนื้อหาข้างในหรือไม่ก็ตาม)
+    ให้ใส่แล้ว — **`.dept-header` ตอนนี้เป็นที่อยู่ของปุ่ม "+" ทั้ง 4 ปุ่ม ไม่ใช่แค่ "+ เพิ่ม Role" อย่างเดียว
+    แล้ว:** "+ เพิ่ม Role", "+ เพิ่มกล่อง Process", "+ เพิ่ม Section", "+ เพิ่มเส้นเชื่อม" — ย้าย 3 ปุ่มหลังมา
+    จาก `.focus-bar` (เดิมเป็นปุ่มถาวรสร้างด้วย `mkBtn()` ใน IIFE คนละตัว) ตามคำขอผู้ใช้ที่ส่งภาพวงปุ่มทั้งสาม
+    มาให้พร้อมลูกศรชี้ไปที่ "+ เพิ่ม Role" ("ย้ายปุ่มเพิ่มต่างๆมาไว้ด้านบน Role ตามที่ชี้") ให้อยู่แถวเดียวกัน
+    เหนือแถว Role ที่ตัวเองจะเพิ่มเข้าไปจริงๆ แทนที่จะอยู่บนสุดของหน้าแยกจากกัน — ทั้ง 4 ปุ่มยังคง class
+    `lane-tool` ไว้เพื่อให้ click-delegate (`grid.addEventListener('click', ...)`'s `.closest('.lane-tool')`)
+    จับได้เหมือนเดิม ต่างกันที่ 3 ปุ่มใหม่ใช้ `data-act="add-box"/"add-zone"/"add-conn"` ส่วน "+ เพิ่ม Role"
+    ยังใช้ class `lane-add` เดิม (delegation เช็ค `data-act` ก่อน แล้วค่อย fallback ไปเช็ค
+    `classList.contains('lane-add')`) — ห่อด้วย `<div class="dept-header-tools">` เดียว (flex row,
+    wrap ได้บนจอแคบ) — **"+ เพิ่ม Role" เปลี่ยนจาก text-link ขีดเส้นใต้ (`.dept-header .lane-add`, มีไอคอน
+    วงกลม `.dept-add-role-icon`) มาเป็นปุ่มพิลล์แบบเดียวกับอีก 3 ปุ่มเป๊ะ** ตามคำขอ ("เปลี่ยนรูปแบบ Text
+    Link เพิ่ม Role เป็นปุ่มรูปแบบเดียวกัน") — CSS ทำผ่าน `.dept-header-tools .lane-tool{...}` (scoped
+    ด้วย ancestor selector จงใจ แทนที่จะพึ่ง source order ของ `.lane-tool`/`.edit-flow-btn` ที่มี
+    specificity เท่ากัน) ให้หน้าตาตรงกับ `.edit-flow-btn` เดิมทุกประการ (พิลล์ขาว ขอบเทา) — ปุ่ม
+    "+ เพิ่มกล่อง Process"/"+ เพิ่ม Section"/"+ เพิ่มเส้นเชื่อม" เดิมเปิด dialog/inline-editor ผ่าน handler
+    ที่ผูกกับปุ่มถาวรใน `.focus-bar` โดยตรง — ย้ายมาเป็น `window.pslOpenAddBoxDialog()`/
+    `pslOpenAddZonePrompt(rect)`/`pslOpenAddConnDialog()` (expose บน `window` แทน) เรียกจาก
+    click-delegate ตัวเดียวกับ Role/Section tool อื่นๆ แทน — logic ข้างในไม่เปลี่ยนเลยสักบรรทัด
+    แค่เปลี่ยนจุดที่ trigger — **`--dept-header-h` (CSS var ใหม่):** `.lane-head`'s sticky `top` เดิม
+    hardcode `38px` (พอดีกับความสูงของ text-link บรรทัดเดียวเก่า) พอ `.dept-header` อาจสูงขึ้นจากการมี
+    ปุ่มพิลล์ 4 ปุ่ม (และ wrap ได้บนจอแคบ) เลขคงที่นี้ใช้ไม่ได้แล้ว — วัดจริงด้วย JS แทน
+    (`deptHeaderEl.getBoundingClientRect().height`) ตั้งค่าใน `render()` ทุกครั้ง บวก resize listener
+    แยกต่างหาก (มิเรอร์ `--app-header-h` sync pattern ที่มีอยู่แล้วในไฟล์นี้เป๊ะ รวม `fonts.ready` hook
+    ด้วย) เพราะปุ่มอาจ wrap เพิ่ม/ลดบรรทัดตอน resize โดยไม่มี render() ใหม่มา trigger ให้ — ตำแหน่งปุ่มยังอยู่
+    ใน `.dept-header` (แถว 1 ของกริด) เหมือนเดิม ซึ่งก็คือ "อยู่เหนือแถว Role" (แถว 2) อยู่แล้วโดยโครงสร้าง
+    ไม่ต้องย้าย element — **`.dept-header` ยังคง render อยู่เสมอแม้ไม่มีปุ่มเลย (ตอนไม่ได้ล็อกอิน)** เพราะ
+    เป็น sticky band ที่ `.lane-head`'s sticky offset คำนวณไว้ให้พอดีกับความสูงของมัน — `min-height:18px`
+    กันความสูงไว้ไม่ให้ยุบเป็น 0 ตอนไม่มีปุ่ม (state นี้ยังคงที่ ไม่ต้องวัดด้วย JS เพราะไม่มีปุ่มให้ wrap)
+  - **บั๊กใหญ่ที่เจอและแก้ระหว่างตรวจสอบตามคำขอผู้ใช้ ("ตรวจเช็คเรื่องการลบเส้นว่าทำได้หรือไม่ ต้องทำได้"):
+    ลบ/แก้เส้นเชื่อม (คลิกเลข/เส้นแล้วเปิด inline editor) ใช้ไม่ได้จริงหลังมีการแก้ไขอะไรก็ตามไปแล้วอย่างน้อย
+    หนึ่งครั้งนับจากโหลดหน้าเสร็จ** — สาเหตุ: click handler ของ edge label/line เดิมผูกไว้ตรงๆ กับ
+    `document.getElementById('connector-overlay')` (องค์ประกอบ SVG ตัวหนึ่งเจาะจง) แต่ `render()` เขียนทับ
+    `#flow-grid`'s `innerHTML` ทั้งก้อนทุกครั้งที่มีการแก้ไข (เพิ่ม/ย้าย/ลบกล่อง, เพิ่ม Role/Section,
+    publish, สลับแท็บแผนก ฯลฯ) ซึ่งรวม SVG connector-overlay shell ด้วย — ทุกครั้งที่ `render()` รันจะได้
+    element `#connector-overlay` เป็น**ตัวใหม่**เสมอ (ตัวเก่าถูกถอดออกจาก DOM ไปแล้ว) แต่ event listener ที่
+    ผูกไว้ตอนโหลดหน้าครั้งแรกยังคงเกาะอยู่กับ**ตัวเก่าที่ถูกถอดไปแล้ว** เงียบๆ ไม่มี error — ผลคือคลิกเส้น/เลข
+    ไม่มีอะไรเกิดขึ้นเลยทันทีที่มีการแก้ไขอะไรก็ตามไปสักครั้งนับจากโหลดหน้า (ซึ่งแทบจะเกิดขึ้นเสมอในการใช้งานจริง)
+    — bug นี้น่าจะมีมาตั้งแต่ย้ายผัง Process มา Supabase ในรอบก่อนหน้า (เดิม static HTML ไม่เขียนทับ
+    `innerHTML` ทั้งก้อนแบบนี้) แต่ไม่มีใครเจอเพราะไม่เคยมี test ที่คลิกจริงผ่าน UI หลังทำการแก้ไขอื่นมาก่อน
+    เลย (test เดิมเช็คแค่ว่า element มีอยู่จริงในหน้า ไม่ได้เช็คว่าคลิกแล้วทำงานจริง) — **แก้โดยย้าย listener
+    ไปผูกกับ `grid` (`#flow-grid` เอง) แบบ event delegation แทน** (`grid.addEventListener('click',
+    function(evt){ var el = evt.target.closest('[data-edge]'); ... })`) เหมือนกับที่ปุ่ม Role/Section
+    tool ต่างๆ ทำอยู่แล้วในบล็อกโค้ดติดกัน — `#flow-grid` เองไม่เคยถูกแทนที่ (แค่ `innerHTML` เปลี่ยน)
+    เลย delegation ทำงานถูกต้องเสมอไม่ว่าจะ render มากี่รอบแล้วก็ตาม — ยืนยันด้วย Playwright แล้วว่าลบทั้ง
+    เส้นที่มี label และเส้นที่ไม่มี label (กรณีทั่วไปที่สุดในข้อมูลจริง — เส้นส่วนใหญ่ใน seed ไม่มี label เลย)
+    ได้ถูกต้องหลังผ่านการแก้ไขอื่นมาแล้วหลายรอบ (เพิ่ม Role/Section/เส้นเชื่อม/เปลี่ยนชื่อ) ไม่ใช่แค่ทดสอบ
+    ตอนเพิ่งโหลดหน้าเสร็จใหม่ๆ
+  - **ปุ่ม "บันทึกขึ้นเว็บ" เปลี่ยนให้เหมือนกับปุ่มเดียวกันของหน้าผัง Organization ทุกประการ ทั้งรูปแบบและ
+    ฟังก์ชัน** ตามคำขอผู้ใช้ — รูปแบบเปลี่ยนจาก `.edit-flow-btn.is-extra` (พิลล์ขอบเทาเหมือนปุ่ม
+    สำรองข้อมูล/คืนค่า) เป็น `.btn.btn-primary` (ปุ่มสีน้ำเงินทึบ ตรงกับ `#org-publish-btn` เป๊ะ) —
+    ฟังก์ชันเปลี่ยนจากเปิด**กล่องยืนยัน** (`#publish-dialog`, มีปุ่ม "ปิด"/"บันทึก" แยกอีกชั้น) มาเป็น
+    **publish ทันทีที่กด** ไม่มีกล่องยืนยันคั่นกลางอีกต่อไป (เหมือน `window.pslOrg.publish()` ที่เรียก RPC
+    ตรงๆ ทันที) — สถานะ "กำลังบันทึก…"/"บันทึกแล้ว"/"บันทึกไม่สำเร็จ" ย้ายจาก `<span class="publish-status">`
+    ข้างในกล่องยืนยันเดิม มาอยู่ที่ `<p class="publish-status" id="process-publish-status" hidden>` แบบ
+    inline ใต้ `.focus-bar` โดยตรง (ตำแหน่ง/กลไก `hidden`+`className` ตรงกับ `#org-publish-status` เป๊ะ) —
+    **`#publish-dialog` ถูกลบออกจาก HTML ทั้ง BU101/BU102 แล้ว** (ไม่ได้แค่ซ่อน) พร้อมล้าง reference ที่
+    เหลือทั้งหมด: `midEdit()`'s รายชื่อ dialog ที่เช็คก่อน auto-reload (เอา `'publish-dialog'` ออก) และ
+    Escape-key handler (เอา `pubDlg.hidden = true;` ออก) — BU101's `#publish-dialog` เดิมเป็นมาร์กอัปเก่า
+    มากตกค้างจากยุคก่อน migrate ไป Supabase เลยด้วยซ้ำ (พูดถึง "commit"/"Token"/repository ที่ไม่มีใน
+    โมเดลปัจจุบันแล้ว) — ยืนยันได้ว่าเป็น dead code จริงมาตั้งนานแล้วเพราะ BU101 ไม่มี `hasProcessDb`
+    ปุ่มบันทึกเลยไม่เคยถูกสร้างขึ้นด้วยซ้ำในหน้านั้น
   - Main/R&D/Production tab filter (`data-focus` บน `#flow-grid`, `<select id="dept-focus-select">`
     ใน `.focus-bar`) เป็นส่วนหนึ่งของ `render()` เองแล้ว (กรอง `rolesVisible`/`NODES` ตาม dept ตรงๆ ใน
     ฟังก์ชันเดียว ไม่ใช่ CSS column-collapse hack แยกต่างหาก) — connector ที่ปลายทางถูกซ่อน (rect ขนาด 0)
     ถูก `draw()` ข้ามไปเหมือนเดิม
-  - **backup/restore, publish, live-update (Realtime บน `process_meta`)** ทำงานแบบเดียวกับผัง
-    Organization ทุกประการแล้ว — ดูหัวข้อ "สำรองข้อมูล/คืนค่า" และ "Live-reload" ด้านบน
+  - **backup/restore, publish (ทั้งรูปแบบและฟังก์ชันตรงกับผัง Organization แล้ว — ดูหัวข้อด้านบน),
+    live-update (Realtime บน `process_meta`)** ทำงานแบบเดียวกับผัง Organization ทุกประการแล้ว — ดูหัวข้อ
+    "สำรองข้อมูล/คืนค่า" และ "Live-reload" ด้านบน
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`
