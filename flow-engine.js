@@ -300,6 +300,10 @@
           var a = document.getElementById(c.from), b = document.getElementById(c.to);
           if(!a || !b) return;
           var ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+          // a box hidden by the R&D/Production tab filter (display:none, possibly via a
+          // display:none ancestor) collapses to a zero-size rect — skip its connector instead
+          // of drawing a line collapsed to (0,0)
+          if ((ar.width === 0 && ar.height === 0) || (br.width === 0 && br.height === 0)) return;
           var d, labelX, labelY;
           if (c.route === 'left' || c.route === 'right') {
             var side = c.route === 'left' ? -1 : 1;
@@ -522,6 +526,15 @@
         b.classList.toggle('active', b.dataset.focus === dept);
       });
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
+      // collapse the hidden department's own column tracks to 0px (pslLanes isn't defined yet
+      // during the very first call at page load — applyTemplate() runs once on its own setup to
+      // cover that case) then recompute connectors, since switching tabs now actually hides/shows
+      // boxes (not just dims them) and moves every remaining box's rect; two frames so layout has
+      // settled after both the display:none and grid-template-columns changes
+      if (window.pslLanes && window.pslLanes.applyTemplate) window.pslLanes.applyTemplate();
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ if (window.pslRedrawConnectors) window.pslRedrawConnectors(); });
+      });
     }
 
     function setPhase(phase){
@@ -1118,8 +1131,13 @@
         return roleHeads().map(function(h){
           return { col: colOf(h), name: nameOf(h), dept: deptOf(h) };
         });
-      }
+      },
+      applyTemplate: applyTemplate
     };
+    // run once at setup so the grid's actual (possibly runtime-edited) lane widths — and any
+    // R&D/Production tab filter already applied by setFocus() before this ran — are reflected
+    // immediately, not just after the next lane add/rename/remove
+    applyTemplate();
 
     /* --- edge label overrides --- */
     var edgeLabels = loadState('edgeLabels') || {};
@@ -1168,10 +1186,16 @@
       });
     }
 
+    // dept-aware: when the R&D/Production tab filter (data-focus on #flow-grid, see setFocus()
+    // in the other IIFE) hides a lane's boxes, its own column track collapses to 0px too instead
+    // of just sitting there blank — reads roleHeads()/deptOf() live so it never hardcodes which
+    // column belongs to which department, same as the rest of this file's convention.
     function applyTemplate(){
       var heads = roleHeads();
+      var focus = grid.getAttribute('data-focus');
       var tracks = ['64px'], min = 64;
       heads.forEach(function(h){
+        if (focus && deptOf(h) !== focus) { tracks.push('0px'); return; }
         var wide = laneHasPair(colOf(h));
         tracks.push(wide ? 'minmax(310px,2fr)' : 'minmax(140px,1fr)');
         min += wide ? 310 : 140;

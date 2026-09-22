@@ -495,7 +495,7 @@ p{margin:0;}
 }
 .conn-marker{fill:var(--handover);}
 
-/* ---------- focus tabs (highlight one department) ---------- */
+/* ---------- focus tabs (R&D / Production process, shown as separate tabs) ---------- */
 .focus-bar{
   display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;
   position:sticky; top:calc(var(--app-header-h,72px) + 10px); z-index:20; width:fit-content;
@@ -521,22 +521,24 @@ p{margin:0;}
   align-self:center; padding-left:6px; font-size:11px; font-weight:600; color:var(--ink-soft);
 }
 
-.flow-grid [data-dept], .flow-grid [data-phase], .flow-grid .phase-head{transition:opacity .2s ease, filter .2s ease;}
-.flow-grid[data-focus="rd"] [data-dept="prod"]{opacity:.28; filter:grayscale(.7);}
-.flow-grid[data-focus="prod"] [data-dept="rd"]{opacity:.28; filter:grayscale(.7);}
+.flow-grid [data-phase]{transition:opacity .2s ease, filter .2s ease;}
+/* "แผนก" (dept) focus used to just dim the other department (opacity+grayscale, box stayed in
+   its grid slot) — now a real tab: the other department's boxes/lane-heads/header band are fully
+   removed from layout, so picking R&D or Production reads as its own separate process diagram
+   instead of a highlighted subset of one shared diagram. draw() in flow-engine.js skips any
+   connector whose endpoint collapses to a zero-size rect (i.e. display:none'd by this), so a
+   connector crossing into the hidden department (the one 60%-labelled handoff arrow from
+   node-decision9 to node-pd-split) just disappears along with it rather than drawing a dangling
+   line to nowhere — the decision box's own "40% R&D · 60% Production" text still communicates
+   the split even without that arrow visible. */
+.flow-grid[data-focus="rd"] [data-dept="prod"],
+.flow-grid[data-focus="rd"] .lane-head-prod,
+.flow-grid[data-focus="rd"] .dept-prod{display:none;}
+.flow-grid[data-focus="prod"] [data-dept="rd"],
+.flow-grid[data-focus="prod"] .lane-head-rd,
+.flow-grid[data-focus="prod"] .dept-rd{display:none;}
 .flow-grid [data-phase].is-zone-dim{opacity:.22; filter:grayscale(.8);}
 .flow-grid .phase-head.is-zone-dim{opacity:.35;}
-.flow-grid[data-focus="rd"] .lane-head-prod,
-.flow-grid[data-focus="rd"] .dept-prod{opacity:.35;}
-.flow-grid[data-focus="prod"] .lane-head-rd,
-.flow-grid[data-focus="prod"] .dept-rd{opacity:.35;}
-.flow-grid[data-focus="rd"] [data-dept="rd"] .shape-process,
-.flow-grid[data-focus="rd"] [data-dept="rd"] .shape-decision .diamond-inner,
-.flow-grid[data-focus="rd"] [data-dept="rd"] .shape-terminator,
-.flow-grid[data-focus="prod"] [data-dept="prod"] .shape-process,
-.flow-grid[data-focus="prod"] [data-dept="prod"] .shape-terminator{
-  box-shadow:0 0 0 2px var(--decision), var(--shadow);
-}
 
 @media (max-width:720px){
   .field-row{grid-template-columns:1fr;}
