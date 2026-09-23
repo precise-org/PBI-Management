@@ -536,14 +536,16 @@
 
   <div id="reportdim-deptreport" hidden>
   <section class="section">
-    <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
+    <p class="section-note">ตัวเลข KPI ของทั้งกระบวนการ (ใช้ร่วมกันทั้ง R&amp;D และ Production) — เฉพาะล็อตที่ Type = Brance</p>
+    <div class="compare-grid" id="deptreport-shared-compare"></div>
+
+    <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก" style="margin-top:18px;">
       <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D Report</button>
       <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production Report</button>
     </div>
 
     <div id="repsubtab-rnd">
       <p class="section-note" style="margin-top:12px;">รายงานเฉพาะฝั่ง R&amp;D — เป้าหมายตาม Process เทียบกับผลจริงที่วัดได้ (เฉพาะล็อตที่ Type = Brance)</p>
-      <div class="compare-grid" id="rnd-compare"></div>
       <div class="chart-card" style="margin-top:18px;">
         <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
         <div class="stage-progress-chart" id="rnd-duration-chart"></div>
@@ -560,7 +562,6 @@
 
     <div id="repsubtab-production" hidden>
       <p class="section-note" style="margin-top:12px;">รายงานเฉพาะฝั่ง Production — เป้าหมายตาม Process เทียบกับผลจริงที่วัดได้ (เฉพาะล็อตที่ Type = Brance)</p>
-      <div class="compare-grid" id="production-compare"></div>
       <div class="chart-card" style="margin-top:18px;">
         <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
         <div class="stage-progress-chart" id="production-duration-chart"></div>

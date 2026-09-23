@@ -1730,21 +1730,28 @@
         '<div class="spc-outcome-body"><span class="spc-outcome-plan">' + planText + '</span>' + actualHtml + '</div>';
     }
 
-    // ---------- R&D tab ----------
-    var rndHost = document.getElementById('rnd-compare');
-    if (rndHost) {
-      compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture',
+    // ---------- shared process-level KPIs (apply to both depts, shown once above the tabs
+    // instead of duplicated per tab — Contamination happens in the shared LAB zone before the
+    // R&D/Production split, and Multiplication Rate is R&D's own work but describes the whole
+    // process's expansion, not a Production-specific figure) ----------
+    var sharedHost = document.getElementById('deptreport-shared-compare');
+    if (sharedHost) {
+      compareCard(sharedHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture',
         '≥ ' + D.multiplicationRate.planX + '×', D.multiplicationRate.actualX + '×',
         num(A.transfer.stagedBefore) + ' ขวด → ' + num(A.transfer.stagedAfter) + ' ขวด (' +
           A.transfer.stagedRounds + ' รอบที่มี Stage กำกับ)',
         D.multiplicationRate.note,
         D.multiplicationRate.actualX >= D.multiplicationRate.planX ? 'ok' : 'off');
-      compareCard(rndHost, 'Contamination สะสมทั้งกระบวนการ',
+      compareCard(sharedHost, 'Contamination สะสมทั้งกระบวนการ',
         '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
         'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ',
         D.contaminationCumulative.note,
         D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
+    }
 
+    // ---------- R&D tab ----------
+    var rndHost = document.getElementById('rnd-duration-chart');
+    if (rndHost) {
       durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
       durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');
       document.getElementById('rnd-duration-note').textContent = D.durationNote;
@@ -1764,13 +1771,8 @@
     }
 
     // ---------- Production tab ----------
-    var prodHost = document.getElementById('production-compare');
+    var prodHost = document.getElementById('production-duration-chart');
     if (prodHost) {
-      compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ',
-        '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
-        null, D.contaminationCumulative.note,
-        D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
-
       durationChart(document.getElementById('production-duration-chart'), 'production');
       durationOutcome(document.getElementById('production-duration-outcome'), 'production');
       document.getElementById('production-duration-note').textContent = D.durationNote;
