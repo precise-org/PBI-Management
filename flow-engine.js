@@ -1749,6 +1749,25 @@
         '<b>ขนาดล็อตเฉลี่ยของ R&D:</b> ' + D.avgLotSize.meanBottles + ' ขวด/ล็อต (มัธยฐาน ' +
         D.avgLotSize.medianBottles + ' ขวด, พิสัย ' + D.avgLotSize.minBottles + '–' + D.avgLotSize.maxBottles +
         ' ขวด, นับจาก ' + D.avgLotSize.lotsWithQty + ' ใน ' + D.avgLotSize.totalLots + ' ล็อตที่มีข้อมูลปริมาณ)';
+
+      // ส่งมอบสะสมทั้งหมด (ทุกสาย) — ตัวเลขเดียวกับที่หน้า Progress ใช้แสดง "ส่งมอบให้ Production —
+      // KPI หลักของ R&D" (window.BU102_PROGRESS.rnd.kpi.deliveredToProduction), ไม่ใช่ D.deliveryToProduction
+      // ข้างบนที่กรองเฉพาะ Type = Brance ตามสโคปหน้านี้ — ผู้ใช้ขอให้เห็นยอดสะสมทั้งหมด (รวมสายเมล็ด) ไว้
+      // ในหน้านี้ด้วย ไม่ต้องสลับไปหน้า Progress
+      var progRnd = window.BU102_PROGRESS && window.BU102_PROGRESS.rnd;
+      var allTypesHost = document.getElementById('rnd-delivery-alltypes-tiles');
+      if (allTypesHost && progRnd) {
+        var dpAll = progRnd.kpi.deliveredToProduction;
+        allTypesHost.innerHTML =
+          '<div class="stat-tile"><span class="stat-label">ส่งมอบแล้ว — กิ่งพันธุ์</span>' +
+            '<span class="stat-value">' + num(dpAll.brance) + ' <span class="stat-unit">ขวด</span></span></div>' +
+          '<div class="stat-tile"><span class="stat-label">ส่งมอบแล้ว — เมล็ด</span>' +
+            '<span class="stat-value">' + num(dpAll.seed) + ' <span class="stat-unit">ขวด</span></span></div>' +
+          '<div class="stat-tile"><span class="stat-label">รวมส่งมอบให้ Production</span>' +
+            '<span class="stat-value">' + num(dpAll.total) + ' <span class="stat-unit">ขวด</span></span></div>';
+        var allTypesNoteEl = document.getElementById('rnd-delivery-alltypes-note');
+        if (allTypesNoteEl) allTypesNoteEl.innerHTML = esc(dpAll.note);
+      }
     }
 
     // ---------- Production tab ----------
