@@ -157,12 +157,6 @@
     <div class="field"><span class="label">ผู้จัดทำ</span><span class="signee-name">คุณเอฟ Digital Process</span><span class="line"></span></div>
     <div class="field"><span class="label">Process Owner</span><span class="signee-name">คุณเก่ง BU102</span><span class="line"></span></div>
   </div>
-  <p class="footer-note">
-    เอกสารนี้จัดทำจากข้อมูลในไฟล์ Process_PSL102_Data.xlsx และคำอธิบายเพิ่มเติมเรื่องการแยกสาย R&amp;D/Production หลัง Stage 9
-    โดยอ้างอิงรูปแบบผังงาน (Terminator / Process / Decision / Document / Step-No. / Callout / Connector) และโครงสร้างหัวเอกสาร-ทะเบียนประวัติ-การอนุมัติ
-    จากตัวอย่างเอกสาร QWP-01 (การจัดซื้อ/จัดหา/จัดจ้าง) ของบริษัท เพื่อให้อยู่ในรูปแบบเดียวกันกับระบบเอกสารควบคุมของบริษัท
-    รหัสเอกสาร วันที่มีผลบังคับใช้ เอกสารอ้างอิง และผู้ลงนาม เป็นค่าตั้งต้น/ตัวอย่างที่ต้องได้รับการกำหนดและอนุมัติจริงก่อนนำไปใช้งาน
-  </p>
 </section>
 </div>
 
@@ -172,16 +166,14 @@
   <h1>เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h1>
   <p class="sub">
     Oprins Plant NV (เบลเยียม) เป็นผู้พัฒนาโพรโทคอลการเพาะเลี้ยงเนื้อเยื่อไผ่เชิงพาณิชย์ต้นแบบ (Gielis &amp; Oprins, 2002)
-    แบ่งกระบวนการเป็น 7 Stage (0–6) — ตารางนี้ไล่ขั้นตอนจริงของ Business 102 ทีละขั้นเป็นรายการย่อยใต้ Stage ของ Oprins
-    ที่ขั้นตอนนั้นสังกัดอยู่ โดยดูเฉพาะลำดับขั้นตอน ไม่เกี่ยวกับ Role/แผนกที่รับผิดชอบ (R&amp;D และ Production ทำขั้นตอนเดียวกันคู่ขนานกัน
-    จึงแสดงชื่อขั้นตอนกลางไว้ครั้งเดียวต่อขั้น) เพื่อให้เห็นว่ากระบวนการจริงเดินตามต้นแบบในส่วนไหนบ้าง
+    แบ่งกระบวนการเป็น 7 Stage (0–6)
   </p>
 </header>
 <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
   <table class="rev-table oprins-compare-table">
     <thead><tr><th>Oprins Stage</th><th>คำอธิบาย (Oprins)</th><th>ขั้นตอนจริงของ BU102</th><th>รายละเอียดขั้นตอน</th></tr></thead>
     <tbody>
-      <tr class="stage-start band-a"><td class="mono" rowspan="1">0</td><td rowspan="1">Selection and Preparation</td><td class="placeholder">ก่อนขั้นที่ 1</td><td>งานคัดเลือกและเตรียมชิ้นส่วนพันธุ์ไผ่ต้นแบบ ก่อนตัดใส่ขวด — ยังไม่มีขั้นตอนแยกบันทึกไว้ในผังปัจจุบัน</td></tr>
+      <tr class="stage-start band-a"><td class="mono" rowspan="1">0</td><td rowspan="1">Selection and Preparation</td><td>ขั้นที่ 0 — คัดเลือกเมล็ดและกิ่งพันธุ์</td><td>งานคัดเลือกและเตรียมชิ้นส่วนพันธุ์ไผ่ต้นแบบ ก่อนตัดใส่ขวด</td></tr>
 
       <tr class="stage-start band-b"><td class="mono" rowspan="3">1</td><td rowspan="3">Initiation in Tissue Culture</td><td>ขั้นที่ 1 — ตัดชิ้นส่วนไผ่ใส่ขวด</td><td>ตัดชิ้นส่วนไผ่ (ตา/ยอด) จากต้นแม่พันธุ์ ใส่ขวดอาหารสูตร M2 ขนาด 4 oz เริ่มต้นเพาะเลี้ยงเนื้อเยื่อในสภาพปลอดเชื้อ (45 วัน)</td></tr>
       <tr class="band-b"><td>ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1</td><td>ย้ายลงขวดอาหารสูตร M2 ใหม่ขนาด 8 oz เพื่อเร่งแตกยอดและพยุงต้นให้แข็งแรง (30 วัน)</td></tr>
@@ -229,9 +221,9 @@
   <div class="report-dim-picker">
     <label for="report-dim-select">มิติของรายงาน</label>
     <select id="report-dim-select" class="report-dim-select" onchange="showReportDim(this.value)">
-      <option value="overview">ภาพรวม / สถิติทั้งกระบวนการ</option>
-      <option value="progress">ความคืบหน้าการผลิตจริง (Progress)</option>
-      <option value="deptreport">รายงานแยกตามแผนก (R&amp;D / Production)</option>
+      <option value="overview">ภาพรวมทั้งกระบวนการ</option>
+      <option value="progress">ความคืบหน้าการผลิตจริง (ภาพรวม)</option>
+      <option value="deptreport">Operation Report</option>
     </select>
   </div>
 
