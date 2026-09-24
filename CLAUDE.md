@@ -1153,6 +1153,51 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     เวอร์ชัน) ไม่มีการแก้ `actuals.js`/`flow-engine.js` เลยสักบรรทัดสำหรับ Request นี้ — ตัวเลขคำนวณด้วยมือ
     จากสูตร KPI เดิมที่มีอยู่แล้ว (ผลคูณสะสม = ผลคูณของอัตรารอดทุกตัวตามลำดับที่เกิดขึ้นจริง) ไม่ใช่ query
     ข้อมูลจริงจากไฟล์ Excel เพิ่มเติมแต่อย่างใด
+- **การ์ด "ผลจริงเทียบแผน" (`.compare-card`, `#rnd-compare`/`#production-compare`) ขยายให้ครบทุกแถวของตาราง
+  KPI ของแท็บตัวเอง (เดิมมีแค่ 2/1 การ์ดตามลำดับ ไม่ครบตาราง)** ตามคำขอผู้ใช้ "KPI Card เพิ่มและปรับเปลี่ยนตาม
+  ตามราง KPI ให้ครบ" พร้อมภาพหน้าจอ — ระหว่างตรวจสอบพบว่าการ์ดเดิมของ `#rnd-compare` มีแค่ "อัตราขยายพันธุ์
+  ต่อรอบ Sub-culture" (Multiplication Rate) กับ "Contamination สะสมทั้งกระบวนการ" เท่านั้น ไม่ครบ 5 แถวของ
+  ตาราง KPI "ฝั่ง R&D (ขั้นที่ 1–13)" ที่อยู่เหนือมัน (ขาด True-to-type/Rooting/Acclimatization Survival/
+  Hardening Survival) ส่วน `#production-compare` มีแค่ 1 การ์ด (Contamination) ไม่ครบ 8 แถวของตาราง
+  "ฝั่ง Production (ขั้นที่ 5–16)" เลย (ขาดอีก 7) — **ผู้ใช้ส่งข้อความแก้ไขทันทีว่า "ในตารางไม่มี KPI Multi"**
+  ยืนยันสิ่งที่สังเกตไว้แล้วตอนอ่านตาราง: Multiplication Rate **ไม่ใช่**หนึ่งในแถวของตาราง KPI ทั้งฝั่ง R&D (5
+  แถว) และ Production (8 แถว) เลย (ถูกตัดออกจากผลคูณสะสมโดยตั้งใจตั้งแต่ต้น เพราะเป็นอัตราเพิ่มจำนวน ไม่ใช่
+  อัตรารอด — ดูโน้ตใต้ตาราง KPI ของทั้งสองแท็บ) ดังนั้น "ทำให้การ์ดตรงกับตาราง KPI ให้ครบ" หมายถึงให้การ์ด
+  Multiplication Rate เดิมแยกออกมาต่างหาก ไม่นับเป็นหนึ่งในชุดที่ต้อง "ครบตามตาราง" — จัดลำดับการ์ดใหม่ตาม
+  ผลลัพธ์นี้:
+  - **`#rnd-compare` (6 การ์ด):** Contamination, True-to-type, Rooting, Acclimatization Survival,
+    Hardening Survival (5 การ์ดแรก **เรียงลำดับตรงกับ 5 แถวของตาราง KPI ฝั่ง R&D เป๊ะ**) ตามด้วย
+    "อัตราขยายพันธุ์ต่อรอบ Sub-culture (นอกเหนือตาราง KPI 5 แถวด้านบน)" เป็นการ์ดที่ 6 แยกต่างหาก (แก้ label
+    ให้ระบุตรงๆ ในตัวการ์ดเองว่าไม่ใช่หนึ่งในตาราง กันผู้อ่านสับสนอีก)
+  - **`#production-compare` (8 การ์ด):** Contamination, True-to-type, Rooting, Acclimatization Survival,
+    Hardening Survival, Potting 3″ Survival, Outdoor 7″ Survival, Commercial Product Rate — เรียงตรงกับ
+    8 แถวของตาราง KPI ฝั่ง Production เป๊ะ ไม่มีการ์ด Multiplication Rate เลย (ตารางฝั่ง Production เองก็ไม่มี
+    แถวนี้เหมือนกัน — ไม่ใช่ Production ไม่ทำ Sub-culture, แค่ KPI ตัวนี้ไม่ถูกนับในผลคูณสะสมของตารางไหนเลย
+    ทั้งสองฝั่ง)
+  - **ที่มาของค่า "ผลจริง" สำหรับ 4 KPI ใหม่ (True-to-type/Rooting/Acclimatization/Hardening) และอีก 3 ตัว
+    เฉพาะ Production (Potting/Outdoor/Commercial): ทั้งหมด `actualPct: null` ไม่มีข้อมูลจริงเลยสักตัว** —
+    ตรงกับข้อค้นพบเดิมที่มีอยู่แล้วในไฟล์ (ดูหัวข้อ "ข้อค้นพบสำคัญ...ต้องกรอง Type=Brance" ด้านล่าง): ล็อต
+    Brance ในข้อมูลจริงไปได้ไกลสุดแค่ขั้นที่ 6 (`leadTime.furthestRealStage`) จึงไม่มีทางมีข้อมูลจริงของขั้นที่
+    9/10B/11-12/13/14/15/16 เลยไม่ว่าจะเป็น dept ไหน — เพิ่ม field ใหม่ 7 ตัวใน `BU102_ACTUALS.byDeptReport`
+    (`trueToType`/`rootingRate`/`acclimatizationSurvival`/`hardeningSurvivalRate` ใช้ร่วมกันทั้ง 2 dept
+    เหมือน `contaminationCumulative` เดิม + `pottingSurvival`/`outdoorSurvival`/`commercialProductRate`
+    เฉพาะ Production เพราะ R&D ไม่มีขั้นที่ 14–16 เป็นของตัวเอง) แต่ละตัวมีแค่ `planPct`/`actualPct: null`/
+    `note` อธิบายเหตุผลที่ไม่มีข้อมูล — **`actualPct` เป็น `null` ไม่ใช่ `0`** เพราะ `0%` จะสื่อผิดว่ามีข้อมูล
+    จริงแล้วแต่ล้มเหลวทั้งหมด ทั้งที่ความจริงคือไม่มีล็อตไปถึงขั้นเหล่านี้เลยสักล็อตเดียว (คนละความหมายกัน
+    เหมือนที่ `durationByStage` เดิมก็แยก `null` ออกจาก "ไม่มี key" อยู่แล้วสำหรับเหตุผลเดียวกัน) — ตั้งชื่อ
+    field ว่า `hardeningSurvivalRate` (ไม่ใช่ `hardeningSurvival` เฉยๆ) เพื่อไม่ชนกับ
+    `BU102_PROGRESS.production.hardeningSurvival` ที่มีอยู่แล้ว (คนละชุดข้อมูล คนละสโคป —ตัวนั้นไม่กรอง
+    Type=Brance และมาจากแท็บอื่น ดูหมายเหตุใน field ใหม่ที่ชี้กลับไปอธิบายความต่างนี้ตรงๆ ด้วย กันมีคนเข้าใจผิด
+    ว่าเอาตัวเลขจากที่นั่นมาแทนได้)
+  - **`survivalCard(host, label, field, dir)` (flow-engine.js) เป็น helper ใหม่**ที่ทั้ง 7 การ์ดใหม่ (4 ตัวที่
+    ใช้ร่วมกัน + 3 ตัวเฉพาะ Production) เรียกใช้ร่วมกัน แทนการก็อป `compareCard()` เดิมซ้ำ 7 รอบ — จัดการ
+    `actualPct == null` ให้แสดง "ยังไม่มีข้อมูลจริง" พร้อม verdict เป็น `'check'` (สีกลาง ไม่ใช่เขียว/แดง เพราะ
+    ยังไม่มีอะไรให้เทียบผ่าน/ไม่ผ่านจริง) แยกจากกรณีมีข้อมูลจริงที่คำนวณ `'ok'`/`'off'` ตามปกติ (เทียบทิศทาง
+    `>=`/`<=` ตาม parameter `dir` เพราะ KPI ส่วนใหญ่ในกลุ่มนี้เป็น "อัตรารอดขั้นต่ำ" (`>=`) ต่างจาก
+    Contamination ที่เป็น "อัตราเสียสูงสุด" (`<=`), การ์ด Contamination เดิมไม่ได้เปลี่ยนไปใช้ helper นี้เพราะ
+    detail text ของมัน (เสีย X จาก Y ขวดที่ผ่านมือ) ไม่ตรง shape เดียวกับที่เหลือ) — ยืนยันด้วย Playwright แล้ว
+    ว่าลำดับ/label/verdict class ของทุกการ์ดทั้ง 2 แท็บตรงกับตาราง KPI ของตัวเองเป๊ะ ไม่กระทบการ์ด
+    Contamination/Multiplication Rate/ส่งมอบให้ Production/จำนวนกล้าต่อล็อต ที่มีอยู่แล้วเลย
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed

@@ -1661,6 +1661,18 @@
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     }
+    // one card per KPI-table row (Contamination/True-to-type/Rooting/Acclimatization/Hardening/
+    // Potting/Outdoor/Commercial) — all share the same "≥X%"/"≤X%" vs actual-or-none shape, so a
+    // null actualPct (no real Brance lot ever reached that stage, not a 0% failure) renders as
+    // "ยังไม่มีข้อมูลจริง" with a neutral 'check' verdict instead of a red/green one.
+    function survivalCard(host, label, field, dir){
+      var planText = (dir === '<=' ? '≤ ' : '≥ ') + field.planPct + '%';
+      var actualText = field.actualPct == null ? 'ยังไม่มีข้อมูลจริง' : field.actualPct + '%';
+      var verdict = field.actualPct == null ? 'check'
+        : (dir === '<=' ? (field.actualPct <= field.planPct ? 'ok' : 'off')
+                         : (field.actualPct >= field.planPct ? 'ok' : 'off'));
+      compareCard(host, label, planText, actualText, null, field.note, verdict);
+    }
     // one horizontal step per Stage: what it is (label), whether real Brance-lot data ever
     // reached it (dot filled vs hollow), and — for the one step with the deepest real evidence —
     // a highlighted ring, so "ทำถึงจุดไหนจริง" reads at a glance instead of scanning a table.
@@ -1735,19 +1747,27 @@
     }
 
     // ---------- R&D tab ----------
+    // card order matches the 5-row "ฝั่ง R&D (ขั้นที่ 1-13)" KPI table above it exactly
+    // (Contamination/True-to-type/Rooting/Acclimatization/Hardening) — Multiplication Rate is
+    // NOT one of those 5 rows (excluded from the cumulative product, see the table's own note),
+    // so it renders as a separate 6th card after the 5 table-matching ones, not mixed into them.
     var rndHost = document.getElementById('rnd-compare');
     if (rndHost) {
-      compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture',
-        '≥ ' + D.multiplicationRate.planX + '×', D.multiplicationRate.actualX + '×',
-        num(A.transfer.stagedBefore) + ' ขวด → ' + num(A.transfer.stagedAfter) + ' ขวด (' +
-          A.transfer.stagedRounds + ' รอบที่มี Stage กำกับ)',
-        D.multiplicationRate.note,
-        D.multiplicationRate.actualX >= D.multiplicationRate.planX ? 'ok' : 'off');
       compareCard(rndHost, 'Contamination สะสมทั้งกระบวนการ',
         '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
         'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ',
         D.contaminationCumulative.note,
         D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
+      survivalCard(rndHost, 'True-to-type', D.trueToType, '>=');
+      survivalCard(rndHost, 'Rooting', D.rootingRate, '>=');
+      survivalCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=');
+      survivalCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=');
+      compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture (นอกเหนือตาราง KPI 5 แถวด้านบน)',
+        '≥ ' + D.multiplicationRate.planX + '×', D.multiplicationRate.actualX + '×',
+        num(A.transfer.stagedBefore) + ' ขวด → ' + num(A.transfer.stagedAfter) + ' ขวด (' +
+          A.transfer.stagedRounds + ' รอบที่มี Stage กำกับ)',
+        D.multiplicationRate.note,
+        D.multiplicationRate.actualX >= D.multiplicationRate.planX ? 'ok' : 'off');
 
       durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
       durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');
@@ -1787,12 +1807,23 @@
     }
 
     // ---------- Production tab ----------
+    // card order matches the 8-row "ฝั่ง Production (ขั้นที่ 5-16)" KPI table above it exactly —
+    // no separate Multiplication Rate card here since that table doesn't have that row either
+    // (same reason as R&D's table: it's a growth rate, not a survival rate, so it's excluded
+    // from every cumulative-product KPI table on this page, not just R&D's)
     var prodHost = document.getElementById('production-compare');
     if (prodHost) {
-      compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ',
+      compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ (สาย Production)',
         '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
         null, D.contaminationCumulative.note,
         D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
+      survivalCard(prodHost, 'True-to-type', D.trueToType, '>=');
+      survivalCard(prodHost, 'Rooting', D.rootingRate, '>=');
+      survivalCard(prodHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=');
+      survivalCard(prodHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=');
+      survivalCard(prodHost, 'Potting 3″ Survival', D.pottingSurvival, '>=');
+      survivalCard(prodHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=');
+      survivalCard(prodHost, 'Commercial Product Rate', D.commercialProductRate, '>=');
 
       durationChart(document.getElementById('production-duration-chart'), 'production');
       durationOutcome(document.getElementById('production-duration-outcome'), 'production');
