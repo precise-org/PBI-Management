@@ -1,0 +1,173 @@
+<div id="process-view" hidden>
+<div class="mini-tab-row" role="tablist" aria-label="เลือกมุมมอง Process">
+  <button type="button" class="mini-tab" id="tab-process-btn" role="tab" aria-selected="true" data-subtab="cutting" onclick="showProcessTab(this)">Process</button>
+  <button type="button" class="mini-tab" id="tab-oprins-btn" role="tab" aria-selected="false" data-subtab="oprins" onclick="showProcessTab(this)">Oprins Mapping</button>
+</div>
+<div id="subtab-cutting">
+<div class="intro-toggle-row">
+  <button type="button" class="intro-toggle-btn" id="intro-toggle-btn" data-intro-label="หัวเอกสาร–สัญลักษณ์ผังงาน" onclick="toggleIntro()">ซ่อนข้อมูลนำ (หัวเอกสาร–สัญลักษณ์ผังงาน)</button>
+</div>
+<div id="intro-collapsible">
+<div class="qwp-header">
+  <div class="row r1">
+    <div class="cell"><span class="k">เรื่อง</span></div>
+    <div class="cell title-cell"><span class="v">ขั้นตอนการปฏิบัติงาน การเพาะเลี้ยงเนื้อเยื่อไผ่ (Micropropagation) — Business 102</span></div>
+    <div class="cell"><span class="k">แก้ไขครั้งที่</span><span class="v placeholder">0 (ร่าง)</span></div>
+    <div class="cell"><span class="k">หน้าที่</span><span class="v placeholder">1</span></div>
+    <div class="cell"><span class="k">จาก</span><span class="v placeholder">1</span></div>
+  </div>
+  <div class="row r2">
+    <div class="cell"><span class="k">หน่วยงาน</span><span class="v placeholder">R&amp;D / Production — PSL Bamboo Industry</span></div>
+    <div class="cell"><span class="k">รหัสเอกสาร</span><span class="v placeholder">QWP-XX (ตัวอย่าง — รอกำหนดจริง)</span></div>
+    <div class="cell"><span class="k">Doc. Rev / Date</span><span class="v placeholder">0 / รอกำหนด</span></div>
+    <div class="cell"><span class="k">Starting Date</span><span class="v placeholder">รอกำหนด</span></div>
+    <div class="cell"><span class="k">Page No</span><span class="v placeholder">1/1</span></div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-head"><span class="num">01</span><h2>รายละเอียดขั้นตอนการปฏิบัติงาน</h2></div>
+  <div class="narrative">
+    <div class="field-row"><span class="fk">วัตถุประสงค์</span><span class="fv">เพื่อกำหนดขั้นตอนการปฏิบัติงานเพาะเลี้ยงเนื้อเยื่อไผ่ (Micropropagation) ตั้งแต่การตัดชิ้นส่วนพันธุ์ไผ่ การเพิ่มจำนวนในห้องปฏิบัติการ จนถึงการส่งมอบกล้าไผ่พร้อมปลูกให้ฝ่าย Production เพื่อให้มั่นใจว่ากล้าไผ่ที่ได้มีคุณภาพ ตรงตามสายพันธุ์ และเพียงพอต่อการผลิตเชิงพาณิชย์</span></div>
+    <div class="field-row"><span class="fk">ขอบเขต</span><span class="fv">ครอบคลุมกระบวนการ Business 102 ตั้งแต่ Stage 1 (ตัดชิ้นส่วนไผ่ใส่ขวด) จนถึง Stage 16 (ส่งมอบกล้าไผ่พร้อมปลูก) รวมทั้งสายการดำเนินงานของ R&amp;D และ Production ที่แยกและมาบรรจบกันระหว่างทาง</span></div>
+    <div class="field-row"><span class="fk">เอกสารอ้างอิง</span><span class="fv"><ol>
+      <li><span class="mono placeholder">WI-102-01</span> สูตรอาหารเพาะเลี้ยงเนื้อเยื่อ (M2 / M28 / M31)</li>
+      <li><span class="mono placeholder">WI-102-02</span> การเตรียมวัสดุปลูกและ Hardening</li>
+      <li><span class="mono placeholder">FR-102-09</span> บันทึกการแบ่งผลผลิต R&amp;D / Production</li>
+    </ol></span></div>
+    <div class="field-row"><span class="fk">คำนิยาม</span><span class="fv"><dl>
+      <div><dt>1.</dt><span>M2 / M28 / M31 หมายถึง รหัสสูตรอาหารเพาะเลี้ยงเนื้อเยื่อที่ใช้ในแต่ละช่วง (เริ่มต้น / เพิ่มจำนวน / เร่งราก)</span></div>
+      <div><dt>2.</dt><span>Sub-culture หมายถึง การย้ายเนื้อเยื่อลงอาหารสูตรใหม่เพื่อเพิ่มจำนวนกลุ่มเนื้อเยื่อ</span></div>
+      <div><dt>3.</dt><span>Hardening หมายถึง การปรับสภาพกล้าไผ่จากสภาพปลอดเชื้อในขวดให้ทนต่อสภาพแวดล้อมภายนอกได้</span></div>
+      <div><dt>4.</dt><span>กล้า หมายถึง ต้นอ่อนไผ่ที่ผ่านการเร่งรากแล้ว พร้อมเข้าสู่กระบวนการ Hardening (1 กล้า ≈ 3 ยอด)</span></div>
+    </dl></span></div>
+    <div class="field-row"><span class="fk">ผู้รับผิดชอบ</span><span class="fv">นักวิจัยเพาะเลี้ยงเนื้อเยื่อ, หัวหน้าห้องปฏิบัติการ R&amp;D, เจ้าหน้าที่ขยายพันธุ์, เจ้าหน้าที่เตรียมกล้า Hardening, หัวหน้าแปลงอนุบาล, เจ้าหน้าที่แปลงอนุบาล หรือผู้ที่ได้รับมอบหมาย</span></div>
+    <div class="field-row"><span class="fk">KPI ควบคุมคุณภาพ</span><span class="fv"><div class="kpi-strip">
+      <div class="kpi-chip"><b>≤5%</b> Contamination</div>
+      <div class="kpi-chip"><b>≥4×</b> Multiplication Rate/รอบ</div>
+      <div class="kpi-chip"><b>≥85%</b> Rooting</div>
+      <div class="kpi-chip"><b>≥90%</b> Acclimatization Survival</div>
+      <div class="kpi-chip"><b>≥95%</b> Hardening Survival</div>
+      <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
+    </div></span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">02</span><h2>ทะเบียนประวัติเอกสาร</h2></div>
+  <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+    <table class="rev-table">
+      <thead><tr><th>แก้ไขครั้งที่</th><th>หน้าที่</th><th>รายการแก้ไข</th><th>ผู้อนุมัติ</th><th>วันที่อนุมัติใช้</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">0</td><td>ทั้งหมด</td><td class="placeholder">ฉบับเริ่ม — จัดทำจาก Process_PSL102_Data.xlsx</td><td class="placeholder">รอผู้อนุมัติ</td><td class="placeholder">รอกำหนด</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">03</span><h2>สัญลักษณ์ในผังงาน (Legend)</h2></div>
+  <div class="legend">
+    <div class="legend-item"><span class="li-icon li-term"></span>จุดเริ่มต้น/สิ้นสุด (Terminator)</div>
+    <div class="legend-item"><span class="li-icon li-proc"></span>ขั้นตอนกระบวนการ (Process)</div>
+    <div class="legend-item"><span class="li-icon li-dec"></span>จุดตัดสินใจ/แยกสาย (Decision)</div>
+    <div class="legend-item"><span class="li-icon li-ellipse">ขั้นที่ N</span>เลขขั้นตอน (Step No.)</div>
+    <div class="legend-item"><span class="li-icon li-callout">%</span>Callout — สัดส่วนการแบ่งสาย</div>
+    <div class="legend-item"><span class="li-icon li-conn">Ⓐ</span>Connector — จุดอ้างอิงข้ามระยะไกลแทนเส้นยาว</div>
+    <div class="legend-item"><span class="li-icon li-doc"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 12.5 Q4 11 5 12.5 T7 12.5 T9 12.5 T11 12.5 T13 12.5" fill="none" stroke="currentColor" stroke-width="1"/></svg></span>เอกสารอ้างอิง (Document)</div>
+  </div>
+</section>
+</div>
+
+<section class="section">
+  <div class="section-head"><span class="num">04</span><h2>ขั้นตอนการปฏิบัติงาน (Quality Work Procedure)</h2></div>
+  <!-- <p class="section-note" style="margin-bottom:12px;">
+    ผังนี้แบ่งตามพื้นที่ปฏิบัติงานเป็น 2 โซน — <b>ในห้อง LAB</b> (ขั้นที่ 1–10B, ~285 วัน) ทำงานในสภาพปลอดเชื้อ เลี้ยงในขวดอาหารสูตร M2/M28/M31
+    และ <b>นอกห้อง LAB</b> (ขั้นที่ 11–16, ~242 วัน) ย้ายออกจากขวดสู่วัสดุปลูกในโรงเรือนและแปลงอนุบาล จุดเปลี่ยนโซนอยู่ที่ขั้นที่ 11 (ปรับอุณหภูมิ เตรียม Hardening)
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    ในแกนแผนก: <b>ขั้นที่ 1–9 เป็นของ R&amp;D ทั้งหมด</b> — Production ยังไม่เข้ามาในช่วงนี้
+    ที่ขั้นที่ 9 R&amp;D แบ่งผลผลิตของตนเป็น 40% (เก็บไว้เอง) และ 60% (ส่งมอบให้ Production)
+    <b>Production เริ่มงานที่จุดแบ่งขั้นที่ 10 ของตนเอง</b> โดยรับ 60% นั้นมาแบ่งครึ่ง 50/50 เสมอ
+    ส่วน R&amp;D ก็นำ 40% ของตนมาแบ่งครึ่ง 50/50 เช่นกัน — ได้เป็นสาย 10A (แม่พันธุ์) และสาย 10B (เร่งราก)
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    สาย Sub-culture #1–#5 ของ Production ที่เห็นในผัง <b>เกิดจากการวนลูปของ 10A</b> ที่ย้อนกลับมาเข้าขั้นที่ 5 ผ่านจุดเชื่อม Ⓐ
+    ไม่ได้รับต่อมาจากขั้นที่ 4 ของ R&amp;D — ผลผลิตขั้นที่ 9 ของสายนี้จะไหลกลับเข้าจุดแบ่ง 50/50 ของ Production เอง
+    วนเป็นรอบไปเรื่อยๆ ส่วนสาย 10B ของทั้ง 2 ฝ่ายเดินต่อไปยัง Hardening ของตนเอง ก่อนมารวมกันที่ขั้นที่ 14
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    <b>การวนลูปแม่พันธุ์:</b> ขั้นที่ 10A (คัดแม่พันธุ์) วนกลับไปเริ่มที่ขั้นที่ 5 (Sub-culture #1) ผ่านจุดเชื่อม Ⓐ
+    ทำซ้ำได้สูงสุดประมาณ <b>3 ปี</b> นับจากรอบแรก จากนั้นต้องตั้งต้นเพาะเลี้ยงใหม่จากขั้นที่ 1 เพื่อรักษาความตรงสายพันธุ์ (True-to-type ≥99%)
+  </p> -->
+  <div class="focus-bar">
+  <select id="dept-focus-select" class="dept-focus-select" aria-label="เลือกมุมมองแผนก" onchange="setFocus(this.value)">
+    <option value="main">Main Process (กระบวนการหลัก)</option>
+    <option value="rd">R&amp;D Process</option>
+    <option value="prod">Production Process</option>
+  </select>
+  <div class="focus-tabs" role="tablist" data-group="phase" aria-label="โฟกัสดูเฉพาะพื้นที่ปฏิบัติงาน"></div>
+  </div>
+  <p class="publish-status" id="process-publish-status" hidden></p>
+  <div class="flow-scroll">
+    <div class="flow-grid" id="flow-grid"></div>
+  </div>
+  <p class="section-note" id="dept-color-note"></p>
+</section>
+
+<section class="section">
+  <div class="section-head"><span class="num">05</span><h2>การอนุมัติเอกสาร</h2></div>
+  <div class="signoff">
+    <div class="field"><span class="label">ผู้จัดทำ</span><span class="signee-name">คุณเอฟ Digital Process</span><span class="line"></span></div>
+    <div class="field"><span class="label">Process Owner</span><span class="signee-name">คุณเก่ง BU102</span><span class="line"></span></div>
+  </div>
+</section>
+</div>
+
+<div id="subtab-oprins" hidden>
+<header class="report-header">
+  <span class="eyebrow">Reference Mapping</span>
+  <h1>เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h1>
+  <p class="sub">
+    Oprins Plant NV (เบลเยียม) เป็นผู้พัฒนาโพรโทคอลการเพาะเลี้ยงเนื้อเยื่อไผ่เชิงพาณิชย์ต้นแบบ (Gielis &amp; Oprins, 2002)
+    แบ่งกระบวนการเป็น 7 Stage (0–6)
+  </p>
+</header>
+<div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+  <table class="rev-table oprins-compare-table">
+    <thead><tr><th>Oprins Stage</th><th>คำอธิบาย (Oprins)</th><th>ขั้นตอนจริงของ BU102</th><th>รายละเอียดขั้นตอน</th><th>KPI</th></tr></thead>
+    <tbody>
+      <tr class="stage-start band-a"><td class="mono" rowspan="1">0</td><td rowspan="1">Selection and Preparation</td><td>ขั้นที่ 0 — คัดเลือกเมล็ดและกิ่งพันธุ์</td><td>งานคัดเลือกและเตรียมชิ้นส่วนพันธุ์ไผ่ต้นแบบ ก่อนตัดใส่ขวด</td><td class="mono">—</td></tr>
+
+      <tr class="stage-start band-b"><td class="mono" rowspan="3">1</td><td rowspan="3">Initiation in Tissue Culture</td><td>ขั้นที่ 1 — ตัดชิ้นส่วนไผ่ใส่ขวด</td><td>ตัดชิ้นส่วนไผ่ (ตา/ยอด) จากต้นแม่พันธุ์ ใส่ขวดอาหารสูตร M2 ขนาด 4 oz เริ่มต้นเพาะเลี้ยงเนื้อเยื่อในสภาพปลอดเชื้อ (45 วัน)</td><td class="mono" rowspan="4">Contamination ≤5%<br><span class="oprins-kpi-note">(เป้าเดียวรวมขั้นที่ 1–4)</span></td></tr>
+      <tr class="band-b"><td>ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1</td><td>ย้ายลงขวดอาหารสูตร M2 ใหม่ขนาด 8 oz เพื่อเร่งแตกยอดและพยุงต้นให้แข็งแรง (30 วัน)</td></tr>
+      <tr class="band-b"><td>ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2</td><td>เปลี่ยนขวดอาหารสูตร M2 ซ้ำอีกครั้ง เพราะสารอาหารเดิมหมด เพื่อเร่งยอดต่อเนื่อง (30 วัน)</td></tr>
+
+      <tr class="stage-start band-a"><td class="mono" rowspan="7">2</td><td rowspan="7">In vitro propagation</td><td>ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3</td><td>เปลี่ยนเป็นอาหารสูตร M28 ขวด 8 oz เพื่อเร่งยอดและเริ่มเพิ่มจำนวนกลุ่มเนื้อเยื่อ (30 วัน)</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 5 — Sub-culture #1</td><td>ย้ายกลุ่มเนื้อเยื่อลงอาหารสูตร M28 ใหม่ เพิ่มจำนวนรอบแรก (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 6 — Sub-culture #2</td><td>Sub-culture ต่อเนื่องด้วยอาหารสูตร M28 ขวด 12 oz เพิ่มจำนวนรอบที่ 2 (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 7 — Sub-culture #3</td><td>Sub-culture รอบที่ 3 เพิ่มจำนวนกลุ่มเนื้อเยื่อต่อเนื่อง (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 8 — Sub-culture #4</td><td>Sub-culture รอบที่ 4 เพิ่มจำนวนกลุ่มเนื้อเยื่อต่อเนื่อง (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 9 — Sub-culture #5</td><td>Sub-culture รอบที่ 5 — จุดแบ่งผลผลิต 40% เก็บไว้เอง (R&amp;D) และ 60% ส่งมอบ Production (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ<br>True-to-type ≥99%</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 10A — คัดแม่พันธุ์</td><td>คัดกลุ่มเนื้อเยื่อเป็นแม่พันธุ์ต่อ แล้ววนกลับไปขั้นที่ 5 ผ่านจุดเชื่อม Ⓐ เพื่อรักษาสายพันธุ์ (ทำซ้ำได้ ~3 ปี) (21 วัน)</td><td class="mono">True-to-type ≥99%</td></tr>
+
+      <tr class="stage-start band-b"><td class="mono" rowspan="1">3</td><td rowspan="1">Preparation for transplanting in greenhouse</td><td>ขั้นที่ 10B — เร่งราก (Rooting)</td><td>เปลี่ยนเป็นอาหารสูตร M31 กระตุ้นการออกราก เตรียมกล้าก่อนออกจากขวด ยังอยู่ในสภาพปลอดเชื้อ (45 วัน)</td><td class="mono">Rooting ≥85%</td></tr>
+
+      <tr class="stage-start band-a"><td class="mono" rowspan="3">4</td><td rowspan="3">Planting in Lab Greenhouse</td><td>ขั้นที่ 11 — ปรับอุณหภูมิ เตรียม Hardening</td><td>นำขวดออกจากห้องเลี้ยงสู่อุณหภูมิห้องปกติ เตรียมกล้าก่อนนำไปทำ Hardening (1 วัน)</td><td class="mono" rowspan="2">Acclimatization Survival ≥90%<br><span class="oprins-kpi-note">(เป้าเดียวรวมขั้นที่ 11–12)</span></td></tr>
+      <tr class="band-a"><td>ขั้นที่ 12 — ล้างราก + แช่ยากันเชื้อรา</td><td>ล้างวุ้นออกจากรากด้วยน้ำสะอาด 3 รอบ แล้วแช่น้ำยากันเชื้อรา 5 นาที (1 วัน)</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 13 — Hardening ลงตะกร้า</td><td>ปลูกกล้าลงวัสดุแกลบดำ+ทรายในตะกร้า ปรับสภาพให้ทนต่อสภาพแวดล้อมนอกขวด (45 วัน)</td><td class="mono">Hardening Survival ≥95%</td></tr>
+
+      <tr class="stage-start band-b"><td class="mono" rowspan="2">5</td><td rowspan="2">Potting and Nursery Care</td><td>ขั้นที่ 14 — ย้ายลงถุง 3 นิ้ว</td><td>ย้ายกล้าจากตะกร้าลงถุงปลูกขนาด 3 นิ้ว วัสดุแกลบดำ+ทราย (75 วัน)</td><td class="mono">Potting 3&Prime; Survival ≥95%</td></tr>
+      <tr class="band-b"><td>ขั้นที่ 15 — เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</td><td>เปลี่ยนถุงปลูกเป็นขนาด 7 นิ้ว ดินสูตร 3 ย้ายออกดูแลกลางแจ้ง (120 วัน)</td><td class="mono">Outdoor 7&Prime; Survival ≥92%</td></tr>
+
+      <tr class="stage-start band-a"><td class="mono" rowspan="1">6</td><td rowspan="1">Finished Product</td><td>ขั้นที่ 16 — เลี้ยงจนสูง 100 ซม.</td><td>ดูแลต่อจนต้นกล้าสูงถึง 100 ซม. พร้อมส่งมอบเพื่อปลูกเชิงพาณิชย์</td><td class="mono">Commercial Product Rate ≥95%</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="section-note" style="margin-top:10px;">
+  Oprins Stage 0–3 (เตรียมชิ้นส่วน + เพาะเลี้ยงในขวด) ตรงกับโซน <b>ในห้อง LAB</b> ของผังนี้พอดี ส่วน Stage 4–6 (ปลูกลงวัสดุจริง) ตรงกับโซน <b>นอกห้อง LAB</b>
+  — การจับคู่นี้เป็นการวิเคราะห์เบื้องต้นจากสูตรอาหารที่เปลี่ยน (M2 → M28 → M31 → วัสดุปลูก) และตำแหน่งทางกายภาพของกล้าไผ่ ยังไม่ใช่เอกสารที่ได้รับการยืนยันจาก Oprins โดยตรง
+  คอลัมน์ "KPI" อ้างอิงเป้าหมายเดียวกันกับตาราง KPI ในหน้าภาพรวม/Report ทุกประการ (ไม่ได้กำหนดขึ้นใหม่) — <b>เซลล์ที่รวมหลายแถวเข้าด้วยกัน (Contamination ≤5% ครอบคลุมขั้นที่ 1–4, Acclimatization Survival ≥90% ครอบคลุมขั้นที่ 11–12) คือเป้าหมายเดียวที่ใช้ร่วมกันตลอดทั้งช่วงนั้น ไม่ใช่คนละเป้าหมายที่ต้องบวก/คูณสะสมต่อกันเอง</b> (เช่น Contamination <b>ไม่ใช่</b> 5%×4 ขั้นตอน = 20% แต่คือ ≤5% รวมเดียวกันทั้งช่วง ตรงกับที่ตาราง KPI หน้าภาพรวมคำนวณผลคูณสะสมไว้ที่ 95.00% เป็นค่าเดียว ไม่ใช่ (95%)⁴) — ขั้นที่ 5–9 มี Multiplication Rate กำกับเพิ่ม (เป็นอัตราเพิ่มจำนวน<b>ต่อรอบ</b> ไม่ใช่อัตรารอด จึงต้องผ่านเกณฑ์ ≥4× แยกกันในทุกรอบ ไม่รวมอยู่ในผลคูณสะสมของ KPI ตัวอื่น), ขั้นที่ 9 มี True-to-type กำกับเพิ่มก่อนแบ่งสาย R&amp;D/Production (ตรวจซ้ำอีกครั้งที่ขั้นที่ 10A ทุกรอบที่วนกลับ เพื่อรักษาความตรงสายพันธุ์ตลอดช่วงที่ทำซ้ำได้ ~3 ปี — เป็นคนละจุดตรวจกับที่ขั้นที่ 9), ขั้นที่ 14–16 เป็นเป้าหมายฝั่ง Production เอง (ดูตาราง KPI แยกตามแผนกที่หน้า Report ▸ Operation Report)
+</p>
+</div>
+</div>

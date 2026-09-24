@@ -18,6 +18,42 @@
 - `BU102/` — Micropropagation เต็มรูปแบบ: `index.html`, `stage-details.js`, `flow-data.js`, `actuals.js`
   (ผัง Organization — ดูหัวข้อด้านล่าง) — **`overrides.js` ถูกลบออกจาก repo แล้ว** ตั้งแต่ผัง Process ย้าย
   ไป Supabase (ดูหัวข้อ "ผัง Process" ด้านล่าง) — `flow-data.js` เหลือแค่ `{bu, hasProcessDb: true}`
+  — **`index.html` ตอนนี้เป็นแค่ "shell" บาง (header/sidebar/dialog ที่ใช้ร่วมกัน + script tags) ไม่มี
+  เนื้อหาของแต่ละเมนูฝังอยู่ในไฟล์นี้โดยตรงแล้ว** — เนื้อหาจริงของ 3 เมนู (ผัง Organization/ผังกระบวนการ/
+  Report) แยกออกเป็นคนละไฟล์ในโฟลเดอร์ **`BU102/views/`**: `org-view.html`, `process-view.html`,
+  `report-view.html` (แต่ละไฟล์คือ markup ของ `<div id="xxx-view">...</div>` ทั้งก้อน รวม wrapper div/id/
+  `hidden` attribute ของตัวเองด้วย ไม่ใช่แค่เนื้อในลอยๆ) — `index.html` โหลดทั้ง 3 ไฟล์เข้ามาด้วย
+  `pslLoadView(src)` (นิยามอยู่ต้น `<body>`, ก่อนปุ่มเมนู sidebar) ซึ่งทำงานแบบเดียวกับ `pslLoadScript()`
+  เดิมที่มีอยู่แล้วท้ายไฟล์เป๊ะ (ทั้งคู่เป็น `document.write` ที่รันสด**ระหว่าง parse** ไม่ใช่หลัง
+  `DOMContentLoaded`) ต่างแค่ `pslLoadView` fetch เนื้อหา HTML มาด้วย **synchronous XHR** ก่อนแล้วค่อย
+  `document.write` ผลลัพธ์ (แทนที่จะ `document.write` แค่ `<script src>` tag เฉยๆ) — เจตนา: ให้
+  `flow-engine.js`/`org-chart.js` (โหลดทีหลังสุดท้าย ท้าย `<body>`)ยังเจอ DOM ของทั้ง 3 view ครบเหมือนเดิม
+  ทุกประการตอนที่มันรัน ไม่ต้องแก้ initialization logic ของทั้งสองไฟล์นั้นแม้แต่บรรทัดเดียว — พฤติกรรม SPA เดิม
+  (สลับเมนูด้วย `showView()` ทันทีไม่ reload, ไม่เสีย Supabase session/state/Realtime subscription) จึง
+  **เหมือนเดิมทุกประการ** ไม่ใช่กลายเป็น multi-page site — ต้อง sync XHR เท่านั้น (ไม่ใช่ `fetch()` แบบ async)
+  เพราะ `document.write` ที่เรียกหลังจาก parser วิ่งผ่านจุดนั้นไปแล้ว (เช่นถ้ารอ Promise/fetch resolve
+  ก่อนค่อยเรียก) จะ**ล้างทั้งหน้าทิ้ง**แทนที่จะแทรกเนื้อหาตรงตำแหน่งเดิม (พฤติกรรมมาตรฐานของ
+  `document.write` ที่เรียกหลัง document parse เสร็จแล้ว) — sync XHR เป็น API ที่ deprecated แต่เป็นทาง
+  เดียวที่ยังคง pattern การโหลดแบบ `document.write` เดิมของเว็บนี้ไว้ได้ ไม่ต้องรื้อ init logic ทั้งเว็บ —
+  ใช้งานได้เฉพาะตอนเสิร์ฟผ่าน http(s) เท่านั้น (ตัวแปร `pslBust` เดิมที่เช็ค `location.protocol` อยู่แล้ว
+  ก็เป็นสัญญาณเดียวกัน — เปิดไฟล์ตรงๆ ผ่าน `file://` บางเบราว์เซอร์บล็อก XHR ข้ามไฟล์ในเครื่องอยู่แล้ว
+  เป็นข้อจำกัดเดิมของเว็บนี้ ไม่ใช่ของใหม่จากการเปลี่ยนนี้) — **เหตุผลที่ทำ:** ผู้ใช้แจ้งว่า `index.html`
+  เดิมยาวเกินไป (81KB, ผัง Report คนเดียวมี markup กว่า 450 บรรทัด) หาจุดที่ต้องแก้ยาก — แยกไฟล์นี้ทำให้
+  แต่ละเมนูมีไฟล์ของตัวเอง หาง่ายขึ้นทันที โดยไม่กระทบพฤติกรรมเว็บเลยแม้แต่นิดเดียว — ยืนยันด้วย
+  Playwright แล้วว่า: ทั้ง 3 view โหลดมาอยู่ใน DOM ครบ (`#org-view`/`#process-view`/`#report-view`),
+  default view ยังเป็น org (`org-view` ไม่มี `hidden`) ตรงตามเดิม, สลับเมนู 3 ปุ่มทำงานถูกต้อง (`hidden`
+  toggle ถูก element), sub-tab ภายใน view ที่ย้ายมา (Oprins Mapping, R&D/Production Report) ยังสลับได้
+  ปกติ, `+เพิ่มกล่อง Process` dialog ยังเปิด/populate dropdown ได้ปกติ (37 ตัวเลือก), R&D Dashboard
+  KPI card ยัง render 6 การ์ดถูกต้อง — ไม่มี error ใหม่ใน console เลย — **เฉพาะ BU102 เท่านั้น** ที่แยกไฟล์
+  แบบนี้ในรอบนี้ (ตามคำขอผู้ใช้ที่ระบุ BU102 ตรงๆ) — BU101/BU103/BU104 ยังเป็น `index.html` ไฟล์เดียวแบบเดิม
+  ทุกประการ ยังไม่ได้ทำแบบเดียวกัน (ไฟล์เล็กกว่ามาก ยังไม่มีปัญหาเดียวกัน) — ถ้าจะทำ BU อื่นในอนาคตใช้
+  pattern เดียวกันนี้ได้เลย (ย้ายเนื้อ `#xxx-view` ออกไปเป็น `BU10X/views/xxx-view.html` แล้วแทนที่ด้วย
+  `pslLoadView('views/xxx-view.html')` ใน `index.html` ของ BU นั้น)
+  — **ผลกระทบต่อขั้นตอน publish Artifact preview (ดูหัวข้อ "ขั้นตอนการทำงาน" ด้านล่าง):** ต้องเพิ่ม
+  ไฟล์ `views/*.html` เข้าไปใน `files` ของ Artifact ด้วย **และ**ต้องแก้ path ใน `pslLoadView(...)` ของ
+  สำเนาที่จะ publish จาก `'views/xxx-view.html'` เป็น `'xxx-view.html'` เปล่าๆ (sed แทนที่คู่กับที่ตัด `../`
+  ออกจาก path อื่นๆ อยู่แล้ว) เพราะ Artifact publish วางไฟล์ที่แนบมาแบบ flat ไม่มีโฟลเดอร์ย่อยตามที่ path
+  จริงคาดไว้
 - `flow-engine.js` (root) — เอนจินกลางที่ทุก BU ใช้ร่วมกัน (เดิมชื่อ `BU102/app.js`) — ข้อมูลผัง Process
   อ่าน/เขียนจาก Supabase โดยตรง ไม่มี localStorage/git diff เหลืออยู่แล้ว (ดูหัวข้อ "ผัง Process" ด้านล่าง)
 - `org-chart.js` (root) — เอนจินผัง Organization กลาง (แยกจาก flow-engine.js แต่ reuse
@@ -42,10 +78,15 @@
    รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
    พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `supabase-client.js`,
-   `stage-details.js`, `flow-data.js`, `actuals.js`) ผ่าน `files` —
+   `stage-details.js`, `flow-data.js`, `actuals.js`, และตั้งแต่แยกไฟล์ต่อเมนูแล้ว — ดูหัวข้อ
+   "โครงสร้าง" ▸ `BU102/` — ต้องเพิ่ม `BU102/views/org-view.html`, `process-view.html`,
+   `report-view.html` ด้วยเสมอ) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../supabase-client.js` /
    `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish
-   ทุกไฟล์แบบ flat — **หน้า preview จะล็อกอินไม่ได้จริงถ้ายังไม่ได้ใส่ URL/anon key จริงใน
+   ทุกไฟล์แบบ flat — **ต้องแก้ path ใน `pslLoadView(...)` ของสำเนาด้วยเช่นกัน** (`'views/xxx-view.html'`
+   → `'xxx-view.html'` เปล่าๆ, sed แทนที่คู่กับที่ตัด `../` ออกจากไฟล์อื่น) ไม่งั้น preview จะขึ้นหน้าเปล่า
+   (fetch 404 เพราะไปหาที่ path `views/xxx-view.html` ที่ไม่มีในโฟลเดอร์ flat ของ Artifact) —
+   **หน้า preview จะล็อกอินไม่ได้จริงถ้ายังไม่ได้ใส่ URL/anon key จริงใน
    `supabase-client.js`** (ดูหัวข้อ "ฐานข้อมูล (Supabase)") ทดสอบ UI ที่ไม่ต้องล็อกอินได้ตามปกติ
 3. commit → `git push codeberg pages` → รอสัก 10–30 วินาทีให้ webhook ทำงาน
    → `curl` เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL
