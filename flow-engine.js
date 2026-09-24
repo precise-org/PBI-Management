@@ -1691,6 +1691,13 @@
           '<div class="kpi-dash-value-block"><span class="kpi-dash-value-label">เป้าหมายตาม PROCESS</span><span class="kpi-dash-value">' + opts.plan + '</span></div>' +
           '<div class="kpi-dash-value-block"><span class="kpi-dash-value-label">ผลจริง</span><span class="kpi-dash-value ' + (opts.actualClass || '') + '">' + opts.actualHtml + '</span></div>' +
         '</div>' +
+        // secondary type breakdown (Seed, when a card also reports Brance as its headline actual)
+        // renders as its own compact row BELOW the main target/actual grid, not squeezed into the
+        // "ผลจริง" column as a second stacked line — that earlier approach broke the card's
+        // single-number visual rhythm (target and headline actual no longer sat on the same
+        // baseline/size once actual grew to two lines) per the user's direct UX complaint with a
+        // screenshot ("แบบที่ฉันทำในส่วนเนื้อหา KPI จะไม่ได้วางแบบนี้").
+        (opts.secondaryHtml ? '<div class="kpi-dash-secondary">' + opts.secondaryHtml + '</div>' : '') +
         (opts.note ? '<p class="kpi-dash-note">' + opts.note + '</p>' : '');
       if (opts.tooltip) card.title = opts.tooltip;
       host.appendChild(card);
@@ -1736,13 +1743,12 @@
     document.addEventListener('click', function(evt){
       if (evt.target.classList && evt.target.classList.contains('modal-overlay')) evt.target.hidden = true;
     });
-    // one colored line inside .compare-actual for a single lot Type (Brance/Seed) — used by cards
-    // that report both types side by side instead of merging them into one number, per the user's
-    // explicit request to include Seed-line data in the R&D lab report while keeping it visually
-    // distinct from Brance rather than combined into a single misleading average.
-    function typedLine(label, text, ok){
+    // one small pill for a kpiDashCard()'s "secondary" row (see kpiDashCard's own comment) — a
+    // demoted, visually lighter companion to the card's single headline actual value, not a
+    // second value competing for the same space/weight.
+    function secondaryTypeChip(label, text, ok){
       var cls = ok == null ? 'is-check' : (ok ? 'is-ok' : 'is-off');
-      return '<span class="compare-actual-type ' + cls + '"><b>' + esc(label) + '</b> ' + esc(text) + '</span>';
+      return '<span class="kpi-dash-secondary-chip ' + cls + '"><b>' + esc(label) + '</b> ' + esc(text) + '</span>';
     }
     // one card per KPI-table row (Contamination/True-to-type/Rooting/Acclimatization/Hardening/
     // Potting/Outdoor/Commercial) — all share the same "≥X%"/"≤X%" vs actual-or-none shape, so a
@@ -1953,14 +1959,17 @@
       // replacing the old compareCard()/survivalCard() layout for this grid only — Production's
       // #production-compare keeps the original .compare-card design untouched. Card order still
       // matches the 5-row KPI table exactly, Multiplication Rate still 6th/separate — see the
-      // comment above this block for why. Contamination/Multiplication Rate keep the Brance vs
-      // Seed dual-line "ผลจริง" (typedLine()) from the earlier Seed-inclusion request; the other
-      // 4 cards go through survivalDashCard() same as before, just targeting the new markup.
+      // comment above this block for why. Contamination/Multiplication Rate keep Brance as the
+      // headline "ผลจริง" value (matching the single-number rhythm of every other card) with Seed
+      // demoted to a secondaryTypeChip() row underneath — see kpiDashCard()'s own comment for why
+      // this replaced an earlier two-stacked-lines-in-one-column layout. The other 4 cards go
+      // through survivalDashCard() same as before, just targeting the new markup.
       var C = D.contaminationCumulative;
       var cBranceOk = C.actualPct <= C.planPct, cSeedOk = C.seed.actualPct <= C.planPct;
       var rndContamCard = kpiDashCard(rndHost, {
         title: 'Contamination', step: 'ขั้นที่ 1–9', plan: '≤ ' + C.planPct + '%',
-        actualHtml: typedLine('กิ่งพันธุ์ (Brance)', C.actualPct + '%', cBranceOk) + typedLine('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
+        actualHtml: esc(C.actualPct + '%'), actualClass: cBranceOk ? 'is-ok' : 'is-off',
+        secondaryHtml: secondaryTypeChip('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
         verdict: cBranceOk && cSeedOk ? 'ok' : (cBranceOk || cSeedOk ? 'mixed' : 'off'),
         note: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ (กิ่งพันธุ์)'
       });
@@ -1973,7 +1982,8 @@
       var mBranceOk = M.actualX >= M.planX, mSeedOk = M.seed.actualX >= M.planX;
       var rndMultCard = kpiDashCard(rndHost, {
         title: 'Multiplication Rate', step: 'ขั้นที่ 5–9', plan: '≥ ' + M.planX + ' เท่า',
-        actualHtml: typedLine('กิ่งพันธุ์ (Brance)', M.actualX + '×', mBranceOk) + typedLine('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
+        actualHtml: esc(M.actualX + '×'), actualClass: mBranceOk ? 'is-ok' : 'is-off',
+        secondaryHtml: secondaryTypeChip('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
         verdict: mBranceOk && mSeedOk ? 'ok' : (mBranceOk || mSeedOk ? 'mixed' : 'off'),
         note: num(A.transfer.stagedBefore) + '→' + num(A.transfer.stagedAfter) + ' ขวด (' + A.transfer.stagedRounds + ' รอบ, กิ่งพันธุ์) · ' +
           num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด (' + M.seed.stagedRounds + ' รอบ, เมล็ด)'
