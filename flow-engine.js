@@ -1836,48 +1836,66 @@
         '<div class="spc-outcome-body"><span class="spc-outcome-plan">' + planText + '</span>' + actualHtml + '</div>';
     }
 
-    // Contamination bar chart for the R&D Dashboard — real per-cause breakdown (initial-culture
-    // contamination / transfer contamination / died-outright lots), NOT a per-numbered-step 1-6
-    // breakdown: only steps 1, 2 and 6 have any Brance 'state' tag in the source data at all (see
-    // this file's own header note), so a smooth bar per step 1-6 would have to invent values for
-    // steps 3-5 that don't exist. These 3 cause categories are exactly A.losses.breakdown, so the
-    // 3 bars sum to the same 33.7% already published everywhere else on this page.
-    function renderContaminationCauseChart(host, badgeEl){
+    // Contamination bar chart for the R&D Dashboard — laid out by the KPI's OWN defined step
+    // range (ขั้นที่ 1-9, matching the KPI table's "เกิดขึ้นที่ขั้นตอน: ขั้นที่ 1-9" row) so the axis
+    // never depends on which steps happen to have data yet. Per the user's explicit correction to
+    // an earlier by-cause version ("ให้วางข้อมูลกราฟตาม KPI ไม่วางตามข้อมูลที่มี...อันไหนไม่มีข้อมูลก็ให้
+    // เว้นไปก่อน"): only step 1 gets a real bar (BU102_PROGRESS.rnd.byType.Brance.init.pctContaminated,
+    // 34.5% — the one per-step number in the source data that's cleanly attributable to a single
+    // numbered step; steps 2 and 6 only have a 'state' tag on the Transfer sheet, and that tag is
+    // NOT reliably tied to sequence position — see durationNote — so they render as an explicit
+    // "ยังไม่มีข้อมูล" placeholder rather than a guessed value). The single dashed line is the ONE
+    // ≤5% target for the WHOLE 1-9 span (matching the KPI table's one-row-for-the-whole-range
+    // treatment, and the Oprins-table fix's same non-additive principle) — it is not a per-step
+    // budget, so a step's real bar (34.5%) can and does sit far above it without implying the
+    // other 8 steps also get a 5% allowance each.
+    function renderContaminationByStepChart(host, badgeEl){
       if (!host) return;
       var C = D.contaminationCumulative;
-      var total = A.losses.totalHandled;
-      var cats = A.losses.breakdown.map(function(b){
-        var pct = Math.round(1000 * b.bottles / total) / 10;
-        var short = b.label.indexOf('เพาะเลี้ยงเริ่มต้น') >= 0 ? 'เริ่มต้น (ขั้นที่ 1)'
-          : b.label.indexOf('ตายหมด') >= 0 ? 'ล็อตตายหมด' : 'เปลี่ยนอาหาร';
-        return { label: b.label, short: short, pct: pct, bottles: b.bottles };
+      var branceInit = window.BU102_PROGRESS && window.BU102_PROGRESS.rnd &&
+        window.BU102_PROGRESS.rnd.byType && window.BU102_PROGRESS.rnd.byType.Brance &&
+        window.BU102_PROGRESS.rnd.byType.Brance.init;
+      var step1Pct = branceInit ? branceInit.pctContaminated : null;
+      var steps = [1,2,3,4,5,6,7,8,9].map(function(n){
+        return n === 1 && step1Pct != null
+          ? { step: n, pct: step1Pct, bottles: branceInit.contaminated, total: branceInit.started }
+          : { step: n, pct: null };
       });
-      var maxVal = Math.max(C.planPct, Math.max.apply(null, cats.map(function(c){ return c.pct; })));
+      var maxVal = Math.max(C.planPct, step1Pct || 0);
       var chartMax = Math.max(5, Math.ceil(maxVal * 1.2 / 5) * 5);
-      var W = 380, H = 200, padL = 10, padR = 10, padT = 26, padB = 32;
+      var W = 420, H = 210, padL = 10, padR = 10, padT = 30, padB = 32;
       var plotW = W - padL - padR, plotH = H - padT - padB;
-      var slot = plotW / cats.length, barW = slot * 0.46;
+      var slot = plotW / steps.length, barW = slot * 0.5;
       function yFor(v){ return padT + plotH - (v / chartMax) * plotH; }
       var baseline = padT + plotH;
-      var bars = cats.map(function(c, i){
-        var cx = padL + slot * i + slot / 2;
-        var x = cx - barW / 2, y = yFor(c.pct), h = baseline - y;
-        return '<rect class="mini-chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" rx="3" fill="#9B2C2C">' +
-            '<title>' + esc(c.label) + ': ' + c.pct + '% (' + num(c.bottles) + ' ขวด จาก ' + num(total) + ' ที่ผ่านมือ)</title></rect>' +
-          '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + c.pct + '%</text>' +
-          '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 12).toFixed(1) + '" text-anchor="middle">' + esc(c.short) + '</text>';
+      var bars = steps.map(function(s){
+        var cx = padL + slot * (s.step - 1) + slot / 2;
+        if (s.pct == null) {
+          var eh = 5;
+          // no floating "no data" text per bar (9 slots is too tight for Thai text without
+          // overlapping its neighbors) — the dashed hollow rect + tooltip carries the meaning,
+          // same "dashed = no evidence" convention as durationChart's hollow marker.
+          return '<rect class="mini-chart-bar-empty" x="' + (cx - barW / 2).toFixed(1) + '" y="' + (baseline - eh).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + eh + '">' +
+              '<title>ขั้นที่ ' + s.step + ': ยังไม่มีข้อมูลจริงรายขั้นนี้</title></rect>' +
+            '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 12).toFixed(1) + '" text-anchor="middle">ขั้นที่ ' + s.step + '</text>';
+        }
+        var x = cx - barW / 2, y = yFor(s.pct), h = baseline - y;
+        return '<rect class="mini-chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" fill="#9B2C2C">' +
+            '<title>ขั้นที่ ' + s.step + ': ' + s.pct + '% (' + num(s.bottles) + ' จาก ' + num(s.total) + ' ขวดตั้งต้น, กิ่งพันธุ์)</title></rect>' +
+          '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + s.pct + '%</text>' +
+          '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 12).toFixed(1) + '" text-anchor="middle">ขั้นที่ ' + s.step + '</text>';
       }).join('');
       var limitY = yFor(C.planPct);
-      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟแท่งแสดงสัดส่วน Contamination สะสมแบ่งตามสาเหตุ เทียบกับเป้าหมาย ' + C.planPct + '%">' +
+      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟแท่งอัตรา Contamination รายขั้นที่ 1 ถึง 9 เทียบกับเป้าหมายรวม ' + C.planPct + '%">' +
         '<line x1="' + padL + '" y1="' + baseline.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + baseline.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
         '<line class="mini-chart-limit-line" x1="' + padL + '" y1="' + limitY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + limitY.toFixed(1) + '"/>' +
-        '<text class="mini-chart-limit-label" x="' + padL + '" y="' + (padT - 10).toFixed(1) + '" text-anchor="start">Limit (' + C.planPct + '%)</text>' +
+        '<text class="mini-chart-limit-label" x="' + padL + '" y="' + (padT - 12).toFixed(1) + '" text-anchor="start">เป้าหมายรวมทั้งช่วง ≤' + C.planPct + '% (ไม่ใช่ต่อขั้น)</text>' +
         bars +
-        '</svg>';
+        '</svg>' +
+        '<p class="chart-empty-note">เส้นประ = ขั้นที่ 2–9 ยังไม่มีข้อมูลจริงรายขั้นที่ระบุ Stage ได้แน่ชัด (ดูเหตุผลที่การ์ด Contamination ด้านบน)</p>';
       if (badgeEl) {
-        var ok = C.actualPct <= C.planPct;
-        badgeEl.className = 'chart-badge ' + (ok ? 'is-ok' : 'is-off');
-        badgeEl.textContent = 'สะสมรวม ' + C.actualPct + '% (เป้าหมาย ≤' + C.planPct + '%)';
+        badgeEl.className = 'chart-badge is-off';
+        badgeEl.textContent = step1Pct != null ? 'ขั้นที่ 1: ' + step1Pct + '% (เกินเป้ารวม ≤' + C.planPct + '%)' : 'ยังไม่มีข้อมูลรายขั้น';
       }
     }
     // Multiplication Rate trend line — one real point per staged Transfer round (chronological,
@@ -1902,7 +1920,7 @@
             '<title>รอบที่ ' + (i + 1) + ' (' + r.date + '): ' + r.rate + '× — ' + r.before + '→' + r.after + ' ขวด</title></circle>' +
           (showLabel ? '<text class="mini-chart-bar-label" x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle">' + r.rate + '×</text>' : '');
       }).join('');
-      var xlabels = rounds.map(function(r, i){ return '<text class="mini-chart-xlabel" x="' + xFor(i).toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">' + (i + 1) + '</text>'; }).join('');
+      var xlabels = rounds.map(function(r, i){ return '<text class="mini-chart-xlabel" x="' + xFor(i).toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">s.' + (i + 1) + '</text>'; }).join('');
       var targetY = yFor(M.planX);
       host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟเส้นแนวโน้มอัตราขยายพันธุ์ต่อรอบ Sub-culture เทียบกับเป้าหมาย ' + M.planX + ' เท่า">' +
         '<line x1="' + padL + '" y1="' + (padT + plotH).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH).toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
@@ -1956,7 +1974,7 @@
       });
       rndMultCard.title = M.note + ' | ' + M.seed.note;
 
-      renderContaminationCauseChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'));
+      renderContaminationByStepChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'));
       renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'));
 
       durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
