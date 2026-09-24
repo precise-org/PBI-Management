@@ -1910,66 +1910,74 @@
         badgeEl.textContent = step1Pct != null ? 'ขั้นที่ 1: ' + step1Pct + '% (เกินเป้ารวม ≤' + C.planPct + '%)' : 'ยังไม่มีข้อมูลรายขั้น';
       }
     }
-    // Multiplication Rate bar chart for the R&D Dashboard — laid out by the KPI's OWN defined
-    // step range (ขั้นที่ 5-9, the 5 named Sub-culture rounds per WI-102-05..09, each needing its
-    // OWN ≥4× individually) instead of "however many chronological rounds happen to have data",
-    // mirroring the same fix already applied to the Contamination chart above
-    // (renderContaminationByStepChart) — per the user's explicit, repeated correction. The prior
-    // version of this chart plotted all 12 raw Transfer rows as a per-round trend line and only
-    // relabeled the x-axis with each row's real `state`; the user then pointed out directly
-    // ("ไม่เข้าใจ ขั้นที่6 ขั้นที่2 คืออะไร... ความเป็นจริง KPI ตัวนี้ วัดที่ขั้นที่ 5 ถึงขั้นที่ 9") that
-    // relabeling wasn't enough — 10 of those 12 rows are tagged state "2" (ขั้นที่ 2, a media-change
-    // step that happens BEFORE Sub-culturing even starts) and do not belong to this KPI's scope at
-    // all. `actuals.js`'s `multiplicationRate.byRound` (and the underlying `transfer.stagedBefore/
-    // After/Rounds/rate`) were corrected first to only include steps 5-9 (see actuals.js's own
-    // note) — this chart then aggregates THAT already-scoped data per step, one bar per step,
-    // instead of per chronological round. Unlike Contamination's ONE cumulative ≤5% target for the
-    // whole 1-9 span, this KPI's ≥4× target genuinely applies to EACH step individually (that's
-    // exactly what WI-102-05 through WI-102-09 each say), so the dashed line here is a true
-    // per-step floor, not a "not per-step" caveat like the Contamination chart's.
+    // Multiplication Rate bar chart for the R&D Dashboard — laid out as the 4 ROUND-TO-ROUND
+    // transitions between the 5 named Sub-Culture rounds (1→2, 2→3, 3→4, 4→5), not as 5 bars
+    // labeled by an absolute round number. The previous per-step version (one bar per "ขั้นที่ N")
+    // was itself already a fix for a worse bug (see the comment history below/in git blame), but
+    // the user pointed out directly, with a screenshot of that version, that framing a single rate
+    // number under a bare round label ("Sub-Culture 1: 1.06×") is ambiguous — a rate is inherently
+    // a comparison between two points, not a property of one round on its own: "ในกราฟเขียนเป็น
+    // Sub-Culture 1 อัตราเท่าไร จะทำให้งงหรือเปล่า...จะต้องเป็น Sub-Culture 1 ไป 2, 2 ไป 3, 3 ไป 4, 4
+    // ไป 5" — exactly 4 transitions across the 5 rounds, plus renaming "ขั้นตอน N"/"ขั้นที่ N" to
+    // "Sub-Culture N" throughout this chart. This maps cleanly onto the existing data: each
+    // Transfer row's `state` already tags the round a transfer LANDS in, carrying over whatever the
+    // previous round produced (e.g. WI-102-06 describes Sub-Culture #2 itself as "440→1,760" —
+    // input carried over from round 1, output after round 2) — so state N's aggregate rate for
+    // N in 6..9 already IS the "round (N-5) → round (N-4)" transition. State 5 has no *previous
+    // Sub-Culture round* to transition from (its input comes from step 4, a media-change step, not
+    // a Sub-Culture round) — it is deliberately left out of this transition-based chart entirely,
+    // matching the exact 4 transitions the user listed (not padded with a 5th "→ round 1" bar).
     function renderMultiplicationTrendChart(host, badgeEl){
       if (!host) return;
       var M = D.multiplicationRate;
-      var STEP_LABEL = { 5: 'Sub-culture #1', 6: 'Sub-culture #2', 7: 'Sub-culture #3', 8: 'Sub-culture #4', 9: 'Sub-culture #5' };
-      var steps = [5, 6, 7, 8, 9].map(function(n){
-        var rows = (M.byRound || []).filter(function(r){ return r.state === String(n); });
-        if (!rows.length) return { step: n, rate: null };
+      var TRANSITIONS = [
+        { state: '6', from: 1, to: 2 },
+        { state: '7', from: 2, to: 3 },
+        { state: '8', from: 3, to: 4 },
+        { state: '9', from: 4, to: 5 }
+      ];
+      var steps = TRANSITIONS.map(function(t){
+        var rows = (M.byRound || []).filter(function(r){ return r.state === t.state; });
+        if (!rows.length) return { from: t.from, to: t.to, rate: null };
         var b = rows.reduce(function(s, r){ return s + r.before; }, 0);
         var a = rows.reduce(function(s, r){ return s + r.after; }, 0);
-        return { step: n, rate: Math.round((a / b) * 100) / 100, before: b, after: a, n: rows.length };
+        return { from: t.from, to: t.to, rate: Math.round((a / b) * 100) / 100, before: b, after: a, n: rows.length };
       });
       var maxVal = Math.max(M.planX, Math.max.apply(null, steps.map(function(s){ return s.rate || 0; }))) * 1.15;
-      var W = 380, H = 200, padL = 22, padR = 10, padT = 26, padB = 32;
+      var W = 380, H = 210, padL = 22, padR = 10, padT = 26, padB = 42;
       var plotW = W - padL - padR, plotH = H - padT - padB;
       var slot = plotW / steps.length, barW = slot * 0.5;
       function yFor(v){ return padT + plotH - (v / maxVal) * plotH; }
       var baseline = padT + plotH;
       var bars = steps.map(function(s, i){
         var cx = padL + slot * i + slot / 2;
+        var label = 'Sub-Culture ' + s.from + ' → ' + s.to;
+        // two-line x-label ("Sub-Culture" / "N → N") — a single-line "Sub-Culture N → N" doesn't
+        // fit 4 slots at this width without overlapping its neighbor
+        var xlabel = '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 26).toFixed(1) + '" text-anchor="middle">Sub-Culture</text>' +
+          '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 12).toFixed(1) + '" text-anchor="middle">' + s.from + ' → ' + s.to + '</text>';
         if (s.rate == null) {
           var eh = 5;
           return '<rect class="mini-chart-bar-empty" x="' + (cx - barW / 2).toFixed(1) + '" y="' + (baseline - eh).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + eh + '">' +
-              '<title>ขั้นที่ ' + s.step + ' (' + STEP_LABEL[s.step] + '): ยังไม่มีข้อมูลจริง</title></rect>' +
-            '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">ขั้นที่ ' + s.step + '</text>';
+              '<title>' + label + ': ยังไม่มีข้อมูลจริง</title></rect>' + xlabel;
         }
         var x = cx - barW / 2, y = yFor(s.rate), h = baseline - y;
         return '<rect class="mini-chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" fill="#9B2C2C">' +
-            '<title>ขั้นที่ ' + s.step + ' (' + STEP_LABEL[s.step] + '): ' + s.rate + '× — ' + s.before + '→' + s.after + ' ขวด (' + s.n + ' รอบ, กิ่งพันธุ์)</title></rect>' +
-          '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + s.rate + '×</text>' +
-          '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">ขั้นที่ ' + s.step + '</text>';
+            '<title>' + label + ': ' + s.rate + '× — ' + s.before + '→' + s.after + ' ขวด (' + s.n + ' รอบ, กิ่งพันธุ์)</title></rect>' +
+          '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + s.rate + '×</text>' + xlabel;
       }).join('');
       var targetY = yFor(M.planX);
-      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟแท่งอัตราขยายพันธุ์รายขั้นที่ 5 ถึง 9 เทียบกับเป้าหมาย ' + M.planX + ' เท่าต่อขั้น">' +
+      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟแท่งอัตราขยายพันธุ์ระหว่างรอบ Sub-Culture 1 ถึง 5 เทียบกับเป้าหมาย ' + M.planX + ' เท่าต่อรอบ">' +
         '<line x1="' + padL + '" y1="' + baseline.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + baseline.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
         '<line class="mini-chart-target-line" x1="' + padL + '" y1="' + targetY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + targetY.toFixed(1) + '"/>' +
-        '<text class="mini-chart-target-label" x="' + (W - padR) + '" y="' + (targetY - 5).toFixed(1) + '" text-anchor="end">เป้าหมายต่อขั้น (' + M.planX + '×)</text>' +
+        '<text class="mini-chart-target-label" x="' + (W - padR) + '" y="' + (targetY - 5).toFixed(1) + '" text-anchor="end">เป้าหมายต่อรอบ (' + M.planX + '×)</text>' +
         bars +
         '</svg>' +
-        '<p class="chart-empty-note">เส้นประ = ขั้นที่ยังไม่มีข้อมูลจริงของสายกิ่งพันธุ์ — เป้าหมาย ≥' + M.planX + '× บังคับใช้แยกต่อขั้น (ไม่ใช่ค่าเฉลี่ยรวม) ตามที่ WI-102-05 ถึง WI-102-09 แต่ละใบระบุไว้ · สายเมล็ด (Seed) ในขอบเขตขั้นที่ 5–9 เดียวกันนี้ได้ ' + M.seed.actualX + '× รวม (' + num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด, ' + M.seed.stagedRounds + ' รอบ — ไม่มีข้อมูลขั้นที่ 8 เช่นกัน) ดูการ์ดด้านบน</p>';
+        '<p class="chart-empty-note">เส้นประ = รอบที่ยังไม่มีข้อมูลจริงของสายกิ่งพันธุ์ — แต่ละแท่งคืออัตราขยายพันธุ์ตอนย้ายจากรอบก่อนหน้าไปรอบถัดไป (ไม่ใช่ค่าของรอบใดรอบหนึ่งลอยๆ) เป้าหมาย ≥' + M.planX + '× บังคับใช้แยกทุกรอบตามที่ WI-102-05 ถึง WI-102-09 แต่ละใบระบุไว้ · สายเมล็ด (Seed) ในขอบเขตรอบ Sub-Culture 1–5 เดียวกันนี้ได้ ' + M.seed.actualX + '× รวม (' + num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด, ' + M.seed.stagedRounds + ' รอบ) ดูการ์ดด้านบน</p>';
       if (badgeEl) {
         var ok = M.actualX >= M.planX;
         badgeEl.className = 'chart-badge ' + (ok ? 'is-ok' : 'is-off');
-        badgeEl.textContent = 'เป้าหมายต่อขั้น ≥' + M.planX + '× (ขั้นที่ 6: ' + M.actualX + '×)';
+        badgeEl.textContent = 'เป้าหมายต่อรอบ ≥' + M.planX + '× (เฉลี่ยจริง ' + M.actualX + '×)';
       }
     }
 
