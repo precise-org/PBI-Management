@@ -888,9 +888,17 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
    trunk (the column closest to the left edge) whenever the tabs were in their stuck position.
    Widened from 180 to 340px when แก้ชื่อ/+เพิ่มกล่อง moved into this same gutter, next to the
    label (see .org-level-tab-tools below) — a label plus both buttons needs more room than the
-   label alone did. */
-.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px 180px;}
-.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px 24px 24px 340px;}
+   label alone did.
+   Narrowed again to 250px (owner felt 340 was excessive) — this is NOT a return to the old
+   180px: measured with Playwright against BU102's real seed data (logged in as editor, so the
+   button row actually renders), the widest gutter band — "ฝ่าย/แผนก" + "แก้ชื่อ" + "+ เพิ่มกล่อง"
+   — is ~223px wide; 180px clipped the "+ เพิ่มกล่อง" button text and let it overlap column 1's
+   trunk line and its cards outright (confirmed visually, "+ เพิ่มกล..." cut off mid-word).
+   250px leaves the same ~14px trunk-clearance buffer this comment always called for, plus a
+   little margin — re-check this number with Playwright's real-data method above (not the
+   synthetic 4-node fixture, which under-states real branch width) before narrowing it further. */
+.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 30px 250px;}
+.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px 24px 24px 250px;}
 .org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
 .org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
 .org-level-divider{position:absolute; left:0; right:0; height:1px; background:var(--line);}
