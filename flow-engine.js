@@ -623,7 +623,13 @@
           stepText = '(ไม่มีเลขขั้น)';
         }
         if (include) {
-          out.push({ zone: z.id, rowOrder: ro, mode: 'after', label: stepText + ' — ' + titles });
+          // "วางถัดจาก" shows just the box name(s), no auto step-number prefix — per the user's
+          // explicit ask ("เลือกชื่อกล่องไม่ต้องเอาขั้นตอนข้างหน้ามา"): the computed step counter
+          // duplicated whatever a box's own title already said (e.g. seed titles like "คัดแม่พันธุ์"
+          // that got renamed later through the UI to already start with "ขั้นที่ 10A —" themselves),
+          // so showing both was redundant. stepText is still computed above for the "จับคู่กับ"
+          // option below, which keeps its own step reference (in parens, not a leading prefix).
+          out.push({ zone: z.id, rowOrder: ro, mode: 'after', label: titles });
           rowNodes.forEach(function(n){
             if (n.id === excludeNodeId) return;
             var sameRoleOccupants = rowNodes.filter(function(x){ return x.role_id === n.role_id && x.id !== excludeNodeId; });
