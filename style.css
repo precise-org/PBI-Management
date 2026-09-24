@@ -845,6 +845,13 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .compare-card.is-off .compare-actual{color:#9B2C2C;}
 .compare-card.is-check .compare-actual{color:var(--decision);}
 .compare-detail{font-size:11.5px; line-height:1.5; color:var(--ink-soft);}
+/* one line per lot Type (Brance/Seed) inside .compare-actual, each colored by its own verdict —
+   used where a KPI card reports both types side by side instead of one merged number */
+.compare-actual-type{display:block; font-size:15px; font-weight:700; font-family:Kanit,sans-serif;}
+.compare-actual-type b{font:inherit; font-family:Sarabun,sans-serif; font-size:10.5px; font-weight:600;}
+.compare-actual-type.is-ok{color:var(--prod);}
+.compare-actual-type.is-off{color:#9B2C2C;}
+.compare-actual-type.is-check{color:var(--decision);}
 .compare-note{
   font-size:11px; font-weight:600; color:var(--decision);
   background:var(--decision-soft); border-radius:5px; padding:4px 8px;

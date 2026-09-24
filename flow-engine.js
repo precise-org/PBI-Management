@@ -1655,23 +1655,45 @@
       if (detail) card.appendChild(el('span', 'compare-detail', detail));
       if (note) card.appendChild(el('span', 'compare-note', note));
       host.appendChild(card);
+      return card;
     }
     function esc(s){
       return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     }
+    // one colored line inside .compare-actual for a single lot Type (Brance/Seed) — used by cards
+    // that report both types side by side instead of merging them into one number, per the user's
+    // explicit request to include Seed-line data in the R&D lab report while keeping it visually
+    // distinct from Brance rather than combined into a single misleading average.
+    function typedLine(label, text, ok){
+      var cls = ok == null ? 'is-check' : (ok ? 'is-ok' : 'is-off');
+      return '<span class="compare-actual-type ' + cls + '"><b>' + esc(label) + '</b> ' + esc(text) + '</span>';
+    }
     // one card per KPI-table row (Contamination/True-to-type/Rooting/Acclimatization/Hardening/
     // Potting/Outdoor/Commercial) — all share the same "≥X%"/"≤X%" vs actual-or-none shape, so a
     // null actualPct (no real Brance lot ever reached that stage, not a 0% failure) renders as
     // "ยังไม่มีข้อมูลจริง" with a neutral 'check' verdict instead of a red/green one.
-    function survivalCard(host, label, field, dir){
+    // stepText ("วัดที่ขั้นที่ ...", matching the KPI table's own "เกิดขึ้นที่ขั้นตอน" column for that
+    // row) replaces the old long yellow-box explanation of WHY there's no data — the full reasoning
+    // (field.note) still rides along as the card's title attribute so it's a hover away, not gone.
+    // field.seed (only set on rootingRate so far) means Seed-type lots DO reach this stage — noted
+    // as an extra detail line even when it still has no valid actualPct of its own (see rootingRate's
+    // own note for why: the Rooting sheet records a multiplication count, not a survival rate).
+    function survivalCard(host, label, field, dir, stepText){
       var planText = (dir === '<=' ? '≤ ' : '≥ ') + field.planPct + '%';
       var actualText = field.actualPct == null ? 'ยังไม่มีข้อมูลจริง' : field.actualPct + '%';
       var verdict = field.actualPct == null ? 'check'
         : (dir === '<=' ? (field.actualPct <= field.planPct ? 'ok' : 'off')
                          : (field.actualPct >= field.planPct ? 'ok' : 'off'));
-      compareCard(host, label, planText, actualText, null, field.note, verdict);
+      var lines = [];
+      if (stepText) lines.push(stepText);
+      if (field.seed) {
+        lines.push('เมล็ด: มีล็อตถึงขั้นนี้จริง ' + field.seed.lotsReaching10B + ' ล็อต (ส่งมอบแล้ว ' +
+          Number(field.seed.deliveredBottles).toLocaleString('en-US') + ' ขวด) แต่ยังไม่มีอัตรารอดที่ตรงนิยาม KPI นี้');
+      }
+      var card = compareCard(host, label, planText, actualText, lines.join('<br>') || null, null, verdict);
+      if (field.note) card.title = field.seed ? field.note + ' | ' + field.seed.note : field.note;
     }
     // one horizontal step per Stage: what it is (label), whether real Brance-lot data ever
     // reached it (dot filled vs hollow), and — for the one step with the deepest real evidence —
@@ -1753,21 +1775,31 @@
     // so it renders as a separate 6th card after the 5 table-matching ones, not mixed into them.
     var rndHost = document.getElementById('rnd-compare');
     if (rndHost) {
-      compareCard(rndHost, 'Contamination สะสมทั้งกระบวนการ',
-        '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
-        'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ',
-        D.contaminationCumulative.note,
-        D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
-      survivalCard(rndHost, 'True-to-type', D.trueToType, '>=');
-      survivalCard(rndHost, 'Rooting', D.rootingRate, '>=');
-      survivalCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=');
-      survivalCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=');
-      compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture (นอกเหนือตาราง KPI 5 แถวด้านบน)',
-        '≥ ' + D.multiplicationRate.planX + '×', D.multiplicationRate.actualX + '×',
-        num(A.transfer.stagedBefore) + ' ขวด → ' + num(A.transfer.stagedAfter) + ' ขวด (' +
-          A.transfer.stagedRounds + ' รอบที่มี Stage กำกับ)',
-        D.multiplicationRate.note,
-        D.multiplicationRate.actualX >= D.multiplicationRate.planX ? 'ok' : 'off');
+      // Contamination and Multiplication Rate both have real, same-formula numbers for Seed-type
+      // lots too (not just Brance) — per the user's explicit request, show both side by side in
+      // the "actual" cell instead of only ever reporting the Brance-only number, so R&D's lab data
+      // reads as complete rather than silently dropping the Seed line.
+      var C = D.contaminationCumulative;
+      var cBranceOk = C.actualPct <= C.planPct, cSeedOk = C.seed.actualPct <= C.planPct;
+      var rndContamCard = compareCard(rndHost, 'Contamination สะสมทั้งกระบวนการ',
+        '≤ ' + C.planPct + '%',
+        typedLine('กิ่งพันธุ์ (Brance)', C.actualPct + '%', cBranceOk) + typedLine('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
+        'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ (กิ่งพันธุ์)<br>วัดที่ขั้นที่ 1–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด)',
+        null, cBranceOk && cSeedOk ? 'ok' : (cBranceOk || cSeedOk ? 'check' : 'off'));
+      rndContamCard.title = C.note + ' | ' + C.seed.note;
+      survivalCard(rndHost, 'True-to-type', D.trueToType, '>=', 'วัดที่ขั้นที่ 9 (ก่อนแบ่งสาย R&D/Production)');
+      survivalCard(rndHost, 'Rooting', D.rootingRate, '>=', 'วัดที่ขั้นที่ 10B (เร่งราก)');
+      survivalCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'วัดที่ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)');
+      survivalCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'วัดที่ขั้นที่ 13 (Hardening ลงตะกร้า)');
+      var M = D.multiplicationRate;
+      var mBranceOk = M.actualX >= M.planX, mSeedOk = M.seed.actualX >= M.planX;
+      var rndMultCard = compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture (นอกเหนือตาราง KPI 5 แถวด้านบน)',
+        '≥ ' + M.planX + '×',
+        typedLine('กิ่งพันธุ์ (Brance)', M.actualX + '×', mBranceOk) + typedLine('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
+        num(A.transfer.stagedBefore) + '→' + num(A.transfer.stagedAfter) + ' ขวด (' + A.transfer.stagedRounds + ' รอบ, กิ่งพันธุ์)<br>' +
+          num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด (' + M.seed.stagedRounds + ' รอบ, เมล็ด)<br>วัดที่ขั้นที่ 5–9 (ทุกรอบ Sub-culture)',
+        null, mBranceOk && mSeedOk ? 'ok' : (mBranceOk || mSeedOk ? 'check' : 'off'));
+      rndMultCard.title = M.note + ' | ' + M.seed.note;
 
       durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
       durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');
@@ -1813,17 +1845,18 @@
     // from every cumulative-product KPI table on this page, not just R&D's)
     var prodHost = document.getElementById('production-compare');
     if (prodHost) {
-      compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ (สาย Production)',
+      var prodContamCard = compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ (สาย Production)',
         '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
-        null, D.contaminationCumulative.note,
+        'วัดที่ขั้นที่ 5–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด — สาย Production)', null,
         D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
-      survivalCard(prodHost, 'True-to-type', D.trueToType, '>=');
-      survivalCard(prodHost, 'Rooting', D.rootingRate, '>=');
-      survivalCard(prodHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=');
-      survivalCard(prodHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=');
-      survivalCard(prodHost, 'Potting 3″ Survival', D.pottingSurvival, '>=');
-      survivalCard(prodHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=');
-      survivalCard(prodHost, 'Commercial Product Rate', D.commercialProductRate, '>=');
+      prodContamCard.title = D.contaminationCumulative.note;
+      survivalCard(prodHost, 'True-to-type', D.trueToType, '>=', 'วัดที่ขั้นที่ 9 (สาย Production)');
+      survivalCard(prodHost, 'Rooting', D.rootingRate, '>=', 'วัดที่ขั้นที่ 10B (เร่งราก, สาย Production)');
+      survivalCard(prodHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'วัดที่ขั้นที่ 11–12 (สาย Production)');
+      survivalCard(prodHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'วัดที่ขั้นที่ 13 (สาย Production)');
+      survivalCard(prodHost, 'Potting 3″ Survival', D.pottingSurvival, '>=', 'วัดที่ขั้นที่ 14 (ย้ายลงถุง 3 นิ้ว)');
+      survivalCard(prodHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=', 'วัดที่ขั้นที่ 15 (เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง)');
+      survivalCard(prodHost, 'Commercial Product Rate', D.commercialProductRate, '>=', 'วัดที่ขั้นที่ 16 (สูง 100 ซม. พร้อมส่งมอบ)');
 
       durationChart(document.getElementById('production-duration-chart'), 'production');
       durationOutcome(document.getElementById('production-duration-outcome'), 'production');

@@ -1198,6 +1198,79 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     detail text ของมัน (เสีย X จาก Y ขวดที่ผ่านมือ) ไม่ตรง shape เดียวกับที่เหลือ) — ยืนยันด้วย Playwright แล้ว
     ว่าลำดับ/label/verdict class ของทุกการ์ดทั้ง 2 แท็บตรงกับตาราง KPI ของตัวเองเป๊ะ ไม่กระทบการ์ด
     Contamination/Multiplication Rate/ส่งมอบให้ Production/จำนวนกล้าต่อล็อต ที่มีอยู่แล้วเลย
+- **แก้ไข 3 จุดต่อเนื่องกันทันทีหลัง deploy รอบก่อน (การ์ด KPI ครบตามตารางแล้ว) ตามข้อความผู้ใช้ 3 ข้อความ
+  ติดกัน:**
+  1. **"ในตารางไม่มี KPI Multi"** — ยืนยันสิ่งที่พบไปแล้วว่า Multiplication Rate ไม่ใช่แถวของตาราง KPI ทั้ง
+     ฝั่ง R&D/Production (ดูหัวข้อด้านบน) — ไม่มีการแก้เพิ่มเติมจากสิ่งที่ทำไปแล้ว
+  2. **"อัตราการขยายพันธุ์หายไปนำมาใส่ไว้ด้วย และใน KPI card ไม่ต้องใส่ข้อความอธิบายกรอบสีเหลือง เปลี่ยนเป็น
+     บอกว่าวัดผลที่ขั้นตอนไหนแทน"** พร้อมภาพหน้าจอ 2 ภาพ — 2 คำขอแยกกัน:
+     - **kpi-strip ของแท็บ R&D Report ขาด chip "Multiplication Rate"** (มีแค่ 5 chip ตรงกับ 5 แถวตาราง
+       ต่างจาก kpi-strip ของหน้าภาพรวมที่มี 6 chip รวม Multiplication Rate ด้วย) — เพิ่ม
+       `<div class="kpi-chip"><b>≥4×</b> Multiplication Rate/รอบ</div>` เป็น chip ที่ 6 ต่อท้าย (ไม่ใช่แทรก
+       กลางแบบหน้าภาพรวม เพราะ 5 chip แรกต้องเรียงตรงกับลำดับแถวตาราง KPI เป๊ะ) — เฉพาะแท็บ R&D เท่านั้น
+       (ไม่เพิ่มให้ Production เพราะไม่มีข้อมูลจริงของ Multiplication Rate ฝั่ง Production ให้ผูกกับ chip นี้)
+     - **กรอบเหลือง (`.compare-note`, ใช้ CSS `--decision`/`--decision-soft`) ของทุกการ์ดใน `#rnd-compare`/
+       `#production-compare` (Contamination + 4-7 การ์ดใหม่ที่เพิ่งเพิ่ม) ถูกถอดออกทั้งหมด** แทนที่ด้วยบรรทัด
+       สั้นๆ "วัดที่ขั้นที่ N (...)" (คัดคำมาจากคอลัมน์ "เกิดขึ้นที่ขั้นตอน" ของตาราง KPI แถวเดียวกันเป๊ะ) วางเป็น
+       ส่วนหนึ่งของ `.compare-detail` (text ธรรมดา ไม่ใช่กรอบ) แทน — เนื้อหาอธิบายเหตุผลยาวๆ เดิม (ทำไมไม่มี
+       ข้อมูลจริง) **ไม่ได้ถูกทิ้ง** แค่ย้ายไปเป็น `title` attribute ของตัว `.compare-card` เอง (hover ดูได้ เหมือน
+       กลไกเดียวกับ `.loop-badge`'s `title` ที่ทำไปก่อนหน้านี้) — `compareCard()` เปลี่ยนให้ `return card;` เพื่อ
+       ให้ caller เซ็ต `.title` ต่อได้ (จุดเดียวที่แก้ในตัวฟังก์ชันเอง ไม่กระทบ caller เดิมที่ไม่ได้ใช้ return
+       value) — `survivalCard()` รับพารามิเตอร์ใหม่ `stepText` (บังคับส่งจากทุก call site แล้ว) ใช้แทน
+       `field.note` เดิมที่เคยส่งเป็น `note` (กรอบเหลือง) — เปลี่ยนเป็นส่งเป็น `null` แล้วตั้ง `card.title =
+       field.note` แทน — ยืนยันด้วย Playwright แล้วว่า `.compare-note` เหลือ 0 element ในทั้ง 2 grid, ทุกการ์ด
+       มี `.compare-detail` ที่มีคำว่า "วัดที่ขั้นที่" และมี `title` attribute ตรงกับ note เดิม
+  3. **"ข้อมูล R&D ในแลป ให้รวมข้อมูลของ Seed มาด้วยแต่ให้แยกว่าอันไหนคือ Seed หรือ Brance"** — คำขอใหญ่สุดใน
+     3 ข้อความนี้ ขยายขอบเขตของ `#rnd-compare` (เฉพาะแท็บ R&D ตามคำที่ผู้ใช้ระบุ "R&D ในแลป" ตรงๆ — ไม่แตะ
+     `#production-compare`) จาก Brance-only ล้วนๆ ให้โชว์**ทั้ง 2 สายแยกกันชัดเจนในการ์ดเดียวกัน** ไม่ใช่รวมเป็น
+     ค่าเฉลี่ยเดียว — เขียนสคริปต์ Python (`openpyxl`) อ่าน `Bamboo_tissue_culture_reports_v2.xlsx` ใหม่ กรอง
+     ด้วย `Type = 'Seed'` แทนที่ `Type = 'Brance'` ด้วยสูตรเดียวกันเป๊ะที่ actuals.js เดิมใช้ (cross-reference
+     `Preparation ID` กลับไปที่ชีท "การเพาะเลี้ยงเริ่มต้น" เพื่อหา Type เพราะ Transfer/Rooting ไม่มีคอลัมน์
+     Type ของตัวเอง) — **ยืนยันความถูกต้องของสคริปต์ด้วยการ recompute ตัวเลข Brance เดิมก่อนแล้วเทียบกับค่าที่
+     deploy อยู่แล้วทุกตัว (ตรงเป๊ะ: started 3,874/contaminated 1,337/survived 2,537/34.5%, transfer
+     166→167/12 รอบ, per-stage 2 กับ 6, losses 6,162/2,078/33.7%)** ก่อนเชื่อถือตัวเลข Seed ที่คำนวณด้วยวิธี
+     เดียวกัน — เจอบั๊กเล็กระหว่างตรวจ: `avgLotSize` ต้อง **รวม Quantity ต่อ 1 lot (Preparation ID) ก่อน**
+     แล้วค่อยหา mean/median/min/max ข้ามล็อต (ไม่ใช่ข้ามแถวดิบ) เพราะมี 1 lot Brance
+     (`DS62-TH-B-140326-013`) ที่มี 6 แถวซ้ำ (คนละ Quantity ต่อแถว, วันเดียวกัน) ถ้านับแถวดิบจะได้
+     `lotsWithQty=61` ผิดจากค่าจริง 56 — แก้แล้วด้วย `defaultdict` sum ต่อ Preparation ID ก่อน filter ค่าที่
+     ไม่ใช่ศูนย์ ยืนยันได้ตัวเลขตรงเป๊ะ (56/69.2/50/12/267) — **ตัวเลขสายเมล็ดที่คำนวณได้ (648 ขวดส่งมอบให้
+     Production) ตรงกับตัวเลขที่ deploy อยู่แล้วใน `BU102_PROGRESS.rnd.kpi.deliveredToProduction.seed`
+     (คนละที่มา คนละ pipeline คำนวณ) เป๊ะ** ยืนยัน cross-check ที่สองว่า Type filter/methodology ถูกต้อง —
+     ผลลัพธ์ที่เพิ่มเข้า `byDeptReport`:
+     - **`contaminationCumulative.seed`** (`{actualPct: 25.8, totalHandled: 8957, totalLost: 2310, note}`)
+       — สูตรเดียวกับ Brance เป๊ะ ต่างแค่กรอง Type — สายเมล็ด contamination ต่ำกว่าสายกิ่งพันธุ์ (25.8% เทียบ
+       33.7%) แต่ยังสูงกว่าเป้าหมาย ≤5% มากทั้งคู่
+     - **`multiplicationRate.seed`** (`{actualX: 1.39, stagedBefore: 2233, stagedAfter: 3108,
+       stagedRounds: 29, note}`) — สายเมล็ดมีข้อมูล Stage กำกับกว้างกว่ามาก (state 2/3/4/5/6/7/9/10a เทียบ
+       กับ 2/6 ของ Brance) เพราะสายเมล็ดเดินหน้าไปได้ไกลกว่าจริงในข้อมูลชุดนี้ — ยังต่ำกว่าเป้า ≥4× แต่สูงกว่า
+       สายกิ่งพันธุ์ (1.39× เทียบ 1.01×)
+     - **`rootingRate.seed`** (`{actualPct: null, lotsReaching10B: 9, beforeBottles: 748,
+       afterBottles: 836, deliveredBottles: 648, note}`) — **จุดที่ต้องระวังที่สุด: สายเมล็ดมีล็อตไปถึงขั้นที่
+       10B จริง (ต่างจาก Brance ที่ไม่มีเลย) แต่ยังคง `actualPct: null` เหมือนเดิม ไม่ใช่เลขปลอมที่แต่งขึ้น**
+       เพราะตรวจสอบแล้วพบว่าคอลัมน์ "Before/After (Bot.)" ของแท็บ Rooting เป็น**อัตราทวีคูณ**เหมือนแท็บ
+       Transfer (748→836 ขวด, ตัวเลขเพิ่มขึ้นเพราะแตกขวดระหว่างเร่งราก) **ไม่ใช่อัตรารอด/ตาย** ที่ตรงกับนิยาม
+       ของ KPI "Rooting ≥85%" เลย — ต่างจาก Contamination/Multiplication Rate ที่มีสูตรที่ตรงนิยามอยู่แล้ว
+       ทั้ง 2 สาย จุดนี้แม้มีล็อตไปถึงจริงก็ยังตอบคำถาม KPI นี้ไม่ได้ตรงๆ (คนละมิติข้อมูล ไม่ใช่ไม่มีข้อมูล) —
+       **บทเรียน: "มีล็อตไปถึงขั้นนั้นแล้ว" ไม่ได้แปลว่า "มีตัวเลขที่ตรงกับนิยาม KPI ที่ต้องรายงาน" เสมอไป
+       ต้องเช็คว่าคอลัมน์ที่มีจริงตรงกับสิ่งที่ KPI ถามหรือไม่ก่อนจะแปลงเป็นเปอร์เซ็นต์เอง** — True-to-type/
+       Acclimatization/Hardening ไม่ได้เพิ่ม `.seed` เพราะยังไม่มีหลักฐานยืนยันว่าสายเมล็ดมีข้อมูลจริงถึงขั้น
+       เหล่านี้เลย (ต่างจาก Rooting ที่ยืนยันได้ตรงๆ จากแท็บ Rooting) — ไม่ได้ไปสำรวจ sheet อื่น (เช่น "First
+       generation") เพิ่มเติมเพราะโครงสร้างข้อมูลของ sheet นั้นไม่ผูกกับ "Stage" ของ Process นี้ชัดเจนพอจะเชื่อ
+       ถือได้ ความเสี่ยงตีความผิดสูงกว่าประโยชน์ที่ได้ในรอบนี้
+     - **`.compare-actual-type` (CSS ใหม่ใน style.css)** — หนึ่ง `<span>` ต่อสาย (Brance/Seed) ภายใน
+       `.compare-actual` เดียวกัน สีตาม verdict ของสายนั้นเอง (`is-ok`/`is-off`/`is-check` เหมือนระบบสีเดิม)
+       ไม่ใช่สีเดียวจากคลาสของทั้งการ์ด (`.compare-card.is-xxx`) อีกต่อไปสำหรับการ์ดที่ใช้ dual-type display —
+       `typedLine(label, text, ok)` (flow-engine.js) เป็น helper สร้าง HTML ของหนึ่งบรรทัด ใช้ที่ Contamination
+       กับ Multiplication Rate 2 การ์ดที่มีตัวเลขจริงครบทั้ง 2 สาย — verdict รวมของทั้งการ์ด (`.compare-card
+       is-xxx` ที่ยังกำหนดสีของ `<i>ผลจริง</i>` label เฉยๆ) เป็น `'ok'` เฉพาะทั้ง 2 สายผ่านเป้า, `'off'` เฉพาะ
+       ทั้ง 2 สายไม่ผ่าน, `'check'` (กลาง) ถ้าผ่านแค่สายเดียว — **`Rooting` การ์ดไม่ได้ใช้ `typedLine()`**
+       (เพราะ Seed ไม่มี `actualPct` ให้เทียบ ยังเป็น "ยังไม่มีข้อมูลจริง" เหมือนเดิม) แค่เพิ่มบรรทัด
+       `.compare-detail` บอกสถานะสายเมล็ด (มีล็อตถึงขั้นนี้กี่ล็อต/ส่งมอบกี่ขวด) ต่อท้าย stepText ผ่าน
+       `field.seed` check ใน `survivalCard()` เอง (schema เดียวกันนี้พร้อมใช้ซ้ำได้เลยถ้าวันหน้าพบข้อมูล Seed
+       ที่ validate ได้ของ True-to-type/Acclimatization/Hardening) — **`#production-compare` ไม่ถูกแตะเลย**
+       (Contamination การ์ดฝั่ง Production ยังอ่าน `D.contaminationCumulative.actualPct` ตรงๆ แบบเดิม ไม่มี
+       dual-type display) ตรงตามขอบเขตที่ผู้ใช้ระบุ "R&D ในแลป" เท่านั้น — ยืนยันด้วย Playwright แล้วว่า
+       `#production-compare` ไม่มี `.compare-actual-type` เลยสักอัน (`hasTypeLines: 0`)
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed
