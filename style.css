@@ -162,6 +162,9 @@ p{margin:0;}
 .oprins-compare-table tr:nth-child(even) td{background:none;}
 .oprins-compare-table tr.band-b td{background:var(--surface-2);}
 .oprins-compare-table tr.stage-start td{border-top:2px solid var(--ink);}
+/* sits under a merged (rowspan) KPI cell to flag it as ONE shared target across those rows,
+   not a per-row value to be added/multiplied together — see the KPI column note below the table */
+.oprins-kpi-note{display:block; font-family:inherit; font-weight:400; font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
 
 /* ---------- legend ---------- */
 .legend{display:flex; flex-wrap:wrap; gap:16px 26px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 18px; box-shadow:var(--shadow); font-size:12.5px;}
