@@ -1999,45 +1999,34 @@
       // separately (see the table's own note + the trend chart below). The other 4 cards go
       // through survivalDashCard() same as before, targeting the new markup.
       //
-      // Contamination/Multiplication Rate's headline "ผลจริง" is the COMBINED total across BOTH
-      // lot types (Brance + Seed together), with each type's own figure demoted to its own
-      // secondaryTypeChip() underneath — per the user's explicit correction against the Figma
-      // reference card, which showed the headline value as a combined total with per-type tags
-      // below it, not a single type promoted to headline with the other type as the only tag
-      // (the earlier version showed Brance as headline + a lone Seed chip, matching neither the
-      // Figma layout's *position* for the highlighted value nor its *combined* semantics — the
-      // Figma highlight sits on the headline number, and that number is meant to be the sum of
-      // both types, not one type standing in for the whole page's actual result). The combined
-      // total is a plain sum-then-recompute across BOTH types' raw counts (not an average of the
-      // two percentages), matching every other cumulative figure on this page.
+      // Contamination/Multiplication Rate's headline "ผลจริง" is back to the Brance-only figure
+      // (matching this page's page-wide stated scope — see "ข้อค้นพบสำคัญ...ต้องกรอง Type=Brance"
+      // below — and every other table/target on this page that cites 33.7%/1.06× as THE actual
+      // result), with Brance+Seed both still shown as secondaryTypeChip() tags underneath for
+      // reference. This reverts just the headline value + note (the row the user boxed in red
+      // in their follow-up screenshot, asking for "this format" — a single plain value matching
+      // the reference card, not a combined total) while leaving the two-tag breakdown row below
+      // (outside that red box) untouched from the prior combined-headline revision.
       var C = D.contaminationCumulative;
       var cBranceOk = C.actualPct <= C.planPct, cSeedOk = C.seed.actualPct <= C.planPct;
-      var cCombHandled = A.losses.totalHandled + C.seed.totalHandled;
-      var cCombLost = A.losses.totalLost + C.seed.totalLost;
-      var cCombPct = Math.round((cCombLost / cCombHandled) * 1000) / 10;
-      var cCombOk = cCombPct <= C.planPct;
       var rndContamCard = kpiDashCard(rndHost, {
         title: 'Contamination', step: 'ขั้นที่ 1–9', plan: '≤ ' + C.planPct + '%',
-        actualHtml: esc(cCombPct.toFixed(1) + '%'), actualClass: cCombOk ? 'is-ok' : 'is-off',
+        actualHtml: esc(C.actualPct + '%'), actualClass: cBranceOk ? 'is-ok' : 'is-off',
         secondaryHtml: secondaryTypeChip('กิ่งพันธุ์ (Brance)', C.actualPct + '%', cBranceOk) +
           secondaryTypeChip('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
-        verdict: cCombOk ? 'ok' : 'off',
-        note: 'เสีย ' + num(cCombLost) + ' จาก ' + num(cCombHandled) + ' ขวดที่ผ่านมือ (รวมกิ่งพันธุ์ + เมล็ด)'
+        verdict: cBranceOk ? 'ok' : 'off',
+        note: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ'
       });
       rndContamCard.title = 'กิ่งพันธุ์: ' + C.note + ' | เมล็ด: ' + C.seed.note;
       var M = D.multiplicationRate;
       var mBranceOk = M.actualX >= M.planX, mSeedOk = M.seed.actualX >= M.planX;
-      var mCombBefore = A.transfer.stagedBefore + M.seed.stagedBefore;
-      var mCombAfter = A.transfer.stagedAfter + M.seed.stagedAfter;
-      var mCombRate = Math.round((mCombAfter / mCombBefore) * 100) / 100;
-      var mCombOk = mCombRate >= M.planX;
       var rndMultCard = kpiDashCard(rndHost, {
         title: 'Multiplication Rate', step: 'ขั้นที่ 5–9', plan: '≥ ' + M.planX + ' เท่า',
-        actualHtml: esc(mCombRate.toFixed(2) + '×'), actualClass: mCombOk ? 'is-ok' : 'is-off',
+        actualHtml: esc(M.actualX + '×'), actualClass: mBranceOk ? 'is-ok' : 'is-off',
         secondaryHtml: secondaryTypeChip('กิ่งพันธุ์ (Brance)', M.actualX + '×', mBranceOk) +
           secondaryTypeChip('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
-        verdict: mCombOk ? 'ok' : 'off',
-        note: num(mCombBefore) + '→' + num(mCombAfter) + ' ขวด (' + (A.transfer.stagedRounds + M.seed.stagedRounds) + ' รอบรวม — กิ่งพันธุ์ ' + A.transfer.stagedRounds + ' รอบ + เมล็ด ' + M.seed.stagedRounds + ' รอบ)'
+        verdict: mBranceOk ? 'ok' : 'off',
+        note: num(A.transfer.stagedBefore) + '→' + num(A.transfer.stagedAfter) + ' ขวด (' + A.transfer.stagedRounds + ' รอบ)'
       });
       rndMultCard.title = 'กิ่งพันธุ์: ' + M.note + ' | เมล็ด: ' + M.seed.note;
       survivalDashCard(rndHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
