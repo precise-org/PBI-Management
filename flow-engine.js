@@ -1957,13 +1957,17 @@
     if (rndHost) {
       // Dashboard redesign: 6 kpiDashCard()s (badge + "ขั้นที่ N" subtitle + target/actual pair)
       // replacing the old compareCard()/survivalCard() layout for this grid only — Production's
-      // #production-compare keeps the original .compare-card design untouched. Card order still
-      // matches the 5-row KPI table exactly, Multiplication Rate still 6th/separate — see the
-      // comment above this block for why. Contamination/Multiplication Rate keep Brance as the
-      // headline "ผลจริง" value (matching the single-number rhythm of every other card) with Seed
-      // demoted to a secondaryTypeChip() row underneath — see kpiDashCard()'s own comment for why
-      // this replaced an earlier two-stacked-lines-in-one-column layout. The other 4 cards go
-      // through survivalDashCard() same as before, just targeting the new markup.
+      // #production-compare keeps the original .compare-card design untouched. Card order matches
+      // the 6-row KPI table exactly (Contamination, Multiplication Rate, True-to-type, Rooting,
+      // Acclimatization Survival, Hardening Survival) — Multiplication Rate is listed as a real
+      // governing KPI (per the user's explicit ask: the table's job is to show every KPI that
+      // controls R&D, not just the ones that feed the cumulative-product calculation) but its own
+      // "ผลคูณสะสม" cell is "—" since it's an increase rate, not a survival rate, and is tracked
+      // separately (see the table's own note + the trend chart below). Contamination/Multiplication
+      // Rate keep Brance as the headline "ผลจริง" value (matching the single-number rhythm of every
+      // other card) with Seed demoted to a secondaryTypeChip() row underneath — see kpiDashCard()'s
+      // own comment for why this replaced an earlier two-stacked-lines-in-one-column layout. The
+      // other 4 cards go through survivalDashCard() same as before, just targeting the new markup.
       var C = D.contaminationCumulative;
       var cBranceOk = C.actualPct <= C.planPct, cSeedOk = C.seed.actualPct <= C.planPct;
       var rndContamCard = kpiDashCard(rndHost, {
@@ -1974,10 +1978,6 @@
         note: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ (กิ่งพันธุ์)'
       });
       rndContamCard.title = C.note + ' | ' + C.seed.note;
-      survivalDashCard(rndHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
-      survivalDashCard(rndHost, 'Rooting', D.rootingRate, '>=', 'ขั้นที่ 10B');
-      survivalDashCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
-      survivalDashCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
       var M = D.multiplicationRate;
       var mBranceOk = M.actualX >= M.planX, mSeedOk = M.seed.actualX >= M.planX;
       var rndMultCard = kpiDashCard(rndHost, {
@@ -1989,6 +1989,10 @@
           num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด (' + M.seed.stagedRounds + ' รอบ, เมล็ด)'
       });
       rndMultCard.title = M.note + ' | ' + M.seed.note;
+      survivalDashCard(rndHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
+      survivalDashCard(rndHost, 'Rooting', D.rootingRate, '>=', 'ขั้นที่ 10B');
+      survivalDashCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
+      survivalDashCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
 
       renderContaminationByStepChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'));
       renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'));

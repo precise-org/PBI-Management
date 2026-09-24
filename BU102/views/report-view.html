@@ -60,19 +60,20 @@
       <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
     </div>
     <p class="section-note" style="margin-top:14px;">
-      KPI แต่ละตัวเป็น "อัตรารอดขั้นต่ำที่ยอมรับได้" ของขั้นตอนนั้น — ตารางด้านล่างนำอัตรารอดทุกตัวมาคูณสะสมตามลำดับที่เกิดขึ้นจริงในกระบวนการ (ไม่ใช่แค่คิดแยกเป็นกล่องๆ) เพื่อประมาณผลผลิตขั้นต่ำที่ควรได้รับเมื่อสิ้นสุดทั้งกระบวนการ
-      Multiplication Rate เป็นอัตราเพิ่มจำนวน ไม่ใช่อัตราสูญเสีย จึงไม่รวมในผลคูณนี้ (สะท้อนอยู่ในกราฟผลผลิตสะสมด้านล่างแล้ว)
+      ตารางนี้คือรายการ KPI ควบคุมคุณภาพ<b>ทั้งหมด</b>ที่มีในกระบวนการนี้ (6 ตัว) ให้เห็นครบว่ามีอะไรควบคุมอยู่บ้าง — แยกจากการคำนวณ "ผลคูณสะสม" ที่นำเฉพาะ KPI ที่เป็น<b>อัตรารอดขั้นต่ำ</b>มาคูณต่อเนื่องกันตามลำดับที่เกิดขึ้นจริง เพื่อประมาณผลผลิตขั้นต่ำที่ควรได้รับเมื่อสิ้นสุดทั้งกระบวนการ
+      <b>Multiplication Rate (แถวที่ 2) เป็นอัตราเพิ่มจำนวน ไม่ใช่อัตรารอด/อัตราสูญเสีย จึงคำนวณแยกต่างหาก</b> (ดูแนวโน้มจริงต่อรอบที่กราฟด้านล่าง) — ช่อง "ผลคูณสะสม" ของแถวนี้จึงเป็น "—" ไม่ใช่ตัวเลขที่ต่อเนื่องมาจากแถวอื่น
     </p>
     <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
       <table class="rev-table report-table">
-        <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม</th></tr></thead>
+        <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย</th><th>ผลคูณสะสม</th></tr></thead>
         <tbody>
           <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 1–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
-          <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (ก่อนแบ่งสาย R&amp;D/Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
-          <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
-          <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
-          <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (Hardening ลงตะกร้า)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
-          <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ควรได้รับทั้งกระบวนการ</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35%</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
+          <tr><td class="mono">2</td><td>Multiplication Rate</td><td>ขั้นที่ 5–9 (ต่อรอบ Sub-culture)</td><td class="mono">≥4×/รอบ</td><td class="mono">—</td></tr>
+          <tr><td class="mono">3</td><td>True-to-type</td><td>ขั้นที่ 9 (ก่อนแบ่งสาย R&amp;D/Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
+          <tr><td class="mono">4</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
+          <tr><td class="mono">5</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
+          <tr><td class="mono">6</td><td>Hardening Survival</td><td>ขั้นที่ 13 (Hardening ลงตะกร้า)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
+          <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ควรได้รับทั้งกระบวนการ</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35% (ผลคูณของ 5 อัตรารอด ไม่รวม Multiplication Rate)</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
         </tbody>
       </table>
     </div>
@@ -356,19 +357,20 @@
             <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('rnd')" aria-label="ปิด">✕</button>
           </div>
           <p class="section-note">
-            KPI แต่ละตัวเป็น "อัตรารอดขั้นต่ำที่ยอมรับได้" ของขั้นตอนนั้น — ตารางด้านล่างนำอัตรารอดทุกตัวมาคูณสะสมตามลำดับที่เกิดขึ้นจริงในกระบวนการ (ไม่ใช่แค่คิดแยกเป็นกล่องๆ) เพื่อประมาณผลผลิตขั้นต่ำที่ R&amp;D ควรส่งมอบให้ Production เมื่อจบขั้นที่ 13 — ตัวเลขชุดนี้เหมือนกับตาราง KPI ในหน้าภาพรวมทุกประการ
-            Multiplication Rate เป็นอัตราเพิ่มจำนวน ไม่ใช่อัตราสูญเสีย จึงไม่รวมในผลคูณนี้ (ดูรายละเอียดที่หน้าภาพรวม)
+            ตารางนี้คือรายการ KPI ควบคุมคุณภาพ<b>ทั้งหมด</b>ของฝั่ง R&amp;D (6 ตัว) ให้เห็นครบว่ามีอะไรควบคุมอยู่บ้าง — แยกจากการคำนวณ "ผลคูณสะสม" ที่นำเฉพาะ KPI ที่เป็น<b>อัตรารอดขั้นต่ำ</b>มาคูณต่อเนื่องกันตามลำดับที่เกิดขึ้นจริง เพื่อประมาณผลผลิตขั้นต่ำที่ R&amp;D ควรส่งมอบให้ Production เมื่อจบขั้นที่ 13 — ตัวเลขชุดนี้เหมือนกับตาราง KPI ในหน้าภาพรวมทุกประการ
+            <b>Multiplication Rate (แถวที่ 2) เป็นอัตราเพิ่มจำนวน ไม่ใช่อัตรารอด/อัตราสูญเสีย จึงคำนวณแยกต่างหาก</b> (ดูแนวโน้มจริงต่อรอบที่กราฟ "แนวโน้มอัตราขยายพันธุ์" ด้านล่าง) — ช่อง "ผลคูณสะสม" ของแถวนี้จึงเป็น "—"
           </p>
           <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
             <table class="rev-table report-table">
-              <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม</th></tr></thead>
+              <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย</th><th>ผลคูณสะสม</th></tr></thead>
               <tbody>
                 <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 1–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
-                <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (ก่อนแบ่งสาย R&amp;D/Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
-                <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
-                <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
-                <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (Hardening ลงตะกร้า)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
-                <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ R&amp;D ควรส่งมอบให้ Production</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35%</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
+                <tr><td class="mono">2</td><td>Multiplication Rate</td><td>ขั้นที่ 5–9 (ต่อรอบ Sub-culture)</td><td class="mono">≥4×/รอบ</td><td class="mono">—</td></tr>
+                <tr><td class="mono">3</td><td>True-to-type</td><td>ขั้นที่ 9 (ก่อนแบ่งสาย R&amp;D/Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
+                <tr><td class="mono">4</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
+                <tr><td class="mono">5</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
+                <tr><td class="mono">6</td><td>Hardening Survival</td><td>ขั้นที่ 13 (Hardening ลงตะกร้า)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
+                <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ R&amp;D ควรส่งมอบให้ Production</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35% (ผลคูณของ 5 อัตรารอด ไม่รวม Multiplication Rate)</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
               </tbody>
             </table>
           </div>
