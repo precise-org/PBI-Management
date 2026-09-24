@@ -1662,6 +1662,74 @@
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     }
+    // R&D Dashboard card (repsubtab-rnd's #rnd-compare only — Production keeps the older
+    // .compare-card layout) — status badge top-right, short "ขั้นที่ N" subtitle under the
+    // title, target/actual side by side. verdict is 'ok'/'off'/'mixed'/'none' ('none' = no real
+    // data at all, distinct from 'mixed' = one lot Type passes and the other doesn't).
+    function kpiDashBadge(verdict){
+      if (verdict === 'ok') return { cls: 'is-ok', text: 'ผ่านเกณฑ์' };
+      if (verdict === 'off') return { cls: 'is-off', text: 'ไม่ผ่านเกณฑ์' };
+      if (verdict === 'mixed') return { cls: 'is-check', text: 'ผลผสม' };
+      return { cls: 'is-check', text: 'ไม่มีข้อมูล' };
+    }
+    function kpiDashCard(host, opts){
+      var badge = kpiDashBadge(opts.verdict);
+      var card = el('div', 'kpi-dash-card');
+      card.innerHTML =
+        '<div class="kpi-dash-card-head">' +
+          '<div><h4 class="kpi-dash-card-title">' + esc(opts.title) + '</h4>' +
+            (opts.step ? '<p class="kpi-dash-card-step">' + esc(opts.step) + '</p>' : '') + '</div>' +
+          '<span class="kpi-dash-badge ' + badge.cls + '">' + esc(badge.text) + '</span>' +
+        '</div>' +
+        '<div class="kpi-dash-values">' +
+          '<div class="kpi-dash-value-block"><span class="kpi-dash-value-label">เป้าหมายตาม PROCESS</span><span class="kpi-dash-value">' + opts.plan + '</span></div>' +
+          '<div class="kpi-dash-value-block"><span class="kpi-dash-value-label">ผลจริง</span><span class="kpi-dash-value ' + (opts.actualClass || '') + '">' + opts.actualHtml + '</span></div>' +
+        '</div>' +
+        (opts.note ? '<p class="kpi-dash-note">' + opts.note + '</p>' : '');
+      if (opts.tooltip) card.title = opts.tooltip;
+      host.appendChild(card);
+      return card;
+    }
+    // shared shape for the 4 "may have no real data at all" cards (True-to-type/Rooting/
+    // Acclimatization/Hardening) — mirrors survivalCard()'s null-handling exactly, just renders
+    // into the new kpiDashCard() markup instead of compareCard()'s.
+    function survivalDashCard(host, label, field, dir, step){
+      var planText = (dir === '<=' ? '≤ ' : '≥ ') + field.planPct + '%';
+      var hasData = field.actualPct != null;
+      var verdict = !hasData ? 'none'
+        : (dir === '<=' ? (field.actualPct <= field.planPct ? 'ok' : 'off')
+                         : (field.actualPct >= field.planPct ? 'ok' : 'off'));
+      var noteLines = [];
+      if (field.seed && field.seed.lotsReaching10B != null) {
+        noteLines.push('เมล็ด: มีล็อตถึงขั้นนี้จริง ' + field.seed.lotsReaching10B + ' ล็อต (ส่งมอบแล้ว ' +
+          Number(field.seed.deliveredBottles).toLocaleString('en-US') + ' ขวด) แต่ยังไม่มีอัตรารอดที่ตรงนิยาม KPI นี้');
+      }
+      var card = kpiDashCard(host, {
+        title: label, step: step, plan: planText,
+        actualHtml: esc(hasData ? field.actualPct + '%' : 'ยังไม่มีข้อมูลจริง'),
+        actualClass: verdict === 'none' ? 'is-check' : (verdict === 'ok' ? 'is-ok' : 'is-off'),
+        verdict: verdict, note: noteLines.join('<br>') || null
+      });
+      if (field.note) card.title = field.seed ? field.note + ' | ' + field.seed.note : field.note;
+    }
+    window.pslOpenKpiTableModal = function(which){
+      var m = document.getElementById('kpi-table-modal-' + which);
+      if (m) m.hidden = false;
+    };
+    window.pslCloseKpiTableModal = function(which){
+      var m = document.getElementById('kpi-table-modal-' + which);
+      if (m) m.hidden = true;
+    };
+    document.addEventListener('keydown', function(evt){
+      if (evt.key !== 'Escape') return;
+      ['rnd'].forEach(function(w){
+        var m = document.getElementById('kpi-table-modal-' + w);
+        if (m && !m.hidden) m.hidden = true;
+      });
+    });
+    document.addEventListener('click', function(evt){
+      if (evt.target.classList && evt.target.classList.contains('modal-overlay')) evt.target.hidden = true;
+    });
     // one colored line inside .compare-actual for a single lot Type (Brance/Seed) — used by cards
     // that report both types side by side instead of merging them into one number, per the user's
     // explicit request to include Seed-line data in the R&D lab report while keeping it visually
@@ -1768,6 +1836,88 @@
         '<div class="spc-outcome-body"><span class="spc-outcome-plan">' + planText + '</span>' + actualHtml + '</div>';
     }
 
+    // Contamination bar chart for the R&D Dashboard — real per-cause breakdown (initial-culture
+    // contamination / transfer contamination / died-outright lots), NOT a per-numbered-step 1-6
+    // breakdown: only steps 1, 2 and 6 have any Brance 'state' tag in the source data at all (see
+    // this file's own header note), so a smooth bar per step 1-6 would have to invent values for
+    // steps 3-5 that don't exist. These 3 cause categories are exactly A.losses.breakdown, so the
+    // 3 bars sum to the same 33.7% already published everywhere else on this page.
+    function renderContaminationCauseChart(host, badgeEl){
+      if (!host) return;
+      var C = D.contaminationCumulative;
+      var total = A.losses.totalHandled;
+      var cats = A.losses.breakdown.map(function(b){
+        var pct = Math.round(1000 * b.bottles / total) / 10;
+        var short = b.label.indexOf('เพาะเลี้ยงเริ่มต้น') >= 0 ? 'เริ่มต้น (ขั้นที่ 1)'
+          : b.label.indexOf('ตายหมด') >= 0 ? 'ล็อตตายหมด' : 'เปลี่ยนอาหาร';
+        return { label: b.label, short: short, pct: pct, bottles: b.bottles };
+      });
+      var maxVal = Math.max(C.planPct, Math.max.apply(null, cats.map(function(c){ return c.pct; })));
+      var chartMax = Math.max(5, Math.ceil(maxVal * 1.2 / 5) * 5);
+      var W = 380, H = 200, padL = 10, padR = 10, padT = 26, padB = 32;
+      var plotW = W - padL - padR, plotH = H - padT - padB;
+      var slot = plotW / cats.length, barW = slot * 0.46;
+      function yFor(v){ return padT + plotH - (v / chartMax) * plotH; }
+      var baseline = padT + plotH;
+      var bars = cats.map(function(c, i){
+        var cx = padL + slot * i + slot / 2;
+        var x = cx - barW / 2, y = yFor(c.pct), h = baseline - y;
+        return '<rect class="mini-chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" rx="3" fill="#9B2C2C">' +
+            '<title>' + esc(c.label) + ': ' + c.pct + '% (' + num(c.bottles) + ' ขวด จาก ' + num(total) + ' ที่ผ่านมือ)</title></rect>' +
+          '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + c.pct + '%</text>' +
+          '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 12).toFixed(1) + '" text-anchor="middle">' + esc(c.short) + '</text>';
+      }).join('');
+      var limitY = yFor(C.planPct);
+      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟแท่งแสดงสัดส่วน Contamination สะสมแบ่งตามสาเหตุ เทียบกับเป้าหมาย ' + C.planPct + '%">' +
+        '<line x1="' + padL + '" y1="' + baseline.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + baseline.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
+        '<line class="mini-chart-limit-line" x1="' + padL + '" y1="' + limitY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + limitY.toFixed(1) + '"/>' +
+        '<text class="mini-chart-limit-label" x="' + padL + '" y="' + (padT - 10).toFixed(1) + '" text-anchor="start">Limit (' + C.planPct + '%)</text>' +
+        bars +
+        '</svg>';
+      if (badgeEl) {
+        var ok = C.actualPct <= C.planPct;
+        badgeEl.className = 'chart-badge ' + (ok ? 'is-ok' : 'is-off');
+        badgeEl.textContent = 'สะสมรวม ' + C.actualPct + '% (เป้าหมาย ≤' + C.planPct + '%)';
+      }
+    }
+    // Multiplication Rate trend line — one real point per staged Transfer round (chronological,
+    // n=12 for Brance), not a smoothed/interpolated series. Selective labels only (first/last/
+    // any point that isn't the common 1.0×) per this codebase's existing chart convention of not
+    // stamping a number on every single point.
+    function renderMultiplicationTrendChart(host, badgeEl){
+      if (!host) return;
+      var M = D.multiplicationRate;
+      var rounds = M.byRound || [];
+      if (!rounds.length) { host.innerHTML = '<p class="section-note">ยังไม่มีข้อมูลจริง</p>'; return; }
+      var W = 380, H = 200, padL = 22, padR = 10, padT = 26, padB = 26;
+      var plotW = W - padL - padR, plotH = H - padT - padB;
+      var maxVal = Math.max(M.planX, Math.max.apply(null, rounds.map(function(r){ return r.rate; }))) * 1.15;
+      function yFor(v){ return padT + plotH - (v / maxVal) * plotH; }
+      function xFor(i){ return rounds.length === 1 ? padL + plotW / 2 : padL + plotW * i / (rounds.length - 1); }
+      var pathD = rounds.map(function(r, i){ return (i === 0 ? 'M' : 'L') + xFor(i).toFixed(1) + ' ' + yFor(r.rate).toFixed(1); }).join(' ');
+      var dots = rounds.map(function(r, i){
+        var x = xFor(i), y = yFor(r.rate);
+        var showLabel = i === 0 || i === rounds.length - 1 || r.rate !== 1;
+        return '<circle class="mini-chart-dot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5">' +
+            '<title>รอบที่ ' + (i + 1) + ' (' + r.date + '): ' + r.rate + '× — ' + r.before + '→' + r.after + ' ขวด</title></circle>' +
+          (showLabel ? '<text class="mini-chart-bar-label" x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle">' + r.rate + '×</text>' : '');
+      }).join('');
+      var xlabels = rounds.map(function(r, i){ return '<text class="mini-chart-xlabel" x="' + xFor(i).toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">' + (i + 1) + '</text>'; }).join('');
+      var targetY = yFor(M.planX);
+      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟเส้นแนวโน้มอัตราขยายพันธุ์ต่อรอบ Sub-culture เทียบกับเป้าหมาย ' + M.planX + ' เท่า">' +
+        '<line x1="' + padL + '" y1="' + (padT + plotH).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH).toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
+        '<line class="mini-chart-target-line" x1="' + padL + '" y1="' + targetY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + targetY.toFixed(1) + '"/>' +
+        '<text class="mini-chart-target-label" x="' + (W - padR) + '" y="' + (targetY - 5).toFixed(1) + '" text-anchor="end">เป้าหมาย (' + M.planX + '×)</text>' +
+        '<path class="mini-chart-line" d="' + pathD + '"/>' +
+        dots + xlabels +
+        '</svg>';
+      if (badgeEl) {
+        var ok = M.actualX >= M.planX;
+        badgeEl.className = 'chart-badge ' + (ok ? 'is-ok' : 'is-off');
+        badgeEl.textContent = 'เป้าหมายสะสม ≥' + M.planX + '× (ล่าสุด ' + M.actualX + '×)';
+      }
+    }
+
     // ---------- R&D tab ----------
     // card order matches the 5-row "ฝั่ง R&D (ขั้นที่ 1-13)" KPI table above it exactly
     // (Contamination/True-to-type/Rooting/Acclimatization/Hardening) — Multiplication Rate is
@@ -1775,31 +1925,39 @@
     // so it renders as a separate 6th card after the 5 table-matching ones, not mixed into them.
     var rndHost = document.getElementById('rnd-compare');
     if (rndHost) {
-      // Contamination and Multiplication Rate both have real, same-formula numbers for Seed-type
-      // lots too (not just Brance) — per the user's explicit request, show both side by side in
-      // the "actual" cell instead of only ever reporting the Brance-only number, so R&D's lab data
-      // reads as complete rather than silently dropping the Seed line.
+      // Dashboard redesign: 6 kpiDashCard()s (badge + "ขั้นที่ N" subtitle + target/actual pair)
+      // replacing the old compareCard()/survivalCard() layout for this grid only — Production's
+      // #production-compare keeps the original .compare-card design untouched. Card order still
+      // matches the 5-row KPI table exactly, Multiplication Rate still 6th/separate — see the
+      // comment above this block for why. Contamination/Multiplication Rate keep the Brance vs
+      // Seed dual-line "ผลจริง" (typedLine()) from the earlier Seed-inclusion request; the other
+      // 4 cards go through survivalDashCard() same as before, just targeting the new markup.
       var C = D.contaminationCumulative;
       var cBranceOk = C.actualPct <= C.planPct, cSeedOk = C.seed.actualPct <= C.planPct;
-      var rndContamCard = compareCard(rndHost, 'Contamination สะสมทั้งกระบวนการ',
-        '≤ ' + C.planPct + '%',
-        typedLine('กิ่งพันธุ์ (Brance)', C.actualPct + '%', cBranceOk) + typedLine('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
-        'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ (กิ่งพันธุ์)<br>วัดที่ขั้นที่ 1–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด)',
-        null, cBranceOk && cSeedOk ? 'ok' : (cBranceOk || cSeedOk ? 'check' : 'off'));
+      var rndContamCard = kpiDashCard(rndHost, {
+        title: 'Contamination', step: 'ขั้นที่ 1–9', plan: '≤ ' + C.planPct + '%',
+        actualHtml: typedLine('กิ่งพันธุ์ (Brance)', C.actualPct + '%', cBranceOk) + typedLine('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
+        verdict: cBranceOk && cSeedOk ? 'ok' : (cBranceOk || cSeedOk ? 'mixed' : 'off'),
+        note: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ (กิ่งพันธุ์)'
+      });
       rndContamCard.title = C.note + ' | ' + C.seed.note;
-      survivalCard(rndHost, 'True-to-type', D.trueToType, '>=', 'วัดที่ขั้นที่ 9 (ก่อนแบ่งสาย R&D/Production)');
-      survivalCard(rndHost, 'Rooting', D.rootingRate, '>=', 'วัดที่ขั้นที่ 10B (เร่งราก)');
-      survivalCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'วัดที่ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)');
-      survivalCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'วัดที่ขั้นที่ 13 (Hardening ลงตะกร้า)');
+      survivalDashCard(rndHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
+      survivalDashCard(rndHost, 'Rooting', D.rootingRate, '>=', 'ขั้นที่ 10B');
+      survivalDashCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
+      survivalDashCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
       var M = D.multiplicationRate;
       var mBranceOk = M.actualX >= M.planX, mSeedOk = M.seed.actualX >= M.planX;
-      var rndMultCard = compareCard(rndHost, 'อัตราขยายพันธุ์ต่อรอบ Sub-culture (นอกเหนือตาราง KPI 5 แถวด้านบน)',
-        '≥ ' + M.planX + '×',
-        typedLine('กิ่งพันธุ์ (Brance)', M.actualX + '×', mBranceOk) + typedLine('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
-        num(A.transfer.stagedBefore) + '→' + num(A.transfer.stagedAfter) + ' ขวด (' + A.transfer.stagedRounds + ' รอบ, กิ่งพันธุ์)<br>' +
-          num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด (' + M.seed.stagedRounds + ' รอบ, เมล็ด)<br>วัดที่ขั้นที่ 5–9 (ทุกรอบ Sub-culture)',
-        null, mBranceOk && mSeedOk ? 'ok' : (mBranceOk || mSeedOk ? 'check' : 'off'));
+      var rndMultCard = kpiDashCard(rndHost, {
+        title: 'Multiplication Rate', step: 'ขั้นที่ 5–9', plan: '≥ ' + M.planX + ' เท่า',
+        actualHtml: typedLine('กิ่งพันธุ์ (Brance)', M.actualX + '×', mBranceOk) + typedLine('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
+        verdict: mBranceOk && mSeedOk ? 'ok' : (mBranceOk || mSeedOk ? 'mixed' : 'off'),
+        note: num(A.transfer.stagedBefore) + '→' + num(A.transfer.stagedAfter) + ' ขวด (' + A.transfer.stagedRounds + ' รอบ, กิ่งพันธุ์) · ' +
+          num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด (' + M.seed.stagedRounds + ' รอบ, เมล็ด)'
+      });
       rndMultCard.title = M.note + ' | ' + M.seed.note;
+
+      renderContaminationCauseChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'));
+      renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'));
 
       durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
       durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');

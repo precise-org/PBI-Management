@@ -857,6 +857,87 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   background:var(--decision-soft); border-radius:5px; padding:4px 8px;
 }
 
+/* ---------- R&D Dashboard (repsubtab-rnd) — header, KPI card grid, status badges, modal for
+   the full KPI table, and the two supporting charts. Scoped to R&D only (per the redesign
+   request); Production's tab keeps the older report-table layout untouched. ---------- */
+.rnd-dash-header{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-top:18px;}
+.rnd-dash-title{font-family:Kanit,sans-serif; font-size:22px; font-weight:700; color:var(--ink); margin:0 0 4px;}
+.rnd-dash-sub{font-size:12.5px; color:var(--ink-soft); margin:0; max-width:52ch;}
+.btn-kpi-table{
+  display:flex; align-items:center; gap:8px; flex:none;
+  background:var(--ink); color:var(--surface); border:none; border-radius:10px;
+  font-family:Kanit,sans-serif; font-size:13px; font-weight:600; padding:10px 16px; cursor:pointer;
+}
+.btn-kpi-table:hover{filter:brightness(1.15);}
+.btn-kpi-table svg{flex:none;}
+
+.kpi-dash-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:18px;}
+.kpi-dash-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px;
+}
+.kpi-dash-card-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+.kpi-dash-card-title{font-family:Kanit,sans-serif; font-size:14.5px; font-weight:600; color:var(--ink); margin:0;}
+.kpi-dash-card-step{font-size:11px; color:var(--ink-soft); margin:2px 0 0;}
+.kpi-dash-badge{
+  flex:none; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap;
+}
+.kpi-dash-badge.is-ok{background:var(--prod-soft); color:var(--prod);}
+.kpi-dash-badge.is-off{background:#FBE2E2; color:#9B2C2C;}
+.kpi-dash-badge.is-check{background:var(--surface-2); color:var(--ink-soft);}
+.kpi-dash-values{display:flex; gap:22px;}
+.kpi-dash-value-block{display:flex; flex-direction:column; gap:3px;}
+.kpi-dash-value-label{font-size:10.5px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.03em;}
+.kpi-dash-value{font-family:Kanit,sans-serif; font-size:19px; font-weight:700; color:var(--ink);}
+.kpi-dash-value.is-ok{color:var(--prod);}
+.kpi-dash-value.is-off{color:#9B2C2C;}
+.kpi-dash-value.is-check{color:var(--decision); font-size:14px;}
+.kpi-dash-note{font-size:11px; line-height:1.5; color:var(--ink-soft); margin:0;}
+
+.kpi-dash-charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-top:18px;}
+.kpi-dash-charts .chart-card{margin-top:0;}
+.chart-card-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;}
+.chart-card-head .chart-card-title{margin:0;}
+.chart-badge{flex:none; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap;}
+.chart-badge.is-ok{background:var(--prod-soft); color:var(--prod);}
+.chart-badge.is-off{background:#FBE2E2; color:#9B2C2C;}
+
+/* generic centered modal — distinct from .box-detail-overlay's side drawer */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(20,20,15,0.45); z-index:60;
+  display:flex; align-items:center; justify-content:center; padding:24px;
+}
+.modal-overlay[hidden]{display:none;}
+.modal-panel{
+  width:min(760px, 100%); max-height:88vh; overflow-y:auto; background:var(--surface);
+  border-radius:14px; box-shadow:0 20px 50px rgba(0,0,0,0.3); padding:22px 24px 28px;
+  animation:modal-panel-in .15s ease-out;
+}
+@keyframes modal-panel-in{ from{ transform:translateY(10px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+.modal-head{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:10px;}
+.modal-head h3{font-family:Kanit,sans-serif; font-size:16px; font-weight:700; color:var(--ink); margin:0;}
+.modal-close-btn{
+  flex:none; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink-soft);
+  border-radius:999px; width:30px; height:30px; font-size:15px; line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+.modal-close-btn:hover{background:var(--handover-soft); color:var(--handover); border-color:var(--handover);}
+
+/* contamination-by-cause bar chart + multiplication-rate-by-round line chart — both plain inline
+   SVG built from real BU102_ACTUALS data (see flow-engine.js), mirroring the mark conventions the
+   rest of this page's charts already use (thin bars/lines, direct value labels, <title> tooltips,
+   a dashed target/limit reference line) rather than introducing a new charting approach. */
+.mini-chart-svg{width:100%; height:auto; overflow:visible;}
+.mini-chart-bar{rx:3;}
+.mini-chart-bar-label{font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:700; fill:var(--ink);}
+.mini-chart-xlabel{font-family:Sarabun,sans-serif; font-size:10.5px; fill:var(--ink-soft);}
+.mini-chart-target-line{stroke:var(--prod); stroke-width:1.5; stroke-dasharray:4 3;}
+.mini-chart-limit-line{stroke:#9B2C2C; stroke-width:1.5; stroke-dasharray:4 3;}
+.mini-chart-target-label{font-family:Sarabun,sans-serif; font-size:10px; font-weight:600; fill:var(--prod);}
+.mini-chart-limit-label{font-family:Sarabun,sans-serif; font-size:10px; font-weight:600; fill:#9B2C2C;}
+.mini-chart-line{fill:none; stroke:#9B2C2C; stroke-width:2;}
+.mini-chart-dot{fill:#9B2C2C; stroke:var(--surface); stroke-width:1.5;}
+
 .funnel, .loss-bars{display:flex; flex-direction:column; gap:9px;}
 .funnel-row{display:grid; grid-template-columns:minmax(140px,280px) 1fr minmax(150px,auto); gap:12px; align-items:center;}
 .funnel-label{font-size:12px; color:var(--ink);}
