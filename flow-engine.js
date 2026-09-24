@@ -1914,6 +1914,15 @@
     // n=12 for Brance), not a smoothed/interpolated series. Selective labels only (first/last/
     // any point that isn't the common 1.0×) per this codebase's existing chart convention of not
     // stamping a number on every single point.
+    // x-axis labels show each round's real recorded step (r.state, "2" or "6" for Brance — see
+    // durationNote in actuals.js) rather than a bare sequential index — the user flagged this
+    // directly after deploy: labeling them "s.1".."s.12" (matching the mockup's generic style)
+    // read as "Sub-culture round 1 through 12", implying 12 distinct Sub-culture stages, when the
+    // real Process only defines 5 (ขั้นที่ 5-9). Worse, most of these 12 real rows (10 of 12) are
+    // tagged state "2" (ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1, a media-change BEFORE Sub-culturing even
+    // starts) — only 2 of the 12 are actually a Sub-culture step (state "6" = ขั้นที่ 6, Sub-culture
+    // #2). Labeling by real step number instead makes both facts visible at a glance: these are
+    // real chronological events at real known steps, not a fabricated 12-stage sequence.
     function renderMultiplicationTrendChart(host, badgeEl){
       if (!host) return;
       var M = D.multiplicationRate;
@@ -1929,18 +1938,25 @@
         var x = xFor(i), y = yFor(r.rate);
         var showLabel = i === 0 || i === rounds.length - 1 || r.rate !== 1;
         return '<circle class="mini-chart-dot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5">' +
-            '<title>รอบที่ ' + (i + 1) + ' (' + r.date + '): ' + r.rate + '× — ' + r.before + '→' + r.after + ' ขวด</title></circle>' +
+            '<title>รอบที่ ' + (i + 1) + ' (' + r.date + ', ขั้นที่ ' + r.state + '): ' + r.rate + '× — ' + r.before + '→' + r.after + ' ขวด</title></circle>' +
           (showLabel ? '<text class="mini-chart-bar-label" x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle">' + r.rate + '×</text>' : '');
       }).join('');
-      var xlabels = rounds.map(function(r, i){ return '<text class="mini-chart-xlabel" x="' + xFor(i).toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">s.' + (i + 1) + '</text>'; }).join('');
+      // label only where the step actually changes from the previous round (12 labels crammed into
+      // this width were unreadable, and most consecutive rounds share the same step anyway) — a
+      // point still gets its full step in the <title> tooltip regardless of whether it's labeled
+      var xlabels = rounds.map(function(r, i){
+        if (i > 0 && rounds[i - 1].state === r.state) return '';
+        return '<text class="mini-chart-xlabel" x="' + xFor(i).toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" text-anchor="middle">ขั้นที่ ' + r.state + '</text>';
+      }).join('');
       var targetY = yFor(M.planX);
-      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟเส้นแนวโน้มอัตราขยายพันธุ์ต่อรอบ Sub-culture เทียบกับเป้าหมาย ' + M.planX + ' เท่า">' +
+      host.innerHTML = '<svg class="mini-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="กราฟเส้นแนวโน้มอัตราขยายพันธุ์ต่อรอบที่มีข้อมูลจริง เทียบกับเป้าหมาย ' + M.planX + ' เท่า">' +
         '<line x1="' + padL + '" y1="' + (padT + plotH).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH).toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
         '<line class="mini-chart-target-line" x1="' + padL + '" y1="' + targetY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + targetY.toFixed(1) + '"/>' +
         '<text class="mini-chart-target-label" x="' + (W - padR) + '" y="' + (targetY - 5).toFixed(1) + '" text-anchor="end">เป้าหมาย (' + M.planX + '×)</text>' +
         '<path class="mini-chart-line" d="' + pathD + '"/>' +
         dots + xlabels +
-        '</svg>';
+        '</svg>' +
+        '<p class="chart-empty-note">แกน x คือ "ขั้นที่" ที่บันทึกไว้จริงต่อรอบ (เรียงตามวันที่เกิดขึ้นจริง) ไม่ใช่ลำดับ Sub-culture #1–5 ของผัง — ข้อมูลจริงของสาย Brance มีแค่ขั้นที่ 2/6 เท่านั้น (n=' + rounds.length + ' รอบ)</p>';
       if (badgeEl) {
         var ok = M.actualX >= M.planX;
         badgeEl.className = 'chart-badge ' + (ok ? 'is-ok' : 'is-off');
