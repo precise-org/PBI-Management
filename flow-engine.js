@@ -351,6 +351,22 @@
         badge.textContent = 'แก้ไขแล้ว';
         box.insertBefore(badge, actions);
       }
+      // on-box "loops back" tag — only the 10A box ITSELF loops back to Sub-culture #1;
+      // node-rd-split/node-pd-split/node-pd-stage5 also mention "วนกลับ" in their own notes
+      // (they explain the split/arrival context), so matching on note text alone false-
+      // positived onto them too (caught in Playwright before deploy). id ending in "10a" is
+      // precise and covers all three depts' own 10A box (node-main-10a/node-rd-10a/
+      // node-pd-10a) since that suffix is the established naming convention for this exact
+      // box across Main/R&D/Production. Per user request: needs to be visible on the diagram
+      // itself, not just behind "ดูรายละเอียด".
+      var rich = n ? richDetailFor(n) : null;
+      if (n && /-10a$/i.test(n.id) && rich && rich.note) {
+        var loopBadge = document.createElement('span');
+        loopBadge.className = 'loop-badge';
+        loopBadge.title = rich.note;
+        loopBadge.textContent = '↺ กลับไป Sub-culture #1';
+        box.insertBefore(loopBadge, actions);
+      }
     });
 
     if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);

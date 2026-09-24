@@ -419,6 +419,14 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
   font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:700; letter-spacing:.05em;
   color:var(--brand); background:var(--brand-soft); border-radius:3px; padding:1px 5px; align-self:flex-start;
 }
+/* box-level "loops back" tag — render() adds this to any node whose rich detail note mentions
+   วนกลับ (currently the three 10A boxes: main/R&D/Production) so the loop is visible on the
+   diagram itself, not just inside "ดูรายละเอียด" */
+.loop-badge{
+  font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:700; letter-spacing:.02em;
+  color:var(--main-dept); background:var(--main-dept-soft); border-radius:3px; padding:1px 5px;
+  align-self:flex-start; display:flex; align-items:center; gap:2px;
+}
 
 .kebab-menu{
   position:absolute; z-index:60; min-width:168px; padding:5px;
