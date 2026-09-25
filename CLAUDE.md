@@ -1713,6 +1713,22 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ปัญหาเดิมชัดขึ้นเฉยๆ ไม่ได้สร้างปัญหาใหม่) — ไม่ได้แก้ overflow bug นี้ในรอบนี้เพราะอยู่นอกขอบเขตที่ผู้ใช้ขอ
   (จำกัดไว้แค่ `kpi-dash-values`) เหมือนที่เคยตัดสินใจไว้ก่อนหน้านี้แล้ว — `production-compare`/`.compare-card`
   เดิมไม่ถูกแตะเลย (ไม่ได้ใช้ `kpiDashCard()`/`.kpi-dash-values`)
+- **ผู้ใช้เริ่มแก้ CSS เองโดยตรงแล้วในรอบนี้ (ตามที่ถามหาไฟล์ไปก่อนหน้า) — เพิ่ม class ใหม่
+  `.kpi-dash-value-block-back` เข้า style.css เอง (push ตรงเข้า `pages` เอง ไม่ผ่าน Claude) ให้บล็อก
+  "ผลจริง" จัดชิดขวา (`align-items:flex-end`) แทนชิดซ้ายเดิม** — Claude หน้าที่แค่ต่อ class ที่ผู้ใช้สร้างไว้
+  เข้ากับ element ที่ถูกต้องใน `kpiDashCard()` (`flow-engine.js`) ตรงตามที่วงไว้ใน screenshot DevTools
+  (บล็อก "ผลจริง" เท่านั้น ไม่ใช่บล็อก "เป้าหมายตาม PROCESS") — `<div class="kpi-dash-value-block
+  kpi-dash-value-block-back">` (คงคลาสเดิมไว้ด้วย ไม่ใช่แทนที่ เพราะ `.kpi-dash-value-block` ยังมี
+  `display:flex; flex-direction:column; gap:3px;` ที่จำเป็นร่วมกับคลาสใหม่) — มีผลกับ**ทุกการ์ดทั้ง 6 ใบ**
+  ใน `#rnd-compare` โดยอัตโนมัติเพราะเป็น shared template function ไม่ใช่ markup แยกต่อการ์ด — **เกิด
+  merge conflict เล็กน้อยระหว่างทำงาน:** ผู้ใช้ push commit `style.css` (เพิ่ม class ใหม่) ตรงเข้า `pages`
+  ในช่วงเวลาเดียวกับที่ Claude กำลังจะ push commit ต่อ class เข้า `flow-engine.js` (คนละไฟล์กัน ไม่มี
+  merge conflict จริง) — แก้ด้วย `git fetch` แล้ว `git merge` ธรรมดา (ไม่ rebase เพราะเป็น branch ที่มีคน
+  push ตรงได้อยู่แล้ว) ยืนยันด้วย Playwright แล้วว่าผลลัพธ์ถูกต้องตามทั้ง 2 ฝั่ง (บล็อก "ผลจริง" ชิดขวาแล้ว
+  ทั้ง 6 การ์ด, regression check ตาราง KPI/การ์ด/modal/sub-tab ยังผ่านครบ) — **บทเรียน:** ผู้ใช้แก้ CSS
+  โดยตรงเองได้ตลอดเวลาผ่านหน้าเว็บ/repo โดยไม่ต้องผ่าน Claude เสมอไป ก่อน push ทุกครั้งควร `git fetch`
+  เช็คว่า remote มีการเปลี่ยนแปลงใหม่ที่ local ยังไม่มีหรือไม่ (ไม่ใช่แค่เชื่อว่า branch นี้มีแต่ Claude
+  เป็นคน push)
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed
