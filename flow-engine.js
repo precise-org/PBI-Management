@@ -1735,7 +1735,7 @@
     };
     document.addEventListener('keydown', function(evt){
       if (evt.key !== 'Escape') return;
-      ['rnd'].forEach(function(w){
+      ['rnd', 'production'].forEach(function(w){
         var m = document.getElementById('kpi-table-modal-' + w);
         if (m && !m.hidden) m.hidden = true;
       });
@@ -2081,18 +2081,22 @@
     // from every cumulative-product KPI table on this page, not just R&D's)
     var prodHost = document.getElementById('production-compare');
     if (prodHost) {
-      var prodContamCard = compareCard(prodHost, 'Contamination สะสมทั้งกระบวนการ (สาย Production)',
-        '≤ ' + D.contaminationCumulative.planPct + '%', D.contaminationCumulative.actualPct + '%',
-        'วัดที่ขั้นที่ 5–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด — สาย Production)', null,
-        D.contaminationCumulative.actualPct <= D.contaminationCumulative.planPct ? 'ok' : 'off');
-      prodContamCard.title = D.contaminationCumulative.note;
-      survivalCard(prodHost, 'True-to-type', D.trueToType, '>=', 'วัดที่ขั้นที่ 9 (สาย Production)');
-      survivalCard(prodHost, 'Rooting', D.rootingRate, '>=', 'วัดที่ขั้นที่ 10B (เร่งราก, สาย Production)');
-      survivalCard(prodHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'วัดที่ขั้นที่ 11–12 (สาย Production)');
-      survivalCard(prodHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'วัดที่ขั้นที่ 13 (สาย Production)');
-      survivalCard(prodHost, 'Potting 3″ Survival', D.pottingSurvival, '>=', 'วัดที่ขั้นที่ 14 (ย้ายลงถุง 3 นิ้ว)');
-      survivalCard(prodHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=', 'วัดที่ขั้นที่ 15 (เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง)');
-      survivalCard(prodHost, 'Commercial Product Rate', D.commercialProductRate, '>=', 'วัดที่ขั้นที่ 16 (สูง 100 ซม. พร้อมส่งมอบ)');
+      var PC = D.contaminationCumulative;
+      var pContamOk = PC.actualPct <= PC.planPct;
+      var prodContamCard = kpiDashCard(prodHost, {
+        title: 'Contamination', step: 'ขั้นที่ 5–9', plan: '≤ ' + PC.planPct + '%',
+        actualHtml: esc(PC.actualPct + '%'), actualClass: pContamOk ? 'is-ok' : 'is-off',
+        verdict: pContamOk ? 'ok' : 'off',
+        note: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ (สาย Production)'
+      });
+      prodContamCard.title = PC.note;
+      survivalDashCard(prodHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
+      survivalDashCard(prodHost, 'Rooting', D.rootingRate, '>=', 'ขั้นที่ 10B');
+      survivalDashCard(prodHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
+      survivalDashCard(prodHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
+      survivalDashCard(prodHost, 'Potting 3″ Survival', D.pottingSurvival, '>=', 'ขั้นที่ 14');
+      survivalDashCard(prodHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=', 'ขั้นที่ 15');
+      survivalDashCard(prodHost, 'Commercial Product Rate', D.commercialProductRate, '>=', 'ขั้นที่ 16');
 
       durationChart(document.getElementById('production-duration-chart'), 'production');
       durationOutcome(document.getElementById('production-duration-outcome'), 'production');

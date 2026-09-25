@@ -395,41 +395,49 @@
     </div>
 
     <div id="repsubtab-production" hidden>
-      <div class="section-head" style="margin-top:18px;"><h2>เป้าหมาย KPI ควบคุมคุณภาพ — ฝั่ง Production (ขั้นที่ 5–16)</h2></div>
-      <div class="kpi-strip">
-        <div class="kpi-chip"><b>≤5%</b> Contamination</div>
-        <div class="kpi-chip"><b>≥99%</b> True-to-type</div>
-        <div class="kpi-chip"><b>≥85%</b> Rooting</div>
-        <div class="kpi-chip"><b>≥90%</b> Acclimatization Survival</div>
-        <div class="kpi-chip"><b>≥95%</b> Hardening Survival</div>
-        <div class="kpi-chip"><b>≥95%</b> Potting 3&Prime; Survival</div>
-        <div class="kpi-chip"><b>≥92%</b> Outdoor 7&Prime; Survival</div>
-        <div class="kpi-chip"><b>≥95%</b> Commercial Product Rate</div>
-      </div>
-      <p class="section-note" style="margin-top:14px;">
-        Production เดินสายการเพาะเลี้ยงเนื้อเยื่อของตัวเองคู่ขนานกับ R&amp;D ตั้งแต่ขั้นที่ 5 (ดูกราฟ "ระยะเวลาตาม Stage" ด้านล่าง — ขั้นที่ 5–13 เป็นของทั้ง R&amp;D และ Production คู่ขนานกัน ไม่ใช่ R&amp;D อย่างเดียว) แล้วต่อด้วยขั้นที่ 14–16 ที่เป็นงานเฉพาะของ Production เอง
-        ตารางนี้จึงเป็นผลคูณสะสมอิสระของ Production <b>ทั้งกระบวนการของตัวเอง</b> เริ่มจาก 100% ที่ขั้นที่ 5 — ไม่เกี่ยวกับตัวเลขในตาราง R&amp;D Report เลย (R&amp;D มีสายของตัวเองแยกต่างหากตั้งแต่ขั้นที่ 1 จบที่ขั้นที่ 13) — เป้าหมาย (อัตรารอดขั้นต่ำ) แต่ละตัวเป็นมาตรฐานคุณภาพเดียวกันที่ใช้กับทั้ง 2 สาย เพียงแต่วัดคนละสายจึงต้องมีตารางคำนวณผลคูณสะสมของตัวเอง
-        ตัวเลข "≈ 19,977 กล้า" ด้านล่างเป็นคนละตัวกับ "เป้าหมายจำนวนกล้าต่อ 1 ล็อตการผลิต" ในการ์ดถัดไป (การ์ดนั้นอิงหน่วย "1 ล็อต" ตามข้อมูลจริงที่บันทึกไว้ ส่วนตัวเลขนี้อิงหน่วย "1 รอบตามแผน" เริ่มจาก 220 ขวดตั้งต้น — คนละสเกลกัน)
-      </p>
-      <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
-        <table class="rev-table report-table">
-          <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม (ของ Production เอง)</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 5–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด — สาย Production)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
-            <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (สาย Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
-            <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก, สาย Production)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
-            <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (สาย Production)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
-            <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (สาย Production)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
-            <tr><td class="mono">6</td><td>Potting 3&Prime; Survival</td><td>ขั้นที่ 14 (ย้ายลงถุง 3 นิ้ว)</td><td class="mono">≥95%</td><td class="mono">64.93%</td></tr>
-            <tr><td class="mono">7</td><td>Outdoor 7&Prime; Survival</td><td>ขั้นที่ 15 (เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง)</td><td class="mono">≥92%</td><td class="mono">59.74%</td></tr>
-            <tr><td class="mono">8</td><td>Commercial Product Rate</td><td>ขั้นที่ 16 (สูง 100 ซม. พร้อมส่งมอบ)</td><td class="mono">≥95%</td><td class="mono">56.75%</td></tr>
-            <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตเชิงพาณิชย์ขั้นต่ำที่ Production ควรผลิตได้ทั้งสายของตัวเอง</b> = 35,200 กล้า (ขั้นที่ 10B, สาย Production) × 56.75%</td><td class="mono"><b>≈ 19,977 กล้า</b></td></tr>
-          </tbody>
-        </table>
+      <div class="rnd-dash-header">
+        <div>
+          <h2 class="rnd-dash-title">Production Dashboard</h2>
+          <p class="rnd-dash-sub">ระบบตรวจสอบและติดตามประสิทธิภาพขั้นตอนการผลิตและเพาะเลี้ยงเนื้อเยื่อไผ่ ฝั่ง Production (ขั้นที่ 5–16, เฉพาะล็อตที่ Type = Brance)</p>
+        </div>
+        <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('production')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          ดูตาราง KPI
+        </button>
       </div>
 
-      <p class="section-note" style="margin-top:24px;">รายงานเฉพาะฝั่ง Production — เป้าหมายตาม Process เทียบกับผลจริงที่วัดได้ (เฉพาะล็อตที่ Type = Brance)</p>
-      <div class="compare-grid" id="production-compare"></div>
+      <div class="kpi-dash-grid" id="production-compare"></div>
+
+      <div class="modal-overlay" id="kpi-table-modal-production" hidden>
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="kpi-table-modal-production-title">
+          <div class="modal-head">
+            <h3 id="kpi-table-modal-production-title">ตาราง KPI ควบคุมคุณภาพ — ฝั่ง Production (ขั้นที่ 5–16)</h3>
+            <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('production')" aria-label="ปิด">✕</button>
+          </div>
+          <p class="section-note">
+            Production เดินสายการเพาะเลี้ยงเนื้อเยื่อของตัวเองคู่ขนานกับ R&amp;D ตั้งแต่ขั้นที่ 5 (ดูกราฟ "ระยะเวลาตาม Stage" ด้านล่าง — ขั้นที่ 5–13 เป็นของทั้ง R&amp;D และ Production คู่ขนานกัน ไม่ใช่ R&amp;D อย่างเดียว) แล้วต่อด้วยขั้นที่ 14–16 ที่เป็นงานเฉพาะของ Production เอง
+            ตารางนี้จึงเป็นผลคูณสะสมอิสระของ Production <b>ทั้งกระบวนการของตัวเอง</b> เริ่มจาก 100% ที่ขั้นที่ 5 — ไม่เกี่ยวกับตัวเลขในตาราง R&amp;D Report เลย (R&amp;D มีสายของตัวเองแยกต่างหากตั้งแต่ขั้นที่ 1 จบที่ขั้นที่ 13) — เป้าหมาย (อัตรารอดขั้นต่ำ) แต่ละตัวเป็นมาตรฐานคุณภาพเดียวกันที่ใช้กับทั้ง 2 สาย เพียงแต่วัดคนละสายจึงต้องมีตารางคำนวณผลคูณสะสมของตัวเอง
+            ตัวเลข "≈ 19,977 กล้า" ด้านล่างเป็นคนละตัวกับ "เป้าหมายจำนวนกล้าต่อ 1 ล็อตการผลิต" ในการ์ดถัดไป (การ์ดนั้นอิงหน่วย "1 ล็อต" ตามข้อมูลจริงที่บันทึกไว้ ส่วนตัวเลขนี้อิงหน่วย "1 รอบตามแผน" เริ่มจาก 220 ขวดตั้งต้น — คนละสเกลกัน)
+          </p>
+          <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
+            <table class="rev-table report-table">
+              <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม (ของ Production เอง)</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 5–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด — สาย Production)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
+                <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (สาย Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
+                <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก, สาย Production)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
+                <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (สาย Production)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
+                <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (สาย Production)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
+                <tr><td class="mono">6</td><td>Potting 3&Prime; Survival</td><td>ขั้นที่ 14 (ย้ายลงถุง 3 นิ้ว)</td><td class="mono">≥95%</td><td class="mono">64.93%</td></tr>
+                <tr><td class="mono">7</td><td>Outdoor 7&Prime; Survival</td><td>ขั้นที่ 15 (เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง)</td><td class="mono">≥92%</td><td class="mono">59.74%</td></tr>
+                <tr><td class="mono">8</td><td>Commercial Product Rate</td><td>ขั้นที่ 16 (สูง 100 ซม. พร้อมส่งมอบ)</td><td class="mono">≥95%</td><td class="mono">56.75%</td></tr>
+                <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตเชิงพาณิชย์ขั้นต่ำที่ Production ควรผลิตได้ทั้งสายของตัวเอง</b> = 35,200 กล้า (ขั้นที่ 10B, สาย Production) × 56.75%</td><td class="mono"><b>≈ 19,977 กล้า</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <div class="chart-card" style="margin-top:18px;">
         <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
         <div class="stage-progress-chart" id="production-duration-chart"></div>

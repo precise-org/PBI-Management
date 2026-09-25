@@ -1729,6 +1729,49 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   โดยตรงเองได้ตลอดเวลาผ่านหน้าเว็บ/repo โดยไม่ต้องผ่าน Claude เสมอไป ก่อน push ทุกครั้งควร `git fetch`
   เช็คว่า remote มีการเปลี่ยนแปลงใหม่ที่ local ยังไม่มีหรือไม่ (ไม่ใช่แค่เชื่อว่า branch นี้มีแต่ Claude
   เป็นคน push)
+- **Production Report เปลี่ยนมาใช้ UI แบบเดียวกับ R&D Dashboard ทุกประการ (header+ปุ่ม "ดูตาราง KPI"+
+  modal+`.kpi-dash-grid`) แทนของเดิม (`.section-head`+`.kpi-strip` 8 chip+ตารางเปิดตลอด+`.compare-grid`
+  ของ `compareCard()`/`survivalCard()`)** ตามคำขอผู้ใช้ตรงๆ 2 ข้อ: "1. ใช้ UI แบบเดียวกันนี้กับหน้า
+  Production Report เลย 2. ปรับให้ตารางKPI ของหน้า Production Report ไปอยู่ในปุ่มเหมือนหน้า R&D Report" —
+  ทำได้ตรงๆ ไม่ต้องเดา เพราะ `window.pslOpenKpiTableModal(which)`/`pslCloseKpiTableModal(which)` และ CSS
+  ทุกคลาสที่ R&D Dashboard ใช้ (`.rnd-dash-header`/`.btn-kpi-table`/`.modal-overlay`/`.kpi-dash-grid` ฯลฯ)
+  เป็น generic อยู่แล้วตั้งแต่ตอนสร้าง R&D Dashboard (คอมเมนต์เดิมในโค้ดบอกไว้ตรงๆ ว่า "เตรียมไว้ล่วงหน้า
+  เผื่อ Production ขอ modal แบบเดียวกันในอนาคต") — ไม่ต้องเพิ่ม CSS ใหม่เลยสักบรรทัด แค่ประกอบ markup/เรียก
+  ฟังก์ชันเดิมให้ตรง:
+  - **`BU102/views/report-view.html`'s `#repsubtab-production`:** โครงสร้างเดิม (`.section-head` h2 +
+    `.kpi-strip` 8 chip + `.section-note` อธิบายยาว + `.table-wrap` ตารางเปิดตลอด + ย่อหน้าขอบเขตซ้ำซ้อน +
+    `.compare-grid#production-compare`) แทนที่ด้วยโครงเดียวกับ `#repsubtab-rnd` เป๊ะ: `.rnd-dash-header`
+    (h2 "Production Dashboard" + `.rnd-dash-sub` สรุปขอบเขต "ฝั่ง Production (ขั้นที่ 5–16, เฉพาะล็อตที่
+    Type = Brance)" + ปุ่ม `.btn-kpi-table` เรียก `pslOpenKpiTableModal('production')`) → empty
+    `<div class="kpi-dash-grid" id="production-compare"></div>` → `.modal-overlay#kpi-table-modal-production`
+    (ครอบตาราง 8 แถว+แถวรวมเดิมไว้**ทั้งก้อนไม่เปลี่ยนเนื้อหาแม้แต่ตัวอักษรเดียว** แค่ย้ายที่อยู่ — ปุ่มปิด
+    เรียก `pslCloseKpiTableModal('production')`) — `.kpi-strip`/ย่อหน้าขอบเขตซ้ำซ้อนเดิมถูกลบทิ้ง (พับข้อมูล
+    เข้า `.rnd-dash-sub` บรรทัดเดียวแทน) — ส่วน `durationChart`/`durationOutcome`/
+    `#production-finalstage-compare` ที่อยู่ถัดจากนี้**ไม่ถูกแตะเลยแม้แต่บรรทัดเดียว** (นอกขอบเขตคำขอ, เป็น
+    จุดที่ตัดสินใจไว้แล้วก่อนหน้านี้หลายรอบว่าไม่แตะ)
+  - **`flow-engine.js`'s `prodHost` block:** เปลี่ยนจาก `compareCard(prodHost, 'Contamination สะสมทั้ง
+    กระบวนการ (สาย Production)', ...)` + `survivalCard(prodHost, label, field, dir, 'วัดที่ขั้นที่...ยาว')`
+    ×7 มาเป็น `kpiDashCard(prodHost, {title:'Contamination', step:'ขั้นที่ 5–9', ...})` (ไม่มี
+    `secondaryHtml` — **จงใจไม่เพิ่ม Brance/Seed dual-type ให้ Production** ตรงตามขอบเขตเดิมที่ผู้ใช้เคย
+    จำกัดไว้ชัดเจนว่า dual-type เป็นเรื่องของ "R&D ในแลป" เท่านั้น) + `survivalDashCard(prodHost, label,
+    field, dir, 'ขั้นที่ N')` ×7 (step label สั้นแบบเดียวกับที่ R&D ใช้ เช่น `'ขั้นที่ 9'` แทน `'วัดที่ขั้นที่
+    9 (สาย Production)'` เดิม — ข้อความเต็มที่ตัดออกยังอยู่ครบใน `.title` tooltip ผ่าน `field.note`/
+    `prodContamCard.title = PC.note` เหมือน R&D) — ลำดับการ์ดยังตรงกับ 8 แถวตาราง KPI เป๊ะเหมือนเดิม
+    (คอมเมนต์เดิมเหนือ block นี้ที่อธิบายว่าทำไมไม่มีการ์ด Multiplication Rate ยังถูกต้องอยู่ ไม่ต้องแก้)
+  - **Escape-key handler เปลี่ยนจาก `['rnd'].forEach(...)` เป็น `['rnd', 'production'].forEach(...)`**
+    (จุดเดียวที่ยังไม่ generic ในชุดฟังก์ชัน modal เดิม — ที่เหลือ query ด้วย `which` parameter อยู่แล้ว)
+  - ยืนยันด้วย Playwright แล้วว่า: แท็บ Production มี "Production Dashboard" header + ปุ่ม "ดูตาราง KPI"
+    + 8 `.kpi-dash-card` (ชื่อ/step label ตรงกับ 8 แถวตารางเป๊ะ, ไม่มี `.kpi-dash-secondary-chip` เลยสัก
+    การ์ด — ยืนยันว่าไม่มี dual-type หลุดเข้ามา), modal เปิด/ปิดได้ครบทั้ง 3 ทาง (ปุ่ม, Escape, คลิก
+    backdrop, ปุ่ม ✕), เนื้อหาตารางในโมดัล 9 แถว (8 KPI + แถวรวม) ตรงกับของเดิม, R&D tab ไม่กระทบ (ยังมี 6
+    การ์ดเหมือนเดิม), `#production-finalstage-compare`/`#production-duration-chart` ยังอยู่ครบใต้ modal
+    section — ทดสอบ 1560px (desktop, กริด 3-3-2 ตรงกับ R&D) และ 820px (tablet, ยุบเหลือ 2 คอลัมน์) แล้ว
+  - **ไม่ได้สร้างกราฟ 2 อันแบบ R&D (`renderContaminationByStepChart`/`renderMultiplicationTrendChart`)
+    ให้ Production ในรอบนี้** เพราะทั้งคู่เป็นการวิเคราะห์ข้อมูลเฉพาะที่ verify มาจากไฟล์ Excel จริงของสาย
+    Brance โดยเฉพาะ (Contamination แยกตามขั้นตอน 1-9, Multiplication Rate แยกตามการเปลี่ยนผ่านระหว่างรอบ
+    Sub-culture) — ไม่มีคำขอ/ข้อมูลที่ verify แล้วสำหรับสมการเทียบเท่าฝั่ง Production ในคำขอนี้ จึงไม่แต่ง
+    กราฟขึ้นมาเอง (ขัดกับหลักการ data-integrity ของเว็บนี้) — ถ้าต้องการกราฟแบบเดียวกันสำหรับ Production
+    ต้องแจ้งเพิ่มแยกต่างหาก
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed
