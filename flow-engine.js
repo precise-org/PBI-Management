@@ -1689,7 +1689,7 @@
         '</div>' +
         '<div class="kpi-dash-values">' +
           '<div class="kpi-dash-value-block"><span class="kpi-dash-value-label">เป้าหมายตาม PROCESS</span><span class="kpi-dash-value">' + opts.plan + '</span></div>' +
-          '<div class="kpi-dash-value-block"><span class="kpi-dash-value-label">ผลจริง</span><span class="kpi-dash-value ' + (opts.actualClass || '') + '">' + opts.actualHtml + '</span></div>' +
+          '<div class="kpi-dash-value-block kpi-dash-value-block-back"><span class="kpi-dash-value-label">ผลจริง</span><span class="kpi-dash-value ' + (opts.actualClass || '') + '">' + opts.actualHtml + '</span></div>' +
         '</div>' +
         // secondary type breakdown (Seed, when a card also reports Brance as its headline actual)
         // renders as its own compact row BELOW the main target/actual grid, not squeezed into the
