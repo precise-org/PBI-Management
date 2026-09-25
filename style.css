@@ -885,6 +885,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .kpi-dash-badge.is-check{background:var(--surface-2); color:var(--ink-soft);}
 .kpi-dash-values{display:flex; justify-content:space-between; gap:22px;}
 .kpi-dash-value-block{display:flex; flex-direction:column; gap:3px;}
+.kpi-dash-value-block-back{display:flex; flex-direction:column; gap:3px; align-items: flex-end;}
 .kpi-dash-value-label{font-size:10.5px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.03em;}
 .kpi-dash-value{font-family:Kanit,sans-serif; font-size:19px; font-weight:700; color:var(--ink);}
 .kpi-dash-value.is-ok{color:var(--prod);}
