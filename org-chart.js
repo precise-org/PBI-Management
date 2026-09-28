@@ -122,13 +122,13 @@
       });
   }
 
-  /* ---------- node add dialog / reparent dialog / delete ---------- */
-  // This dialog now serves two very different jobs, gated by `mode`: 'add' still collects the
-  // full set of fields for a brand-new box (title/owner/detail/parent), but 'edit' — opened from
-  // the card's "เปลี่ยนสังกัด" button — shows ONLY the parent picker. Title/owner/detail/Stage on
-  // an EXISTING box are edited exclusively through the node-detail overlay's edit mode
-  // (openNodeDetail → renderNodeDetailEdit below), not here — see the user's explicit split:
-  // this dialog = reparent only, the detail overlay = everything else about the box.
+  /* ---------- node add dialog ---------- */
+  // Only ever used for mode 'add' now — reparenting/deleting an EXISTING node moved into the
+  // node-detail overlay's edit form (renderNodeDetailEdit below), alongside title/owner/detail/
+  // Stage, so every card has exactly one entry point ("แก้ไขบทบาท"/"ดูรายละเอียด"), matching the
+  // reference mockup. This dialog used to also serve a mode==='edit' (reparent-only) job, opened
+  // from a second "เปลี่ยนสังกัด" card button — that button and mode are gone; nothing calls this
+  // with anything but 'add' any more.
 
   var dlg = document.getElementById('org-node-dialog');
   var fTitle = dlg && dlg.querySelector('[data-f="title"]');
@@ -151,28 +151,20 @@
   // rather than risk it not even containing the real parent. The gutter's own generic
   // "+ เพิ่มกล่อง" (openAddDialog below) never passes this, so it keeps the free-pick dropdown
   // exactly as before (that path only ever inserts into the next tier down, never same-tier).
-  function openNodeDialog(mode, levelId, nodeId, forcedParentId){
+  function openNodeDialog(levelId, forcedParentId){
     if (!dlg) return;
-    dlg.dataset.mode = mode;
     dlg.dataset.levelId = levelId;
-    dlg.dataset.nodeId = nodeId || '';
     dlg.dataset.forcedParentId = forcedParentId || '';
     var idx = levelIndex(levelId);
     var isRoot = idx === 0;
-    var isAdd = mode === 'add';
-    var node = isAdd ? null : nodeById(nodeId);
     var forcedParentNode = forcedParentId ? nodeById(forcedParentId) : null;
-    dlgTitleEl.textContent = isAdd
-      ? (forcedParentNode ? 'เพิ่มกล่องใต้ "' + forcedParentNode.title + '"' : 'เพิ่มกล่อง')
-      : 'เปลี่ยนสังกัด';
-    fTitleGroup.hidden = fOwnerGroup.hidden = fDetailGroup.hidden = !isAdd;
-    fReparentNote.hidden = isAdd;
-    fTitle.value = isAdd ? '' : (node.title || '');
-    fOwner.value = isAdd ? '' : (node.owner || '');
-    fDetail.value = isAdd ? '' : (node.detail || '');
-    if (isRoot) {
-      fParentGroup.hidden = true;
-    } else if (forcedParentId) {
+    dlgTitleEl.textContent = forcedParentNode ? 'เพิ่มกล่องใต้ "' + forcedParentNode.title + '"' : 'เพิ่มกล่อง';
+    fTitleGroup.hidden = fOwnerGroup.hidden = fDetailGroup.hidden = false;
+    fReparentNote.hidden = true;
+    fTitle.value = '';
+    fOwner.value = '';
+    fDetail.value = '';
+    if (isRoot || forcedParentId) {
       fParentGroup.hidden = true;
     } else {
       var parentLevel = LEVELS[idx - 1];
@@ -180,12 +172,12 @@
       fParent.innerHTML = options.map(function(n){
         return '<option value="' + n.id + '">' + esc(n.title) + '</option>';
       }).join('');
-      fParent.value = (node && node.parentId) || (options[0] && options[0].id) || '';
+      fParent.value = (options[0] && options[0].id) || '';
       fParentGroup.hidden = false;
     }
-    deleteBtn.hidden = !(mode === 'edit' && !isRoot);
+    deleteBtn.hidden = true;
     dlg.hidden = false;
-    (isAdd ? fTitle : fParent).focus();
+    fTitle.focus();
   }
 
   window.pslOrg.openAddDialog = function(levelId){
@@ -194,27 +186,19 @@
       alert('ต้องมีกล่องในระดับก่อนหน้าอย่างน้อย 1 กล่อง ก่อนเพิ่มกล่องในระดับนี้');
       return;
     }
-    openNodeDialog('add', levelId, null);
+    openNodeDialog(levelId);
   };
 
-  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node. Prefers
-  // the next named tier down (root → its department → a team under it — the same tiers the
-  // gutter's own "+ เพิ่มกล่อง" always used) and falls back to the SAME tier as the clicked node
-  // once there's no next tier left, since branchHTML's recursion has never actually required a
-  // 4th named tier to nest a "ทีม" node under another "ทีม" node — see canAddChild's comment.
+  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node. Only ever
+  // called when canAddChild rendered the button, i.e. idx < LEVELS.length - 1, so nextLevel below
+  // is guaranteed to exist; the guard is defensive only.
   window.pslOrg.openAddDialogFor = function(nodeId){
     var node = nodeById(nodeId);
     if (!node) return;
     var idx = levelIndex(node.levelId);
     var nextLevel = (idx > -1 && LEVELS[idx + 1]) ? LEVELS[idx + 1] : null;
-    var targetLevelId = nextLevel ? nextLevel.id : node.levelId;
-    openNodeDialog('add', targetLevelId, null, nodeId);
-  };
-  // "เปลี่ยนสังกัด" — never offered on the root card (nothing above it to reparent into), so this
-  // is only ever reached for a non-root node; openNodeDialog still guards isRoot defensively.
-  window.pslOrg.openReparentDialog = function(nodeId){
-    var node = nodeById(nodeId);
-    if (node) openNodeDialog('edit', node.levelId, nodeId);
+    if (!nextLevel) return;
+    openNodeDialog(nextLevel.id, nodeId);
   };
 
   if (dlg) {
@@ -222,52 +206,28 @@
 
     dlg.querySelector('[data-act="save"]').addEventListener('click', function(){
       var levelId = dlg.dataset.levelId;
-      var mode = dlg.dataset.mode;
       var isRoot = levelIndex(levelId) === 0;
       var forcedParentId = dlg.dataset.forcedParentId || '';
-
-      if (mode === 'add') {
-        var title = fTitle.value.trim();
-        if (!title) { fTitle.focus(); return; }
-        var owner = fOwner.value.trim();
-        var detail = fDetail.value.trim();
-        // the dropdown is skipped entirely when forcedParentId is set (see openNodeDialog) —
-        // read the real parent from there instead of fParent.value in that case
-        var parentId = isRoot ? null : (forcedParentId || fParent.value);
-        // `order` positions a box among its siblings — the other boxes sharing this same
-        // parent — since the tree now lays out each parent's children as their own branch
-        // (see render()); a new box goes at the end of that branch, not the whole level.
-        var mates = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === parentId; });
-        var maxOrder = mates.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
-        NODES.push({ id: uid('org'), levelId: levelId, parentId: parentId, title: title, owner: owner, detail: detail, order: maxOrder + 1 });
-      } else if (!isRoot) {
-        var node = nodeById(dlg.dataset.nodeId);
-        if (fParent.value !== node.parentId) {
-          // moving to a new parent means joining a different branch — place it at the end of
-          // that branch's existing children, same as adding a fresh box there would
-          var newSibs = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === fParent.value && n.id !== node.id; });
-          var newMax = newSibs.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
-          node.parentId = fParent.value;
-          node.order = newMax + 1;
-        }
-      }
+      var title = fTitle.value.trim();
+      if (!title) { fTitle.focus(); return; }
+      var owner = fOwner.value.trim();
+      var detail = fDetail.value.trim();
+      // the dropdown is skipped entirely when forcedParentId is set (see openNodeDialog) —
+      // read the real parent from there instead of fParent.value in that case
+      var parentId = isRoot ? null : (forcedParentId || fParent.value);
+      // `order` positions a box among its siblings — the other boxes sharing this same
+      // parent — since the tree now lays out each parent's children as their own branch
+      // (see render()); a new box goes at the end of that branch, not the whole level.
+      var mates = NODES.filter(function(n){ return n.levelId === levelId && n.parentId === parentId; });
+      var maxOrder = mates.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
+      NODES.push({ id: uid('org'), levelId: levelId, parentId: parentId, title: title, owner: owner, detail: detail, order: maxOrder + 1 });
       markDirty();
       dlg.hidden = true;
       render();
     });
 
-    deleteBtn.addEventListener('click', function(){
-      var nodeId = dlg.dataset.nodeId;
-      if (childrenOf(nodeId).length > 0) {
-        alert('ลบกล่องนี้ไม่ได้ เพราะยังมีกล่องระดับถัดไปสังกัดอยู่ — ย้ายหรือลบกล่องเหล่านั้นก่อน');
-        return;
-      }
-      if (!confirm('ลบกล่องนี้ออกจากผัง?')) return;
-      NODES = NODES.filter(function(n){ return n.id !== nodeId; });
-      markDirty();
-      dlg.hidden = true;
-      render();
-    });
+    // deleteBtn stays permanently hidden (see openNodeDialog) — deleting an existing node moved
+    // into renderNodeDetailEdit's own "ลบกล่องนี้" button below, so this dialog only ever adds.
 
     document.addEventListener('keydown', function(e){
       if (e.key === 'Escape' && !dlg.hidden) dlg.hidden = true;
@@ -344,6 +304,15 @@
         }).join('')
       : '<p class="placeholder">ยังไม่มี Stage ของ Process ให้เลือก</p>';
 
+    // reparenting only makes sense below the root — there is no level above levels[0] to move
+    // Top Management's one box into. Folded in here (instead of a second "เปลี่ยนสังกัด" card
+    // button, which the reference mockup never shows — every card has exactly one link) so the
+    // card stays single-link while the capability isn't lost. Lists LEVELS[idx-1] (the tier
+    // ABOVE this node's own), same set the old dedicated dialog offered.
+    var idx = levelIndex(node.levelId);
+    var isRoot = idx === 0;
+    var parentOptions = isRoot ? [] : nodesOfLevel(LEVELS[idx - 1].id);
+
     var html = '<div class="box-detail-title" id="box-detail-title">แก้ไขรายละเอียด</div>';
     html += '<label class="org-detail-edit-label">ชื่อกล่อง' +
       '<input type="text" id="org-detail-edit-title" class="box-detail-field" value="' + esc(node.title || '') + '">' +
@@ -354,9 +323,19 @@
     html += '<label class="org-detail-edit-label" style="margin-top:10px;">รายละเอียดงาน' +
       '<textarea id="org-detail-edit-text" class="box-detail-field" rows="4">' + esc(node.detail || '') + '</textarea>' +
     '</label>';
+    if (!isRoot) {
+      html += '<label class="org-detail-edit-label" style="margin-top:10px;">สังกัดใต้' +
+        '<select id="org-detail-edit-parent" class="box-detail-field">' +
+          parentOptions.map(function(n){
+            return '<option value="' + esc(n.id) + '"' + (n.id === node.parentId ? ' selected' : '') + '>' + esc(n.title) + '</option>';
+          }).join('') +
+        '</select>' +
+      '</label>';
+    }
     html += '<div class="box-detail-k" style="margin-top:14px;">Stage ที่เกี่ยวข้อง (เลือกได้มากกว่า 1)</div>';
     html += '<div class="org-detail-stage-list" id="org-detail-stage-list">' + listHtml + '</div>';
     html += '<div class="side-dialog-actions" style="margin-top:16px;">' +
+      (!isRoot ? '<button type="button" class="btn btn-ghost-danger" id="org-detail-delete-btn">ลบกล่องนี้</button>' : '') +
       '<button type="button" class="btn" id="org-detail-cancel-btn">ยกเลิก</button>' +
       '<button type="button" class="btn btn-primary" id="org-detail-save-btn">บันทึก</button>' +
     '</div>';
@@ -370,12 +349,35 @@
       node.title = title;
       node.owner = document.getElementById('org-detail-edit-owner').value.trim();
       node.detail = document.getElementById('org-detail-edit-text').value.trim();
+      var parentSel = document.getElementById('org-detail-edit-parent');
+      if (parentSel && parentSel.value !== node.parentId) {
+        // moving to a new parent means joining a different branch — place it at the end of
+        // that branch's existing children, same as adding a fresh box there would
+        var newSibs = NODES.filter(function(n){ return n.levelId === node.levelId && n.parentId === parentSel.value && n.id !== node.id; });
+        var newMax = newSibs.reduce(function(m, n){ return Math.max(m, n.order || 0); }, -1);
+        node.parentId = parentSel.value;
+        node.order = newMax + 1;
+      }
       var ids = [];
       document.querySelectorAll('#org-detail-stage-list input[type="checkbox"]:checked').forEach(function(cb){ ids.push(cb.value); });
       node.stages = ids;
       markDirty();
       render(); // rebuilds the cards too, so the updated title/owner/job detail show on the card right away
       renderNodeDetailView(node);
+    });
+    var deleteBtn2 = document.getElementById('org-detail-delete-btn');
+    if (deleteBtn2) deleteBtn2.addEventListener('click', function(){
+      if (childrenOf(node.id).length > 0) {
+        alert('ลบกล่องนี้ไม่ได้ เพราะยังมีกล่องระดับถัดไปสังกัดอยู่ — ย้ายหรือลบกล่องเหล่านั้นก่อน');
+        return;
+      }
+      if (!confirm('ลบกล่องนี้ออกจากผัง?')) return;
+      NODES = NODES.filter(function(n){ return n.id !== node.id; });
+      markDirty();
+      render();
+      var overlay = document.getElementById('box-detail-overlay');
+      if (overlay) overlay.hidden = true;
+      document.body.style.overflow = '';
     });
   }
 
@@ -395,7 +397,8 @@
   // the tree now lays out each parent's children as their own branch (a column stacked under
   // it, or — for the root's direct children — a row across the top), so siblings sharing a
   // parent are already grouped together visually; reordering only ever makes sense within that
-  // group. Reparenting stays the dropdown's job in the edit dialog, never drag's.
+  // group. Reparenting stays the "สังกัดใต้" dropdown's job (in the node-detail edit form now,
+  // see renderNodeDetailEdit above), never drag's.
 
   var dragId = null;
   function onDragStart(e){
@@ -450,18 +453,13 @@
 
   function nodeCardHTML(node, canEdit){
     var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
-    // reparenting only makes sense below the root — there is no level above levels[0] to move
-    // Top Management's one box into — so the root card never gets this button at all
     var idx = levelIndex(node.levelId);
-    var canReparent = canEdit && idx > 0;
-    // per-card "+" — every node can grow a child directly beneath itself, no exceptions,
-    // including the LAST named tier ("ทีม"): branchHTML's recursion was always unbounded (pure
-    // parent_id chains, never checks levelId against LEVELS at all — see childrenOf()), so a
-    // "ทีม" node has always been able to nest another "ทีม" node under itself with no 4th named
-    // tier required. openAddDialogFor() below picks LEVELS[idx+1] when it exists (root → its
-    // one department → a team under it, same tiers the gutter's own "+ เพิ่มกล่อง" always used)
-    // and falls back to the SAME tier once there's no next one left.
-    var canAddChild = canEdit;
+    // "+" only on root and every named tier EXCEPT the last one — matches the reference mockup
+    // exactly (root + DEPARTMENT-tier cards get it, "ทีม" cards never do, even a same-tier-nested
+    // one like "สายพันธุ์รุ่น" whose levelId is still the last tier). LEVELS.length is 3 today
+    // (Top Management/แผนก/ทีม), so idx 0 and 1 pass, idx 2 doesn't — a future 4th named tier
+    // would extend this automatically, nothing here hardcodes "3".
+    var canAddChild = canEdit && idx > -1 && idx < LEVELS.length - 1;
     // fixed by level tier, not per-node data — level 0 = "Business Manager", level 1 =
     // "DEPARTMENT", level 2+ has no badge at all (matches the mockup exactly)
     var badgeText = idx === 0 ? 'Business Manager' : (idx === 1 ? 'DEPARTMENT' : '');
@@ -476,11 +474,13 @@
         '<div class="org-node-actions">' +
           // "แก้ไขบทบาท" in edit mode jumps straight into the edit sub-view (see openNodeDetail's
           // startInEdit param below) instead of the read-first "ดูรายละเอียด" flow — same overlay,
-          // same data-act, just a different label/entry point depending on canEdit
+          // same data-act, just a different label/entry point depending on canEdit. This is now
+          // the card's ONLY link (matches the reference mockup — one link per card, never two):
+          // reparenting/deleting a node moved INTO this same edit form (see renderNodeDetailEdit's
+          // "สังกัดใต้"/"ลบกล่องนี้" below) instead of a second "เปลี่ยนสังกัด" button on the card.
           '<button type="button" class="org-node-detail-btn" data-act="view-detail">' +
             (canEdit ? 'แก้ไขบทบาท' : 'ดูรายละเอียด') +
           '</button>' +
-          (canReparent ? '<button type="button" class="org-node-edit-btn" data-act="reparent-node">เปลี่ยนสังกัด</button>' : '') +
         '</div>' +
       '</div>';
   }
@@ -541,10 +541,6 @@
       card.addEventListener('dragleave', onDragLeave);
       card.addEventListener('dragend', onDragEnd);
       card.addEventListener('drop', onDrop);
-      var reparentBtn = card.querySelector('[data-act="reparent-node"]');
-      if (reparentBtn) reparentBtn.addEventListener('click', function(){
-        window.pslOrg.openReparentDialog(card.getAttribute('data-node-id'));
-      });
       var addBtn = card.querySelector('[data-act="add-child"]');
       if (addBtn) addBtn.addEventListener('click', function(){
         window.pslOrg.openAddDialogFor(card.getAttribute('data-node-id'));
@@ -629,66 +625,47 @@
 
   // a thin divider between consecutive levels, positioned at the topmost box of the LOWER level
   // (min Y across every node with that levelId), since branch depth varies so a level has no
-  // single clean row height — this only draws the dividers.
-  // each level's name sits in a dedicated left gutter (.org-tree's own padding-left — see CSS)
-  // that the tree's actual content never draws into, so it can never cover a connector line —
-  // that's exactly what happened with the previous "all 3 tabs bunched at top-left" version:
-  // the tab strip's own width reached past column 1's connector trunk (closest to the left
-  // edge) and visually erased it. Each label is wrapped in a band spanning from that level's
-  // own topmost box down to the next level's topmost box (or the tree's bottom for the last
-  // one), with the label sitting at the band's own top (`position:absolute; top:0` in CSS) —
-  // it used to be `position:sticky` (pinned to the viewport's top edge while scrolling through
-  // its level), removed per user request so the label no longer sticks to the page's top edge
-  // and just scrolls with the tree like everything else.
-  // rename-level/+เพิ่มกล่อง now render right after the label itself, inside this same band, in
-  // place of the old standalone level-manager strip above the tree (moved per user request:
-  // "เอาที่กากบาทออกแล้วเอาปุ่มแก้ชื่อและเพิ่มกล่องไปใส่ไว้หลังชื่อเลย") — this band already tracks each
-  // level's exact Y position, so it's the natural place to hang these controls instead of a
-  // strip with no single row of its own to sit on.
+  // single clean row height. This function used to ALSO draw a sticky left-gutter band per level
+  // (name + "แก้ชื่อ"/"+ เพิ่มกล่อง") — removed to match the reference mockup exactly, which has no
+  // left-side level labels at all (cards' own badges — see nodeCardHTML — already say which tier
+  // a box belongs to). "แก้ชื่อ" moved to a small toolbar menu (see the toolbar IIFE below); the
+  // old per-level "+ เพิ่มกล่อง" is gone outright — it's now fully redundant with the per-card "+"
+  // (canAddChild in nodeCardHTML), since every level's first box is always reachable that way:
+  // root's own "+" adds the first department, a department's "+" adds the first team under it.
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;
     var canEdit = orgCanEdit();
     var tr = tree.getBoundingClientRect();
     var bands = [];
-    LEVELS.forEach(function(lvl, idx){
+    LEVELS.forEach(function(lvl){
       var tops = NODES.filter(function(n){ return n.levelId === lvl.id; })
         .map(function(n){
           var el = tree.querySelector('.org-node-card[data-node-id="' + n.id + '"]');
           return el ? el.getBoundingClientRect().top - tr.top : null;
         })
         .filter(function(y){ return y !== null; });
-      if (tops.length) bands.push({ id: lvl.id, label: lvl.label, isRoot: idx === 0, startY: Math.min.apply(null, tops) });
+      if (tops.length) bands.push({ startY: Math.min.apply(null, tops) });
     });
+    // Only the thin divider line between levels renders here now — the reference mockup has no
+    // left-side level-name gutter at all (badges on the cards themselves already say which tier
+    // a box belongs to; see nodeCardHTML). "แก้ชื่อ" (rename level) lost this home along with the
+    // gutter — it now lives in the toolbar as its own small menu (see the toolbar IIFE below),
+    // synced right after this, since that's the one place both LEVELS and canEdit are already at
+    // hand on every render/mode-switch.
     var html = '';
     bands.forEach(function(b, i){
       if (i > 0) html += '<div class="org-level-divider" style="top:' + (b.startY - 18) + 'px;"></div>';
-      var endY = (i + 1 < bands.length) ? bands[i + 1].startY : tr.height;
-      var bandHeight = Math.max(0, endY - b.startY);
-      // root's box can only ever be renamed through its own card (there's no level above it to
-      // add a box into) — never offer "+ เพิ่มกล่อง" on levels[0]'s tab, matching the isRoot guard
-      // the old level-manager strip used
-      var tools = canEdit
-        ? '<span class="org-level-tab-tools">' +
-            '<button type="button" data-act="rename-level" data-level-id="' + b.id + '">แก้ชื่อ</button>' +
-            (!b.isRoot ? '<button type="button" class="is-primary" data-act="add-node" data-level-id="' + b.id + '">+ เพิ่มกล่อง</button>' : '') +
-          '</span>'
-        : '';
-      html += '<div class="org-level-band" style="top:' + b.startY + 'px; height:' + bandHeight + 'px;">' +
-                '<span class="org-level-tab">' + esc(b.label) + '</span>' + tools +
-              '</div>';
     });
     host.innerHTML = html;
-    // #org-level-guides itself is pointer-events:none (so it never blocks clicks on the tree
-    // content painted at the same z-layer) — .org-level-band opts back into pointer-events on
-    // its own (see CSS) so these two buttons stay clickable
-    if (canEdit) {
-      host.querySelectorAll('[data-act="rename-level"]').forEach(function(btn){
-        btn.addEventListener('click', function(){ renameLevel(btn.getAttribute('data-level-id'), btn); });
-      });
-      host.querySelectorAll('[data-act="add-node"]').forEach(function(btn){
-        btn.addEventListener('click', function(){ window.pslOrg.openAddDialog(btn.getAttribute('data-level-id')); });
-      });
+
+    var renameBtn = document.getElementById('org-rename-level-btn');
+    if (renameBtn) {
+      renameBtn.hidden = !canEdit;
+      if (!canEdit) {
+        var renameMenu = document.getElementById('org-rename-level-menu');
+        if (renameMenu) renameMenu.hidden = true;
+      }
     }
   }
   window.addEventListener('resize', function(){ requestAnimationFrame(function(){ drawConnectors(); drawLevelGuides(); }); });
@@ -789,6 +766,42 @@
         modeToggle.querySelectorAll('button').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
         render();
       });
+    });
+
+    // "แก้ชื่อ" (rename level) lost its old left-gutter home when that gutter was removed to match
+    // the reference mockup (no per-level labels anywhere on the tree itself) — surfaced here
+    // instead as a small editor-only menu, only visible in "แก้ไข" mode (drawLevelGuides syncs
+    // .hidden on every render/mode-switch, since it's the one place LEVELS + canEdit are both
+    // already at hand). Clicking it lists the (fixed, 3-row) LEVELS and reuses renameLevel()'s
+    // existing pslOpenInlineEditor flow unchanged — only WHERE the button lives changed.
+    var renameWrap = document.createElement('div');
+    renameWrap.className = 'org-rename-level-wrap';
+    toolbar.appendChild(renameWrap);
+    var renameBtn = document.createElement('button');
+    renameBtn.type = 'button'; renameBtn.id = 'org-rename-level-btn'; renameBtn.className = 'btn';
+    renameBtn.textContent = 'แก้ชื่อระดับ'; renameBtn.hidden = true;
+    renameWrap.appendChild(renameBtn);
+    var renameMenu = document.createElement('div');
+    renameMenu.id = 'org-rename-level-menu';
+    renameMenu.className = 'org-rename-level-menu';
+    renameMenu.hidden = true;
+    renameWrap.appendChild(renameMenu);
+    function closeRenameMenu(){ renameMenu.hidden = true; }
+    renameBtn.addEventListener('click', function(){
+      if (!renameMenu.hidden) { closeRenameMenu(); return; }
+      renameMenu.innerHTML = LEVELS.map(function(l){
+        return '<button type="button" data-level-id="' + l.id + '">' + esc(l.label) + '</button>';
+      }).join('');
+      renameMenu.querySelectorAll('button').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          renameLevel(btn.getAttribute('data-level-id'), btn);
+          closeRenameMenu();
+        });
+      });
+      renameMenu.hidden = false;
+    });
+    document.addEventListener('click', function(e){
+      if (!renameMenu.hidden && e.target !== renameBtn && !renameMenu.contains(e.target)) closeRenameMenu();
     });
 
     // fullscreen is a viewing convenience, not an edit action — visible to everyone, editor or not
