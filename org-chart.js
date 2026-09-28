@@ -64,6 +64,18 @@
   // page: every editor-gated control depends on isEditor() alone)
   function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
 
+  // ทั่วไป/แก้ไข mode switch — ORG CHART PAGE ONLY, re-introduced per explicit user request
+  // (a Figma-style mockup showing 2 distinct states, with a real switch on the page, not just
+  // "before/after login") even though the rest of the site — Process flow, and every other
+  // isEditor()-gated action on this very page (publish/backup/restore buttons) — still follows
+  // the earlier "login = ready to edit immediately" decision documented above. orgMode only
+  // ever matters once isEditor() is already true: a non-editor never sees the toggle at all and
+  // always gets the 'general' rendering, so this can never grant edit UI to someone without the
+  // role to use it — see orgCanEdit() below, which every local canEdit variable in this file
+  // reads from instead of isEditor() alone now.
+  var orgMode = 'general'; // 'general' | 'edit'
+  function orgCanEdit(){ return isEditor() && orgMode === 'edit'; }
+
   window.pslOrg = window.pslOrg || {};
   window.pslOrg.publishedState = function(){ return clone(PUBLISHED); };
 
@@ -73,12 +85,29 @@
      tree so canEdit (now isEditor() alone) is reflected in its cards/buttons right away ---------- */
 
   function syncToolbar(){
+    var modeToggle = document.getElementById('org-mode-toggle');
+    if (modeToggle) {
+      modeToggle.hidden = !isEditor();
+      // losing editor mid-session (logout) always drops back to 'general' — otherwise the
+      // toggle would reappear already stuck on "แก้ไข" next time someone logs in, showing edit
+      // controls for a split second before this same function's isEditor() check catches up
+      if (!isEditor() && orgMode !== 'general') {
+        orgMode = 'general';
+        modeToggle.querySelectorAll('button').forEach(function(b){
+          b.classList.toggle('is-active', b.getAttribute('data-mode') === 'general');
+        });
+      }
+    }
     render();
   }
   window.pslOrg.syncToolbar = syncToolbar;
 
-  /* ---------- level rows: rename only — the org chart is fixed at these 3 levels (Top
-     Management / ฝ่าย-แผนก / ทีม-บุคคล), no adding or removing levels ---------- */
+  /* ---------- level rows: rename only, still no add/remove-level UI in this file — LEVELS
+     itself is pure Supabase data (org_levels rows for this BU), so the actual level COUNT is
+     whatever got seeded there, not a number hardcoded here. BU102 was locked at exactly 3
+     (Top Management / ฝ่าย-แผนก / ทีม-บุคคล) until a 4th ("ทีม/หน่วยย่อย") was seeded per user
+     request — every loop here already reads LEVELS.length, not a literal 3, so that seed was
+     the only change needed; nothing in this file assumes a fixed level count. ---------- */
 
   function renameLevel(levelId, btnEl){
     var lvl = LEVELS.filter(function(l){ return l.id === levelId; })[0];
@@ -114,31 +143,45 @@
   var dlgTitleEl = dlg && dlg.querySelector('[data-dialog-title]');
   var deleteBtn = dlg && dlg.querySelector('[data-act="delete"]');
 
-  function openNodeDialog(mode, levelId, nodeId){
+  // forcedParentId (only ever passed for mode==='add') is the per-card "+" shortcut — it fixes
+  // "สังกัดใต้" to the exact box that was clicked and hides the dropdown entirely. It's also the
+  // ONLY way to add a same-tier child (see openAddDialogFor's fallback below): the dropdown
+  // always lists LEVELS[idx-1] (the tier ABOVE levelId), which is wrong when the real parent is
+  // in the SAME tier as levelId — so a forced parent skips building that dropdown altogether
+  // rather than risk it not even containing the real parent. The gutter's own generic
+  // "+ เพิ่มกล่อง" (openAddDialog below) never passes this, so it keeps the free-pick dropdown
+  // exactly as before (that path only ever inserts into the next tier down, never same-tier).
+  function openNodeDialog(mode, levelId, nodeId, forcedParentId){
     if (!dlg) return;
     dlg.dataset.mode = mode;
     dlg.dataset.levelId = levelId;
     dlg.dataset.nodeId = nodeId || '';
+    dlg.dataset.forcedParentId = forcedParentId || '';
     var idx = levelIndex(levelId);
     var isRoot = idx === 0;
     var isAdd = mode === 'add';
-    dlgTitleEl.textContent = isAdd ? 'เพิ่มกล่อง' : 'เปลี่ยนสังกัด';
+    var node = isAdd ? null : nodeById(nodeId);
+    var forcedParentNode = forcedParentId ? nodeById(forcedParentId) : null;
+    dlgTitleEl.textContent = isAdd
+      ? (forcedParentNode ? 'เพิ่มกล่องใต้ "' + forcedParentNode.title + '"' : 'เพิ่มกล่อง')
+      : 'เปลี่ยนสังกัด';
     fTitleGroup.hidden = fOwnerGroup.hidden = fDetailGroup.hidden = !isAdd;
     fReparentNote.hidden = isAdd;
-    var node = isAdd ? null : nodeById(nodeId);
     fTitle.value = isAdd ? '' : (node.title || '');
     fOwner.value = isAdd ? '' : (node.owner || '');
     fDetail.value = isAdd ? '' : (node.detail || '');
     if (isRoot) {
       fParentGroup.hidden = true;
+    } else if (forcedParentId) {
+      fParentGroup.hidden = true;
     } else {
-      fParentGroup.hidden = false;
       var parentLevel = LEVELS[idx - 1];
       var options = nodesOfLevel(parentLevel.id);
       fParent.innerHTML = options.map(function(n){
         return '<option value="' + n.id + '">' + esc(n.title) + '</option>';
       }).join('');
       fParent.value = (node && node.parentId) || (options[0] && options[0].id) || '';
+      fParentGroup.hidden = false;
     }
     deleteBtn.hidden = !(mode === 'edit' && !isRoot);
     dlg.hidden = false;
@@ -152,6 +195,20 @@
       return;
     }
     openNodeDialog('add', levelId, null);
+  };
+
+  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node. Prefers
+  // the next named tier down (root → its department → a team under it — the same tiers the
+  // gutter's own "+ เพิ่มกล่อง" always used) and falls back to the SAME tier as the clicked node
+  // once there's no next tier left, since branchHTML's recursion has never actually required a
+  // 4th named tier to nest a "ทีม" node under another "ทีม" node — see canAddChild's comment.
+  window.pslOrg.openAddDialogFor = function(nodeId){
+    var node = nodeById(nodeId);
+    if (!node) return;
+    var idx = levelIndex(node.levelId);
+    var nextLevel = (idx > -1 && LEVELS[idx + 1]) ? LEVELS[idx + 1] : null;
+    var targetLevelId = nextLevel ? nextLevel.id : node.levelId;
+    openNodeDialog('add', targetLevelId, null, nodeId);
   };
   // "เปลี่ยนสังกัด" — never offered on the root card (nothing above it to reparent into), so this
   // is only ever reached for a non-root node; openNodeDialog still guards isRoot defensively.
@@ -167,13 +224,16 @@
       var levelId = dlg.dataset.levelId;
       var mode = dlg.dataset.mode;
       var isRoot = levelIndex(levelId) === 0;
+      var forcedParentId = dlg.dataset.forcedParentId || '';
 
       if (mode === 'add') {
         var title = fTitle.value.trim();
         if (!title) { fTitle.focus(); return; }
         var owner = fOwner.value.trim();
         var detail = fDetail.value.trim();
-        var parentId = isRoot ? null : fParent.value;
+        // the dropdown is skipped entirely when forcedParentId is set (see openNodeDialog) —
+        // read the real parent from there instead of fParent.value in that case
+        var parentId = isRoot ? null : (forcedParentId || fParent.value);
         // `order` positions a box among its siblings — the other boxes sharing this same
         // parent — since the tree now lays out each parent's children as their own branch
         // (see render()); a new box goes at the end of that branch, not the whole level.
@@ -237,7 +297,7 @@
   }
 
   function renderNodeDetailView(node){
-    var canEdit = isEditor();
+    var canEdit = orgCanEdit();
     var html = '<div class="box-detail-title" id="box-detail-title">' + esc(node.title) + '</div>';
     html += detailRow('ผู้รับผิดชอบ', esc(node.owner || '—'));
     html += detailRow('รายละเอียดงาน', node.detail
@@ -319,12 +379,14 @@
     });
   }
 
-  function openNodeDetail(nodeId){
+  function openNodeDetail(nodeId, startInEdit){
     var node = nodeById(nodeId);
     var overlay = document.getElementById('box-detail-overlay');
     var body = document.getElementById('box-detail-body');
     if (!node || !overlay || !body) return;
-    renderNodeDetailView(node);
+    // "แก้ไขบทบาท" (edit mode) skips the read-first view and opens straight into the edit form;
+    // "ดูรายละเอียด" (general mode) still opens to the view as always
+    if (startInEdit) renderNodeDetailEdit(node); else renderNodeDetailView(node);
     overlay.hidden = false;
     document.body.style.overflow = 'hidden';
   }
@@ -390,14 +452,34 @@
     var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
     // reparenting only makes sense below the root — there is no level above levels[0] to move
     // Top Management's one box into — so the root card never gets this button at all
-    var canReparent = canEdit && levelIndex(node.levelId) > 0;
+    var idx = levelIndex(node.levelId);
+    var canReparent = canEdit && idx > 0;
+    // per-card "+" — every node can grow a child directly beneath itself, no exceptions,
+    // including the LAST named tier ("ทีม"): branchHTML's recursion was always unbounded (pure
+    // parent_id chains, never checks levelId against LEVELS at all — see childrenOf()), so a
+    // "ทีม" node has always been able to nest another "ทีม" node under itself with no 4th named
+    // tier required. openAddDialogFor() below picks LEVELS[idx+1] when it exists (root → its
+    // one department → a team under it, same tiers the gutter's own "+ เพิ่มกล่อง" always used)
+    // and falls back to the SAME tier once there's no next one left.
+    var canAddChild = canEdit;
+    // fixed by level tier, not per-node data — level 0 = "Business Manager", level 1 =
+    // "DEPARTMENT", level 2+ has no badge at all (matches the mockup exactly)
+    var badgeText = idx === 0 ? 'Business Manager' : (idx === 1 ? 'DEPARTMENT' : '');
     return '' +
-      '<div class="org-node-card"' + (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
+      '<div class="org-node-card' + (badgeText || canAddChild ? ' has-badge' : '') + '"' +
+        (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
+        (badgeText ? '<span class="org-node-badge">' + esc(badgeText) + '</span>' : '') +
+        (canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้">+</button>' : '') +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
         (node.detail ? '<div class="org-node-detail" title="' + esc(node.detail) + '">' + esc(node.detail) + '</div>' : '') +
         '<div class="org-node-actions">' +
-          '<button type="button" class="org-node-detail-btn" data-act="view-detail">ดูรายละเอียด</button>' +
+          // "แก้ไขบทบาท" in edit mode jumps straight into the edit sub-view (see openNodeDetail's
+          // startInEdit param below) instead of the read-first "ดูรายละเอียด" flow — same overlay,
+          // same data-act, just a different label/entry point depending on canEdit
+          '<button type="button" class="org-node-detail-btn" data-act="view-detail">' +
+            (canEdit ? 'แก้ไขบทบาท' : 'ดูรายละเอียด') +
+          '</button>' +
           (canReparent ? '<button type="button" class="org-node-edit-btn" data-act="reparent-node">เปลี่ยนสังกัด</button>' : '') +
         '</div>' +
       '</div>';
@@ -422,7 +504,7 @@
       tree.innerHTML = '<p class="org-level-empty">กำลังโหลดผัง Organization…</p>';
       return;
     }
-    var canEdit = isEditor();
+    var canEdit = orgCanEdit();
     // level management (rename/add-box) used to live in a standalone control strip above the
     // tree — moved per user request to sit right next to each level's own name tab in the left
     // gutter instead (see drawLevelGuides()), since that tab already tracks each level's exact
@@ -463,9 +545,13 @@
       if (reparentBtn) reparentBtn.addEventListener('click', function(){
         window.pslOrg.openReparentDialog(card.getAttribute('data-node-id'));
       });
+      var addBtn = card.querySelector('[data-act="add-child"]');
+      if (addBtn) addBtn.addEventListener('click', function(){
+        window.pslOrg.openAddDialogFor(card.getAttribute('data-node-id'));
+      });
       var detailBtn = card.querySelector('[data-act="view-detail"]');
       if (detailBtn) detailBtn.addEventListener('click', function(){
-        openNodeDetail(card.getAttribute('data-node-id'));
+        openNodeDetail(card.getAttribute('data-node-id'), orgCanEdit());
       });
     });
     // level 2 no longer wraps to a second row when it overflows — it scrolls sideways instead
@@ -562,7 +648,7 @@
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;
-    var canEdit = isEditor();
+    var canEdit = orgCanEdit();
     var tr = tree.getBoundingClientRect();
     var bands = [];
     LEVELS.forEach(function(lvl, idx){
@@ -687,6 +773,24 @@
       toolbar.appendChild(b);
       return b;
     }
+    // ทั่วไป/แก้ไข mode switch — only ever meaningful once isEditor() is already true (hidden/
+    // reset to 'general' by syncToolbar() the moment that isn't the case any more, e.g. logout)
+    var modeToggle = document.createElement('div');
+    modeToggle.className = 'org-mode-toggle';
+    modeToggle.id = 'org-mode-toggle';
+    modeToggle.hidden = !isEditor();
+    modeToggle.innerHTML =
+      '<button type="button" data-mode="general" class="is-active">ทั่วไป</button>' +
+      '<button type="button" data-mode="edit">แก้ไข</button>';
+    toolbar.appendChild(modeToggle);
+    modeToggle.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        orgMode = btn.getAttribute('data-mode');
+        modeToggle.querySelectorAll('button').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+        render();
+      });
+    });
+
     // fullscreen is a viewing convenience, not an edit action — visible to everyone, editor or not
     var fsBtn = mkBtn('org-fullscreen-btn', 'ดูเต็มจอ', 'btn');
     fsBtn.addEventListener('click', function(){

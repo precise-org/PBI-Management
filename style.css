@@ -978,6 +978,16 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;}
 .org-scroll-hint{color:var(--ink-soft); font-size:12px; font-style:italic; margin:0 0 14px;}
 
+/* ทั่วไป/แก้ไข mode switch (org-chart.js's orgMode) — only ever rendered visible once
+   isEditor() is true, so a logged-out visitor never sees it at all */
+.org-mode-toggle{display:inline-flex; flex:none; border:1px solid var(--line-strong); border-radius:999px; overflow:hidden;}
+.org-mode-toggle button{
+  font:inherit; font-size:12px; font-weight:600; padding:6px 16px; border:none; cursor:pointer;
+  background:var(--surface); color:var(--ink-soft);
+}
+.org-mode-toggle button.is-active{background:var(--brand); color:#fff;}
+.org-mode-toggle button:not(.is-active):hover{color:var(--brand);}
+
 /* the tree itself: root box on top, its children fan out in a row (.org-root-children), and
    every other box's children stack in a column directly beneath it (.org-branch-children) —
    matches a standard compact org chart instead of one full-width row per generation.
@@ -1053,14 +1063,37 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-branch-children{display:flex; flex-direction:column; align-items:center; gap:22px; margin-top:40px;}
 
 .org-node-card{
-  position:relative; z-index:1; width:220px; background:var(--surface); border:1.6px solid var(--handover);
+  position:relative; z-index:1; width:220px; background:var(--surface);
+  border:1.6px solid var(--handover); border-left:4px solid var(--brand);
   border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:4px;
   box-shadow:var(--shadow);
 }
+/* extra headroom whenever .org-node-badge and/or .org-node-add-btn is present — both overlap
+   the card's own top edge — a plain class instead of :has() so this still works the same in
+   every browser this site already supports */
+.org-node-card.has-badge{padding-top:19px;}
 .org-node-card[draggable="true"]{cursor:grab;}
 .org-node-card.org-dragging{opacity:.45;}
 .org-node-card.org-drop-ok{outline:2px solid var(--brand); outline-offset:2px;}
 .org-node-card.org-drop-blocked{outline:2px solid #9B2C2C; outline-offset:2px; cursor:not-allowed;}
+/* fixed by level tier (see org-chart.js's nodeCardHTML) — "Business Manager" on levels[0]'s one
+   box, "DEPARTMENT" on every levels[1] box, nothing at all from levels[2] down */
+.org-node-badge{
+  position:absolute; top:0; left:14px; transform:translateY(-50%);
+  font-family:Kanit,sans-serif; font-weight:700; font-size:9.5px; letter-spacing:.03em;
+  color:#fff; background:var(--brand); border-radius:5px; padding:3px 9px; line-height:1.3;
+  box-shadow:0 2px 6px rgba(0,0,0,.18); white-space:nowrap;
+}
+/* per-card "+" — adds a box directly under this one (see openAddDialogFor); only ever rendered
+   when canEdit && a level below this node's own actually exists */
+.org-node-add-btn{
+  position:absolute; top:0; right:14px; transform:translateY(-50%);
+  width:22px; height:22px; border-radius:999px; border:none; cursor:pointer; padding:0;
+  background:var(--brand); color:#fff; font-size:16px; line-height:1; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+.org-node-add-btn:hover{filter:brightness(1.12);}
 .org-node-title{font-family:Kanit,sans-serif; font-weight:700; font-size:13.5px; color:var(--ink);}
 .org-node-owner{font-size:11.5px; color:var(--ink-soft);}
 /* clamped to 2 lines so a long detail never grows the card past its neighbours in the same
