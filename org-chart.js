@@ -463,11 +463,18 @@
     // fixed by level tier, not per-node data — level 0 = "Business Manager", level 1 =
     // "DEPARTMENT", level 2+ has no badge at all (matches the mockup exactly)
     var badgeText = idx === 0 ? 'Business Manager' : (idx === 1 ? 'DEPARTMENT' : '');
+    // tier class drives card width/min-height (see .org-node-card.is-tier-N in CSS) — root and
+    // DEPARTMENT cards are the tall ones in the mockup, team cards are compact and fill their column
+    var tier = idx < 0 ? 2 : Math.min(idx, 2);
     return '' +
-      '<div class="org-node-card' + (badgeText || canAddChild ? ' has-badge' : '') + '"' +
+      '<div class="org-node-card is-tier-' + tier + '"' +
         (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
-        (badgeText ? '<span class="org-node-badge">' + esc(badgeText) + '</span>' : '') +
-        (canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้">+</button>' : '') +
+        (badgeText || canAddChild
+          ? '<div class="org-node-head">' +
+              (badgeText ? '<span class="org-node-badge">' + esc(badgeText) + '</span>' : '') +
+              (canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้" aria-label="เพิ่มกล่องใต้กล่องนี้">+</button>' : '') +
+            '</div>'
+          : '') +
         '<div class="org-node-title">' + esc(node.title) + '</div>' +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
         (node.detail ? '<div class="org-node-detail" title="' + esc(node.detail) + '">' + esc(node.detail) + '</div>' : '') +
@@ -479,7 +486,7 @@
           // reparenting/deleting a node moved INTO this same edit form (see renderNodeDetailEdit's
           // "สังกัดใต้"/"ลบกล่องนี้" below) instead of a second "เปลี่ยนสังกัด" button on the card.
           '<button type="button" class="org-node-detail-btn" data-act="view-detail">' +
-            (canEdit ? 'แก้ไขบทบาท' : 'ดูรายละเอียด') +
+            (canEdit ? 'แก้ไขบทบาท' : 'ดูรายละเอียด') + '<span class="org-node-detail-chev" aria-hidden="true">›</span>' +
           '</button>' +
         '</div>' +
       '</div>';
@@ -494,6 +501,10 @@
       html += '<div class="org-branch-children">' +
                 kids.map(function(k){ return branchHTML(k, canEdit); }).join('') +
               '</div>';
+    } else if (levelIndex(node.levelId) === 1) {
+      // a DEPARTMENT with nothing under it gets an explicit note instead of an empty column
+      // (matches the reference mockup's "Admin" column)
+      html += '<p class="org-branch-empty">ไม่มีส่วนงานย่อยเพิ่มเติม</p>';
     }
     html += '</div>';
     return html;
@@ -603,17 +614,15 @@
           line(cx, dropY, cx, cy);
         });
       } else {
-        var trunkX = Math.min.apply(null, kidRects.map(function(r){ return r.left - tr.left; })) - 14;
-        var firstCy = kidRects[0].top - tr.top + kidRects[0].height / 2;
+        // matches the reference mockup: children sit indented to the right of their parent
+        // (.org-branch-children's padding-left), and the trunk drops straight out of the
+        // parent's BOTTOM edge in the gap between the parent's left edge and the children's —
+        // so it never runs behind any card — then a spur runs right into each child's left
+        // edge at its vertical center.
+        var kidLeft = Math.min.apply(null, kidRects.map(function(r){ return r.left - tr.left; }));
+        var trunkX = Math.round((pr.left - tr.left + kidLeft) / 2) + 0.5;
         var lastCy = kidRects[kidRects.length - 1].top - tr.top + kidRects[kidRects.length - 1].height / 2;
-        // exit from the parent's own LEFT edge (at its vertical center), not its bottom —
-        // every card shares the same width, so a drop from bottom-CENTER runs straight down
-        // the same x as the first child's center and passes directly behind that card (same
-        // z-index stacking issue as any card covering a line under it) until reaching the
-        // trunk jog. Exiting from the side never crosses under any card at all.
-        var pMidY = pr.top - tr.top + pr.height / 2, pLeftX = pr.left - tr.left;
-        line(pLeftX, pMidY, trunkX, pMidY);
-        line(trunkX, Math.min(pMidY, firstCy), trunkX, lastCy);
+        line(trunkX, pby, trunkX, lastCy);
         kidRects.forEach(function(r){
           var cy = r.top - tr.top + r.height / 2, lx = r.left - tr.left;
           line(trunkX, cy, lx, cy);
@@ -623,41 +632,17 @@
     svg.innerHTML = paths.join('');
   }
 
-  // a thin divider between consecutive levels, positioned at the topmost box of the LOWER level
-  // (min Y across every node with that levelId), since branch depth varies so a level has no
-  // single clean row height. This function used to ALSO draw a sticky left-gutter band per level
-  // (name + "แก้ชื่อ"/"+ เพิ่มกล่อง") — removed to match the reference mockup exactly, which has no
-  // left-side level labels at all (cards' own badges — see nodeCardHTML — already say which tier
-  // a box belongs to). "แก้ชื่อ" moved to a small toolbar menu (see the toolbar IIFE below); the
-  // old per-level "+ เพิ่มกล่อง" is gone outright — it's now fully redundant with the per-card "+"
-  // (canAddChild in nodeCardHTML), since every level's first box is always reachable that way:
-  // root's own "+" adds the first department, a department's "+" adds the first team under it.
+  // Draws nothing on the tree any more — the reference mockup has no level dividers and no
+  // left-side level-name gutter (cards' own badges say which tier a box belongs to; see
+  // nodeCardHTML). It only syncs the toolbar's "แก้ชื่อระดับ" menu visibility, since it runs on
+  // every render/mode-switch with canEdit at hand. The old per-level "+ เพิ่มกล่อง" is gone —
+  // fully redundant with the per-card "+": root's "+" adds the first department, a department's
+  // "+" adds the first team under it.
   function drawLevelGuides(){
     var host = document.getElementById('org-level-guides');
     if (!host) return;
     var canEdit = orgCanEdit();
-    var tr = tree.getBoundingClientRect();
-    var bands = [];
-    LEVELS.forEach(function(lvl){
-      var tops = NODES.filter(function(n){ return n.levelId === lvl.id; })
-        .map(function(n){
-          var el = tree.querySelector('.org-node-card[data-node-id="' + n.id + '"]');
-          return el ? el.getBoundingClientRect().top - tr.top : null;
-        })
-        .filter(function(y){ return y !== null; });
-      if (tops.length) bands.push({ startY: Math.min.apply(null, tops) });
-    });
-    // Only the thin divider line between levels renders here now — the reference mockup has no
-    // left-side level-name gutter at all (badges on the cards themselves already say which tier
-    // a box belongs to; see nodeCardHTML). "แก้ชื่อ" (rename level) lost this home along with the
-    // gutter — it now lives in the toolbar as its own small menu (see the toolbar IIFE below),
-    // synced right after this, since that's the one place both LEVELS and canEdit are already at
-    // hand on every render/mode-switch.
-    var html = '';
-    bands.forEach(function(b, i){
-      if (i > 0) html += '<div class="org-level-divider" style="top:' + (b.startY - 18) + 'px;"></div>';
-    });
-    host.innerHTML = html;
+    host.innerHTML = '';
 
     var renameBtn = document.getElementById('org-rename-level-btn');
     if (renameBtn) {

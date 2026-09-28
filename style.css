@@ -1012,16 +1012,24 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
    tree itself (a box's own badge, see .org-node-badge, already says which tier it belongs to),
    so the wide reserved left margin this used to carry (for a sticky level-name band — see the
    drawLevelGuides() comment in org-chart.js for that feature's removal) is gone with it. */
-.org-tree{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 24px 30px;}
+.org-tree{
+  position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 24px 30px;
+  /* the reference mockup's bright blue — badge bar, "+" button, owner line, links and connector
+     lines all share it (distinct from the navy --brand used elsewhere on the site) */
+  --org-accent:#2563EB; --org-line:#4F86EE;
+}
 .org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px;}
 .org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
 .org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
-.org-level-divider{position:absolute; left:0; right:0; height:1px; background:var(--line);}
-.org-conn-path{fill:none; stroke:var(--line-strong); stroke-width:1.5;}
+.org-conn-path{fill:none; stroke:var(--org-line); stroke-width:1.25;}
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
 
+/* root card on top; its children (DEPARTMENT) fan out in a row of fixed-width columns; every
+   other node's children stack in a column INDENTED to the right of their parent and stretched
+   to the same right edge, so the trunk line (drawConnectors) drops out of the parent's bottom
+   edge in that indent gap — the layout in the reference mockup */
 .org-root-children{
-  display:flex; flex-direction:row; flex-wrap:nowrap; gap:44px; margin-top:56px;
+  display:flex; flex-direction:row; flex-wrap:nowrap; gap:28px; margin-top:36px;
   max-width:100%; overflow-x:auto; padding-bottom:14px;
   justify-content:center; justify-content:safe center;
   /* keep the scrollbar itself visibly present (not the OS's auto-hide-until-hovered default) —
@@ -1032,43 +1040,51 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-root-children::-webkit-scrollbar-track{background:var(--surface-2); border-radius:999px;}
 .org-root-children::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:999px;}
 .org-root-children::-webkit-scrollbar-thumb:hover{background:var(--handover);}
-.org-branch{display:flex; flex-direction:column; align-items:center;}
-.org-branch-children{display:flex; flex-direction:column; align-items:center; gap:22px; margin-top:40px;}
+.org-branch{display:flex; flex-direction:column; align-items:stretch;}
+.org-root-children > .org-branch{flex:none; width:300px;}
+.org-branch-children{display:flex; flex-direction:column; align-items:stretch; gap:14px; margin-top:32px; padding-left:30px;}
+.org-root-children > .org-branch > .org-branch-children{padding-left:44px;}
+/* a DEPARTMENT column with nothing under it — centred in the space its taller neighbours leave */
+.org-branch-empty{
+  flex:1; display:flex; align-items:center; justify-content:center; min-height:120px;
+  margin:0; color:var(--ink-soft); font-size:11px; text-align:center;
+}
 
 .org-node-card{
-  position:relative; z-index:1; width:220px; background:var(--surface);
-  border:1.6px solid var(--handover);
-  border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:4px;
-  box-shadow:var(--shadow);
+  position:relative; z-index:1; background:var(--surface);
+  border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  display:flex; flex-direction:column; gap:3px;
+  box-shadow:0 1px 2px rgba(22,35,58,.05), 0 4px 14px rgba(22,35,58,.05);
 }
-/* extra headroom whenever .org-node-badge and/or .org-node-add-btn is present — both overlap
-   the card's own top edge — a plain class instead of :has() so this still works the same in
-   every browser this site already supports */
-.org-node-card.has-badge{padding-top:19px;}
+/* root and DEPARTMENT cards are the tall ones in the mockup (link pinned to the bottom);
+   team cards are compact and fill their column's width */
+.org-node-card.is-tier-0{width:270px; min-height:150px;}
+.org-node-card.is-tier-1{min-height:150px;}
+.org-node-card.is-tier-2{padding:12px 14px;}
+.org-node-card.is-tier-2 .org-node-actions{padding-top:6px;}
 .org-node-card[draggable="true"]{cursor:grab;}
 .org-node-card.org-dragging{opacity:.45;}
-.org-node-card.org-drop-ok{outline:2px solid var(--brand); outline-offset:2px;}
+.org-node-card.org-drop-ok{outline:2px solid var(--org-accent); outline-offset:2px;}
 .org-node-card.org-drop-blocked{outline:2px solid #9B2C2C; outline-offset:2px; cursor:not-allowed;}
-/* fixed by level tier (see org-chart.js's nodeCardHTML) — "Business Manager" on levels[0]'s one
-   box, "DEPARTMENT" on every levels[1] box, nothing at all from levels[2] down */
+/* full-width bar at the top of the card, fixed by level tier (see nodeCardHTML) — "Business
+   Manager" on levels[0]'s one box, "DEPARTMENT" on every levels[1] box, nothing from levels[2]
+   down; in edit mode the "+" sits at the bar's right end */
+.org-node-head{display:flex; align-items:stretch; gap:4px; margin-bottom:8px;}
 .org-node-badge{
-  position:absolute; top:0; left:14px; transform:translateY(-50%);
-  font-family:Kanit,sans-serif; font-weight:700; font-size:9.5px; letter-spacing:.03em;
-  color:#fff; background:var(--brand); border-radius:5px; padding:3px 9px; line-height:1.3;
-  box-shadow:0 2px 6px rgba(0,0,0,.18); white-space:nowrap;
+  flex:1; min-width:0; display:flex; align-items:center;
+  font-family:Kanit,sans-serif; font-weight:600; font-size:10.5px; letter-spacing:.02em;
+  color:#fff; background:var(--org-accent); border-radius:3px; padding:3px 8px; line-height:1.3;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-/* per-card "+" — adds a box directly under this one (see openAddDialogFor); only ever rendered
-   when canEdit && a level below this node's own actually exists */
 .org-node-add-btn{
-  position:absolute; top:0; right:14px; transform:translateY(-50%);
-  width:22px; height:22px; border-radius:999px; border:none; cursor:pointer; padding:0;
-  background:var(--brand); color:#fff; font-size:16px; line-height:1; font-weight:700;
+  flex:none; width:20px; min-height:20px; border-radius:3px; border:none; cursor:pointer; padding:0;
+  background:var(--org-accent); color:#fff; font-size:15px; line-height:1; font-weight:600;
   display:flex; align-items:center; justify-content:center;
-  box-shadow:0 2px 6px rgba(0,0,0,.2);
 }
 .org-node-add-btn:hover{filter:brightness(1.12);}
-.org-node-title{font-family:Kanit,sans-serif; font-weight:700; font-size:13.5px; color:var(--ink);}
-.org-node-owner{font-size:11.5px; color:var(--ink-soft);}
+.org-node-add-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
+.org-node-title{font-family:Kanit,sans-serif; font-weight:600; font-size:13.5px; line-height:1.35; color:var(--ink);}
+.org-node-owner{font-size:11px; color:var(--org-accent);}
 /* clamped to 2 lines so a long detail never grows the card past its neighbours in the same
    lane/branch column — full text is still in the DOM (title tooltip) and always reachable in
    full via the "ดูรายละเอียด" overlay, this is a visual clamp only, not a data truncation */
@@ -1076,15 +1092,19 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   font-size:11.5px; color:var(--ink-soft); line-height:1.45;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-clamp:2; overflow:hidden;
 }
-.org-node-actions{display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:4px;}
+.org-node-actions{display:flex; align-items:center; justify-content:flex-start; margin-top:auto; padding-top:10px;}
 .org-node-detail-btn{
-  font:inherit; font-size:11px; font-weight:600; background:none; border:none; cursor:pointer; padding:0;
-  color:var(--ink-soft);
+  font:inherit; font-size:11px; font-weight:500; background:none; border:none; cursor:pointer; padding:0;
+  color:var(--org-accent); text-decoration:underline; text-underline-offset:2px;
+  display:inline-flex; align-items:center; gap:5px;
 }
-.org-node-detail-btn:hover{text-decoration:underline; color:var(--brand);}
+.org-node-detail-chev{text-decoration:none; display:inline-block; font-size:13px; line-height:1;}
+.org-node-detail-btn:hover{filter:brightness(1.15);}
+.org-node-detail-btn:focus-visible{outline:2px solid var(--org-accent); outline-offset:2px; border-radius:2px;}
 
 @media (max-width:600px){
-  .org-node-card{width:100%; max-width:280px;}
+  .org-root-children > .org-branch{width:280px;}
+  .org-node-card.is-tier-0{width:260px;}
   .org-tree{padding:10px 16px 30px;}
   .org-tree:fullscreen, .org-tree:-webkit-full-screen{padding:16px;}
 }
