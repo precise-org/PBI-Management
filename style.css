@@ -375,6 +375,8 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
   border:1px solid var(--line-strong); border-radius:6px; padding:6px 9px; width:100%;
 }
 .inline-editor input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+.inline-editor-second{display:flex; flex-direction:column; gap:7px;}
+.inline-editor-second[hidden]{display:none;}
 .inline-editor-actions{display:flex; gap:6px; justify-content:flex-end;}
 .inline-editor-actions .btn{padding:5px 12px; font-size:12px;}
 
@@ -648,6 +650,11 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
   display:inline-flex; align-items:center; justify-content:center; color:#fff; background:#2563EB;
 }
 .qwp-icon svg{width:14px; height:14px;}
+/* explicit (0,2,0) background: the Role/Section icons also carry .lane-tool, whose generic
+   .lane-tool:hover (white 30% wash, meant for the old dark lane headers) otherwise beats plain
+   .qwp-icon and the blue pencil vanished into the white header on hover — keep this line
+   BEFORE .is-light so the light variant still wins for zone-head icons */
+.qwp-icon.is-blue{background:#2563EB;}
 .qwp-icon.is-red{background:#DC2626;}
 .qwp-icon.is-light{background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.06);}
 .qwp-icon.is-light.is-blue{color:#1F4E8C;}

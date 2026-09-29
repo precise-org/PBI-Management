@@ -1043,6 +1043,17 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เดิม `top:var(--dept-header-h,38px)` (จาก sticky) ทำให้หัว Role เลื่อนลงไปทับแถบพื้นที่เมื่อเปลี่ยนเป็น relative —
   ตั้ง `top:auto` — ยืนยันด้วย Playwright (`test_qwp.js`): ไม่ล็อกอิน/ทั่วไป ไม่มีปุ่มแก้ไข+ไม่มีปุ่มบันทึก, แก้ไข 4 ไอคอน
   ทุกกล่อง, เพิ่ม/ย้าย/เชื่อม/ลบ/แก้ชื่อ/เพิ่มพื้นที่/publish ทำงาน, คลิกเส้นได้เฉพาะโหมดแก้ไข, BU101 ไม่เปลี่ยน
+- **แก้ 2 ข้อหลัง QWP restyle — ปุ่มแก้ไขบทบาท:** (1) hover ที่ดินสอของหัว Role แล้วปุ่มหาย — สาเหตุคือไอคอน
+  Role/พื้นที่ติด class `.lane-tool` ด้วย (ให้ click-delegate จับได้) และ `.lane-tool:hover{background:rgba(255,255,
+  255,.3)}` (ของหัวเลนสีเข้มยุคเก่า) มี specificity 0,2,0 ชนะ `.qwp-icon` (0,1,0) เลยทับพื้นน้ำเงินเป็นขาวจาง — แก้
+  ด้วย `.qwp-icon.is-blue{background:#2563EB}` (วางก่อน `.is-light` เพื่อให้ไอคอนพื้นขาวบนแถบพื้นที่ยังชนะ) ตอนนี้
+  hover แค่ `filter:brightness` เหมือนไอคอนบนกล่อง Process (2) Tag ใต้ชื่อบทบาทแก้ในฟอร์มเดียวกับชื่อแล้ว —
+  `openEditor()` (inline editor ตัวกลาง) รับพารามิเตอร์ที่ 7 `second = {value, hint}` → โชว์ช่องที่ 2
+  (`.inline-editor-second`, **สร้างด้วย JS ตอน init ไม่ได้แก้ markup `#inline-editor` ใน index.html**) แล้ว
+  `onSave(v1, v2)` — ไม่ส่ง `second` = ช่องเดียวเหมือนเดิม (แก้ชื่อพื้นที่/เลขเส้นเชื่อม/`renameLevel` ของ org-chart.js
+  ผ่าน `pslOpenInlineEditor` ไม่เปลี่ยน) — ใช้กับดินสอแก้ Role และ "+ เพิ่มบทบาท" (ชื่อ + Tag ในครั้งเดียว แทน
+  prompt 2 ขั้นที่ต่อกันด้วย `setTimeout` เดิม) — Tag ว่าง = ไม่แสดง badge, Enter ในช่องไหนก็บันทึก —
+  `commitEditor()` ปิด editor ก่อนแล้วค่อยเรียก callback (เดิมกลับกัน)
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

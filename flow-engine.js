@@ -1465,16 +1465,35 @@
     var editorTarget = null;
     var editorOnDelete = null;
 
+    // optional second field (Role name + its tag in one form) — built here instead of in each
+    // page's #inline-editor markup so BU101/BU102 HTML stay untouched; hidden unless a caller
+    // passes `second`, so every single-field caller (Section rename, edge label, org-chart's
+    // renameLevel via window.pslOpenInlineEditor) behaves exactly as before
+    var editorInput = editor.querySelector('input');
+    var editorSecond = document.createElement('div');
+    editorSecond.className = 'inline-editor-second';
+    editorSecond.hidden = true;
+    editorSecond.innerHTML = '<span class="inline-editor-hint"></span>' +
+      '<input type="text" aria-label="ค่าที่ต้องการแก้ไข (ช่องที่ 2)">';
+    editor.insertBefore(editorSecond, editor.querySelector('.inline-editor-actions'));
+    var editorSecondInput = editorSecond.querySelector('input');
+
     // onDelete is optional — pass it to also offer a "ลบ" action (used for connector lines,
     // not for lane/Section renames, which never delete anything from here)
-    function openEditor(x, y, value, hint, onSave, onDelete){
+    // second (optional) = {value, hint}: onSave then receives (firstValue, secondValue)
+    function openEditor(x, y, value, hint, onSave, onDelete, second){
       editor.querySelector('.inline-editor-hint').textContent = hint;
-      var input = editor.querySelector('input');
+      var input = editorInput;
       input.value = value;
       editorTarget = onSave;
       editorOnDelete = onDelete || null;
       var delBtn = editor.querySelector('[data-act="delete"]');
       if (delBtn) delBtn.hidden = !onDelete;
+      editorSecond.hidden = !second;
+      if (second) {
+        editorSecond.querySelector('.inline-editor-hint').textContent = second.hint || '';
+        editorSecondInput.value = second.value || '';
+      }
       editor.hidden = false;
       editor.style.left = Math.max(8, Math.min(x, window.scrollX + document.documentElement.clientWidth - 250)) + 'px';
       editor.style.top = y + 'px';
@@ -1483,8 +1502,10 @@
     }
     function closeEditor(){ editor.hidden = true; editorTarget = null; editorOnDelete = null; }
     function commitEditor(){
-      if (editorTarget) editorTarget(editor.querySelector('input').value.trim());
+      var fn = editorTarget, v1 = editorInput.value.trim();
+      var v2 = editorSecond.hidden ? undefined : editorSecondInput.value.trim();
       closeEditor();
+      if (fn) fn(v1, v2);
     }
     function deleteViaEditor(){
       var fn = editorOnDelete;
@@ -1495,9 +1516,11 @@
     editor.querySelector('[data-act="cancel"]').addEventListener('click', closeEditor);
     var editorDeleteBtn = editor.querySelector('[data-act="delete"]');
     if (editorDeleteBtn) editorDeleteBtn.addEventListener('click', deleteViaEditor);
-    editor.querySelector('input').addEventListener('keydown', function(e){
-      if (e.key === 'Enter') { e.preventDefault(); commitEditor(); }
-      if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
+    [editorInput, editorSecondInput].forEach(function(inp){
+      inp.addEventListener('keydown', function(e){
+        if (e.key === 'Enter') { e.preventDefault(); commitEditor(); }
+        if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
+      });
     });
 
     window.pslCloseInlineEditor = closeEditor;
@@ -1540,25 +1563,14 @@
       if (act === 'add-zone') { if (window.pslOpenAddZonePrompt) window.pslOpenAddZonePrompt(r); return; }
       if (act === 'add-conn') { if (window.pslOpenAddConnDialog) window.pslOpenAddConnDialog(); return; }
 
+      var TAG_HINT = 'Tag ใต้ชื่อบทบาท (เช่น IN-LAB / NON-LAB, เว้นว่าง = ไม่แสดง)';
       if (btn.classList.contains('lane-add')) {
         var dept = btn.getAttribute('data-dept');
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อ Role ใหม่', function(v){
+        // name + tag in one form (one editor, two fields) — an empty tag is fine, no badge
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '', 'ชื่อบทบาทใหม่', function(v, tag){
           if (!v) return;
-          // added (and re-rendered) with the name alone first, so cancelling the tag step
-          // below never leaves a Role that exists on screen but was never actually saved
-          var role = addRole(dept, v);
-          // then chain straight into the tag prompt so a new Role gets the same "IN-LAB /
-          // NON-LAB" style badge the built-in Roles have — deferred a tick because
-          // commitEditor() closes the (shared) editor right after this callback returns,
-          // which would instantly hide the very prompt we're about to open
-          setTimeout(function(){
-            openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
-              'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่างได้)', function(tag){
-                if (!tag) return;
-                setRoleTag(role.id, tag);
-              });
-          }, 0);
-        });
+          addRole(dept, v, tag);
+        }, null, {value: '', hint: TAG_HINT});
         return;
       }
       if (btn.classList.contains('phase-tool')) {
@@ -1581,23 +1593,13 @@
       var role = roleById(roleId);
       if (!role) return;
       if (btn.getAttribute('data-act') === 'rename') {
-        // the pencil covers both Role fields now (the separate "แก้ Tag" chip is gone from the
-        // mockup's header): name first, then the optional tag — cancelling the tag step keeps it
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.name, 'ชื่อ Role', function(v){
+        // the pencil edits both Role fields in one form: name (required) + tag below it —
+        // unlike the name, a blank tag is a deliberate choice ("no badge"), so it's always applied
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.name, 'ชื่อบทบาท', function(v, t){
           if (!v) return;
-          renameRole(roleId, v);
-          setTimeout(function(){
-            openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.tag || '',
-              'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่าง = ไม่แสดง)', function(t){ setRoleTag(roleId, t); });
-          }, 0);
-        });
-      } else if (btn.getAttribute('data-act') === 'rename-tag') {
-        // unlike the name, an empty tag is a valid, deliberate choice (no badge shown) —
-        // only Cancel/Escape skips this callback entirely, so blank here means "clear it"
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.tag || '',
-          'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่าง = ไม่แสดง)', function(v){
-            setRoleTag(roleId, v);
-          });
+          if (v !== role.name) renameRole(roleId, v);
+          if ((t || '') !== (role.tag || '')) setRoleTag(roleId, t);
+        }, null, {value: role.tag || '', hint: TAG_HINT});
       } else if (btn.getAttribute('data-act') === 'remove') {
         removeRole(roleId);
       }
