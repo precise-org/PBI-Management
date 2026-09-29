@@ -56,8 +56,8 @@
   var ICONS = {
     doc: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 5h8M4 8h8M4 11h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>',
     edit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.8-3.2 6.6-6.6 2.4 2.4-6.6 6.6z" fill="currentColor"/></svg>',
-    connect: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v4.5A2.5 2.5 0 006.5 10H12M9.6 7.6L12 10l-2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
-    move: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h9M9.6 3.1L12 5.5 9.6 7.9M13 10.5H4M6.4 8.1L4 10.5l2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    lane: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v4.5A2.5 2.5 0 006.5 10H12M9.6 7.6L12 10l-2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    link: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h9M9.6 3.1L12 5.5 9.6 7.9M13 10.5H4M6.4 8.1L4 10.5l2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     trash: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 4.8h9M6.4 4.8V3.3h3.2v1.5M4.8 4.8l.6 8h5.2l.6-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     save: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 2h8.6L14 4.4V13a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm2 1.2v2.9h5V3.2zm-.2 5.9v3.7h6.4V9.1z"/></svg>',
@@ -151,9 +151,11 @@
   // lane separator lines in between — the first Section is the mockup's green, later ones cycle
   var ZONE_PALETTE = [
     { bar: '#52BA8E', soft: '#ECFDF5', line: '#8FD3B6' },
-    { bar: '#4F86EE', soft: '#EEF4FE', line: '#A9C4F5' },
-    { bar: '#D99A2B', soft: '#FDF6E8', line: '#EBC98C' },
-    { bar: '#8B6FD1', soft: '#F4F0FC', line: '#C4B4EA' }
+    // later Sections: muted, easy-on-the-eye tones (user: "โทนสบายตาไม่แสบตา")
+    { bar: '#6A8DB8', soft: '#F1F5FA', line: '#B7C9DE' },
+    { bar: '#B8925A', soft: '#FAF5EC', line: '#DCC7A6' },
+    { bar: '#8C7DB8', soft: '#F4F2F9', line: '#C7BEDD' },
+    { bar: '#5E9C94', soft: '#EFF6F5', line: '#AFCFCB' }
   ];
   function zoneStyleVars(idx){
     var c = ZONE_PALETTE[idx % ZONE_PALETTE.length];
@@ -346,8 +348,10 @@
       actions.setAttribute('data-node-id-actions', nodeId);
       actions.innerHTML = canEdit
         ? iconBtn('box-icon qwp-icon is-blue', 'box-edit', 'edit', 'แก้ไขข้อมูล') +
-          (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'connect', 'เพิ่มเส้นเชื่อมจากกล่องนี้') : '') +
-          iconBtn('box-icon qwp-icon is-blue', 'box-move', 'move', 'ย้ายตำแหน่ง / เปลี่ยนรูปแบบ') +
+          // icon 2 = แก้ไขเลน/บทบาท (the move dialog: Role, position, shape), icon 3 = เส้นเชื่อม —
+          // per user's confirmation of the mockup's icon order
+          iconBtn('box-icon qwp-icon is-blue', 'box-move', 'lane', 'แก้ไขเลน / บทบาท / ตำแหน่ง') +
+          (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'link', 'เพิ่มเส้นเชื่อมจากกล่องนี้') : '') +
           iconBtn('box-icon qwp-icon is-red', 'box-delete', 'trash', 'ลบกล่องนี้')
         : iconBtn('box-icon qwp-icon is-blue info-btn', 'box-detail', 'doc', 'ดูรายละเอียด');
       box.appendChild(actions);
