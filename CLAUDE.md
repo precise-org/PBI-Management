@@ -746,6 +746,23 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   3. **`.org-toolbar` sticky** — `position:sticky; top:var(--app-header-h)` (ชิดใต้ header ที่ sticky อยู่แล้ว
     แหล่ง offset เดียวกับ `.focus-bar` หน้า Process) พื้น `var(--paper)` + `z-index:20` กันการ์ดโผล่ผ่านช่องว่าง
     ระหว่างปุ่มตอนเลื่อนผ่าน — ยืนยันแล้วว่าหลังเลื่อนลง toolbar ค้างที่ y = ความสูง header พอดี
+- **ปรับเพิ่ม 3 ข้อถัดมา (แถบชื่อระดับทุกกล่อง / สูงสุด 4 ระดับ / ปุ่มบันทึกเฉพาะโหมดแก้ไข):** ถามยืนยันก่อน
+  2 ข้อ — แถบสีน้ำเงิน = "ชื่อของระดับทั้งระดับ" (ไม่ใช่ต่อกล่อง) และ "เพิ่มได้ 4 ระดับเท่านั้น ทุกกล่องมีแถบชื่อระดับ"
+  1. **`#org-publish-btn` ซ่อนในโหมด "ทั่วไป"** แม้ล็อกอินแล้ว — เอา `data-editor-only` ออก (sweep ใน
+    flow-engine.js ไม่แตะแล้ว) แล้ว sync `hidden = !orgCanEdit()` ใน `drawLevelGuides()` ทุก render/สลับโหมด
+    (ปุ่มสำรอง/คืนค่าของหน้าไม่ได้แตะ ยังเป็น `data-editor-only` ตามเดิม)
+  2. **แถบสีน้ำเงิน (`.org-node-badge`) = `LEVELS[idx].label` ทุกกล่องทุกระดับ** แทน "Business Manager"/
+    "DEPARTMENT" ตายตัว — "แก้ชื่อระดับ" (`renameLevel()` เดิม) จึงเปลี่ยนแถบทุกกล่องในระดับนั้นพร้อมกัน —
+    ข้อมูลจริงตอนนี้ label เป็น "Top Management"/"แผนก"/"ทีม" แถบจึงขึ้นตามนั้นจนกว่าผู้ใช้จะแก้ชื่อเอง
+  3. **`MAX_LEVELS = 4` + ทุกกล่องอยู่ tier ตามความลึกจริงใน parentId chain** — ปุ่ม "+" มีที่ระดับ 1–3
+    (ระดับ 4 ไม่มี), เพิ่มลูกไป `LEVELS[idx+1]` เสมอ (ไม่มี same-tier fallback แล้ว) — ระดับ 4 ถูกสร้างเองตอน
+    กดบันทึกกล่องแรกใต้ระดับ 3 (`ensureLevel()`, id `lvl-4`, ชื่อตั้งต้น "ระดับ 4") แล้ว persist ผ่าน
+    `publish_org_chart` เหมือนแถว `org_levels` อื่น **ไม่ต้องรัน SQL** — ข้อมูลเก่าที่ซ้อนกล่อง "ทีม" ใต้ "ทีม"
+    (เช่น "สายพันธุ์..." ใต้ R&D Lab) ถูก `normalizeTiers()` ตอนโหลดย้ายไป tier 4 ในหน่วยความจำ (ไม่ mark dirty;
+    `PUBLISHED` เก็บก่อน normalize ให้ backup ตรงกับ DB) — publish ครั้งถัดไปบันทึกให้ถาวร — dropdown "สังกัดใต้"
+    กลับเป็นเฉพาะ tier ข้างบนอย่างเดียว (ย้ายแล้ว tier ของทั้งกิ่งยังถูกต้อง) — ลบ `.org-node-titlerow` ทิ้ง,
+    `.is-tier-3` ใช้ขนาดกะทัดรัดเดียวกับ tier-2 — ยืนยันด้วย Playwright ทั้ง BU102 และ BU101 (สร้าง tier 4 on
+    demand ได้, ไม่มี "+" ที่ tier 4, payload publish มี `lvl-4`)
 - **ผัง Process (`flow-engine.js`, ข้อมูลอยู่ใน Supabase — ตาราง `process_roles`/`process_zones`/
   `process_nodes`/`process_connections`, ดูหัวข้อ "ฐานข้อมูล (Supabase)" สำหรับ schema/RLS เต็มๆ):**
   ย้ายจาก static-HTML-swimlane-plus-git-diff (`BU102/overrides.js`, ลบออกจาก repo แล้ว) มาเป็นโมเดล

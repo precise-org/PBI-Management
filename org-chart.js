@@ -27,6 +27,12 @@
   // for Process flow, and OVERRIDES used to play here before this migrated off git.
   var PUBLISHED = { levels: [], nodes: [] };
   var isDirty = false;
+  // hard cap on tiers (user request: "ต้องการให้เพิ่มได้ 4 ระดับเท่านั้น") — every card sits in
+  // exactly the tier matching its depth in the parentId chain (root = tier 0), so a card's blue
+  // level-name bar always names its real tier. A 4th tier row is created on demand (see
+  // ensureLevel) the first time a box is added under a tier-3 box, and persisted by publish like
+  // any other org_levels row — no SQL migration needed.
+  var MAX_LEVELS = 4;
 
   var tree = document.getElementById('org-tree');
   var toolbar = document.getElementById('org-toolbar');
@@ -55,6 +61,35 @@
   function nodeById(id){
     for (var i = 0; i < NODES.length; i++) if (NODES[i].id === id) return NODES[i];
     return null;
+  }
+  // returns LEVELS[idx], creating it (and any missing tier before it) when idx is still inside
+  // MAX_LEVELS — null past the cap. New tiers get a placeholder name the editor renames through
+  // "แก้ชื่อระดับ" like any other tier.
+  function ensureLevel(idx){
+    if (idx < 0 || idx >= MAX_LEVELS) return null;
+    while (LEVELS.length <= idx) {
+      var n = LEVELS.length + 1;
+      var id = 'lvl-' + n;
+      while (levelIndex(id) > -1) id = uid('lvl');
+      LEVELS.push({ id: id, label: 'ระดับ ' + n });
+    }
+    return LEVELS[idx];
+  }
+  // older data could nest a box under another box of the SAME tier (the pre-4-tier "+" on team
+  // cards did exactly that — e.g. a strain box under "R&D Lab", both lvl-team). Re-derive every
+  // node's tier from its depth instead, so such a box lands in tier 4 and gets tier 4's bar.
+  // Not marked dirty: it's the same tree, just labelled correctly; the next publish persists it.
+  function normalizeTiers(){
+    NODES.forEach(function(n){
+      var depth = 0, cur = n, seen = {};
+      while (cur && cur.parentId && !seen[cur.id]) {
+        seen[cur.id] = true;
+        cur = nodeById(cur.parentId);
+        if (cur) depth++;
+      }
+      var lvl = ensureLevel(Math.min(depth, MAX_LEVELS - 1));
+      if (lvl) n.levelId = lvl.id;
+    });
   }
   function markDirty(){ isDirty = true; }
   window.pslOrgIsDirty = function(){ return isDirty; };
@@ -151,11 +186,15 @@
   // rather than risk it not even containing the real parent. The gutter's own generic
   // "+ เพิ่มกล่อง" (openAddDialog below) never passes this, so it keeps the free-pick dropdown
   // exactly as before (that path only ever inserts into the next tier down, never same-tier).
-  function openNodeDialog(levelId, forcedParentId){
+  // levelIdx is passed alongside levelId for the per-card "+" under a tier-3 box, where tier 4
+  // may not exist yet — levelId is then '' and save creates the tier via ensureLevel(levelIdx),
+  // so cancelling the dialog never leaves an empty tier behind
+  function openNodeDialog(levelId, forcedParentId, levelIdx){
     if (!dlg) return;
-    dlg.dataset.levelId = levelId;
+    dlg.dataset.levelId = levelId || '';
+    dlg.dataset.levelIdx = levelIdx != null ? String(levelIdx) : '';
     dlg.dataset.forcedParentId = forcedParentId || '';
-    var idx = levelIndex(levelId);
+    var idx = levelId ? levelIndex(levelId) : levelIdx;
     var isRoot = idx === 0;
     var forcedParentNode = forcedParentId ? nodeById(forcedParentId) : null;
     dlgTitleEl.textContent = forcedParentNode ? 'เพิ่มกล่องใต้ "' + forcedParentNode.title + '"' : 'เพิ่มกล่อง';
@@ -189,15 +228,15 @@
     openNodeDialog(levelId);
   };
 
-  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node, in the
-  // next named tier down (root → DEPARTMENT → team); a team-tier card has no tier below it, so its
-  // child stays in the team tier, nested under it
+  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node, always in
+  // the next tier down (never the same tier); tier 4 is the last, so its cards carry no "+"
   window.pslOrg.openAddDialogFor = function(nodeId){
     var node = nodeById(nodeId);
     if (!node) return;
     var idx = levelIndex(node.levelId);
-    var nextLevel = (idx > -1 && LEVELS[idx + 1]) ? LEVELS[idx + 1] : null;
-    openNodeDialog(nextLevel ? nextLevel.id : node.levelId, nodeId);
+    if (idx < 0 || idx + 1 >= MAX_LEVELS) return;
+    var nextLevel = LEVELS[idx + 1];
+    openNodeDialog(nextLevel ? nextLevel.id : '', nodeId, idx + 1);
   };
 
   if (dlg) {
@@ -205,10 +244,15 @@
 
     dlg.querySelector('[data-act="save"]').addEventListener('click', function(){
       var levelId = dlg.dataset.levelId;
-      var isRoot = levelIndex(levelId) === 0;
       var forcedParentId = dlg.dataset.forcedParentId || '';
       var title = fTitle.value.trim();
       if (!title) { fTitle.focus(); return; }
+      if (!levelId) {
+        var newLvl = ensureLevel(parseInt(dlg.dataset.levelIdx, 10));
+        if (!newLvl) { dlg.hidden = true; return; }
+        levelId = newLvl.id;
+      }
+      var isRoot = levelIndex(levelId) === 0;
       var owner = fOwner.value.trim();
       var detail = fDetail.value.trim();
       // the dropdown is skipped entirely when forcedParentId is set (see openNodeDialog) —
@@ -309,12 +353,10 @@
     // card stays single-link while the capability isn't lost.
     var idx = levelIndex(node.levelId);
     var isRoot = idx === 0;
-    // the tier above, plus same-tier boxes (a team box can sit under another team box — see
-    // canAddChild) minus this box and its own subtree, which would make a loop
-    var descendants = {};
-    (function walk(id){ childrenOf(id).forEach(function(k){ descendants[k.id] = true; walk(k.id); }); })(node.id);
-    var parentGroups = isRoot ? [] : [LEVELS[idx - 1], LEVELS[idx]].map(function(lvl){
-      return { label: lvl.label, nodes: nodesOfLevel(lvl.id).filter(function(n){ return n.id !== node.id && !descendants[n.id]; }) };
+    // tier above only — every box sits exactly one tier below its parent (see normalizeTiers),
+    // so moving it under a box of that same tier above keeps its whole subtree's tiers valid
+    var parentGroups = (isRoot || idx < 1) ? [] : [LEVELS[idx - 1]].map(function(lvl){
+      return { label: lvl.label, nodes: nodesOfLevel(lvl.id) };
     }).filter(function(g){ return g.nodes.length; });
 
     var html = '<div class="box-detail-title" id="box-detail-title">แก้ไขรายละเอียด</div>';
@@ -460,17 +502,15 @@
   function nodeCardHTML(node, canEdit){
     var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
     var idx = levelIndex(node.levelId);
-    // "+" on every card in edit mode, all three tiers — root/DEPARTMENT cards carry it at the end
-    // of their badge bar; team-tier cards (no badge) carry it at the right end of the title row
-    // (user's reference image). A team card's "+" adds another team-tier box nested under it —
-    // same levelId, no 4th named tier needed, since branchHTML's recursion follows parentId only.
-    var canAddChild = canEdit && idx > -1;
-    // fixed by level tier, not per-node data — level 0 = "Business Manager", level 1 =
-    // "DEPARTMENT", level 2+ has no badge at all (matches the mockup exactly)
-    var badgeText = idx === 0 ? 'Business Manager' : (idx === 1 ? 'DEPARTMENT' : '');
+    // "+" (at the end of the level bar) on tiers 1–3 in edit mode — tier 4 is the last tier
+    // (MAX_LEVELS), so its cards can't take children
+    var canAddChild = canEdit && idx > -1 && idx < MAX_LEVELS - 1;
+    // the blue bar is the tier's own name (org_levels.label) on every card — renaming a tier via
+    // "แก้ชื่อระดับ" renames the bar on every card of that tier at once
+    var badgeText = idx > -1 ? LEVELS[idx].label : '';
     // tier class drives card width/min-height (see .org-node-card.is-tier-N in CSS) — root and
-    // DEPARTMENT cards are the tall ones in the mockup, team cards are compact and fill their column
-    var tier = idx < 0 ? 2 : Math.min(idx, 2);
+    // DEPARTMENT cards are the tall ones in the mockup, tier 3/4 cards are compact
+    var tier = idx < 0 ? 3 : Math.min(idx, 3);
     var addBtn = canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้" aria-label="เพิ่มกล่องใต้กล่องนี้">+</button>' : '';
     var titleHtml = '<div class="org-node-title">' + esc(node.title) + '</div>';
     return '' +
@@ -478,7 +518,7 @@
         (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
         (badgeText
           ? '<div class="org-node-head"><span class="org-node-badge">' + esc(badgeText) + '</span>' + addBtn + '</div>' + titleHtml
-          : (addBtn ? '<div class="org-node-titlerow">' + titleHtml + addBtn + '</div>' : titleHtml)) +
+          : titleHtml) +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
         // "ทั่วไป" mode shows no job description on the card, so every card in a tier comes out the
         // same size; the full text is still one click away in "ดูรายละเอียด"
@@ -649,6 +689,11 @@
     var canEdit = orgCanEdit();
     host.innerHTML = '';
 
+    // "บันทึกขึ้นเว็บ" belongs to แก้ไข mode only (user request) — hidden in ทั่วไป even for an
+    // editor, so it isn't in the [data-editor-only] sweep any more
+    var pubBtn = document.getElementById('org-publish-btn');
+    if (pubBtn) pubBtn.hidden = !canEdit;
+
     var renameBtn = document.getElementById('org-rename-level-btn');
     if (renameBtn) {
       renameBtn.hidden = !canEdit;
@@ -808,8 +853,7 @@
     });
 
     var pubBtn = mkBtn('org-publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary');
-    pubBtn.setAttribute('data-editor-only', '');
-    pubBtn.hidden = !isEditor();
+    pubBtn.hidden = !orgCanEdit(); // re-synced on every render by drawLevelGuides()
     pubBtn.addEventListener('click', function(){ window.pslOrg.publish(); });
   })();
 
@@ -891,7 +935,10 @@
           order: r.order, stages: r.stages || []
         };
       });
+      // PUBLISHED = exactly what Supabase holds (backups capture real rows), taken before
+      // normalizeTiers relabels any same-tier-nested box into tier 4 in memory
       PUBLISHED = clone({ levels: LEVELS, nodes: NODES });
+      normalizeTiers();
       dataLoaded = true;
       syncToolbar(); // calls render() with the real data + resolved editor state
     });

@@ -1064,18 +1064,17 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   box-shadow:0 1px 2px rgba(22,35,58,.05), 0 4px 14px rgba(22,35,58,.05);
 }
 /* root and DEPARTMENT cards are the tall ones in the mockup (link pinned to the bottom);
-   team cards are compact and fill their column's width */
+   tier 3/4 cards are compact and fill their column's width */
 .org-node-card.is-tier-0{width:270px; min-height:150px;}
 .org-node-card.is-tier-1{min-height:150px;}
-.org-node-card.is-tier-2{padding:12px 14px;}
-.org-node-card.is-tier-2 .org-node-actions{padding-top:6px;}
+.org-node-card.is-tier-2, .org-node-card.is-tier-3{padding:12px 14px;}
+.org-node-card.is-tier-2 .org-node-actions, .org-node-card.is-tier-3 .org-node-actions{padding-top:6px;}
 .org-node-card[draggable="true"]{cursor:grab;}
 .org-node-card.org-dragging{opacity:.45;}
 .org-node-card.org-drop-ok{outline:2px solid var(--org-accent); outline-offset:2px;}
 .org-node-card.org-drop-blocked{outline:2px solid #9B2C2C; outline-offset:2px; cursor:not-allowed;}
-/* full-width bar at the top of the card, fixed by level tier (see nodeCardHTML) — "Business
-   Manager" on levels[0]'s one box, "DEPARTMENT" on every levels[1] box, nothing from levels[2]
-   down; in edit mode the "+" sits at the bar's right end */
+/* full-width bar at the top of every card showing its tier's name (org_levels.label, see
+   nodeCardHTML); in edit mode the "+" sits at the bar's right end (tiers 1–3 only) */
 .org-node-head{display:flex; align-items:stretch; gap:4px; margin-bottom:8px;}
 .org-node-badge{
   flex:1; min-width:0; display:flex; align-items:center;
@@ -1091,10 +1090,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-node-add-btn:hover{filter:brightness(1.12);}
 .org-node-add-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
 .org-node-title{font-family:Kanit,sans-serif; font-weight:600; font-size:13.5px; line-height:1.35; color:var(--ink);}
-/* team-tier cards have no badge bar, so their "+" (edit mode) sits at the right end of the title row */
-.org-node-titlerow{display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
-.org-node-titlerow .org-node-title{min-width:0;}
-.org-node-titlerow .org-node-add-btn{height:20px;}
 .org-node-owner{font-size:11px; color:var(--org-accent);}
 /* clamped to 2 lines so a long detail never grows the card past its neighbours in the same
    lane/branch column — full text is still in the DOM (title tooltip) and always reachable in
