@@ -41,6 +41,32 @@
   // menu to +เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม to Role/Section rename-delete, now depends
   // on isEditor() alone)
   function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
+  // ทั่วไป/แก้ไข switch on the Process page too now (user's QWP mockup — same pattern as the
+  // Org chart's orgMode): logging in alone no longer shows edit controls; an editor flips the
+  // toggle to "แก้ไข" first. Never persisted; a non-editor is always 'general'.
+  var processMode = 'general'; // 'general' | 'edit'
+  function procCanEdit(){ return isEditor() && processMode === 'edit'; }
+  window.pslProcessCanEdit = procCanEdit;
+  window.pslSetProcessMode = function(mode){
+    processMode = mode === 'edit' ? 'edit' : 'general';
+    render();
+  };
+
+  // small white glyphs for the square icon buttons on boxes / Role heads / Section bars
+  var ICONS = {
+    doc: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 5h8M4 8h8M4 11h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>',
+    edit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.8-3.2 6.6-6.6 2.4 2.4-6.6 6.6z" fill="currentColor"/></svg>',
+    connect: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v4.5A2.5 2.5 0 006.5 10H12M9.6 7.6L12 10l-2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    move: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h9M9.6 3.1L12 5.5 9.6 7.9M13 10.5H4M6.4 8.1L4 10.5l2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    trash: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 4.8h9M6.4 4.8V3.3h3.2v1.5M4.8 4.8l.6 8h5.2l.6-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    save: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 2h8.6L14 4.4V13a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm2 1.2v2.9h5V3.2zm-.2 5.9v3.7h6.4V9.1z"/></svg>',
+    caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+  };
+  window.pslIcons = ICONS;
+  function iconBtn(cls, act, icon, label, extra){
+    return '<button type="button" class="' + cls + '" data-act="' + act + '" title="' + label + '" aria-label="' + label + '"' + (extra || '') + '>' + ICONS[icon] + '</button>';
+  }
 
   function fetchProcessState(){
     if (!grid || !FLOW.hasProcessDb) return Promise.resolve();
@@ -121,11 +147,17 @@
      whole grid is thrown away and rebuilt fresh every time (same principle as
      org-chart.js's render(), just for a grid layout instead of a tree). ---------- */
 
-  var ZONE_PALETTE = ['lab', 'field', 'decision', 'handover', 'loop', 'rd', 'prod'];
-  function zoneColorVar(zone, idx){
-    // the two original zones keep their own dedicated colours; anything added later
-    // (idx >= 2) cycles through the rest of the palette
-    return ZONE_PALETTE[idx % ZONE_PALETTE.length];
+  // QWP mockup style: a solid full-width Section bar over a pale tint of the same hue, with thin
+  // lane separator lines in between — the first Section is the mockup's green, later ones cycle
+  var ZONE_PALETTE = [
+    { bar: '#52BA8E', soft: '#ECFDF5', line: '#8FD3B6' },
+    { bar: '#4F86EE', soft: '#EEF4FE', line: '#A9C4F5' },
+    { bar: '#D99A2B', soft: '#FDF6E8', line: '#EBC98C' },
+    { bar: '#8B6FD1', soft: '#F4F0FC', line: '#C4B4EA' }
+  ];
+  function zoneStyleVars(idx){
+    var c = ZONE_PALETTE[idx % ZONE_PALETTE.length];
+    return '--zone:' + c.bar + ';--zone-soft:' + c.soft + ';--zone-line:' + c.line + ';';
   }
 
   function boxInnerHTML(shape, label, meta){
@@ -161,7 +193,10 @@
     // (the focus bar, dialogs, etc.) lives elsewhere in the page and is untouched
     grid.innerHTML = '';
 
-    var canEdit = isEditor();
+    if (!isEditor()) processMode = 'general'; // logout never leaves the page stuck in "แก้ไข"
+    var canEdit = procCanEdit();
+    document.body.classList.toggle('is-process-edit', canEdit);
+    syncProcessToolbar(canEdit);
     // 'main' | 'rd' | 'prod' — three equal peer depts, always set (see setFocus()). Main Process
     // is a first-class, independently editable process (its own Role/box/connection data), not a
     // derived read-only summary of R&D+Production — it uses this exact same render() as they do.
@@ -177,51 +212,30 @@
 
     var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
-    // ---- dept header band (row 1) ----
-    // +เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม moved here from the shared focus-bar
-    // (per user request, pointed at a screenshot circling those three buttons) — they sit right
-    // above the Role row they'd actually add into, next to +เพิ่ม Role, instead of a bar shared
-    // by the whole page. All four now share one plain pill-button look (+เพิ่ม Role used to be a
-    // bare text link) via the .dept-header-tools scoped rule in style.css. Their dialogs/logic
-    // are unchanged — just triggered from here via data-act through the click delegation below
-    // instead of a persistent button in the focus-bar.
-    var hasConnDialog = !!document.getElementById('add-conn-dialog');
-    ['main', 'rd', 'prod'].forEach(function(dept){
-      var cols = rolesVisible.filter(function(r){ return r.dept === dept; }).map(function(r){ return colOfRole[r.id]; });
-      if (!cols.length) return;
-      // no dept label text here (Main/R&D/Production) — this swimlane only ever shows ONE dept
-      // at a time (focus is always exactly one of the three), so the page's own dropdown already
-      // says which one this is; a repeated label was redundant
-      html += '<div class="dept-header dept-' + dept + '" style="grid-row:1;grid-column:' +
-        Math.min.apply(null, cols) + ' / ' + (Math.max.apply(null, cols) + 1) + ';">' +
-        (canEdit ? '<div class="dept-header-tools">' +
-          '<button type="button" class="lane-tool lane-add dept-add-role" data-dept="' + dept + '">+ เพิ่ม Role</button>' +
-          '<button type="button" class="lane-tool" data-act="add-box">+ เพิ่มกล่อง Process</button>' +
-          '<button type="button" class="lane-tool" data-act="add-zone">+ เพิ่ม Section</button>' +
-          (hasConnDialog ? '<button type="button" class="lane-tool" data-act="add-conn">+ เพิ่มเส้นเชื่อม</button>' : '') +
-          '</div>' : '') +
-        '</div>';
-    });
-
-    // ---- lane heads (row 2) ----
-    html += '<div class="lane-head" style="grid-row:2;grid-column:1;">ขั้นที่</div>';
+    // ---- Role header row (row 1) — QWP mockup: outlined white boxes; in แก้ไข mode the step
+    // column's header cell becomes the dashed "+ เพิ่มบทบาท" button and every Role gets
+    // edit/delete icons. (+เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม moved to their mockup spots:
+    // per-Section "+ เพิ่มกระบวนการ", the bottom "+ เพิ่มพื้นที่", and each box's connect icon.)
+    html += canEdit
+      ? '<button type="button" class="lane-tool lane-add lane-head lane-head-add" data-dept="' + (focus || 'rd') + '" style="grid-row:1;grid-column:1;">' +
+          '<span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มบทบาท</span></button>'
+      : '<div class="lane-head lane-head-step" style="grid-row:1;grid-column:1;">ขั้นที่</div>';
     rolesVisible.forEach(function(r){
-      html += '<div class="lane-head lane-head-' + r.dept + '" style="grid-row:2;grid-column:' + colOfRole[r.id] + ';" data-role-id="' + r.id + '">' +
+      html += '<div class="lane-head lane-head-' + r.dept + '" style="grid-row:1;grid-column:' + colOfRole[r.id] + ';" data-role-id="' + r.id + '">' +
         '<span class="lane-head-name">' + esc(r.name) + '</span>' +
         (r.tag ? '<span class="lane-head-tag">' + esc(r.tag) + '</span>' : '') +
         (canEdit ? '<span class="lane-head-tools">' +
-          '<button type="button" class="lane-tool" data-act="rename" title="เปลี่ยนชื่อ Role">แก้ชื่อ</button>' +
-          '<button type="button" class="lane-tool" data-act="rename-tag" title="เปลี่ยนข้อความใต้ชื่อ Role">แก้ Tag</button>' +
-          '<button type="button" class="lane-tool" data-act="remove" title="ลบเลนนี้">ลบ</button>' +
+          iconBtn('lane-tool qwp-icon is-blue', 'rename', 'edit', 'แก้ไข Role') +
+          iconBtn('lane-tool qwp-icon is-red', 'remove', 'trash', 'ลบ Role นี้') +
           '</span>' : '') +
         '</div>';
     });
+    var lastCol = rolesVisible.length + 1;
 
-    // ---- zones, in seq order: phase-zone band + phase-head + content rows ----
+    // ---- zones, in seq order: tinted band + solid Section bar + content rows ----
     var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
-    var globalRow = 3;
+    var globalRow = 2;
     var rowOfZoneStep = {}; // "zoneId|row_order" -> global row number
-    var dividerRows = [];
     var zoneBandsHtml = ''; // accumulated separately, prepended once at the end (see below) so
     // every band paints behind ALL content regardless of which zone rendered first
     // "ขั้นที่ N" is counted here, never typed — runs across every zone in this dept's flow (not
@@ -230,36 +244,34 @@
     var stepCounter = 0;
 
     zonesSorted.forEach(function(z, zi){
+      var vars = zoneStyleVars(zi);
       var nodesInZone = NODES.filter(function(n){ return n.zone_id === z.id && (!focus || deptOfRole(n.role_id) === focus); });
       var distinctRows = [];
       nodesInZone.forEach(function(n){ if (distinctRows.indexOf(n.row_order) === -1) distinctRows.push(n.row_order); });
       distinctRows.sort(function(a, b){ return a - b; });
 
       var zoneStartRow = globalRow;
-      html += '<div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="--zone:var(--' +
-        zoneColorVar(z, zi) + ');grid-row:' + globalRow + ';grid-column:1 / -1;">' +
-        '<span class="phase-head-dot"></span><span class="phase-head-title">' + esc(z.label) + '</span>' +
+      html += '<div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="' + vars +
+        'grid-row:' + globalRow + ';grid-column:1 / -1;">' +
+        '<span class="phase-head-title">' + esc(z.label) + '</span>' +
         (canEdit ? '<span class="phase-head-tools">' +
-          '<button type="button" class="lane-tool phase-tool" data-act="rename-zone" title="เปลี่ยนชื่อ Section">แก้ชื่อ</button>' +
-          '<button type="button" class="lane-tool phase-tool" data-act="remove-zone" title="ลบ Section นี้">ลบ</button>' +
+          iconBtn('lane-tool phase-tool qwp-icon is-light is-blue', 'rename-zone', 'edit', 'แก้ไขชื่อพื้นที่') +
+          iconBtn('lane-tool phase-tool qwp-icon is-light is-red', 'remove-zone', 'trash', 'ลบพื้นที่นี้') +
           '</span>' : '') +
         '</div>';
       globalRow++;
+      var contentStartRow = globalRow;
 
       if (!distinctRows.length) {
-        html += '<div class="zone-placeholder" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:1 / -1;">ยังไม่มีขั้นตอนในโซนนี้</div>';
+        html += '<div class="zone-placeholder" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:2 / -1;">ยังไม่มีขั้นตอนในพื้นที่นี้</div>';
         globalRow++;
       } else {
-        distinctRows.forEach(function(ro, ri){
+        distinctRows.forEach(function(ro){
           rowOfZoneStep[z.id + '|' + ro] = globalRow;
-          if (ri > 0) dividerRows.push(globalRow);
           // a row counts as a step only if it holds an actual process box — a row that's
           // start/end (terminator) or decision-only never gets a number, and never advances
           // the counter, so inserting a decision "between" two numbered steps (or moving a
-          // process box to a new row) can never shift or duplicate a number elsewhere; the
-          // old approach (a free-text step_label stored on whichever node happened to carry
-          // it) traveled WITH that node when moved, silently leaving the visible sequence
-          // wrong until someone noticed and retyped every label after it by hand
+          // process box to a new row) can never shift or duplicate a number elsewhere
           var rowNodes = nodesInZone.filter(function(n){ return n.row_order === ro; });
           var stepLabel = '';
           if (rowNodes.some(function(n){ return n.shape === 'process'; })) {
@@ -270,16 +282,26 @@
           globalRow++;
         });
       }
+      // thin separator lines down the Section body — one at the left edge of every lane
+      // (the first one also divides the step-number column from the first lane)
+      for (var c = 2; c <= lastCol; c++) {
+        html += '<div class="lane-sep" data-phase="' + z.id + '" style="' + vars + 'grid-row:' + contentStartRow + ' / ' + globalRow + ';grid-column:' + c + ';"></div>';
+      }
+      if (canEdit) {
+        html += '<button type="button" class="lane-tool zone-add-proc" data-act="add-box" data-zone="' + z.id + '" style="grid-row:' + globalRow +
+          ';grid-column:2 / -1;"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มกระบวนการ</span></button>';
+        globalRow++;
+      }
 
-      zoneBandsHtml += '<div class="phase-zone" data-zone="' + z.id + '" style="--zone:var(--' + zoneColorVar(z, zi) +
-        ');--zone-soft:var(--' + zoneColorVar(z, zi) + '-soft);grid-row:' + zoneStartRow + ' / ' + globalRow +
+      zoneBandsHtml += '<div class="phase-zone" data-zone="' + z.id + '" style="' + vars + 'grid-row:' + zoneStartRow + ' / ' + globalRow +
         ';grid-column:1 / -1;"></div>';
     });
     html = zoneBandsHtml + html; // bands first in DOM order so they paint behind every box/head
 
-    dividerRows.forEach(function(r){
-      html += '<div class="row-divider" style="grid-row:' + r + ';"></div>';
-    });
+    if (canEdit) {
+      html += '<button type="button" class="lane-tool zone-add" data-act="add-zone" style="grid-row:' + globalRow +
+        ';grid-column:1 / -1;"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มพื้นที่</span></button>';
+    }
 
     // ---- node boxes ----
     var doneNodeIds = {};
@@ -304,61 +326,41 @@
     });
 
     grid.innerHTML = html;
+    grid.classList.add('is-qwp'); // scopes the QWP-mockup styling to Supabase-backed grids only
 
-    // .lane-head's sticky top used to be a hardcoded 38px, tuned for the old single-line "+
-    // เพิ่ม Role" text link — now that .dept-header can hold up to 4 pill buttons (wrapping on
-    // narrow screens), its real height varies, so measure it instead (same pattern as
-    // --app-header-h below): without this, .lane-head would stick too early/late and overlap
-    // or gap against .dept-header as soon as the button row isn't exactly 38px tall.
-    var deptHeaderEl = grid.querySelector('.dept-header');
-    document.documentElement.style.setProperty('--dept-header-h', (deptHeaderEl ? deptHeaderEl.getBoundingClientRect().height : 38) + 'px');
-
-    // ---- column widths: dept-aware, matches pslLanes.applyTemplate()'s old job ----
-    // (also resets display/minWidth back from renderMainProcess()'s plain-block layout, in
-    // case the dropdown was just switched away from "Main Process")
+    // ---- column widths: dept-aware ----
     grid.style.display = 'grid';
-    var tracks = ['64px'];
-    rolesVisible.forEach(function(r){ tracks.push(pairRoles[r.id] ? 'minmax(310px,2fr)' : 'minmax(140px,1fr)'); });
+    var tracks = ['100px'];
+    rolesVisible.forEach(function(r){ tracks.push(pairRoles[r.id] ? 'minmax(380px,2fr)' : 'minmax(220px,1fr)'); });
     grid.style.gridTemplateColumns = tracks.join(' ');
-    grid.style.minWidth = (64 + rolesVisible.length * 150 + rolesVisible.length * 8 + 80) + 'px';
+    grid.style.minWidth = (100 + rolesVisible.length * 230 + rolesVisible.length * 16 + 48) + 'px';
 
-    // ---- box-actions (info + kebab) on every node, uniformly (including terminators —
-    // node-start/node-end get the same actions as everything else now, simpler than the
-    // old STAGE_DETAILS-keyed special case) ----
+    // ---- box icon row: ทั่วไป = the doc icon (ดูรายละเอียด); แก้ไข = edit / connect / move /
+    // delete, straight on the box (QWP mockup — replaces the old ⓘ + kebab menu) ----
+    var hasConnDialog = !!document.getElementById('add-conn-dialog');
     grid.querySelectorAll('[data-node-id]').forEach(function(box){
       var nodeId = box.getAttribute('data-node-id');
       var n = nodeById(nodeId);
       var actions = document.createElement('div');
       actions.className = 'box-actions';
-      var info = document.createElement('button');
-      info.type = 'button'; info.className = 'info-btn'; info.setAttribute('aria-label', 'ดูข้อมูลอ้างอิงโดยละเอียด');
-      info.textContent = 'ⓘ';
-      info.addEventListener('click', function(){ openBoxDetail(nodeId); });
-      actions.appendChild(info);
-      var kebab = document.createElement('button');
-      kebab.type = 'button'; kebab.className = 'kebab-btn'; kebab.setAttribute('aria-label', 'เมนูตัวเลือกของขั้นตอนนี้');
-      kebab.setAttribute('aria-expanded', 'false');
-      kebab.setAttribute('data-editor-only', '');
-      kebab.hidden = !isEditor();
-      kebab.innerHTML = '<span></span><span></span><span></span>';
-      kebab.addEventListener('click', function(evt){ evt.stopPropagation(); toggleKebabMenu(nodeId, kebab); });
-      actions.appendChild(kebab);
+      actions.setAttribute('data-node-id-actions', nodeId);
+      actions.innerHTML = canEdit
+        ? iconBtn('box-icon qwp-icon is-blue', 'box-edit', 'edit', 'แก้ไขข้อมูล') +
+          (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'connect', 'เพิ่มเส้นเชื่อมจากกล่องนี้') : '') +
+          iconBtn('box-icon qwp-icon is-blue', 'box-move', 'move', 'ย้ายตำแหน่ง / เปลี่ยนรูปแบบ') +
+          iconBtn('box-icon qwp-icon is-red', 'box-delete', 'trash', 'ลบกล่องนี้')
+        : iconBtn('box-icon qwp-icon is-blue info-btn', 'box-detail', 'doc', 'ดูรายละเอียด');
       box.appendChild(actions);
-      if (n && n.detail_overrides) {
+      if (canEdit && n && n.detail_overrides) {
         box.classList.add('is-edited');
         var badge = document.createElement('span');
         badge.className = 'edited-badge';
         badge.textContent = 'แก้ไขแล้ว';
         box.insertBefore(badge, actions);
       }
-      // on-box "loops back" tag — only the 10A box ITSELF loops back to Sub-culture #1;
-      // node-rd-split/node-pd-split/node-pd-stage5 also mention "วนกลับ" in their own notes
-      // (they explain the split/arrival context), so matching on note text alone false-
-      // positived onto them too (caught in Playwright before deploy). id ending in "10a" is
-      // precise and covers all three depts' own 10A box (node-main-10a/node-rd-10a/
-      // node-pd-10a) since that suffix is the established naming convention for this exact
-      // box across Main/R&D/Production. Per user request: needs to be visible on the diagram
-      // itself, not just behind "ดูรายละเอียด".
+      // on-box "loops back" tag — only the 10A box ITSELF loops back to Sub-culture #1 (id
+      // ending in "-10a" is the established naming for that box in all three depts; matching
+      // on note text false-positived onto neighbours that merely mention the loop)
       var rich = n ? richDetailFor(n) : null;
       if (n && /-10a$/i.test(n.id) && rich && rich.note) {
         var loopBadge = document.createElement('span');
@@ -373,6 +375,23 @@
     if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
   }
   window.pslProcessRender = render;
+
+  // mode toggle + "บันทึก" split button live in the static .focus-bar (built once by the
+  // dialogs IIFE further down) — render() just syncs their visibility to the current state
+  function syncProcessToolbar(canEdit){
+    var toggle = document.getElementById('process-mode-toggle');
+    if (toggle) {
+      toggle.hidden = !isEditor();
+      toggle.querySelectorAll('button').forEach(function(b){
+        b.classList.toggle('is-active', b.getAttribute('data-mode') === processMode);
+      });
+    }
+    var save = document.getElementById('process-save-split');
+    if (save) {
+      save.hidden = !canEdit;
+      if (!canEdit) { var m = document.getElementById('process-save-menu'); if (m) m.hidden = true; }
+    }
+  }
 
   /* ---------- role (Role/lane) CRUD — mutates ROLES, renumbers seq, re-renders ---------- */
 
@@ -806,19 +825,6 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
   })();
 
-  // --dept-header-h (see render()) also needs a resize re-sync: a narrower window can wrap the
-  // dept-header's button row onto more lines, growing its height, without anything else
-  // triggering a full render() to remeasure it
-  (function(){
-    var grid = document.getElementById('flow-grid');
-    if (!grid || !FLOW.hasProcessDb) return;
-    function sync(){
-      var el = grid.querySelector('.dept-header');
-      if (el) document.documentElement.style.setProperty('--dept-header-h', el.getBoundingClientRect().height + 'px');
-    }
-    window.addEventListener('resize', sync);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
-  })();
 
     (function(){
       // connections now live in the CONNECTIONS array (fetched from process_connections,
@@ -950,6 +956,11 @@
 
     function setPhase(phase){
       var grid = document.getElementById('flow-grid');
+      var phaseSel = document.getElementById('phase-focus-select');
+      if (phaseSel) {
+        if (!Array.prototype.some.call(phaseSel.options, function(o){ return o.value === phase; })) phase = 'all';
+        phaseSel.value = phase;
+      }
       if (phase === 'all') { grid.removeAttribute('data-phase-focus'); }
       else { grid.setAttribute('data-phase-focus', phase); }
       // dimming is per-element so a BU can declare any number of zones
@@ -993,16 +1004,30 @@
       var zones = window.pslZoneList();
       if (!zones.length) { bar.hidden = true; return; }
       bar.hidden = false;
-      var html = '<span class="focus-tab-group-label">พื้นที่</span>' +
+      // BU102 (hasProcessDb): one dropdown ("เลือกพื้นที่: …", QWP mockup); a BU still on its
+      // static placeholder grid (BU101) keeps the original pill-tab row untouched
+      if (!FLOW.hasProcessDb) {
+        var th = '<span class="focus-tab-group-label">พื้นที่</span>' +
                  '<button type="button" class="focus-tab active" data-phase-focus="all" onclick="setPhase(\'all\')">ทั้งหมด</button>';
-      zones.forEach(function(z){
-        var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
-        var colour = (head.getAttribute('style') || '').match(/--zone:\s*([^;]+)/);
-        html += '<button type="button" class="focus-tab tab-zone" data-phase-focus="' + z.id + '"' +
+        zones.forEach(function(z){
+          var head = grid.querySelector('.phase-head[data-zone="' + z.id + '"]');
+          var colour = (head.getAttribute('style') || '').match(/--zone:\s*([^;]+)/);
+          th += '<button type="button" class="focus-tab tab-zone" data-phase-focus="' + z.id + '"' +
                 (colour ? ' style="--zone:' + colour[1] + '"' : '') +
                 ' onclick="setPhase(\'' + z.id + '\')">' + escZoneName(z.name) + '</button>';
+        });
+        bar.innerHTML = th;
+        var sp = 'all';
+        try{ sp = localStorage.getItem(skey('phase')) || 'all'; }catch(e){}
+        setPhase(sp);
+        return;
+      }
+      var html = '<select id="phase-focus-select" class="dept-focus-select phase-focus-select" aria-label="เลือกพื้นที่" onchange="setPhase(this.value)">' +
+                 '<option value="all">เลือกพื้นที่: ทั้งหมด</option>';
+      zones.forEach(function(z){
+        html += '<option value="' + z.id + '">เลือกพื้นที่: ' + escZoneName(z.name) + '</option>';
       });
-      bar.innerHTML = html;
+      bar.innerHTML = html + '</select>';
       var savedPhase = 'all';
       try{ savedPhase = localStorage.getItem(skey('phase')) || 'all'; }catch(e){}
       setPhase(savedPhase);
@@ -1476,6 +1501,26 @@
 
     /* --- wiring: Role (lane) and Section (zone) tool buttons, edge labels, edit-mode toggle --- */
 
+    // box icon row (see render()): doc = ดูรายละเอียด; edit/connect/move/delete in แก้ไข mode
+    grid.addEventListener('click', function(evt){
+      var btn = evt.target.closest('.box-icon');
+      if (!btn) return;
+      evt.preventDefault();
+      evt.stopPropagation();
+      var box = btn.closest('[data-node-id]');
+      if (!box) return;
+      var nodeId = box.getAttribute('data-node-id');
+      var act = btn.getAttribute('data-act');
+      if (act === 'box-detail') { openBoxDetail(nodeId); return; }
+      if (!procCanEdit()) return;
+      if (act === 'box-edit') openEditModal(nodeId);
+      else if (act === 'box-connect') { if (window.pslOpenAddConnDialog) window.pslOpenAddConnDialog(nodeId); }
+      else if (act === 'box-move') { if (window.pslOpenMoveDialog) window.pslOpenMoveDialog(nodeId); }
+      else if (act === 'box-delete') {
+        if (confirm('ลบกล่องนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) window.pslRemoveBox(nodeId);
+      }
+    });
+
     grid.addEventListener('click', function(evt){
       var btn = evt.target.closest('.lane-tool');
       if (!btn) return;
@@ -1487,7 +1532,7 @@
       // render()) instead of a persistent button in the focus-bar — their dialogs/logic are
       // exposed on window by the "add-box/add-Section/add-connection dialogs" IIFE further down
       var act = btn.getAttribute('data-act');
-      if (act === 'add-box') { if (window.pslOpenAddBoxDialog) window.pslOpenAddBoxDialog(); return; }
+      if (act === 'add-box') { if (window.pslOpenAddBoxDialog) window.pslOpenAddBoxDialog(btn.getAttribute('data-zone')); return; }
       if (act === 'add-zone') { if (window.pslOpenAddZonePrompt) window.pslOpenAddZonePrompt(r); return; }
       if (act === 'add-conn') { if (window.pslOpenAddConnDialog) window.pslOpenAddConnDialog(); return; }
 
@@ -1521,7 +1566,7 @@
           return;
         }
         var z = zoneById(zoneId);
-        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, z ? z.label : '', 'ชื่อ Section', function(v){
+        openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, z ? z.label : '', 'ชื่อพื้นที่', function(v){
           if (v && window.pslRenameZone) window.pslRenameZone(zoneId, v);
         });
         return;
@@ -1532,9 +1577,15 @@
       var role = roleById(roleId);
       if (!role) return;
       if (btn.getAttribute('data-act') === 'rename') {
+        // the pencil covers both Role fields now (the separate "แก้ Tag" chip is gone from the
+        // mockup's header): name first, then the optional tag — cancelling the tag step keeps it
         openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.name, 'ชื่อ Role', function(v){
           if (!v) return;
           renameRole(roleId, v);
+          setTimeout(function(){
+            openEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, role.tag || '',
+              'ข้อความใต้ชื่อ Role (เช่น IN-LAB / NON-LAB, เว้นว่าง = ไม่แสดง)', function(t){ setRoleTag(roleId, t); });
+          }, 0);
         });
       } else if (btn.getAttribute('data-act') === 'rename-tag') {
         // unlike the name, an empty tag is a valid, deliberate choice (no badge shown) —
@@ -1564,7 +1615,7 @@
     // confirmed via Playwright that deleting a connection line now actually works after
     // other edits have already triggered a re-render, not just on a freshly-loaded page.
     grid.addEventListener('click', function(evt){
-      if (!isEditor()) return;
+      if (!procCanEdit()) return;
       var el = evt.target.closest('[data-edge]');
       if (!el) return;
       var key = el.getAttribute('data-edge');
@@ -2292,25 +2343,57 @@
     var dlg = document.getElementById('add-box-dialog');
     if (!bar || !grid || !dlg || !FLOW.hasProcessDb) return;
 
-    function mkBtn(id, text, className){
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = className || 'edit-flow-btn is-extra'; b.id = id; b.textContent = text;
-      b.setAttribute('data-editor-only', '');
-      b.hidden = !(window.pslIsEditor && window.pslIsEditor());
-      bar.appendChild(b);
-      return b;
-    }
-    // +เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม no longer get their own persistent button
-    // here — they moved into each dept's own .dept-header-tools (see render()), triggered via
-    // window.pslOpenAddBoxDialog()/pslOpenAddZonePrompt()/pslOpenAddConnDialog() below instead
+    var ICONS = window.pslIcons || {};
+    // QWP mockup toolbar: ทั่วไป/แก้ไข switch on the left (editors only), the pickers + a
+    // "บันทึก" split button on the right — the split's caret holds สำรองข้อมูล/คืนค่า. Their
+    // visibility is synced on every render() (syncProcessToolbar), not by the [data-editor-only]
+    // sweep, because they depend on the แก้ไข mode, not just on being logged in.
+    var toggle = document.createElement('div');
+    toggle.className = 'org-mode-toggle proc-mode-toggle';
+    toggle.id = 'process-mode-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', 'โหมดการแสดงผล');
+    toggle.hidden = true;
+    toggle.innerHTML = '<button type="button" data-mode="general" class="is-active">ทั่วไป</button>' +
+      '<button type="button" data-mode="edit">แก้ไข</button>';
+    toggle.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-mode]');
+      if (b && window.pslSetProcessMode) window.pslSetProcessMode(b.getAttribute('data-mode'));
+    });
+    bar.insertBefore(toggle, bar.firstChild);
+
+    bar.classList.add('is-qwp');
+    var right = bar.querySelector('.focus-bar-right') || bar;
+    var split = document.createElement('div');
+    split.className = 'proc-save-split';
+    split.id = 'process-save-split';
+    split.hidden = true;
+    split.innerHTML =
+      '<button type="button" class="btn btn-primary proc-save-main" id="publish-btn">' + (ICONS.save || '') + '<span>บันทึก</span></button>' +
+      '<button type="button" class="btn btn-primary proc-save-caret" id="process-save-caret" aria-haspopup="true" aria-expanded="false" aria-label="ตัวเลือกการบันทึกเพิ่มเติม">' + (ICONS.caret || '▾') + '</button>' +
+      '<div class="proc-save-menu" id="process-save-menu" role="menu" hidden>' +
+        '<button type="button" role="menuitem" id="backup-btn">สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>' +
+        '<button type="button" role="menuitem" id="restore-btn">คืนค่าจากไฟล์สำรอง</button>' +
+      '</div>';
+    right.appendChild(split);
+    var saveMenu = split.querySelector('#process-save-menu');
+    var saveCaret = split.querySelector('#process-save-caret');
+    saveCaret.addEventListener('click', function(e){
+      e.stopPropagation();
+      saveMenu.hidden = !saveMenu.hidden;
+      saveCaret.setAttribute('aria-expanded', saveMenu.hidden ? 'false' : 'true');
+    });
+    saveMenu.addEventListener('click', function(){ saveMenu.hidden = true; saveCaret.setAttribute('aria-expanded', 'false'); });
+    document.addEventListener('click', function(e){
+      if (!saveMenu.hidden && !split.contains(e.target)) { saveMenu.hidden = true; saveCaret.setAttribute('aria-expanded', 'false'); }
+    });
+
     var connDlg = document.getElementById('add-conn-dialog');
-    // matches org-chart.js's own publish button exactly (class + direct-publish behavior, no
-    // confirm dialog) per user request — see this IIFE's publish wiring further down
-    var pubBtn = FLOW.hasProcessDb ? mkBtn('publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary') : null;
-    // backup/restore are safety nets around publishing, not part of editing the flow itself —
-    // visible whenever logged in, same as pubBtn, no need for "แก้ไขผัง" edit mode
-    var backupBtn = FLOW.hasProcessDb ? mkBtn('backup-btn', 'สำรองข้อมูล') : null;
-    var restoreBtn = FLOW.hasProcessDb ? mkBtn('restore-btn', 'คืนค่า') : null;
+    // matches org-chart.js's own publish behavior (direct publish, no confirm dialog)
+    var pubBtn = split.querySelector('#publish-btn');
+    var backupBtn = split.querySelector('#backup-btn');
+    var restoreBtn = split.querySelector('#restore-btn');
+    if (window.pslProcessRender) window.pslProcessRender(); // sync the new toolbar's visibility now
 
     // role names and step labels are editable, so they reach this markup as untrusted text
     function esc(s){
@@ -2370,7 +2453,9 @@
         .map(function(l){ return '<option value="' + l.id + '">' + esc(l.name) + '</option>'; }).join('');
     }
 
-    window.pslOpenAddBoxDialog = function(){
+    // zoneId: passed by a Section's own "+ เพิ่มกระบวนการ" button — preselects "วางถัดจาก" to
+    // the last row of that Section so the new box lands at its end by default
+    window.pslOpenAddBoxDialog = function(zoneId){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       dlg.dataset.mode = 'add';
       dlg.dataset.editId = '';
@@ -2381,6 +2466,17 @@
       populateAfterChoices();
       shapeField.value = 'process';
       ['label', 'meta'].forEach(function(f){ dlg.querySelector('[data-f="' + f + '"]').value = ''; });
+      if (zoneId) {
+        var afterField = dlg.querySelector('[data-f="after"]');
+        var bestOpt = null, bestRo = null;
+        Array.prototype.forEach.call(afterField.options, function(o){
+          var parts = o.value.split('|');
+          if (parts[0] !== zoneId || parts[2] !== 'after') return;
+          var ro = parseFloat(parts[1]);
+          if (bestRo == null || ro > bestRo) { bestRo = ro; bestOpt = o; }
+        });
+        if (bestOpt) afterField.value = bestOpt.value;
+      }
       dlg.hidden = false;
       dlg.querySelector('[data-f="label"]').focus();
     };
@@ -2425,13 +2521,14 @@
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       var r = rect || { left: 0, bottom: 0 };
       window.pslOpenInlineEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
-        'ชื่อ Section ใหม่ (เช่น คลังสินค้า)', function(v){
+        'ชื่อพื้นที่ใหม่ (เช่น คลังสินค้า)', function(v){
           if (v && window.pslAddZone) window.pslAddZone(v);
         });
     };
 
     if (connDlg) {
-      window.pslOpenAddConnDialog = function(){
+      // fromNodeId: passed by a box's own connect icon — preselects "จาก" to that box
+      window.pslOpenAddConnDialog = function(fromNodeId){
         if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
         // scoped to the current dept only, per the user's explicit request that every picker
         // on this page show just its own dept's boxes — note this means a cross-dept
@@ -2445,6 +2542,14 @@
           }).join('');
         connDlg.querySelector('[data-f="from"]').innerHTML = opts;
         connDlg.querySelector('[data-f="to"]').innerHTML = opts;
+        if (fromNodeId) {
+          connDlg.querySelector('[data-f="from"]').value = fromNodeId;
+          // default the target to the next box in reading order instead of the list's first item
+          var toSel = connDlg.querySelector('[data-f="to"]');
+          var ids = Array.prototype.map.call(toSel.options, function(o){ return o.value; });
+          var i = ids.indexOf(fromNodeId);
+          if (i > -1 && ids[i + 1]) toSel.value = ids[i + 1];
+        }
         connDlg.querySelector('[data-f="label"]').value = '';
         connDlg.hidden = false;
       };

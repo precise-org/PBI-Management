@@ -1011,6 +1011,37 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   - **backup/restore, publish (ทั้งรูปแบบและฟังก์ชันตรงกับผัง Organization แล้ว — ดูหัวข้อด้านบน),
     live-update (Realtime บน `process_meta`)** ทำงานแบบเดียวกับผัง Organization ทุกประการแล้ว — ดูหัวข้อ
     "สำรองข้อมูล/คืนค่า" และ "Live-reload" ด้านบน
+- **ผัง Process ปรับหน้าตาเป็นแบบ "Quality Work Procedure" ตามภาพ mockup 2 ภาพ (โหมดทั่วไป/แก้ไข) — ผู้ใช้สั่ง
+  "ให้เหมือนแบบนี้ ส่วนเรื่อง Function ต่างๆ ค่อยมาถามเพิ่มเติม" จึงทำเฉพาะหน้าตา + ผูกปุ่มใหม่เข้ากับฟังก์ชันเดิม
+  ทั้งหมด ไม่เพิ่ม/ตัดความสามารถ:** — **กลับคำเรื่อง "ล็อกอิน = แก้ไขได้ทันที" เฉพาะหน้านี้ (เหมือนผัง Organization)**:
+  `processMode` (`'general'`/`'edit'`, ไม่ persist) + `procCanEdit()` = `isEditor() && processMode==='edit'` แทน
+  `isEditor()` ใน `render()` และ click handler ของเส้นเชื่อม — สวิตช์ `#process-mode-toggle` (คลาสเดียวกับ
+  `.org-mode-toggle`) โชว์เฉพาะ editor, logout รีเซ็ตเป็น general — **ปุ่มบันทึกเป็น split button
+  `#process-save-split`** ("บันทึก" = `#publish-btn` เดิม, ลูกศร ▾ เปิดเมนู `#backup-btn`/`#restore-btn` เดิม)
+  โชว์เฉพาะโหมดแก้ไข (ทั้ง 3 ปุ่มเลิกใช้ `data-editor-only` แล้ว, sync ใน `syncProcessToolbar()` ทุก render) —
+  **ตัวกรองพื้นที่เปลี่ยนจาก pill tabs เป็น `<select id="phase-focus-select">` "เลือกพื้นที่: …"** (logic
+  `setPhase()` เดิม — ยังเป็นการหรี่โซนอื่น) — dropdown แผนก (Main/R&D/Production) **ยังอยู่** วางข้างตัวเลือกพื้นที่
+  ด้านขวา (mockup ไม่มี แต่ตัดทิ้งจะเสียฟังก์ชัน — รอถามผู้ใช้) — **โครงกริดใหม่ (scope ด้วย `.flow-grid.is-qwp`
+  ที่ `render()` เติมเอง, `.focus-bar.is-qwp` เช่นกัน — BU101 ที่ยังเป็น static placeholder ไม่โดนเลย, ยังเป็น pill
+  tabs/หน้าตาเดิม):** ไม่มี `.dept-header` แถวปุ่ม "+" อีกแล้ว (ปุ่มกระจายไปตามตำแหน่งใน mockup: "+ เพิ่มบทบาท" =
+  ช่องหัวคอลัมน์ขั้นที่ในโหมดแก้ไข, "+ เพิ่มกระบวนการ" `.zone-add-proc` ท้ายทุกพื้นที่ → `pslOpenAddBoxDialog(zoneId)`
+  preselect "วางถัดจาก" = แถวสุดท้ายของพื้นที่นั้น, "+ เพิ่มพื้นที่" `.zone-add` ใต้สุด, เพิ่มเส้นเชื่อม = ไอคอนที่ 2
+  บนกล่อง → `pslOpenAddConnDialog(nodeId)` preselect "จาก") — `--dept-header-h` sync ถูกลบ — หัว Role เป็นกล่องขาว
+  ขอบน้ำเงิน, โหมดแก้ไขมีไอคอนดินสอ (ชื่อ แล้วต่อ Tag) + ถังขยะ (ปุ่ม "แก้ Tag" แยกถูกรวมเข้าดินสอ) — แถบพื้นที่สีทึบ
+  เต็มความกว้าง + พื้นอ่อน + เส้นแบ่งเลนบางๆ (`.lane-sep`, palette `ZONE_PALETTE` ใหม่: พื้นที่แรกเขียว #52BA8E
+  ตาม mockup แล้ววนน้ำเงิน/ส้ม/ม่วง — รอถามผู้ใช้ว่าพื้นที่อื่นควรสีอะไร) — ไม่มีเส้นคั่นแถว (`.row-divider`) แล้ว —
+  เลขขั้นเป็นตัวเลขเปล่า (กติกาเดิม: terminator/decision ไม่นับเลข — mockup นับทุกแถว แต่คงกติกาเดิมไว้ รอถาม) —
+  กล่อง: ขอบน้ำเงินบาง ชื่อกลาง ข้อมูลย่อ (meta) ยังโชว์บรรทัดเล็กใต้ชื่อ (mockup ไม่มี — รอถาม) — **ปุ่มบนกล่องแทน ⓘ +
+  เมนูเคบับ:** ทั่วไป = ไอคอนเอกสาร (ดูรายละเอียด), แก้ไข = ดินสอ (`openEditModal`, "คืนค่าเดิม" อยู่ในฟอร์มนี้แล้ว) /
+  เชื่อมเส้น / ย้าย (`pslOpenMoveDialog`) / ลบ — ไม่มีการสร้างปุ่มเคบับแล้ว (`toggleKebabMenu`/`#kebab-menu`
+  เหลือเป็น dead code) — badge "แก้ไขแล้ว" โชว์เฉพาะโหมดแก้ไข, loop-badge 10A ยังอยู่ — decision เป็นเพชรกรอบบาง
+  (fill สีเข้ม + `::before` ขาว inset เพราะ clip-path ใส่ border ไม่ได้), ไอคอน `position:absolute` ในเพชร —
+  **บั๊กที่เจอระหว่างทำ:** (1) `#connector-overlay` (positioned, `pointer-events:auto` ตอน editor) บังคลิกปุ่มเพิ่ม
+  ที่ไม่มี position — แก้ด้วย overlay `pointer-events:none` ใน qwp (path/label ยังคลิกได้เพราะตั้ง
+  `pointer-events:stroke`/`auto` ของตัวเอง, inherited property) + `position:relative` ให้ปุ่ม/หัว (2) `.lane-head`
+  เดิม `top:var(--dept-header-h,38px)` (จาก sticky) ทำให้หัว Role เลื่อนลงไปทับแถบพื้นที่เมื่อเปลี่ยนเป็น relative —
+  ตั้ง `top:auto` — ยืนยันด้วย Playwright (`test_qwp.js`): ไม่ล็อกอิน/ทั่วไป ไม่มีปุ่มแก้ไข+ไม่มีปุ่มบันทึก, แก้ไข 4 ไอคอน
+  ทุกกล่อง, เพิ่ม/ย้าย/เชื่อม/ลบ/แก้ชื่อ/เพิ่มพื้นที่/publish ทำงาน, คลิกเส้นได้เฉพาะโหมดแก้ไข, BU101 ไม่เปลี่ยน
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

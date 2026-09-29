@@ -607,6 +607,143 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 .flow-grid [data-phase].is-zone-dim{opacity:.22; filter:grayscale(.8);}
 .flow-grid .phase-head.is-zone-dim{opacity:.35;}
 
+/* ---------- QWP mockup style (Supabase-backed Process grid only — render() adds .is-qwp; BU101's
+   static placeholder grid keeps the original look above) ----------
+   ทั่วไป: outlined Role boxes, a solid Section bar over a pale tint with lane separator lines,
+   blue-outlined boxes with a doc icon. แก้ไข: square icon buttons (edit/connect/move/delete) on
+   every box, edit/delete on Roles and Sections, dashed "+ เพิ่มบทบาท/กระบวนการ/พื้นที่" slots. */
+.focus-bar.is-qwp{
+  width:100%; justify-content:space-between; gap:12px; padding:8px 0; margin-bottom:16px;
+  background:var(--paper);
+}
+.focus-bar.is-qwp .focus-bar-right{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-left:auto;}
+.focus-bar.is-qwp .focus-tabs{display:contents;}
+.focus-bar.is-qwp .dept-focus-select{
+  font-family:Sarabun,sans-serif; font-size:13px; font-weight:500; min-width:220px;
+  border:1px solid var(--line); border-radius:8px; padding:10px 40px 10px 14px; box-shadow:none;
+  background-position:right 16px center;
+}
+.focus-bar.is-qwp .phase-focus-select{min-width:300px;}
+.proc-mode-toggle{background:var(--surface); border-color:var(--line); padding:3px; gap:2px;}
+.proc-mode-toggle button{border-radius:999px; padding:8px 30px;}
+.proc-save-split{position:relative; display:inline-flex;}
+.proc-save-split .btn{display:inline-flex; align-items:center; gap:6px; border-radius:0; padding:9px 14px;}
+.proc-save-split .btn svg{width:14px; height:14px;}
+.proc-save-main{border-radius:6px 0 0 6px !important;}
+.proc-save-caret{border-radius:0 6px 6px 0 !important; padding:9px 10px !important; border-left:1px solid rgba(255,255,255,.35) !important;}
+.proc-save-menu{
+  position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:210px; padding:5px;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:8px;
+  box-shadow:0 6px 22px rgba(22,35,58,.18); display:flex; flex-direction:column;
+}
+.proc-save-menu button{
+  font:inherit; font-size:13px; text-align:left; padding:8px 10px; border:none; border-radius:5px;
+  background:none; color:var(--ink); cursor:pointer;
+}
+.proc-save-menu button:hover{background:var(--brand-soft); color:var(--brand);}
+
+/* square icon buttons (boxes, Roles, Sections, dashed add slots) */
+.qwp-icon{
+  width:20px; height:20px; flex:none; border:none; border-radius:3px; padding:0; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; color:#fff; background:#2563EB;
+}
+.qwp-icon svg{width:14px; height:14px;}
+.qwp-icon.is-red{background:#DC2626;}
+.qwp-icon.is-light{background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.06);}
+.qwp-icon.is-light.is-blue{color:#1F4E8C;}
+.qwp-icon.is-light.is-red{color:#DC2626;}
+button.qwp-icon:hover{filter:brightness(1.1);}
+button.qwp-icon:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
+
+.flow-grid.is-qwp{
+  row-gap:16px; column-gap:16px; padding:0 24px 24px; min-width:0;
+  background:transparent; border:none; border-radius:0;
+}
+.flow-grid.is-qwp .lane-head{
+  position:static; min-height:56px; padding:12px 16px; border-radius:6px;
+  background:var(--surface); color:var(--ink); border:1px solid #1F4E8C;
+  font-family:Kanit,sans-serif; font-size:14px; font-weight:600; gap:6px;
+}
+.flow-grid.is-qwp .lane-head-tag{font-family:Sarabun,sans-serif; font-weight:500; font-size:11px; color:var(--ink-soft); opacity:1; margin:0;}
+.flow-grid.is-qwp .lane-head-tools{align-self:flex-start; margin-top:4px; gap:8px;}
+.flow-grid.is-qwp .lane-head-add{
+  font:inherit; font-family:Sarabun,sans-serif; font-size:13px; font-weight:500; cursor:pointer;
+  border:1.5px dashed var(--line-strong); background:transparent; color:var(--ink); gap:8px;
+}
+.flow-grid.is-qwp .lane-head-add:hover{border-color:#2563EB;}
+
+.flow-grid.is-qwp .phase-zone{margin:0 -24px -16px; border-radius:0; background:var(--zone-soft);}
+.flow-grid.is-qwp .phase-head{
+  margin:0 -24px; padding:0 24px 0 32px; min-height:40px; border-radius:0; background:var(--zone);
+  color:#fff;
+}
+.flow-grid.is-qwp .phase-head-title{font-size:18px; font-weight:700; letter-spacing:.01em;}
+.flow-grid.is-qwp .phase-head-tools{gap:8px;}
+.flow-grid.is-qwp .lane-sep{justify-self:start; width:1px; margin-left:-8.5px; background:var(--zone-line); z-index:0;}
+.flow-grid.is-qwp .step-badge{
+  align-self:center; justify-self:center; margin:0; padding:0; border:none; background:none;
+  font-family:Sarabun,sans-serif; font-size:19px; font-weight:500; color:var(--ink);
+}
+.flow-grid.is-qwp .lane-cell{padding:13px 24px; z-index:1;}
+.flow-grid.is-qwp .zone-placeholder{padding:22px 0;}
+
+.flow-grid.is-qwp .shape-terminator,
+.flow-grid.is-qwp .shape-process{
+  display:flex; flex-direction:column; align-items:center; gap:4px; min-height:82px;
+  border:1px solid #1F4E8C; background:var(--surface); padding:14px 16px 12px; text-align:center;
+  font-size:14px;
+}
+.flow-grid.is-qwp .shape-process{border-radius:6px;}
+.flow-grid.is-qwp .shape-terminator{border-radius:999px; padding-inline:24px; margin:0;}
+.flow-grid.is-qwp .shape-terminator > strong,
+.flow-grid.is-qwp .shape-process > strong,
+.flow-grid.is-qwp .diamond-inner strong{font-weight:500; color:var(--ink); line-height:1.35;}
+.flow-grid.is-qwp .shape-meta{font-family:Sarabun,sans-serif; font-size:11.5px; color:var(--ink-soft);}
+.flow-grid.is-qwp .shape-meta:empty{display:none;}
+.flow-grid.is-qwp .shape-process.is-edited{border-left-width:1px;}
+.flow-grid.is-qwp .box-actions{align-self:flex-start; margin-top:auto; padding-top:8px; gap:8px;}
+.flow-grid.is-qwp .diamond-inner{
+  max-width:330px; aspect-ratio:1.9; background:#1F4E8C; border:none; padding:10px 64px 34px;
+  /* a clip-path diamond can't carry a CSS border, so paint the outline as a 1px inset of the
+     same polygon: the dark fill behind + a white diamond on top (::before) */
+  position:relative;
+}
+.flow-grid.is-qwp .diamond-inner::before{
+  content:''; position:absolute; inset:1.4px; clip-path:inherit; background:var(--surface); z-index:0;
+}
+.flow-grid.is-qwp .diamond-inner > *{position:relative; z-index:1;}
+.flow-grid.is-qwp .shape-decision .box-actions{position:absolute; left:50%; bottom:40px; transform:translateX(-50%); margin:0; padding:0; z-index:2;}
+.flow-grid.is-qwp .shape-split{font-family:Sarabun,sans-serif; font-weight:600;}
+.flow-grid.is-qwp .edited-badge,
+.flow-grid.is-qwp .loop-badge{align-self:center;}
+.flow-grid.is-qwp .conn-path{stroke:#1F4E8C; stroke-width:1.3;}
+.flow-grid.is-qwp .conn-marker{fill:#1F4E8C;}
+.flow-grid.is-qwp .conn-label{fill:#1F4E8C;}
+
+.flow-grid.is-qwp .zone-add-proc,
+.flow-grid.is-qwp .zone-add{
+  font:inherit; font-size:14px; color:var(--ink); cursor:pointer; min-height:54px;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  background:var(--surface); border:1.5px dashed var(--line-strong); border-radius:4px;
+}
+.flow-grid.is-qwp .zone-add-proc{margin:0 56px 0 -12px; z-index:1;}
+.flow-grid.is-qwp .zone-add{margin:16px -8px 0;}
+.flow-grid.is-qwp .zone-add-proc:hover,
+.flow-grid.is-qwp .zone-add:hover{border-color:#2563EB;}
+.flow-grid.is-qwp .qwp-icon:not(button){cursor:inherit;}
+
+/* the overlay SVG itself never takes clicks here — only its own paths/labels do (pointer-events
+   is inherited, so their explicit stroke/auto values still apply) — otherwise, as a positioned
+   element spanning the whole grid, it would swallow clicks on every non-positioned control
+   under it (the dashed add slots, Section bars, Role heads) */
+body.is-process-edit .flow-grid.is-qwp #connector-overlay{pointer-events:none;}
+.flow-grid.is-qwp .zone-add, .flow-grid.is-qwp .zone-add-proc, .flow-grid.is-qwp .lane-head,
+.flow-grid.is-qwp .phase-head{position:relative; top:auto;}
+/* connector lines/labels stay clickable only in แก้ไข mode now (was: any logged-in editor) */
+body.is-editor:not(.is-process-edit) .flow-grid.is-qwp .conn-label,
+body.is-editor:not(.is-process-edit) .flow-grid.is-qwp .conn-path{cursor:default; pointer-events:none;}
+body.is-editor:not(.is-process-edit) .flow-grid.is-qwp #connector-overlay{pointer-events:none;}
+
 @media (max-width:720px){
   .field-row{grid-template-columns:1fr;}
   .qwp-header .row.r1, .qwp-header .row.r2{grid-template-columns:1fr;}

@@ -101,12 +101,14 @@
     ทำซ้ำได้สูงสุดประมาณ <b>3 ปี</b> นับจากรอบแรก จากนั้นต้องตั้งต้นเพาะเลี้ยงใหม่จากขั้นที่ 1 เพื่อรักษาความตรงสายพันธุ์ (True-to-type ≥99%)
   </p> -->
   <div class="focus-bar">
+  <div class="focus-bar-right">
   <select id="dept-focus-select" class="dept-focus-select" aria-label="เลือกมุมมองแผนก" onchange="setFocus(this.value)">
     <option value="main">Main Process (กระบวนการหลัก)</option>
     <option value="rd">R&amp;D Process</option>
     <option value="prod">Production Process</option>
   </select>
-  <div class="focus-tabs" role="tablist" data-group="phase" aria-label="โฟกัสดูเฉพาะพื้นที่ปฏิบัติงาน"></div>
+  <div class="focus-tabs" data-group="phase"></div>
+  </div>
   </div>
   <p class="publish-status" id="process-publish-status" hidden></p>
   <div class="flow-scroll">
