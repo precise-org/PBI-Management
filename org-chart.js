@@ -691,8 +691,11 @@
 
     // "บันทึกขึ้นเว็บ" belongs to แก้ไข mode only (user request) — hidden in ทั่วไป even for an
     // editor, so it isn't in the [data-editor-only] sweep any more
-    var pubBtn = document.getElementById('org-publish-btn');
-    if (pubBtn) pubBtn.hidden = !canEdit;
+    var saveSplit = document.getElementById('org-save-split');
+    if (saveSplit) {
+      saveSplit.hidden = !canEdit;
+      if (!canEdit) { var sm = document.getElementById('org-save-menu'); if (sm) sm.hidden = true; }
+    }
 
     var renameBtn = document.getElementById('org-rename-level-btn');
     if (renameBtn) {
@@ -764,6 +767,7 @@
       // below mistake its own write echoing back for someone else's edit
       if (window.pslOrg.markOverridesFresh) window.pslOrg.markOverridesFresh();
       PUBLISHED = clone({ levels: LEVELS, nodes: NODES });
+      showUpdated(new Date());
     }).catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
   };
 
@@ -779,22 +783,31 @@
   /* ---------- toolbar buttons (created here, same pattern as flow-engine's add-box/publish btns) ---------- */
 
   (function(){
-    function mkBtn(id, text, className){
-      var b = document.createElement('button');
-      b.type = 'button'; b.id = id; b.className = className; b.textContent = text;
-      toolbar.appendChild(b);
-      return b;
-    }
+    // layout per the Business Chart mockup: ทั่วไป/แก้ไข switch on the left; on the right
+    // ดูเต็มจอ (everyone), then แก้ไขระดับ + a "บันทึก" split button (แก้ไข mode only — synced
+    // by drawLevelGuides() on every render). The split's caret holds สำรองข้อมูล/คืนค่า, which
+    // just proxy to the Process page's own #backup-btn/#restore-btn (one backup file already
+    // covers both charts) — a BU without them (BU101, no process DB yet) gets no caret.
+    var ICONS = window.pslIcons || {};
+    var FS_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+    toolbar.classList.add('is-v2');
+    toolbar.innerHTML = '';
+    var right = document.createElement('div');
+    right.className = 'org-toolbar-right';
+
     // ทั่วไป/แก้ไข mode switch — only ever meaningful once isEditor() is already true (hidden/
     // reset to 'general' by syncToolbar() the moment that isn't the case any more, e.g. logout)
     var modeToggle = document.createElement('div');
     modeToggle.className = 'org-mode-toggle';
     modeToggle.id = 'org-mode-toggle';
+    modeToggle.setAttribute('role', 'group');
+    modeToggle.setAttribute('aria-label', 'โหมดการแสดงผล');
     modeToggle.hidden = !isEditor();
     modeToggle.innerHTML =
       '<button type="button" data-mode="general" class="is-active">ทั่วไป</button>' +
       '<button type="button" data-mode="edit">แก้ไข</button>';
     toolbar.appendChild(modeToggle);
+    toolbar.appendChild(right);
     modeToggle.querySelectorAll('button').forEach(function(btn){
       btn.addEventListener('click', function(){
         orgMode = btn.getAttribute('data-mode');
@@ -803,18 +816,35 @@
       });
     });
 
-    // "แก้ชื่อ" (rename level) lost its old left-gutter home when that gutter was removed to match
-    // the reference mockup (no per-level labels anywhere on the tree itself) — surfaced here
-    // instead as a small editor-only menu, only visible in "แก้ไข" mode (drawLevelGuides syncs
-    // .hidden on every render/mode-switch, since it's the one place LEVELS + canEdit are both
-    // already at hand). Clicking it lists the (fixed, 3-row) LEVELS and reuses renameLevel()'s
-    // existing pslOpenInlineEditor flow unchanged — only WHERE the button lives changed.
+    function iconBtn(id, icon, text){
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.className = 'btn org-tool-btn';
+      b.innerHTML = icon + '<span></span>';
+      b.querySelector('span').textContent = text;
+      return b;
+    }
+
+    // fullscreen is a viewing convenience, not an edit action — visible to everyone, editor or not
+    var fsBtn = iconBtn('org-fullscreen-btn', FS_ICON, 'ดูเต็มจอ');
+    right.appendChild(fsBtn);
+    fsBtn.addEventListener('click', function(){
+      if (document.fullscreenElement === tree) {
+        if (document.exitFullscreen) document.exitFullscreen();
+      } else if (tree.requestFullscreen) {
+        tree.requestFullscreen();
+      }
+    });
+    document.addEventListener('fullscreenchange', function(){
+      fsBtn.querySelector('span').textContent = document.fullscreenElement === tree ? 'ออกจากเต็มจอ' : 'ดูเต็มจอ';
+    });
+
+    // แก้ไขระดับ (rename a level) — lists the LEVELS and reuses renameLevel()'s existing
+    // pslOpenInlineEditor flow unchanged
     var renameWrap = document.createElement('div');
     renameWrap.className = 'org-rename-level-wrap';
-    toolbar.appendChild(renameWrap);
-    var renameBtn = document.createElement('button');
-    renameBtn.type = 'button'; renameBtn.id = 'org-rename-level-btn'; renameBtn.className = 'btn';
-    renameBtn.textContent = 'แก้ชื่อระดับ'; renameBtn.hidden = true;
+    right.appendChild(renameWrap);
+    var renameBtn = iconBtn('org-rename-level-btn', ICONS.edit || '', 'แก้ไขระดับ');
+    renameBtn.hidden = true;
     renameWrap.appendChild(renameBtn);
     var renameMenu = document.createElement('div');
     renameMenu.id = 'org-rename-level-menu';
@@ -835,27 +865,65 @@
       });
       renameMenu.hidden = false;
     });
+
+    // บันทึก split button — main half is #org-publish-btn (same id/handler as before)
+    var hasBackup = !!document.getElementById('backup-btn');
+    var split = document.createElement('div');
+    split.className = 'proc-save-split org-save-split' + (hasBackup ? '' : ' is-solo');
+    split.id = 'org-save-split';
+    split.hidden = !orgCanEdit(); // re-synced on every render by drawLevelGuides()
+    split.innerHTML =
+      '<button type="button" class="btn btn-primary proc-save-main" id="org-publish-btn">' + (ICONS.save || '') + '<span>บันทึก</span></button>' +
+      (hasBackup
+        ? '<button type="button" class="btn btn-primary proc-save-caret" id="org-save-caret" aria-haspopup="true" aria-expanded="false" aria-label="ตัวเลือกการบันทึกเพิ่มเติม">' + (ICONS.caret || '▾') + '</button>' +
+          '<div class="proc-save-menu" id="org-save-menu" role="menu" hidden>' +
+            '<button type="button" role="menuitem" data-proxy="backup-btn">สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>' +
+            '<button type="button" role="menuitem" data-proxy="restore-btn">คืนค่าจากไฟล์สำรอง</button>' +
+          '</div>'
+        : '');
+    right.appendChild(split);
+    split.querySelector('#org-publish-btn').addEventListener('click', function(){ window.pslOrg.publish(); });
+    var saveMenu = split.querySelector('#org-save-menu');
+    var saveCaret = split.querySelector('#org-save-caret');
+    function closeSaveMenu(){ if (saveMenu) { saveMenu.hidden = true; saveCaret.setAttribute('aria-expanded', 'false'); } }
+    if (saveCaret) {
+      saveCaret.addEventListener('click', function(e){
+        e.stopPropagation();
+        saveMenu.hidden = !saveMenu.hidden;
+        saveCaret.setAttribute('aria-expanded', saveMenu.hidden ? 'false' : 'true');
+      });
+      saveMenu.addEventListener('click', function(e){
+        var item = e.target.closest('[data-proxy]');
+        closeSaveMenu();
+        var target = item && document.getElementById(item.getAttribute('data-proxy'));
+        if (target) target.click();
+      });
+    }
     document.addEventListener('click', function(e){
-      if (!renameMenu.hidden && e.target !== renameBtn && !renameMenu.contains(e.target)) closeRenameMenu();
+      if (!renameMenu.hidden && !renameBtn.contains(e.target) && !renameMenu.contains(e.target)) closeRenameMenu();
+      if (saveMenu && !saveMenu.hidden && !split.contains(e.target)) closeSaveMenu();
     });
-
-    // fullscreen is a viewing convenience, not an edit action — visible to everyone, editor or not
-    var fsBtn = mkBtn('org-fullscreen-btn', 'ดูเต็มจอ', 'btn');
-    fsBtn.addEventListener('click', function(){
-      if (document.fullscreenElement === tree) {
-        if (document.exitFullscreen) document.exitFullscreen();
-      } else if (tree.requestFullscreen) {
-        tree.requestFullscreen();
-      }
-    });
-    document.addEventListener('fullscreenchange', function(){
-      fsBtn.textContent = document.fullscreenElement === tree ? 'ออกจากเต็มจอ' : 'ดูเต็มจอ';
-    });
-
-    var pubBtn = mkBtn('org-publish-btn', 'บันทึกขึ้นเว็บ', 'btn btn-primary');
-    pubBtn.hidden = !orgCanEdit(); // re-synced on every render by drawLevelGuides()
-    pubBtn.addEventListener('click', function(){ window.pslOrg.publish(); });
   })();
+
+  /* ---------- "อัพเดตล่าสุด" badge (#org-updated, BU102 header) — org_meta.updated_at, bumped by
+     publish_org_chart (migration 0004_org_meta.sql). Before that SQL runs the table doesn't
+     exist, the query errors, and the badge simply stays hidden. ---------- */
+  function showUpdated(ts){
+    var el = document.getElementById('org-updated');
+    if (!el || !ts) return;
+    var d = new Date(ts);
+    if (isNaN(d)) return;
+    function p2(n){ return (n < 10 ? '0' : '') + n; }
+    el.querySelector('span').textContent = 'อัพเดตล่าสุด ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+    el.hidden = false;
+  }
+  window.pslOrg.showUpdated = showUpdated;
+  if (window.sb && document.getElementById('org-updated')) {
+    Promise.resolve(window.sb.from('org_meta').select('*').eq('bu', FLOW.bu || 'BU')).then(function(res){
+      var row = res && !res.error && res.data && res.data[0];
+      if (row) showUpdated(row.updated_at);
+    }, function(){});
+  }
 
   /* ---------- live update: Supabase Realtime instead of the 30s-poll-a-JS-file trick
      org-overrides.js used — any INSERT/UPDATE/DELETE on this BU's rows (from any browser,

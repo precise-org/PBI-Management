@@ -763,6 +763,22 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     กลับเป็นเฉพาะ tier ข้างบนอย่างเดียว (ย้ายแล้ว tier ของทั้งกิ่งยังถูกต้อง) — ลบ `.org-node-titlerow` ทิ้ง,
     `.is-tier-3` ใช้ขนาดกะทัดรัดเดียวกับ tier-2 — ยืนยันด้วย Playwright ทั้ง BU102 และ BU101 (สร้าง tier 4 on
     demand ได้, ไม่มี "+" ที่ tier 4, payload publish มี `lvl-4`)
+- **หัวหน้า + แถบเครื่องมือเหนือผัง Organization ตามภาพ mockup 2 ภาพ (ทั่วไป/แก้ไข) — แก้เฉพาะส่วนเหนือผัง
+  ตามที่ผู้ใช้จำกัดขอบเขตไว้ ตัวผัง (กล่อง/เส้น) ไม่แตะ:** `BU102/views/org-view.html` — `.report-header`
+  (eyebrow/h1/sub) + `.org-scroll-hint` ถูกแทนด้วย `.org-page-head` = ชื่อ "Business Chart: 102 Micropropagation
+  Plantlet" ซ้าย + ป้าย `#org-updated` ("● อัพเดตล่าสุด DD/MM/YYYY" ปี ค.ศ.) ขวา — toolbar (org-chart.js,
+  `.org-toolbar.is-v2`): สวิตช์ทั่วไป/แก้ไขซ้าย (พิลล์ใหญ่ขึ้น — CSS scope ใต้ `.org-toolbar.is-v2` เพราะ
+  `.org-mode-toggle` ใช้ร่วมกับสวิตช์หน้า Process ด้วย ห้ามแก้ class ตรงๆ), ขวา `.org-toolbar-right` = "ดูเต็มจอ"
+  (ไอคอน, ทุกคน) → "แก้ไขระดับ" (ไอคอนดินสอ, เดิมชื่อ "แก้ชื่อระดับ", popover ชิดขวา) → split "บันทึก"
+  `#org-save-split` (หลัก = `#org-publish-btn` เดิม, ▾ = สำรองข้อมูล/คืนค่า ที่ proxy `.click()` ไปที่
+  `#backup-btn`/`#restore-btn` ของหน้า Process — ไฟล์สำรองไฟล์เดียวครอบคลุมทั้ง 2 ผังอยู่แล้ว; BU ที่ไม่มีปุ่มพวกนั้น
+  (BU101) ได้ปุ่มบันทึกเดี่ยว `.is-solo` ไม่มี ▾) — 2 อย่างหลังโชว์เฉพาะโหมดแก้ไข (sync ใน `drawLevelGuides()`)
+  — **วันที่อัพเดตล่าสุดมาจากตารางใหม่ `org_meta` (`supabase/migrations/0004_org_meta.sql`, ผู้ใช้ต้องรันเองครั้ง
+  เดียว)** — org_levels/org_nodes ไม่มีคอลัมน์เวลา จึงทำแบบเดียวกับ `process_meta`: `publish_org_chart` ถูก
+  replace ให้ upsert `org_meta` ท้ายฟังก์ชัน + seed แถวให้ BU ที่มีผังแล้ว — ก่อนรัน SQL query error → ป้ายซ่อนเฉยๆ
+  ส่วนอื่นปกติ (push ได้ไม่ต้องรอ) — กดบันทึกสำเร็จแล้วป้ายเปลี่ยนเป็นวันนี้ทันที — BU101 ไม่ได้แก้ header (ยังเป็น
+  `.report-header` เดิม) แต่ได้ toolbar ใหม่ไปด้วยเพราะใช้ engine เดียวกัน — ยืนยัน SQL ด้วย local Postgres แล้ว
+  (รันซ้ำได้, publish bump เวลา) — จอมือถือยังล้นแนวนอนเพราะตัวผัง (3 คอลัมน์ × 300px) ไม่ใช่ toolbar (ของเดิม)
 - **ผัง Process (`flow-engine.js`, ข้อมูลอยู่ใน Supabase — ตาราง `process_roles`/`process_zones`/
   `process_nodes`/`process_connections`, ดูหัวข้อ "ฐานข้อมูล (Supabase)" สำหรับ schema/RLS เต็มๆ):**
   ย้ายจาก static-HTML-swimlane-plus-git-diff (`BU102/overrides.js`, ลบออกจาก repo แล้ว) มาเป็นโมเดล

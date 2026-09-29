@@ -1129,6 +1129,43 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 .org-scroll-hint{color:var(--ink-soft); font-size:12px; font-style:italic; margin:0 0 14px;}
 
+/* Business Chart header + toolbar (BU102 mockup): title left / "อัพเดตล่าสุด" pill right, then
+   the ทั่วไป/แก้ไข switch left / tool buttons right. Everything is scoped to .org-page-head and
+   .org-toolbar.is-v2 so the Process page's toggle (which reuses .org-mode-toggle) is untouched */
+.org-page-head{display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; margin-bottom:8px;}
+.org-page-title{font-size:clamp(22px,2.4vw,28px); font-weight:700; line-height:1.25; color:var(--ink); letter-spacing:-.01em; text-wrap:balance;}
+.org-updated{
+  display:inline-flex; align-items:center; gap:7px; flex:none; padding:5px 12px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--line); font-size:12px; font-weight:500; color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.org-updated[hidden]{display:none;}
+.org-updated i{width:8px; height:8px; border-radius:50%; background:#22C55E; flex:none;}
+
+.org-toolbar.is-v2{justify-content:space-between; margin-bottom:10px;}
+.org-toolbar-right{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto;}
+.org-toolbar.is-v2 .org-mode-toggle{
+  padding:3px; gap:4px; background:var(--surface); border:1px solid var(--line); border-radius:999px;
+}
+.org-toolbar.is-v2 .org-mode-toggle[hidden]{display:none;}
+.org-toolbar.is-v2 .org-mode-toggle button{
+  min-width:92px; padding:8px 18px; border-radius:999px; font-size:14px; font-weight:500;
+  background:transparent; color:var(--ink);
+}
+.org-toolbar.is-v2 .org-mode-toggle button.is-active{background:var(--brand); color:#fff;}
+.org-toolbar.is-v2 .org-mode-toggle button:not(.is-active):hover{color:var(--brand); background:var(--surface-2);}
+.org-tool-btn{
+  display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:6px;
+  background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13.5px; font-weight:600;
+}
+.org-tool-btn[hidden]{display:none;}
+.org-tool-btn svg{width:15px; height:15px; flex:none; color:var(--brand);}
+.org-tool-btn:hover{border-color:var(--brand); color:var(--brand);}
+.org-toolbar.is-v2 .org-rename-level-menu{left:auto; right:0;}
+.org-save-split[hidden]{display:none;}
+.org-save-split .proc-save-menu{left:auto; right:0;}
+.org-save-split.is-solo .proc-save-main{border-radius:6px !important;}
+
 /* ทั่วไป/แก้ไข mode switch (org-chart.js's orgMode) — only ever rendered visible once
    isEditor() is true, so a logged-out visitor never sees it at all */
 .org-mode-toggle{display:inline-flex; flex:none; border:1px solid var(--line-strong); border-radius:999px; overflow:hidden;}
