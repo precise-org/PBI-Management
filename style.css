@@ -975,7 +975,14 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 
 /* ---------- Organization chart (tree, editable levels) ---------- */
-.org-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;}
+/* sticky just under the (itself sticky) app header, same offset source as .focus-bar on the
+   Process page — the paper-coloured band keeps cards from showing through between the buttons
+   as the tree scrolls underneath (z-index above the tree's cards/connectors) */
+.org-toolbar{
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;
+  position:sticky; top:var(--app-header-h,72px); z-index:20;
+  background:var(--paper); padding:10px 0;
+}
 .org-scroll-hint{color:var(--ink-soft); font-size:12px; font-style:italic; margin:0 0 14px;}
 
 /* ทั่วไป/แก้ไข mode switch (org-chart.js's orgMode) — only ever rendered visible once
@@ -1084,6 +1091,10 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-node-add-btn:hover{filter:brightness(1.12);}
 .org-node-add-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
 .org-node-title{font-family:Kanit,sans-serif; font-weight:600; font-size:13.5px; line-height:1.35; color:var(--ink);}
+/* team-tier cards have no badge bar, so their "+" (edit mode) sits at the right end of the title row */
+.org-node-titlerow{display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
+.org-node-titlerow .org-node-title{min-width:0;}
+.org-node-titlerow .org-node-add-btn{height:20px;}
 .org-node-owner{font-size:11px; color:var(--org-accent);}
 /* clamped to 2 lines so a long detail never grows the card past its neighbours in the same
    lane/branch column — full text is still in the DOM (title tooltip) and always reachable in

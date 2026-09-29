@@ -189,16 +189,15 @@
     openNodeDialog(levelId);
   };
 
-  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node. Only ever
-  // called when canAddChild rendered the button, i.e. idx < LEVELS.length - 1, so nextLevel below
-  // is guaranteed to exist; the guard is defensive only.
+  // per-card "+" (see nodeCardHTML/canAddChild) — adds a box directly under THIS node, in the
+  // next named tier down (root → DEPARTMENT → team); a team-tier card has no tier below it, so its
+  // child stays in the team tier, nested under it
   window.pslOrg.openAddDialogFor = function(nodeId){
     var node = nodeById(nodeId);
     if (!node) return;
     var idx = levelIndex(node.levelId);
     var nextLevel = (idx > -1 && LEVELS[idx + 1]) ? LEVELS[idx + 1] : null;
-    if (!nextLevel) return;
-    openNodeDialog(nextLevel.id, nodeId);
+    openNodeDialog(nextLevel ? nextLevel.id : node.levelId, nodeId);
   };
 
   if (dlg) {
@@ -307,11 +306,16 @@
     // reparenting only makes sense below the root — there is no level above levels[0] to move
     // Top Management's one box into. Folded in here (instead of a second "เปลี่ยนสังกัด" card
     // button, which the reference mockup never shows — every card has exactly one link) so the
-    // card stays single-link while the capability isn't lost. Lists LEVELS[idx-1] (the tier
-    // ABOVE this node's own), same set the old dedicated dialog offered.
+    // card stays single-link while the capability isn't lost.
     var idx = levelIndex(node.levelId);
     var isRoot = idx === 0;
-    var parentOptions = isRoot ? [] : nodesOfLevel(LEVELS[idx - 1].id);
+    // the tier above, plus same-tier boxes (a team box can sit under another team box — see
+    // canAddChild) minus this box and its own subtree, which would make a loop
+    var descendants = {};
+    (function walk(id){ childrenOf(id).forEach(function(k){ descendants[k.id] = true; walk(k.id); }); })(node.id);
+    var parentGroups = isRoot ? [] : [LEVELS[idx - 1], LEVELS[idx]].map(function(lvl){
+      return { label: lvl.label, nodes: nodesOfLevel(lvl.id).filter(function(n){ return n.id !== node.id && !descendants[n.id]; }) };
+    }).filter(function(g){ return g.nodes.length; });
 
     var html = '<div class="box-detail-title" id="box-detail-title">แก้ไขรายละเอียด</div>';
     html += '<label class="org-detail-edit-label">ชื่อกล่อง' +
@@ -326,8 +330,10 @@
     if (!isRoot) {
       html += '<label class="org-detail-edit-label" style="margin-top:10px;">สังกัดใต้' +
         '<select id="org-detail-edit-parent" class="box-detail-field">' +
-          parentOptions.map(function(n){
-            return '<option value="' + esc(n.id) + '"' + (n.id === node.parentId ? ' selected' : '') + '>' + esc(n.title) + '</option>';
+          parentGroups.map(function(g){
+            return '<optgroup label="' + esc(g.label) + '">' + g.nodes.map(function(n){
+              return '<option value="' + esc(n.id) + '"' + (n.id === node.parentId ? ' selected' : '') + '>' + esc(n.title) + '</option>';
+            }).join('') + '</optgroup>';
           }).join('') +
         '</select>' +
       '</label>';
@@ -454,30 +460,29 @@
   function nodeCardHTML(node, canEdit){
     var dragTitle = 'ลากไปวางบนกล่องอื่นที่สังกัดใต้กล่องแม่เดียวกันเพื่อสลับตำแหน่ง';
     var idx = levelIndex(node.levelId);
-    // "+" only on root and every named tier EXCEPT the last one — matches the reference mockup
-    // exactly (root + DEPARTMENT-tier cards get it, "ทีม" cards never do, even a same-tier-nested
-    // one like "สายพันธุ์รุ่น" whose levelId is still the last tier). LEVELS.length is 3 today
-    // (Top Management/แผนก/ทีม), so idx 0 and 1 pass, idx 2 doesn't — a future 4th named tier
-    // would extend this automatically, nothing here hardcodes "3".
-    var canAddChild = canEdit && idx > -1 && idx < LEVELS.length - 1;
+    // "+" on every card in edit mode, all three tiers — root/DEPARTMENT cards carry it at the end
+    // of their badge bar; team-tier cards (no badge) carry it at the right end of the title row
+    // (user's reference image). A team card's "+" adds another team-tier box nested under it —
+    // same levelId, no 4th named tier needed, since branchHTML's recursion follows parentId only.
+    var canAddChild = canEdit && idx > -1;
     // fixed by level tier, not per-node data — level 0 = "Business Manager", level 1 =
     // "DEPARTMENT", level 2+ has no badge at all (matches the mockup exactly)
     var badgeText = idx === 0 ? 'Business Manager' : (idx === 1 ? 'DEPARTMENT' : '');
     // tier class drives card width/min-height (see .org-node-card.is-tier-N in CSS) — root and
     // DEPARTMENT cards are the tall ones in the mockup, team cards are compact and fill their column
     var tier = idx < 0 ? 2 : Math.min(idx, 2);
+    var addBtn = canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้" aria-label="เพิ่มกล่องใต้กล่องนี้">+</button>' : '';
+    var titleHtml = '<div class="org-node-title">' + esc(node.title) + '</div>';
     return '' +
       '<div class="org-node-card is-tier-' + tier + '"' +
         (canEdit ? ' draggable="true" title="' + dragTitle + '"' : '') + ' data-node-id="' + node.id + '">' +
-        (badgeText || canAddChild
-          ? '<div class="org-node-head">' +
-              (badgeText ? '<span class="org-node-badge">' + esc(badgeText) + '</span>' : '') +
-              (canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้" aria-label="เพิ่มกล่องใต้กล่องนี้">+</button>' : '') +
-            '</div>'
-          : '') +
-        '<div class="org-node-title">' + esc(node.title) + '</div>' +
+        (badgeText
+          ? '<div class="org-node-head"><span class="org-node-badge">' + esc(badgeText) + '</span>' + addBtn + '</div>' + titleHtml
+          : (addBtn ? '<div class="org-node-titlerow">' + titleHtml + addBtn + '</div>' : titleHtml)) +
         '<div class="org-node-owner">ผู้รับผิดชอบ: ' + esc(node.owner || '—') + '</div>' +
-        (node.detail ? '<div class="org-node-detail" title="' + esc(node.detail) + '">' + esc(node.detail) + '</div>' : '') +
+        // "ทั่วไป" mode shows no job description on the card, so every card in a tier comes out the
+        // same size; the full text is still one click away in "ดูรายละเอียด"
+        (canEdit && node.detail ? '<div class="org-node-detail" title="' + esc(node.detail) + '">' + esc(node.detail) + '</div>' : '') +
         '<div class="org-node-actions">' +
           // "แก้ไขบทบาท" in edit mode jumps straight into the edit sub-view (see openNodeDetail's
           // startInEdit param below) instead of the read-first "ดูรายละเอียด" flow — same overlay,
