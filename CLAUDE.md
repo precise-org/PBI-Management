@@ -1115,6 +1115,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ออกไปแถวใหม่) — **เส้นเชื่อม (`draw()`) เพิ่ม 2 กรณี:** กล่องแถวเดียวกัน (ช่วงแนวตั้งซ้อนกัน) ต่อขอบข้าง→ขอบข้างแนวนอน, และ
   กล่องตัดสินใจ→กล่องคนละเลนที่อยู่ต่ำกว่า ออกจาก**มุมข้างของเพชร** แนวนอนแล้วลงเข้าขอบบน (ตาม mockup) — ใช้ rect ของ `.diamond-inner`
   (`visRect()`) ไม่ใช่กล่องเต็มเลน, ป้ายกึ่งกลางช่วงแนวนอน — เส้นแบบเดิมทั้งหมด (ดิ่ง/หักฉาก/left/right/early) ไม่เปลี่ยน
+- **กล่องเริ่มต้น/สิ้นสุด (terminator) ไม่ยืดตามความสูงแถวแล้ว** (ผู้ใช้ส่งภาพ "Production: รับกล้าไผ่" ที่วางข้างกล่องตัดสินใจ
+  แล้วกลายเป็นแคปซูลสูงมาก ไอคอนไปจมในโค้งมุมซ้ายล่าง) — `.lane-cell{align-items:stretch}` ทำให้ pill สูงเท่าแถว (แถวที่มีเพชร
+  สูง ~200px) — `.flow-grid.is-qwp .shape-terminator` เพิ่ม `align-self:center; min-height:0` (สูงตามเนื้อหา ~80px อยู่กลาง
+  แถว) และ `padding:14px 48px 12px` (ซ้ายขวา ≥ รัศมีโค้งปลาย ไอคอนอยู่ช่วงแบนของกล่อง) — แก้เฉพาะ terminator ตามที่ขอ
+  (กล่อง Process ที่อยู่แถวเดียวกับเพชรยังยืดตามแถวแบบเดิม)
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

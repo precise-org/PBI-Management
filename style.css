@@ -701,7 +701,10 @@ button.qwp-icon:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
   font-size:14px;
 }
 .flow-grid.is-qwp .shape-process{border-radius:6px;}
-.flow-grid.is-qwp .shape-terminator{border-radius:999px; padding-inline:24px; margin:0;}
+/* start/end pill: never stretch to the row's height (a row shared with a tall decision diamond
+   used to blow it up into a huge capsule) — keep its own height, centred in the row — and give it
+   side padding ≥ the end-cap radius so the icon row sits on the flat part, not inside the curve */
+.flow-grid.is-qwp .shape-terminator{border-radius:999px; padding:14px 48px 12px; margin:0; align-self:center; min-height:0;}
 .flow-grid.is-qwp .shape-terminator > strong,
 .flow-grid.is-qwp .shape-process > strong,
 .flow-grid.is-qwp .diamond-inner strong{font-weight:500; color:var(--ink); line-height:1.35;}
