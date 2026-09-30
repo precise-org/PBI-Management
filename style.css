@@ -1144,16 +1144,16 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 .org-toolbar.is-v2{justify-content:space-between; margin-bottom:10px;}
 .org-toolbar-right{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto;}
-.org-toolbar.is-v2 .org-mode-toggle{
+.org-toolbar.is-v2 .org-mode-toggle, .focus-bar.is-qwp .proc-mode-toggle{
   padding:3px; gap:4px; background:var(--surface); border:1px solid var(--line); border-radius:999px;
 }
-.org-toolbar.is-v2 .org-mode-toggle[hidden]{display:none;}
-.org-toolbar.is-v2 .org-mode-toggle button{
+.org-toolbar.is-v2 .org-mode-toggle[hidden], .focus-bar.is-qwp .proc-mode-toggle[hidden]{display:none;}
+.org-toolbar.is-v2 .org-mode-toggle button, .focus-bar.is-qwp .proc-mode-toggle button{
   min-width:92px; padding:8px 18px; border-radius:999px; font-size:14px; font-weight:500;
   background:transparent; color:var(--ink);
 }
-.org-toolbar.is-v2 .org-mode-toggle button.is-active{background:var(--brand); color:#fff;}
-.org-toolbar.is-v2 .org-mode-toggle button:not(.is-active):hover{color:var(--brand); background:var(--surface-2);}
+.org-toolbar.is-v2 .org-mode-toggle button.is-active, .focus-bar.is-qwp .proc-mode-toggle button.is-active{background:var(--brand); color:#fff;}
+.org-toolbar.is-v2 .org-mode-toggle button:not(.is-active):hover, .focus-bar.is-qwp .proc-mode-toggle button:not(.is-active):hover{color:var(--brand); background:var(--surface-2);}
 .org-tool-btn{
   display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:6px;
   background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13.5px; font-weight:600;

@@ -2624,12 +2624,31 @@
       pubStatusEl.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
 
+    // "อัพเดตล่าสุด" pill in the Business Process header (#process-updated) — process_meta's
+    // updated_at, which publish_process already bumps on every save (migration 0002)
+    function showProcessUpdated(ts){
+      var el = document.getElementById('process-updated');
+      if (!el || !ts) return;
+      var d = new Date(ts);
+      if (isNaN(d)) return;
+      function p2(n){ return (n < 10 ? '0' : '') + n; }
+      el.querySelector('span').textContent = 'อัพเดตล่าสุด ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+      el.hidden = false;
+    }
+    if (window.sb && document.getElementById('process-updated')) {
+      Promise.resolve(window.sb.from('process_meta').select('*').eq('bu', FLOW.bu || 'BU')).then(function(res){
+        var row = res && !res.error && res.data && res.data[0];
+        if (row) showProcessUpdated(row.updated_at);
+      }, function(){});
+    }
+
     pubBtn.addEventListener('click', function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
       say('กำลังบันทึก…');
       window.pslPublishProcess()
         .then(function(){
           say('บันทึกแล้ว — เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ', 'ok');
+          showProcessUpdated(new Date());
           // this tab already has these edits applied locally — don't let the live-update
           // subscription below mistake the server catching up for someone else's edit
           if (window.pslMarkProcessOverridesFresh) window.pslMarkProcessOverridesFresh();

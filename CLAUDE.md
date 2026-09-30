@@ -1070,6 +1070,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผ่าน `pslOpenInlineEditor` ไม่เปลี่ยน) — ใช้กับดินสอแก้ Role และ "+ เพิ่มบทบาท" (ชื่อ + Tag ในครั้งเดียว แทน
   prompt 2 ขั้นที่ต่อกันด้วย `setTimeout` เดิม) — Tag ว่าง = ไม่แสดง badge, Enter ในช่องไหนก็บันทึก —
   `commitEditor()` ปิด editor ก่อนแล้วค่อยเรียก callback (เดิมกลับกัน)
+- **หัวหน้าผัง Process เปลี่ยนตามหน้า Organization (3 ข้อ):** (1) ใต้แท็บ Process/Oprins Mapping เป็น
+  `.org-page-head` เดียวกับหน้า Organization (reuse class) ชื่อ "Business Process: 102 Micropropagation Plantlet"
+  + ป้าย `#process-updated` ("อัพเดตล่าสุด DD/MM/YYYY") อ่าน `process_meta.updated_at` ที่มีอยู่แล้วตั้งแต่ 0002
+  (ไม่ต้องรัน SQL เพิ่ม) กดบันทึกสำเร็จแล้วเปลี่ยนเป็นวันนี้ทันที — section-head "04 ขั้นตอนการปฏิบัติงาน (Quality Work
+  Procedure)" ถูกแทนด้วยหัวนี้ (2) **ข้อมูลนำถูกลบออกจาก `BU102/views/process-view.html` ทั้งก้อน** (ปุ่ม
+  `#intro-toggle-btn` + `#intro-collapsible` = หัวเอกสาร QWP, 01 รายละเอียดขั้นตอน, 02 ทะเบียนประวัติเอกสาร, 03
+  Legend) — `toggleIntro()`/IIFE ใน flow-engine.js no-op เองเพราะหา element ไม่เจอ — section "05 การอนุมัติเอกสาร"
+  ท้ายหน้ายังอยู่ (นอกขอบเขตคำขอ) (3) สวิตช์ `#process-mode-toggle` ขนาดเท่ากับ `#org-mode-toggle` แล้ว (92×38px,
+  14px) — CSS selector ร่วม `.org-toolbar.is-v2 .org-mode-toggle, .focus-bar.is-qwp .proc-mode-toggle`
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`
