@@ -209,8 +209,6 @@
     var colOfRole = {};
     rolesVisible.forEach(function(r, i){ colOfRole[r.id] = i + 2; });
 
-    var pairRoles = {};
-    NODES.forEach(function(n){ if (n.slot > 0) pairRoles[n.role_id] = true; });
 
     var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
@@ -330,12 +328,16 @@
     grid.innerHTML = html;
     grid.classList.add('is-qwp'); // scopes the QWP-mockup styling to Supabase-backed grids only
 
-    // ---- column widths: dept-aware ----
+    // ---- column widths: every lane the same width, never narrower than LANE_MIN px —
+    // when the lanes don't fit, .flow-scroll (the grid's wrapper) scrolls sideways instead of
+    // squeezing them. min-width = step column + lanes + one 16px column-gap per lane + 24px
+    // side padding ×2, so the 1fr tracks can only grow past LANE_MIN, never shrink below it.
+    var LANE_MIN = 400;
     grid.style.display = 'grid';
     var tracks = ['100px'];
-    rolesVisible.forEach(function(r){ tracks.push(pairRoles[r.id] ? 'minmax(380px,2fr)' : 'minmax(220px,1fr)'); });
+    rolesVisible.forEach(function(){ tracks.push('minmax(' + LANE_MIN + 'px,1fr)'); });
     grid.style.gridTemplateColumns = tracks.join(' ');
-    grid.style.minWidth = (100 + rolesVisible.length * 230 + rolesVisible.length * 16 + 48) + 'px';
+    grid.style.minWidth = (100 + rolesVisible.length * (LANE_MIN + 16) + 48) + 'px';
 
     // ---- box icon row: ทั่วไป = the doc icon (ดูรายละเอียด); แก้ไข = edit / connect / move /
     // delete, straight on the box (QWP mockup — replaces the old ⓘ + kebab menu) ----

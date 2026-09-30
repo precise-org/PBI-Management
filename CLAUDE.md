@@ -1086,6 +1086,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `route:'left'/'right'` เดินออกข้าง→ดิ่งตามขอบกริด→เข้าข้าง (ตัดมุมโค้ง Q ออก) — ป้าย (เช่น 40%/50%) วางข้างช่วงดิ่ง
   สุดท้ายใต้มุมหัก `labelX = x2 + (label_dx ?? 6)` (`label_dx` เดิม เช่น -34 ของ 10A ยังใช้เลื่อนป้ายไปซ้ายเส้นได้พอดี)
   — `.conn-path` เพิ่ม `stroke-linejoin:miter` ให้มุมคม — ไม่ได้แตะข้อมูลใน Supabase เลย (แค่วิธีวาด)
+- **เลนผัง Process กว้างเท่ากันทุกเลน ขั้นต่ำ 400px + รายละเอียด Main Process ครบ (คำขอ 2 ข้อ):**
+  (1) `render()` ตั้ง `grid-template-columns` = `100px` + `minmax(400px,1fr)` ทุก Role (`LANE_MIN`, เลิกแยก
+  2fr ให้เลนที่มี step-pair แล้ว — `pairRoles` ถูกลบ) และ `min-width` ของกริด = 100 + เลน×(400+16) + 48 —
+  ถ้าเกินจอ `.flow-scroll` (wrapper เดิม) เลื่อนแนวนอนได้ ตัวหน้าเว็บไม่ล้น (2) กล่อง `node-main-*` ได้รายละเอียด
+  "ดูรายละเอียด" ครบแล้ว — IIFE ท้าย `BU102/stage-details.js` คัดลอก entry ต้นทางตอนโหลด (ขั้น 1–9, 10B, 11–13
+  จากสาย R&D; 14–16 จาก Production) ตัดป้าย `[สาย R&D]`/`[R&D]` ออกจากชื่อ ตั้ง `dept:'Main Process'`, ลบ `note`
+  ของขั้น 13 (พูดถึงส่งมอบ R&D→Production เฉพาะผังแผนก), ไม่ทับ entry ที่มีอยู่แล้ว (`node-main-10a`) — แก้
+  ต้นทางที่เดียวแล้ว Main ตามเอง, `detail_overrides` ใน Supabase ยังชนะเสมอถ้ามีคนแก้ผ่าน UI — ผลพลอยได้:
+  checklist "Stage ที่เกี่ยวข้อง" ของผัง Organization มีกลุ่ม "Main Process" เพิ่ม (org-chart.js จัดกลุ่มตาม dept อยู่แล้ว)
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`
