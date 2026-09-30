@@ -216,9 +216,9 @@ window.PSL_PROCESS_PLAN = {
    "stockQty": 46464,
    "stockShare": 0.5,
    "productionQty": 46464,
-   "days": 533,
-   "months": 17.766666666666666,
-   "years": 1.4602739726027398
+   "days": 553,
+   "months": 18.433333333333334,
+   "years": 1.515068493150685
   }
  },
  "c1": {
@@ -531,9 +531,9 @@ window.PSL_PROCESS_PLAN = {
   "summary": {
    "inputBatch": 844.8,
    "inputQty": 185856,
-   "stockQty": 734242,
+   "stockQty": 734424,
    "stockShare": 0.5,
-   "productionQty": 734242,
+   "productionQty": 734424,
    "days": 388,
    "months": 12.933333333333334,
    "years": 1.063013698630137
@@ -688,8 +688,8 @@ window.PSL_PROCESS_PLAN = {
    }
   },
   "summary": {
-   "inputBatch": 3337.4636363636364,
-   "inputQty": 734242,
+   "inputBatch": 3338.2909090909093,
+   "inputQty": 734424,
    "stockQty": 594739.2,
    "stockShare": 0.1,
    "productionQty": 5352652.8,
