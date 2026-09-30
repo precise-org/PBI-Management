@@ -1077,7 +1077,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Procedure)" ถูกแทนด้วยหัวนี้ (2) **ข้อมูลนำถูกลบออกจาก `BU102/views/process-view.html` ทั้งก้อน** (ปุ่ม
   `#intro-toggle-btn` + `#intro-collapsible` = หัวเอกสาร QWP, 01 รายละเอียดขั้นตอน, 02 ทะเบียนประวัติเอกสาร, 03
   Legend) — `toggleIntro()`/IIFE ใน flow-engine.js no-op เองเพราะหา element ไม่เจอ — section "05 การอนุมัติเอกสาร"
-  ท้ายหน้ายังอยู่ (นอกขอบเขตคำขอ) (3) สวิตช์ `#process-mode-toggle` ขนาดเท่ากับ `#org-mode-toggle` แล้ว (92×38px,
+  (`.signoff` ผู้จัดทำ/Process Owner) ท้ายหน้าก็ถูกลบตามคำขอถัดมาแล้ว (ไม่มี JS อ้างถึง, CSS `.signoff` ยังอยู่เป็น dead style) (3) สวิตช์ `#process-mode-toggle` ขนาดเท่ากับ `#org-mode-toggle` แล้ว (92×38px,
   14px) — CSS selector ร่วม `.org-toolbar.is-v2 .org-mode-toggle, .focus-bar.is-qwp .proc-mode-toggle`
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
