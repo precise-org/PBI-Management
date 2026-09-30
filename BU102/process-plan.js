@@ -469,7 +469,7 @@ window.PSL_PROCESS_PLAN = {
    "11": {
     "stage": "ปรับอุณหภูมิเตรียม Hardening (อยู่ในขวดเดิม)",
     "days": 3,
-    "qty": 185856,
+    "qty": 743424,
     "qtyUnit": "กล้า",
     "changeBottle": "N/A",
     "changeFormula": "N/A",
@@ -482,7 +482,7 @@ window.PSL_PROCESS_PLAN = {
    "12": {
     "stage": "ล้างราก (ล้าง 3 น้ำ + แช่ยากันเชื้อรา)",
     "days": 1,
-    "qty": 185856,
+    "qty": 743424,
     "qtyUnit": "กล้า",
     "changeBottle": "N/A",
     "changeFormula": "N/A",
