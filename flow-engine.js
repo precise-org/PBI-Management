@@ -496,13 +496,18 @@
   // more, render() counts it. Returns the new node's id, or null if 'same' couldn't find room
   // (both slots already taken — a race with another edit, since the dropdown only offers rows
   // with a free slot at the time it was built).
+  // mode 'beside' = join the anchor's existing row (same step) but in the lane picked in "วางในเลน"
+  // — a box side by side with another one, in a different Role. Needs that lane to be empty in
+  // the row (a second box in the same lane is a step-pair, which is mode 'same')
+  var BESIDE_TAKEN_MSG = 'เลนที่เลือกมีกล่องอยู่ในขั้นนี้แล้ว — เลือกเลนอื่น หรือใช้ "จับคู่กับ …" ถ้าต้องการวางคู่ในเลนเดียวกัน';
   function addNode(opts){
     var zoneId = opts.zoneId;
     var mode = opts.mode || 'after';
     var id = nextNodeId();
-    if (mode === 'same') {
+    if (mode === 'same' || mode === 'beside') {
       var rowOrder = opts.afterRowOrder;
       var occupants = NODES.filter(function(n){ return n.zone_id === zoneId && n.row_order === rowOrder && n.role_id === opts.roleId; });
+      if (mode === 'beside' && occupants.length) { alert(BESIDE_TAKEN_MSG); return null; }
       if (occupants.length >= 2) {
         alert('แถวนี้มีกล่องครบคู่แล้ว (สูงสุด 2 กล่องต่อบทบาทต่อขั้นตอน) กรุณาเลือกตำแหน่งอื่น');
         return null;
@@ -544,10 +549,11 @@
     var oldZone = n.zone_id;
     var mode = opts.mode || 'after';
 
-    if (mode === 'same') {
+    if (mode === 'same' || mode === 'beside') {
       var zoneId = opts.zoneId;
       var rowOrder = opts.afterRowOrder;
       var occupants = NODES.filter(function(x){ return x.zone_id === zoneId && x.row_order === rowOrder && x.role_id === opts.roleId && x.id !== id; });
+      if (mode === 'beside' && occupants.length) { alert(BESIDE_TAKEN_MSG); return false; }
       if (occupants.length >= 2) {
         alert('แถวนี้มีกล่องครบคู่แล้ว (สูงสุด 2 กล่องต่อบทบาทต่อขั้นตอน) กรุณาเลือกตำแหน่งอื่น');
         return false;
@@ -655,6 +661,16 @@
           // so showing both was redundant. stepText is still computed above for the "จับคู่กับ"
           // option below, which keeps its own step reference (in parens, not a leading prefix).
           out.push({ zone: z.id, rowOrder: ro, mode: 'after', label: titles });
+          // "วางข้างๆ" — same row, a different lane: offered while at least one lane of this dept
+          // is still empty in the row (the node being moved doesn't count as occupying it)
+          var freeRoles = ROLES.filter(function(r){
+            return (!deptFilter || r.dept === deptFilter) &&
+              !rowNodes.some(function(x){ return x.role_id === r.id && x.id !== excludeNodeId; });
+          }).map(function(r){ return r.id; });
+          if (freeRoles.length) {
+            out.push({ zone: z.id, rowOrder: ro, mode: 'beside', freeRoles: freeRoles,
+              label: 'วางข้างๆ "' + titles + '" (ขั้นเดียวกัน คนละเลน)' });
+          }
           rowNodes.forEach(function(n){
             if (n.id === excludeNodeId) return;
             var sameRoleOccupants = rowNodes.filter(function(x){ return x.role_id === n.role_id && x.id !== excludeNodeId; });
@@ -851,6 +867,10 @@
         return CONNECTIONS.some(function(c){ return c.from_node_id === from && c.to_node_id === to; });
       };
 
+      // a decision's box is the full lane width but its visible diamond (.diamond-inner) is
+      // narrower — side-to-side routes must start/end at the diamond's own vertex, not the box edge
+      function visRect(el){ var dm = el.classList.contains('shape-decision') && el.querySelector('.diamond-inner'); return (dm || el).getBoundingClientRect(); }
+      function laneColOf(el){ var cell = el.closest('.lane-cell'); return cell ? cell.style.gridColumn : ''; }
       function draw(){
         var grid = document.getElementById('flow-grid');
         var svg = document.getElementById('connector-overlay');
@@ -869,7 +889,7 @@
           // of drawing a line collapsed to (0,0)
           if ((ar.width === 0 && ar.height === 0) || (br.width === 0 && br.height === 0)) return;
           // เส้นฉาก (orthogonal) ทุกเส้น — เดินตรงแล้วหักมุม 90° ไม่ใช้เส้นโค้ง bezier/quadratic
-          var d, labelX, labelY;
+          var d, labelX, labelY, labelMid = false;
           if (c.route === 'left' || c.route === 'right') {
             var side = c.route === 'left' ? -1 : 1;
             var routeX = side < 0 ? 16 : gr.width - 16;
@@ -877,6 +897,22 @@
             var x2 = (side < 0 ? br.left : br.right) - gr.left, y2 = br.top + br.height/2 - gr.top;
             d = 'M ' + x1 + ' ' + y1 + ' H ' + routeX + ' V ' + y2 + ' H ' + x2;
             labelX = routeX + side*14; labelY = (y1+y2)/2;
+          } else if (ar.top < br.bottom && br.top < ar.bottom && (br.left >= ar.right || br.right <= ar.left)) {
+            // กล่องอยู่แถวเดียวกันคนละเลน (วางข้างๆ กัน) — ต่อขอบข้างถึงขอบข้างแนวนอน
+            var toRight = br.left >= ar.right, av = visRect(a), bv = visRect(b);
+            var x1 = (toRight ? av.right : av.left) - gr.left, y1 = av.top + av.height/2 - gr.top;
+            var x2 = (toRight ? bv.left : bv.right) - gr.left, y2 = bv.top + bv.height/2 - gr.top;
+            var midX = (x1 + x2) / 2;
+            d = Math.abs(y2 - y1) < 1 ? 'M ' + x1 + ' ' + y1 + ' H ' + x2 : 'M ' + x1 + ' ' + y1 + ' H ' + midX + ' V ' + y2 + ' H ' + x2;
+            labelX = midX + (c.labelDx != null ? c.labelDx : 0); labelY = Math.min(y1, y2) - 6; labelMid = true;
+          } else if (a.classList.contains('shape-decision') && br.top >= ar.bottom && laneColOf(a) !== laneColOf(b)) {
+            // ทางแยกจากกล่องตัดสินใจไปเลนอื่น — ออกจากมุมข้างของเพชร วิ่งแนวนอนแล้วลงเข้าขอบบนปลายทาง
+            var toRight2 = (br.left + br.width/2) > (ar.left + ar.width/2);
+            var av2 = visRect(a);
+            var x1 = (toRight2 ? av2.right : av2.left) - gr.left, y1 = av2.top + av2.height/2 - gr.top;
+            var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
+            d = 'M ' + x1 + ' ' + y1 + ' H ' + x2 + ' V ' + y2;
+            labelX = (x1 + x2) / 2 + (c.labelDx != null ? c.labelDx : 0); labelY = y1 - 6; labelMid = true;
           } else {
             var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
             var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
@@ -910,6 +946,7 @@
             text.setAttribute('y', labelY);
             text.setAttribute('class', 'conn-label');
             text.setAttribute('data-edge', edgeKey);
+            if (labelMid) text.setAttribute('text-anchor', 'middle');
             if (c.route === 'left' || c.route === 'right') { text.setAttribute('text-anchor', 'middle'); text.setAttribute('transform', 'rotate(-90 ' + labelX + ' ' + labelY + ')'); }
             text.textContent = label;
             svg.appendChild(text);
@@ -2493,6 +2530,10 @@
     // <select> says; mode:'same' always carries the pair-anchor's own role_id — see the save
     // handler below and the comment on pslNextRowChoices)
     function afterOptVal(r){ return r.zone + '|' + r.rowOrder + '|' + r.mode + '|' + (r.roleId || ''); }
+    function afterOptHTML(r){
+      return '<option value="' + afterOptVal(r) + '"' + (r.freeRoles ? ' data-free-roles="' + r.freeRoles.join(',') + '"' : '') +
+        '>' + esc(r.label) + '</option>';
+    }
 
     // excludeId: pass the node's own id when reopening this for "ย้ายตำแหน่ง" on an EXISTING
     // node, so it never appears as a mode:'same' pairing target for itself
@@ -2502,9 +2543,7 @@
       var choices = window.pslNextRowChoices(null, grid.getAttribute('data-focus'), excludeId); // [{zone, rowOrder, mode, roleId, label}]
       var zones = window.pslZoneList(); // [{id, name}]
       if (!zones.length) {
-        afterField.innerHTML = choices.map(function(r){
-          return '<option value="' + afterOptVal(r) + '">' + esc(r.label) + '</option>';
-        }).join('');
+        afterField.innerHTML = choices.map(afterOptHTML).join('');
         return;
       }
       var byZone = {};
@@ -2513,7 +2552,7 @@
         var rows = byZone[z.id] || [];
         if (!rows.length) return '';
         return '<optgroup label="' + esc(z.name) + '">' +
-          rows.map(function(r){ return '<option value="' + afterOptVal(r) + '">' + esc(r.label) + '</option>'; }).join('') +
+          rows.map(afterOptHTML).join('') +
           '</optgroup>';
       }).join('');
     }
@@ -2585,6 +2624,18 @@
         if (ro < n.row_order && (best == null || ro > best)) best = ro;
       });
       if (best != null) afterField.value = n.zone_id + '|' + best + '|after|';
+      // a box that shares its row with others (a pair partner in its own lane, or boxes in other
+      // lanes) defaults to staying in that row — otherwise just saving a shape change would
+      // quietly split it off into a new row of its own
+      var rowMates = NODES.filter(function(x){ return x.id !== n.id && x.zone_id === n.zone_id && x.row_order === n.row_order &&
+        deptOfRole(x.role_id) === deptOfRole(n.role_id); });
+      if (rowMates.length) {
+        var pairVal = n.zone_id + '|' + n.row_order + '|same|' + n.role_id;
+        var besideVal = n.zone_id + '|' + n.row_order + '|beside|';
+        var hasOpt = function(v){ return Array.prototype.some.call(afterField.options, function(o){ return o.value === v; }); };
+        if (rowMates.some(function(x){ return x.role_id === n.role_id; }) && hasOpt(pairVal)) afterField.value = pairVal;
+        else if (hasOpt(besideVal)) afterField.value = besideVal;
+      }
 
       shapeField.value = n.shape;
       dlg.hidden = false;
@@ -2645,7 +2696,13 @@
     // the select showing a mismatched Role would look like a bug when the pair lands elsewhere
     dlg.querySelector('[data-f="after"]').addEventListener('change', function(){
       var parts = this.value.split('|');
-      if (parts[2] === 'same' && parts[3]) dlg.querySelector('[data-f="col"]').value = parts[3];
+      var colSel = dlg.querySelector('[data-f="col"]');
+      if (parts[2] === 'same' && parts[3]) colSel.value = parts[3];
+      // 'beside' needs an empty lane in that row — if the lane shown is taken, jump to the first free one
+      if (parts[2] === 'beside') {
+        var free = (this.selectedOptions[0] && this.selectedOptions[0].dataset.freeRoles || '').split(',').filter(Boolean);
+        if (free.length && free.indexOf(colSel.value) === -1) colSel.value = free[0];
+      }
     });
 
     dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
