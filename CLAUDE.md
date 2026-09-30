@@ -1079,6 +1079,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Legend) — `toggleIntro()`/IIFE ใน flow-engine.js no-op เองเพราะหา element ไม่เจอ — section "05 การอนุมัติเอกสาร"
   (`.signoff` ผู้จัดทำ/Process Owner) ท้ายหน้าก็ถูกลบตามคำขอถัดมาแล้ว (ไม่มี JS อ้างถึง, CSS `.signoff` ยังอยู่เป็น dead style) (3) สวิตช์ `#process-mode-toggle` ขนาดเท่ากับ `#org-mode-toggle` แล้ว (92×38px,
   14px) — CSS selector ร่วม `.org-toolbar.is-v2 .org-mode-toggle, .focus-bar.is-qwp .proc-mode-toggle`
+- **เส้นเชื่อมผัง Process เป็นเส้นฉาก (orthogonal) ทั้งหมดแล้ว ไม่มีเส้นโค้ง** ตามคำขอผู้ใช้ ("หักมุมฉากและเล่นตรง") —
+  `draw()` ใน flow-engine.js สร้าง path ด้วย `V`/`H` ล้วน (ไม่มี `C`/`Q`): เส้นปกติออกขอบล่างกึ่งกลางกล่องต้นทาง →
+  ลงตรง → หักแนวนอนที่ `jogY` (ใกล้ต้นทาง: `y1 ± min(24, ครึ่งระยะ)` ให้แตกกิ่งแบบต้นไม้ เช่น split→10A/10B) →
+  ลงตรงเข้าขอบบนกล่องปลายทาง; ถ้า x ตรงกันเป็นเส้นดิ่งเส้นเดียว — `route:'early'` หักที่ `y1+24` แบบเดิม,
+  `route:'left'/'right'` เดินออกข้าง→ดิ่งตามขอบกริด→เข้าข้าง (ตัดมุมโค้ง Q ออก) — ป้าย (เช่น 40%/50%) วางข้างช่วงดิ่ง
+  สุดท้ายใต้มุมหัก `labelX = x2 + (label_dx ?? 6)` (`label_dx` เดิม เช่น -34 ของ 10A ยังใช้เลื่อนป้ายไปซ้ายเส้นได้พอดี)
+  — `.conn-path` เพิ่ม `stroke-linejoin:miter` ให้มุมคม — ไม่ได้แตะข้อมูลใน Supabase เลย (แค่วิธีวาด)
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

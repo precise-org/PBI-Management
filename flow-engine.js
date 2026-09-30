@@ -866,36 +866,31 @@
           // display:none ancestor) collapses to a zero-size rect — skip its connector instead
           // of drawing a line collapsed to (0,0)
           if ((ar.width === 0 && ar.height === 0) || (br.width === 0 && br.height === 0)) return;
+          // เส้นฉาก (orthogonal) ทุกเส้น — เดินตรงแล้วหักมุม 90° ไม่ใช้เส้นโค้ง bezier/quadratic
           var d, labelX, labelY;
           if (c.route === 'left' || c.route === 'right') {
             var side = c.route === 'left' ? -1 : 1;
             var routeX = side < 0 ? 16 : gr.width - 16;
-            var r = 12;
             var x1 = (side < 0 ? ar.left : ar.right) - gr.left, y1 = ar.top + ar.height/2 - gr.top;
             var x2 = (side < 0 ? br.left : br.right) - gr.left, y2 = br.top + br.height/2 - gr.top;
-            var vy1 = Math.min(y1, y2) + r, vy2 = Math.max(y1, y2) - r;
-            d = 'M ' + x1 + ' ' + y1 +
-                ' L ' + (routeX + side*r) + ' ' + y1 +
-                ' Q ' + routeX + ' ' + y1 + ' ' + routeX + ' ' + (y1 < y2 ? vy1 : vy1) +
-                ' L ' + routeX + ' ' + (y1 < y2 ? vy2 : vy2) +
-                ' Q ' + routeX + ' ' + y2 + ' ' + (routeX + side*r) + ' ' + y2 +
-                ' L ' + x2 + ' ' + y2;
+            d = 'M ' + x1 + ' ' + y1 + ' H ' + routeX + ' V ' + y2 + ' H ' + x2;
             labelX = routeX + side*14; labelY = (y1+y2)/2;
-          } else if (c.route === 'early') {
-            var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
-            var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
-            var bendY = y1 + 24;
-            d = 'M ' + x1 + ' ' + y1 + ' Q ' + x1 + ' ' + bendY + ', ' + x2 + ' ' + bendY + ' L ' + x2 + ' ' + y2;
-            labelX = x2 + 8; labelY = bendY + 14;
           } else {
             var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
             var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
             if (y2 < y1) { y1 = ar.top - gr.top; y2 = br.bottom - gr.top; }
-            var midY = (y1 + y2) / 2;
-            d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + midY + ', ' + x2 + ' ' + midY + ', ' + x2 + ' ' + y2;
-            // sit the label near the source, clear of the row divider that runs through the midpoint
-            labelX = (x1+x2)/2 + (c.labelDx != null ? c.labelDx : 10);
-            labelY = y1 + (y2 > y1 ? 13 : -13);
+            var dir = y2 >= y1 ? 1 : -1;
+            // จุดหักมุมอยู่ใกล้ต้นทาง (แตกกิ่งแบบต้นไม้ เช่น 10A/10B) — ไม่เกินครึ่งทางกันเลยปลายทาง
+            var jogY = c.route === 'early' ? y1 + 24 : y1 + dir * Math.min(24, Math.abs(y2 - y1) / 2);
+            if (Math.abs(x2 - x1) < 1) {
+              d = 'M ' + x1 + ' ' + y1 + ' V ' + y2;
+              labelX = x1 + 8; labelY = y1 + dir * 13;
+            } else {
+              d = 'M ' + x1 + ' ' + y1 + ' V ' + jogY + ' H ' + x2 + ' V ' + y2;
+              // ป้ายวางข้างช่วงดิ่งสุดท้าย ใต้มุมหัก (label_dx เดิมใช้เลื่อนแนวนอนได้ เช่น -34 = ไปซ้ายของเส้น)
+              labelX = x2 + (c.labelDx != null ? c.labelDx : 6);
+              labelY = jogY + dir * 14;
+            }
           }
           var edgeKey = c.from + '|' + c.to;
           var label = c.label;
