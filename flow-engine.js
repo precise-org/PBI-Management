@@ -35,7 +35,22 @@
   function roleById(id){ return ROLES.filter(function(r){ return r.id === id; })[0] || null; }
   function zoneById(id){ return ZONES.filter(function(z){ return z.id === id; })[0] || null; }
   function nodeById(id){ return NODES.filter(function(n){ return n.id === id; })[0] || null; }
-  function deptOfRole(roleId){ var r = roleById(roleId); return r ? r.dept : 'rd'; }
+  function deptOfRole(roleId){ var r = roleById(roleId); return r ? r.dept : 'main'; }
+  // the processes the dept dropdown offers, in order: Main Process (Excel "16-ตอนC0") plus the
+  // three mother-stock loops (C1–C3) that 10A feeds — each cycle's 10A becomes Stage 5 of the
+  // next one, so a cycle's own work starts at ขั้นที่ 6 (firstStep) and its step badges count
+  // from there. The old R&D/Production processes were retired (their rows deleted in Supabase);
+  // a dept only shows up in the dropdown once it has at least one Role in the data.
+  var PROCESS_DEPTS = [
+    { key:'main', label:'Main Process (C0)', short:'Main Process', firstStep:1, next:'Cycle 1' },
+    { key:'c1', label:'Cycle 1 — วนลูปจาก 10A ของ Main Process', short:'Cycle 1', firstStep:6, next:'Cycle 2' },
+    { key:'c2', label:'Cycle 2 — วนลูปจาก 10A ของ Cycle 1', short:'Cycle 2', firstStep:6, next:'Cycle 3' },
+    { key:'c3', label:'Cycle 3 — วนลูปจาก 10A ของ Cycle 2', short:'Cycle 3', firstStep:6, next:null }
+  ];
+  function deptMeta(key){ return PROCESS_DEPTS.filter(function(d){ return d.key === key; })[0] || null; }
+  function deptOrder(key){ var i = PROCESS_DEPTS.map(function(d){ return d.key; }).indexOf(key); return i === -1 ? 99 : i; }
+  function firstStepOf(key){ var m = deptMeta(key); return m ? m.firstStep : 1; }
+  window.pslProcessDepts = PROCESS_DEPTS;
   // logging in already means "logged in to edit" — there is no separate "แก้ไขผัง" mode to turn
   // on first any more (removed per user request: every editor-gated control, from the kebab
   // menu to +เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม to Role/Section rename-delete, now depends
@@ -68,6 +83,29 @@
     return '<button type="button" class="' + cls + '" data-act="' + act + '" title="' + label + '" aria-label="' + label + '"' + (extra || '') + '>' + ICONS[icon] + '</button>';
   }
 
+  var processDataLoaded = false;
+  // #dept-focus-select lists Main Process plus every Cycle that has data — rebuilt on each
+  // render so a Cycle appears as soon as its rows exist (e.g. right after the 0005 seed runs)
+  function syncDeptSelect(){
+    var sel = document.getElementById('dept-focus-select');
+    var want = grid.getAttribute('data-focus');
+    var avail = PROCESS_DEPTS.filter(function(d){
+      return d.key === 'main' || ROLES.some(function(r){ return r.dept === d.key; }) ||
+        (!processDataLoaded && d.key === want); // keep a remembered choice until data arrives
+    });
+    if (processDataLoaded && want && !avail.some(function(d){ return d.key === want; })) {
+      want = 'main';
+      grid.setAttribute('data-focus', want);
+    }
+    if (!sel) return;
+    var sig = avail.map(function(d){ return d.key; }).join(',');
+    if (sel.getAttribute('data-sig') !== sig) {
+      sel.innerHTML = avail.map(function(d){ return '<option value="' + d.key + '">' + esc(d.label) + '</option>'; }).join('');
+      sel.setAttribute('data-sig', sig);
+    }
+    if (want && sel.value !== want) sel.value = want;
+  }
+
   function fetchProcessState(){
     if (!grid || !FLOW.hasProcessDb) return Promise.resolve();
     var bu = FLOW.bu || 'BU';
@@ -83,6 +121,7 @@
       NODES = results[2].data || [];
       CONNECTIONS = results[3].data || [];
       isDirty = false;
+      processDataLoaded = true;
       render();
     });
   }
@@ -199,13 +238,13 @@
     var canEdit = procCanEdit();
     document.body.classList.toggle('is-process-edit', canEdit);
     syncProcessToolbar(canEdit);
-    // 'main' | 'rd' | 'prod' — three equal peer depts, always set (see setFocus()). Main Process
-    // is a first-class, independently editable process (its own Role/box/connection data), not a
-    // derived read-only summary of R&D+Production — it uses this exact same render() as they do.
+    // 'main' | 'c1' | 'c2' | 'c3' — equal peer processes (PROCESS_DEPTS), always set (see
+    // setFocus()); each has its own Role/box/connection data and uses this exact same render()
+    syncDeptSelect();
     var focus = grid.getAttribute('data-focus');
 
     var rolesVisible = ROLES.filter(function(r){ return !focus || r.dept === focus; })
-      .slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : (a.dept === 'rd' ? -1 : 1); });
+      .slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : deptOrder(a.dept) - deptOrder(b.dept); });
     var colOfRole = {};
     rolesVisible.forEach(function(r, i){ colOfRole[r.id] = i + 2; });
 
@@ -217,7 +256,7 @@
     // edit/delete icons. (+เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม moved to their mockup spots:
     // per-Section "+ เพิ่มกระบวนการ", the bottom "+ เพิ่มพื้นที่", and each box's connect icon.)
     html += canEdit
-      ? '<button type="button" class="lane-tool lane-add lane-head lane-head-add" data-dept="' + (focus || 'rd') + '" style="grid-row:1;grid-column:1;">' +
+      ? '<button type="button" class="lane-tool lane-add lane-head lane-head-add" data-dept="' + (focus || 'main') + '" style="grid-row:1;grid-column:1;">' +
           '<span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มบทบาท</span></button>'
       : '<div class="lane-head lane-head-step" style="grid-row:1;grid-column:1;">ขั้นที่</div>';
     rolesVisible.forEach(function(r){
@@ -241,7 +280,7 @@
     // "ขั้นที่ N" is counted here, never typed — runs across every zone in this dept's flow (not
     // reset per zone), since the visible sequence continues past a zone boundary (e.g. ขั้นที่ 10
     // ends "ในห้อง LAB" and ขั้นที่ 11 opens "นอกห้อง LAB" immediately after, same counter)
-    var stepCounter = 0;
+    var stepCounter = firstStepOf(focus) - 1; // a Cycle's own flow opens at ขั้นที่ 6
 
     zonesSorted.forEach(function(z, zi){
       var vars = zoneStyleVars(zi);
@@ -364,15 +403,17 @@
         badge.textContent = 'แก้ไขแล้ว';
         box.insertBefore(badge, actions);
       }
-      // on-box "loops back" tag — only the 10A box ITSELF loops back to Sub-culture #1 (id
-      // ending in "-10a" is the established naming for that box in all three depts; matching
-      // on note text false-positived onto neighbours that merely mention the loop)
+      // on-box "loops back" tag — only the 10A box ITSELF loops back (id ending in "-10a" is the
+      // established naming for that box in every process; matching on note text false-positived
+      // onto neighbours that merely mention the loop). Per the Excel plan, 10A becomes Stage 5
+      // of the next round, whose own work starts at ขั้นที่ 6 (Sub-culture #2) — the next Cycle.
       var rich = n ? richDetailFor(n) : null;
-      if (n && /-10a$/i.test(n.id) && rich && rich.note) {
+      if (n && /-10a$/i.test(n.id)) {
+        var dm = deptMeta(deptOfRole(n.role_id));
         var loopBadge = document.createElement('span');
         loopBadge.className = 'loop-badge';
-        loopBadge.title = rich.note;
-        loopBadge.textContent = '↺ กลับไป Sub-culture #1';
+        if (rich && rich.note) loopBadge.title = rich.note;
+        loopBadge.textContent = '↺ กลับไป Sub-culture #2 (ขั้นที่ 6)' + (dm && dm.next && planReady() ? ' → ' + dm.next : '');
         box.insertBefore(loopBadge, actions);
       }
     });
@@ -409,7 +450,7 @@
   function addRole(dept, name, tag){
     var seq = ROLES.filter(function(r){ return r.dept === dept; }).length
       ? Math.max.apply(null, ROLES.filter(function(r){ return r.dept === dept; }).map(function(r){ return r.seq; })) + 1
-      : (dept === 'rd' ? 0 : 1000); // production block sorts after rd regardless of literal seq value
+      : 0;
     var role = { id: nextRoleId(), dept: dept, name: name, tag: tag || null, seq: seq };
     ROLES.push(role);
     markDirty(); render();
@@ -432,7 +473,7 @@
     markDirty(); render();
   }
   window.pslLanes = {
-    list: function(){ return ROLES.slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : (a.dept === 'rd' ? -1 : 1); })
+    list: function(){ return ROLES.slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : deptOrder(a.dept) - deptOrder(b.dept); })
       .map(function(r){ return { id: r.id, name: r.name, dept: r.dept }; }); }
   };
 
@@ -636,7 +677,7 @@
   // whatever the separate Role <select> happens to show.
   window.pslNextRowChoices = function(zoneIdFilter, deptFilter, excludeNodeId){
     var out = [];
-    var stepCounter = 0;
+    var stepCounter = firstStepOf(deptFilter) - 1;
     ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
       var include = !zoneIdFilter || z.id === zoneIdFilter;
       if (include) out.push({ zone: z.id, rowOrder: -1, mode: 'after', label: 'ต้นโซนนี้ (ก่อนขั้นตอนแรก)' });
@@ -962,9 +1003,8 @@
 
     function setFocus(dept){
       var grid = document.getElementById('flow-grid');
-      // 'main'/'rd'/'prod' are three equal peer depts now (Main Process is a first-class,
-      // independently editable process, not a derived "no filter" view) — data-focus is always
-      // set to exactly one of them, never removed
+      // Main Process and Cycle 1–3 are equal peer processes (PROCESS_DEPTS) — data-focus is
+      // always set to exactly one of them, never removed
       grid.setAttribute('data-focus', dept);
       // the dept choice is a <select> inside the single "Process" tab now (Main Process/R&D/
       // Production) — sync its value here too, not just from its own onchange, so a dept
@@ -977,10 +1017,11 @@
       // needs to explain the still-true step-pair/scroll/placeholder-doc-code points now
       var noteEl = document.getElementById('dept-color-note');
       if (noteEl) {
-        var pairNote = 'ขั้นที่ 10 วางกล่อง A (คัดแม่พันธุ์) และ B (เร่งราก) คู่กันในเลนเดียว เพราะเป็นผลผลิตชุดเดียวกันที่แบ่งครึ่ง' +
-          (dept === 'main' ? '' : ' และผู้รับผิดชอบเป็นคนเดียวกัน');
+        var dmeta = deptMeta(dept);
+        var pairNote = 'ขั้นที่ 10 วางกล่อง A (คัดแม่พันธุ์) และ B (เร่งราก) คู่กันในเลนเดียว เพราะเป็นผลผลิตชุดเดียวกันที่แบ่งสัดส่วนกัน';
         var tail = ' — ผังกว้างกว่าจอ เลื่อนดูด้านข้างได้ — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท';
-        var hardeningNote = dept === 'main' ? '' : 'คอลัมน์ Hardening แยกเป็นคนละคอลัมน์ตามสายเพื่อไม่ให้ปะปนกัน ส่วน';
+        var hardeningNote = dmeta && dmeta.firstStep > 1
+          ? dmeta.short + ' คือรอบวนลูปแม่พันธุ์: 10A ของรอบก่อนกลายเป็น Stage 5 จึงเริ่มทำงานที่ขั้นที่ 6 (Sub-culture #2) — ' : '';
         noteEl.textContent = hardeningNote + pairNote + tail;
       }
       // render() itself is dept-aware (reads this same data-focus attribute) and rebuilds the
@@ -1080,8 +1121,7 @@
       var savedDept = 'main';
       try{
         var v = localStorage.getItem(skey('focus'));
-        if (v === 'rd' || v === 'prod' || v === 'main') savedDept = v;
-        else if (v === 'all') savedDept = 'main'; // migrate the old pre-'main'-dept value
+        if (deptMeta(v)) savedDept = v; // old 'rd'/'prod'/'all' values fall back to Main
       }catch(e){}
       setFocus(savedDept);
     })();
@@ -1138,70 +1178,157 @@
   function boxDetailDeptClass(dept){
     if (dept === 'R&D') return 'dept-rd-tag';
     if (dept === 'Production') return 'dept-prod-tag';
-    if (dept === 'Main Process') return 'dept-main-tag';
+    if (dept === 'Main Process' || /^Cycle \d/.test(dept)) return 'dept-main-tag';
     return 'dept-both-tag';
   }
   function fmtNum(n){ return n.toLocaleString('en-US'); }
+  function fmtPlanNum(n){ return (+n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function planRowsHtml(rows){
+    return '<dl class="box-detail-plan">' + rows.filter(function(r){ return r[1] != null && r[1] !== ''; }).map(function(r){
+      return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
+    }).join('') + '</dl>';
+  }
+  // one Excel row of 16-ตอนC0…C3, values exactly as the sheet has them (see process-plan.js)
+  function planDetailHtml(p){
+    var num = function(v, unit){ return v == null ? null : fmtPlanNum(v) + (unit ? ' ' + esc(unit) : ''); };
+    return planRowsHtml([
+      ['จำนวนภาชนะ', num(p.containers, p.container || 'ขวด')],
+      ['จำนวน batch', num(p.batch)],
+      ['จำนวนต่อ' + esc(p.container || 'ขวด'), num(p.perContainer)],
+      ['จำนวนเนื้อเยื่อ/กล้า', num(p.qty, p.qtyUnit)],
+      ['สัดส่วนที่แบ่งมา', p.share != null ? fmtPlanNum(p.share * 100) + '%' : null],
+      ['ผลผลิตหลังเร่งราก', num(p.yieldQty, p.yieldUnit)],
+      ['เปลี่ยนขวด', p.changeBottle ? esc(p.changeBottle) : null],
+      ['เปลี่ยนสูตรอาหาร', p.changeFormula ? esc(p.changeFormula) : null],
+      ['อุปกรณ์/พื้นที่', p.equipment ? esc(p.equipment) : null],
+      ['Station number', num(p.station)],
+      ['จำนวนคน', p.people != null ? (typeof p.people === 'number' ? fmtPlanNum(p.people) : esc(p.people)) : null],
+      ['จำนวนชั่วโมง', p.hours != null ? (typeof p.hours === 'number' ? fmtPlanNum(p.hours) : esc(p.hours)) : null],
+      ['หมายเหตุ (Excel)', p.note ? esc(p.note) : null]
+    ]);
+  }
+  function planSummaryHtml(sm){
+    return planRowsHtml([
+      ['Input', fmtPlanNum(sm.inputBatch) + ' Batch · ' + fmtPlanNum(sm.inputQty) + ' Explant'],
+      ['Output — Stock', fmtPlanNum(sm.stockQty) + ' Explant (' + fmtPlanNum(sm.stockShare * 100) + '%)'],
+      ['Output — Production', fmtPlanNum(sm.productionQty) + ' Explant'],
+      ['ระยะเวลา', fmtPlanNum(sm.days) + ' วัน · ' + fmtPlanNum(sm.months) + ' เดือน · ' + fmtPlanNum(sm.years) + ' ปี']
+    ]);
+  }
 
   // rich documentation for a node is detail_overrides (if the editor has customized it)
   // else STAGE_DETAILS[id] (the static reference file, untouched — built-in nodes only)
   // else null (a custom node nobody has added detail to yet)
-  // A Main Process box ('main' dept) usually has no STAGE_DETAILS entry of its own under its
-  // live id (a box added/rebuilt from the UI gets node-custom-*), so its reference detail is
-  // borrowed from the matching R&D/Production box: first by normalized title (strip a
-  // "ขั้นที่ N —" prefix and a "[สาย R&D]"-style suffix), then by the step number counted
-  // exactly like render() does (step 10's pair split by slot: 0 → 10A, 1 → 10B)
+  // A box of Main Process or a Cycle usually has no STAGE_DETAILS entry of its own under its
+  // live id (cycle boxes are node-c1-*, UI-added boxes node-custom-*), so its reference detail
+  // is borrowed from the matching original box: first by the step number counted exactly like
+  // render() does (step 10's pair split by slot: 0 → 10A, 1 → 10B), then by normalized title
+  // (strip a "ขั้นที่ N —" prefix and a "[สาย R&D]"-style suffix). Step 15 has no web
+  // reference any more: the Excel plan (Process_LAB_R6) replaced "ถุง 7 นิ้ว ออกกลางแจ้ง" with
+  // "ถุงดำ 5 นิ้ว" and dropped step 16, so borrowing the old entry would describe the wrong step.
   var MAIN_STEP_SOURCE = { 1:'node-stage1', 2:'node-stage2', 3:'node-stage3', 4:'node-stage4', 5:'node-stage5',
     6:'node-stage6', 7:'node-stage7', 8:'node-stage8', 9:'node-stage9', 11:'node-hard-rd-11', 12:'node-hard-rd-12',
-    13:'node-hard-rd-13', 14:'node-stage14', 15:'node-stage15', 16:'node-stage16' };
+    13:'node-hard-rd-13', 14:'node-stage14' };
+  // notes on these source entries talk about the old R&D→Production handoff/merge only
+  var SOURCE_NOTE_DROP = { 'node-hard-rd-13':1, 'node-stage14':1 };
+  function isFlowDept(d){ return !!deptMeta(d); }
   function normTitle(t){
     return String(t || '').replace(/^\s*ขั้นที่\s*[0-9A-Za-z]+\s*[—–-]\s*/, '')
       .replace(/\s*\[(สาย )?(R&D|Production)\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  function mainStepOf(node){
+  // the step number render() paints for this box's row (null for a decision/terminator-only row)
+  function stepOfNode(node){
+    var dept = deptOfRole(node.role_id);
     var zones = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
-    var counter = 0, found = null;
+    var counter = firstStepOf(dept) - 1, found = null, done = false;
     zones.forEach(function(z){
-      if (found != null) return;
-      var inZone = NODES.filter(function(n){ return n.zone_id === z.id && deptOfRole(n.role_id) === 'main'; });
+      if (done) return;
+      var inZone = NODES.filter(function(n){ return n.zone_id === z.id && deptOfRole(n.role_id) === dept; });
       var rows = [];
       inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
       rows.sort(function(a, b){ return a - b; });
       rows.forEach(function(ro){
-        if (found != null) return;
+        if (done) return;
         var rowNodes = inZone.filter(function(n){ return n.row_order === ro; });
-        if (rowNodes.some(function(n){ return n.shape === 'process'; })) counter++;
-        if (z.id === node.zone_id && ro === node.row_order) found = counter;
+        var isStep = rowNodes.some(function(n){ return n.shape === 'process'; });
+        if (isStep) counter++;
+        if (z.id === node.zone_id && ro === node.row_order) { found = isStep ? counter : null; done = true; }
       });
     });
     return found;
   }
-  function mainSourceId(node){
-    var key = normTitle(node.title);
-    if (key) {
-      var pool = NODES.filter(function(n){ return n.id !== node.id && deptOfRole(n.role_id) !== 'main' && STAGE_DETAILS[n.id]; });
-      pool.sort(function(a, b){ return (deptOfRole(a.role_id) === 'rd' ? 0 : 1) - (deptOfRole(b.role_id) === 'rd' ? 0 : 1); });
-      var hit = pool.filter(function(n){ return normTitle(n.title) === key; })[0];
-      if (hit) return hit.id;
-      var ids = Object.keys(STAGE_DETAILS).filter(function(id){ return id.indexOf('node-main-') !== 0; });
-      var hitId = ids.filter(function(id){ return normTitle(STAGE_DETAILS[id].title) === key; })[0];
-      if (hitId) return hitId;
-    }
+  // "6", "10A", "10B", "15" … — the key the Excel plan (PSL_PROCESS_PLAN) uses per step
+  function stepKeyOf(node){
     if (node.shape !== 'process') return null;
-    var step = mainStepOf(node);
-    if (step === 10) return node.slot === 1 ? 'node-rd-10b' : 'node-main-10a';
-    return MAIN_STEP_SOURCE[step] || null;
+    var st = stepOfNode(node);
+    if (st == null) return null;
+    if (st === 10) return node.slot === 1 ? '10B' : '10A';
+    return String(st);
+  }
+  function mainSourceId(node){
+    var key = stepKeyOf(node);
+    if (key === '10A') return 'node-main-10a';
+    if (key === '10B') return 'node-rd-10b';
+    if (key && MAIN_STEP_SOURCE[key]) return MAIN_STEP_SOURCE[key];
+    if (key === '15') return null;
+    var t = normTitle(node.title);
+    if (!t) return null;
+    var pool = NODES.filter(function(n){ return n.id !== node.id && !isFlowDept(deptOfRole(n.role_id)) && STAGE_DETAILS[n.id]; });
+    var hit = pool.filter(function(n){ return normTitle(n.title) === t; })[0];
+    if (hit) return hit.id;
+    var ids = Object.keys(STAGE_DETAILS).filter(function(id){ return id.indexOf('node-main-') !== 0; });
+    return ids.filter(function(id){ return normTitle(STAGE_DETAILS[id].title) === t; })[0] || null;
+  }
+  // The Excel plan only describes the restructured flow (Main 15 steps + Cycle 1–3), which the
+  // 0005 SQL seed lays down — until it has run (no Cycle roles in the data yet) Main still has
+  // its old 16 steps, so the plan stays out rather than pinning ถุง 5 นิ้ว data on the 7-inch box.
+  function planReady(){ return ROLES.some(function(r){ return r.dept === 'c1'; }); }
+  function isFlowStart(node){
+    if (node.shape !== 'terminator') return false;
+    var dept = deptOfRole(node.role_id);
+    var zseq = {}; ZONES.forEach(function(z){ zseq[z.id] = z.seq; });
+    var first = NODES.filter(function(n){ return deptOfRole(n.role_id) === dept; })
+      .sort(function(a, b){ return (zseq[a.zone_id] - zseq[b.zone_id]) || (a.row_order - b.row_order) || (a.slot - b.slot); })[0];
+    return first && first.id === node.id;
+  }
+  function planFor(node){
+    var P = window.PSL_PROCESS_PLAN, dept = deptOfRole(node.role_id);
+    if (!P || !P[dept] || !planReady()) return null;
+    var k = stepKeyOf(node);
+    return (k && P[dept].steps[k]) || null;
+  }
+  function planSummaryFor(node){
+    var P = window.PSL_PROCESS_PLAN, dept = deptOfRole(node.role_id);
+    if (!P || !P[dept] || !planReady() || !isFlowStart(node)) return null;
+    return P[dept].summary || null;
   }
   function baseDetailFor(node){
-    if (STAGE_DETAILS[node.id]) return STAGE_DETAILS[node.id];
-    if (deptOfRole(node.role_id) !== 'main') return null;
-    var srcId = mainSourceId(node);
-    var src = srcId && STAGE_DETAILS[srcId];
-    if (!src) return null;
-    var d = JSON.parse(JSON.stringify(src));
-    d.title = String(d.title || '').replace(/\s*\[(สาย )?(R&D|Production)\]\s*$/, '');
-    d.dept = 'Main Process';
-    if (srcId === 'node-hard-rd-13') delete d.note; // talks about the R&D→Production handoff only
+    var dept = deptOfRole(node.role_id);
+    var d = null;
+    if (STAGE_DETAILS[node.id]) d = JSON.parse(JSON.stringify(STAGE_DETAILS[node.id]));
+    else if (isFlowDept(dept)) {
+      var srcId = mainSourceId(node);
+      var src = srcId && STAGE_DETAILS[srcId];
+      if (src) {
+        d = JSON.parse(JSON.stringify(src));
+        d.title = String(d.title || '').replace(/\s*\[(สาย )?(R&D|Production)\]\s*$/, '');
+        if (SOURCE_NOTE_DROP[srcId]) delete d.note;
+      }
+    }
+    // Excel plan figures (Process_LAB_R6) win over the older web reference for timing and
+    // quantities; an editor's own detail_overrides still win over both (see richDetailFor)
+    var plan = planFor(node), summary = planSummaryFor(node);
+    if (plan || summary) {
+      d = d || {};
+      if (plan) {
+        d.plan = plan;
+        if (plan.days != null) d.duration = plan.days;
+        if (plan.dayStart != null) d.dayStart = plan.dayStart;
+        if (plan.soil) d.formula = plan.soil;
+      }
+      if (summary) d.summary = summary;
+    }
+    if (d && isFlowDept(dept)) d.dept = deptMeta(dept).short;
     return d;
   }
   function isBlank(v){
@@ -1229,7 +1356,7 @@
     if (!d.title) d.title = n.title;
     if (!d.dept) {
       var boxDept = deptOfRole(n.role_id);
-      d.dept = boxDept === 'prod' ? 'Production' : (boxDept === 'main' ? 'Main Process' : 'R&D');
+      d.dept = boxDept === 'prod' ? 'Production' : (deptMeta(boxDept) ? deptMeta(boxDept).short : 'R&D');
     }
     var html = '';
     html += '<div class="box-detail-title" id="box-detail-title">' + d.title + '</div>';
@@ -1237,7 +1364,8 @@
 
     if (d.dayStart != null || d.duration != null) {
       var timing = '';
-      if (d.dayStart != null) timing += 'เริ่มประมาณวันที่ ' + fmtNum(d.dayStart) + ' ของกระบวนการ';
+      if (d.dayStart != null) timing += 'เริ่มประมาณวันที่ ' + fmtNum(d.dayStart) +
+        (d.plan && d.plan.cycle ? ' ของรอบนี้ (นับจากขั้นที่ 6)' : ' ของกระบวนการ');
       if (d.duration != null) timing += (timing ? ' &middot; ' : '') + 'ใช้เวลา ' + fmtNum(d.duration) + ' วัน';
       html += boxDetailSection('ระยะเวลา', timing);
     }
@@ -1254,13 +1382,15 @@
       html += boxDetailSection('อุปกรณ์ที่ใช้', eq);
     }
     if (d.layout) html += boxDetailSection('การจัดวาง/พื้นที่จัดเก็บ', d.layout);
-    if (d.bottlesFrom != null || d.qtyTo != null || d.rate) {
+    if (d.plan) html += boxDetailSection('ข้อมูลตามแผนการผลิต (Excel)', planDetailHtml(d.plan));
+    else if (d.bottlesFrom != null || d.qtyTo != null || d.rate) {
       var q = '';
       if (d.bottlesFrom != null) q += fmtNum(d.bottlesFrom) + ' ขวด';
       if (d.qtyTo != null) q += (q ? ' &rarr; ' : '') + fmtNum(d.qtyTo) + ' ' + (d.unit || '');
       if (d.rate) q += (q ? ' (' + d.rate + ')' : d.rate);
       html += boxDetailSection('ปริมาณ/อัตราการขยาย', q);
     }
+    if (d.summary) html += boxDetailSection('สรุปผลของรอบ (สรุป16-ตอน)', planSummaryHtml(d.summary));
     if (d.note) html += boxDetailSection('หมายเหตุ', d.note);
     if (d.doc) html += boxDetailSection('เอกสารอ้างอิง', '<span class="box-detail-v mono">' + DOC_ICON_SVG + d.doc + '</span>');
     if (d.control) html += boxDetailSection('Control Item', d.control);

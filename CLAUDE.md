@@ -1120,6 +1120,34 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   สูง ~200px) — `.flow-grid.is-qwp .shape-terminator` เพิ่ม `align-self:center; min-height:0` (สูงตามเนื้อหา ~80px อยู่กลาง
   แถว) และ `padding:14px 48px 12px` (ซ้ายขวา ≥ รัศมีโค้งปลาย ไอคอนอยู่ช่วงแบนของกล่อง) — แก้เฉพาะ terminator ตามที่ขอ
   (กล่อง Process ที่อยู่แถวเดียวกับเพชรยังยืดตามแถวแบบเดิม)
+- **ผัง Process เปลี่ยนเป็น Main Process + Cycle 1/2/3 ตาม Excel `Process_LAB_R6_22092026.xlsx` (2026-09-30) — R&D
+  Process/Production Process ถูกลบทิ้งถาวร (ผู้ใช้เลือกเอง):** แท็บ `16-ตอนC0` = Main, `16 -ตอน C1`/`16-ตอนC2`/`16-ตอนC3` =
+  รอบวนลูปแม่พันธุ์ (dept ใหม่ `'c1'`/`'c2'`/`'c3'`), `สรุป16-ตอน` = สรุป Input/Output/Stock/Timing ต่อรอบ — **ผู้ใช้ยืนยัน:**
+  (1) 10A ของรอบก่อนกลายเป็น Stage 5 ของรอบถัดไป จึงเริ่มทำงานที่**ขั้นที่ 6** (Sub-culture #2) — แก้เป็นขั้นที่ 6 ทั้งหมดรวม Main
+  (แท็กบน 10A = "↺ กลับไป Sub-culture #2 (ขั้นที่ 6) → Cycle N", ไม่ใช่ Sub-culture #1 แล้ว) (2) ผัง Cycle แสดงเฉพาะช่วงวนลูป
+  (กล่องเริ่ม "รับแม่พันธุ์จาก 10A ของ …" แล้วขั้นที่ 6–15, เลนและเส้นเชื่อมเหมือน Main ตัวจริงจากไฟล์สำรองเว็บ 2026-09-30:
+  เลน R&D/Production, decision "ส่งมอบกล้าไผ่"/"แบ่งเพื่อทำแม่พันธุ์" หลังขั้นที่ 9) (3) **Main แก้ตาม Excel ด้วย** — เหลือ 15
+  ขั้น (13 ลงตะกร้า/เข้า Greenhouse, 14 ถุงดำ 3 นิ้ว 120 วัน, 15 ถุงดำ 5 นิ้ว 90 วัน, ขั้นที่ 16 ลบออก) (4) ใช้ Excel ฉบับที่ผู้ใช้ส่ง
+  ใหม่ (ฉบับแรก C2/C3 คำนวณผิด) — **ข้อมูลอยู่ 2 ที่:** โครงผัง (Role/กล่อง/เส้น) อยู่ใน Supabase ผ่าน
+  `supabase/migrations/0005_process_cycles.sql` (ขยาย dept check เป็น rd/prod/main/c1/c2/c3 — rd/prod ยังอนุญาตไว้เผื่อคืนค่าจาก
+  ไฟล์สำรองเก่า) + `supabase/seed/process_cycles_seed.sql` (ลบ rd/prod, update กล่อง Main ตาม id, สร้าง Cycle — รันซ้ำได้,
+  verify กับ local Postgres + ข้อมูลจากไฟล์สำรองจริงแล้ว) — **ผู้ใช้ต้องรัน 2 ไฟล์นี้เอง**; ตัวเลขแผนต่อขั้น (วัน/ขวด/batch/
+  จำนวนต่อขวด/เนื้อเยื่อ/สัดส่วนแบ่ง/เปลี่ยนขวด-สูตร/อุปกรณ์/station/คน/ชั่วโมง/Note) อยู่ในไฟล์ static ใหม่
+  **`BU102/process-plan.js`** (`window.PSL_PROCESS_PLAN[dept].steps["6"|"10A"|…]` + `.summary`) — ทั้ง 2 ไฟล์ SQL และ
+  process-plan.js **generate จาก `supabase/seed/tools/gen_process_cycles.py <xlsx>`** (ค่าตามชีทเป๊ะ ไม่ปัดเศษ, คำนวณเองแค่
+  `dayStart` = ผลรวมวันสะสม) Excel อัปเดตเมื่อไรให้รันสคริปต์ใหม่ อย่าแก้มือ — **โค้ด (flow-engine.js):** `PROCESS_DEPTS`
+  (key/label/`firstStep`/next) แทนการ hardcode rd/prod; `#dept-focus-select` สร้าง option ใหม่ทุก render จาก dept ที่มี Role จริง
+  (`syncDeptSelect()`, Main เสมอ — Cycle โผล่เองเมื่อ seed รันแล้ว, ค่าเก่า rd/prod ใน localStorage ตกไปที่ Main); ตัวนับ
+  "ขั้นที่" เริ่มที่ `firstStep` ของ dept (Cycle = 6) ทั้งใน `render()`/`pslNextRowChoices()`/`stepOfNode()`; รายละเอียดกล่อง
+  (`baseDetailFor`) = STAGE_DETAILS ต้นทางตามเลขขั้น (`MAIN_STEP_SOURCE` — **ไม่มีขั้นที่ 15/16 แล้ว** เพราะรายการเดิมเป็นถุง 7
+  นิ้ว/สูง 100 ซม. ผิดความหมาย; 10A → `node-main-10a` ที่แก้โน้ตเป็นเรื่องวนขั้นที่ 6/Cycle แล้ว) + ทับด้วยแผน Excel
+  (ระยะเวลา/วันเริ่ม/สูตรดินขั้น 13–15, section "ข้อมูลตามแผนการผลิต (Excel)" แทน "ปริมาณ/อัตราการขยาย", กล่องเริ่มของแต่ละรอบมี
+  "สรุปผลของรอบ") แล้ว `detail_overrides` ของผู้ใช้ยังชนะสุด — **แผน Excel ใช้เฉพาะเมื่อมี Role ของ `c1` แล้ว (`planReady()`)**
+  กันไม่ให้ข้อมูลถุง 5 นิ้วไปแปะบนกล่องถุง 7 นิ้วของ Main เดิมก่อนรัน SQL — ก่อนรัน SQL เว็บยังเป็น Main 16 ขั้นเดิม (ไม่พัง) แค่
+  ไม่มี Cycle ให้เลือก — **จุดข้อมูลใน Excel ที่ดูแปลกแต่ใส่ตามจริง:** C2 ขั้นที่ 11–12 = 185,856 กล้า (10B/13 = 743,424), สรุป C2
+  734,242 vs ชีท 743,424, Main รวม 553 วันในชีท C0 แต่ 533 ในสรุป, C3 แบ่ง 10A/10B = 10%/90%, คอลัมน์ station ของขั้นท้ายๆ เป็น
+  ตัวเลขแปลก (5400/5670/0.05) — ตัวเลขหลุดคอลัมน์ในชีท (J/K ของขั้นที่ 14 = 3,008,000/24,064,000) ไม่ได้ใส่ — Report/ผัง
+  Organization/STAGE_DETAILS ของ R&D/Production ไม่ได้แตะ (อ่าน actuals.js/stage-details.js ไม่ได้อ่านตาราง process)
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`
