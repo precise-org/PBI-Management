@@ -1095,6 +1095,16 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ของขั้น 13 (พูดถึงส่งมอบ R&D→Production เฉพาะผังแผนก), ไม่ทับ entry ที่มีอยู่แล้ว (`node-main-10a`) — แก้
   ต้นทางที่เดียวแล้ว Main ตามเอง, `detail_overrides` ใน Supabase ยังชนะเสมอถ้ามีคนแก้ผ่าน UI — ผลพลอยได้:
   checklist "Stage ที่เกี่ยวข้อง" ของผัง Organization มีกลุ่ม "Main Process" เพิ่ม (org-chart.js จัดกลุ่มตาม dept อยู่แล้ว)
+- **แก้ต่อ: รายละเอียด Main Process ยังไม่ขึ้นบนเว็บจริง** (ผู้ใช้ส่งภาพ "ขั้นที่ 1 — ตัดชิ้นส่วนไผ่ใส่ขวด" มีแค่ชื่อ+แท็ก
+  Main Process) — IIFE ใน stage-details.js ผูกด้วย id `node-main-*` ของ seed เท่านั้น แต่กล่อง Main บนเว็บจริงถูกแก้/สร้างใหม่
+  จาก UI (ชื่อมี "ขั้นที่ N —" นำหน้า, id อาจเป็น `node-custom-*`) และ/หรือเคยกด "แก้ไขข้อมูล" บันทึกไว้ตอนยังไม่มีรายละเอียด ทำให้
+  `detail_overrides` เป็น object ที่มีแค่ title (ฟิลด์อื่น null) ซึ่ง truthy จึงบัง fallback ไป STAGE_DETAILS ทั้งก้อน — แก้ที่
+  `richDetailFor()` ใน flow-engine.js: (1) **merge ทีละฟิลด์** — ฟิลด์ที่ override ไว้และไม่ว่างชนะ ฟิลด์ว่าง (`null`/`''`/`[]`/
+  object ที่ว่างทั้งหมด) ใช้ค่าอ้างอิงแทน (ข้อแลกเปลี่ยน: ล้างฟิลด์ให้ว่างผ่านฟอร์มไม่ได้ถ้ามีค่าอ้างอิงอยู่) (2) กล่อง dept `'main'` ที่ไม่มี
+  entry ของตัวเอง หาต้นทางจาก **ชื่อกล่องที่ normalize แล้ว** (ตัด "ขั้นที่ N —" และ "[สาย R&D]") เทียบกับกล่อง R&D/Production
+  ใน NODES (R&D ก่อน) หรือชื่อใน STAGE_DETAILS — ไม่เจอค่อยใช้ **เลขขั้นที่นับแบบเดียวกับ render()** (`MAIN_STEP_SOURCE`,
+  ขั้นที่ 10 แยกตาม slot 0→10A/1→10B) — ทดสอบด้วย fixture ที่เปลี่ยน id Main เป็น node-custom-* + override ว่าง + ชื่อไม่ตรง:
+  ครบทุกกล่อง ไม่กระทบ R&D/Production
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

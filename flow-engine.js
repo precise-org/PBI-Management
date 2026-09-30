@@ -1109,8 +1109,80 @@
   // rich documentation for a node is detail_overrides (if the editor has customized it)
   // else STAGE_DETAILS[id] (the static reference file, untouched — built-in nodes only)
   // else null (a custom node nobody has added detail to yet)
+  // A Main Process box ('main' dept) usually has no STAGE_DETAILS entry of its own under its
+  // live id (a box added/rebuilt from the UI gets node-custom-*), so its reference detail is
+  // borrowed from the matching R&D/Production box: first by normalized title (strip a
+  // "ขั้นที่ N —" prefix and a "[สาย R&D]"-style suffix), then by the step number counted
+  // exactly like render() does (step 10's pair split by slot: 0 → 10A, 1 → 10B)
+  var MAIN_STEP_SOURCE = { 1:'node-stage1', 2:'node-stage2', 3:'node-stage3', 4:'node-stage4', 5:'node-stage5',
+    6:'node-stage6', 7:'node-stage7', 8:'node-stage8', 9:'node-stage9', 11:'node-hard-rd-11', 12:'node-hard-rd-12',
+    13:'node-hard-rd-13', 14:'node-stage14', 15:'node-stage15', 16:'node-stage16' };
+  function normTitle(t){
+    return String(t || '').replace(/^\s*ขั้นที่\s*[0-9A-Za-z]+\s*[—–-]\s*/, '')
+      .replace(/\s*\[(สาย )?(R&D|Production)\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function mainStepOf(node){
+    var zones = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
+    var counter = 0, found = null;
+    zones.forEach(function(z){
+      if (found != null) return;
+      var inZone = NODES.filter(function(n){ return n.zone_id === z.id && deptOfRole(n.role_id) === 'main'; });
+      var rows = [];
+      inZone.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
+      rows.sort(function(a, b){ return a - b; });
+      rows.forEach(function(ro){
+        if (found != null) return;
+        var rowNodes = inZone.filter(function(n){ return n.row_order === ro; });
+        if (rowNodes.some(function(n){ return n.shape === 'process'; })) counter++;
+        if (z.id === node.zone_id && ro === node.row_order) found = counter;
+      });
+    });
+    return found;
+  }
+  function mainSourceId(node){
+    var key = normTitle(node.title);
+    if (key) {
+      var pool = NODES.filter(function(n){ return n.id !== node.id && deptOfRole(n.role_id) !== 'main' && STAGE_DETAILS[n.id]; });
+      pool.sort(function(a, b){ return (deptOfRole(a.role_id) === 'rd' ? 0 : 1) - (deptOfRole(b.role_id) === 'rd' ? 0 : 1); });
+      var hit = pool.filter(function(n){ return normTitle(n.title) === key; })[0];
+      if (hit) return hit.id;
+      var ids = Object.keys(STAGE_DETAILS).filter(function(id){ return id.indexOf('node-main-') !== 0; });
+      var hitId = ids.filter(function(id){ return normTitle(STAGE_DETAILS[id].title) === key; })[0];
+      if (hitId) return hitId;
+    }
+    if (node.shape !== 'process') return null;
+    var step = mainStepOf(node);
+    if (step === 10) return node.slot === 1 ? 'node-rd-10b' : 'node-main-10a';
+    return MAIN_STEP_SOURCE[step] || null;
+  }
+  function baseDetailFor(node){
+    if (STAGE_DETAILS[node.id]) return STAGE_DETAILS[node.id];
+    if (deptOfRole(node.role_id) !== 'main') return null;
+    var srcId = mainSourceId(node);
+    var src = srcId && STAGE_DETAILS[srcId];
+    if (!src) return null;
+    var d = JSON.parse(JSON.stringify(src));
+    d.title = String(d.title || '').replace(/\s*\[(สาย )?(R&D|Production)\]\s*$/, '');
+    d.dept = 'Main Process';
+    if (srcId === 'node-hard-rd-13') delete d.note; // talks about the R&D→Production handoff only
+    return d;
+  }
+  function isBlank(v){
+    if (v == null || v === '') return true;
+    if (Array.isArray(v)) return !v.length;
+    if (typeof v === 'object') return Object.keys(v).every(function(k){ return isBlank(v[k]); });
+    return false;
+  }
+  // detail_overrides wins field-by-field, but a blank field falls back to the reference detail —
+  // an override saved while no reference existed (e.g. only a title typed in) must not hide it
   function richDetailFor(node){
-    return node.detail_overrides || STAGE_DETAILS[node.id] || null;
+    var base = baseDetailFor(node);
+    var ov = node.detail_overrides;
+    if (!ov || isBlank(ov)) return base || null;
+    if (!base) return ov;
+    var out = JSON.parse(JSON.stringify(base));
+    Object.keys(ov).forEach(function(k){ if (!isBlank(ov[k])) out[k] = ov[k]; });
+    return out;
   }
   function openBoxDetail(nodeId){
     var n = nodeById(nodeId);
