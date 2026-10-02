@@ -911,7 +911,9 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 @media (min-width:520px){ .report-dim-select{width:auto;} }
 /* Business Report header (BU102): title left, report-dimension picker right in the same row —
    the picker is the shared .psl-select component (same as the Process page dropdowns) */
-.report-page-head{margin-bottom:14px;}
+/* no toolbar under this header (Organization/Process have one) — 20px = Organization's toolbar→chart gap;
+   needs .org-page-head in the selector because that rule (margin-bottom:8px) comes later in this file */
+.org-page-head.report-page-head{margin-bottom:20px;}
 .report-head-select{max-width:100%; margin-left:auto;}
 /* phone (sidebar collapsed at 760px): the overview's wide tables already stretch .app-main past the
    screen, so cap the header to the viewport — the picker then wraps under the title, still on screen */

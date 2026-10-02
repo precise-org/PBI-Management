@@ -2183,7 +2183,9 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `onchange="showReportDim(...)"` เดิม JS ไม่ต้องแก้ — จอ ≤760px `.report-page-head{max-width:calc(100vw - 32px)}` เพราะตาราง
   ของมิติภาพรวมดัน `.app-main` กว้างเกินจอ (~834px บนจอ 390px — ปัญหาเดิม) ถ้าไม่จำกัด dropdown จะไปตกขอบขวานอกจอ (3) ปุ่ม
   `#tab-progress-btn` เปลี่ยนชื่อเป็น "ภาพรวม" (เดิม "ความคืบหน้าการผลิตจริง (ภาพรวม)") — แท็บ "R&D Report"/"Production Report"
-  เปลี่ยนชื่อเป็น "R&D"/"Production" ตามภาพในรอบถัดมา (id/`showReportTab()` เดิม)
+  เปลี่ยนชื่อเป็น "R&D"/"Production" ตามภาพในรอบถัดมา (id/`showReportTab()` เดิม) — ระยะหัว→เนื้อหา 20px (`.org-page-head.report-page-head`, ต้องมี
+  `.org-page-head` ใน selector เพราะ rule นั้นตั้ง margin 8px ไว้ทีหลังในไฟล์ — เดิม 8px ชิดการ์ดเกินไป ผู้ใช้ทัก;
+  หน้า Organization/Process มี toolbar คั่นใต้หัวจึงไม่เจอปัญหานี้)
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed
