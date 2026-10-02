@@ -574,6 +574,14 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
   background-repeat:no-repeat; background-position:right 14px center;
 }
 .dept-focus-select:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+/* .psl-select = THE page dropdown component (Process: เลือกกระบวนการ/เลือกพื้นที่, Report: มิติรายงาน).
+   Every page-level <select> wears this one class (on top of .dept-focus-select for the arrow) so they
+   share one size/shape — add new dropdowns with this class, never a per-page variant. */
+.psl-select{
+  font-family:Sarabun,sans-serif; font-size:13px; font-weight:500; min-width:220px;
+  border:1px solid var(--line); border-radius:8px; padding:10px 40px 10px 14px; box-shadow:none;
+  background-position:right 16px center;
+}
 .focus-tabs{
   display:flex; gap:8px; width:fit-content; background:var(--paper); padding:6px; border-radius:999px;
   box-shadow:0 3px 10px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08); border:1px solid var(--line);
@@ -625,11 +633,6 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 }
 .focus-bar.is-qwp .focus-bar-right{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-left:auto;}
 .focus-bar.is-qwp .focus-tabs{display:contents;}
-.focus-bar.is-qwp .dept-focus-select{
-  font-family:Sarabun,sans-serif; font-size:13px; font-weight:500; min-width:220px;
-  border:1px solid var(--line); border-radius:8px; padding:10px 40px 10px 14px; box-shadow:none;
-  background-position:right 16px center;
-}
 .focus-bar.is-qwp .phase-focus-select{min-width:300px;}
 .proc-mode-toggle{background:var(--surface); border-color:var(--line); padding:3px; gap:2px;}
 .proc-mode-toggle button{border-radius:999px; padding:8px 30px;}
@@ -907,12 +910,12 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .report-dim-select:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
 @media (min-width:520px){ .report-dim-select{width:auto;} }
 /* Business Report header (BU102): title left, report-dimension picker right in the same row —
-   compact variant of .report-dim-select; the old stacked label/picker block is gone from this page */
+   the picker is the shared .psl-select component (same as the Process page dropdowns) */
 .report-page-head{margin-bottom:14px;}
-.report-dim-select.is-head{width:auto; max-width:100%; font-size:13px; padding:8px 36px 8px 14px; margin-left:auto;}
+.report-head-select{max-width:100%; margin-left:auto;}
 /* phone (sidebar collapsed at 760px): the overview's wide tables already stretch .app-main past the
    screen, so cap the header to the viewport — the picker then wraps under the title, still on screen */
-@media (max-width:760px){ .report-page-head{max-width:calc(100vw - 32px);} .report-dim-select.is-head{margin-left:0;} }
+@media (max-width:760px){ .report-page-head{max-width:calc(100vw - 32px);} .report-head-select{margin-left:0;} }
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
 

@@ -28,6 +28,14 @@
 6. **เมื่อ Claude เจอคำสั่งที่ขอบเขตไม่ชัดจนเสี่ยง revert งานที่เพิ่งทำไปตามคำขอ (ไม่ใช่แค่เรื่องเล็กน้อย)
    ให้ถามยืนยันก่อนแก้เสมอ** (ผ่าน AskUserQuestion หรือถามตรงๆ ในแชท) ดีกว่าเดาแล้วแก้ผิดทาง/สลับไปมา — เว้นแต่
    ผู้ใช้จะระบุชัดในคำสั่งนั้นแล้วว่าให้ทำโดยไม่ต้องถาม
+7. **Component ชนิดเดียวกันต้องหน้าตาเหมือนกันทุกหน้า (กฎถาวร, ผู้ใช้สั่ง 2026-10-02)** — ก่อนทำ dropdown/ปุ่ม/
+   แท็บ/หัวหน้า/สวิตช์/modal ใหม่ ให้หา class ที่หน้าอื่นใช้อยู่แล้วแล้ว reuse ตรงๆ ห้ามสร้าง variant ต่อหน้า
+   (เคยพลาด: dropdown มิติรายงานของ Report ใช้ `.report-dim-select.is-head` ขนาด/ฟอนต์ต่างจาก dropdown หน้า
+   Process) — component กลางที่มีแล้ว: dropdown = **`.dept-focus-select.psl-select`** (Sarabun 13px, สูง 37px,
+   มุม 8px), หัวหน้า = `.org-page-head`/`.org-page-title`, แท็บย่อย = `.mini-tab-row`/`.mini-tab`, สวิตช์
+   ทั่วไป/แก้ไข = `.org-mode-toggle`, modal = `.modal-overlay`/`.modal-panel` — ถ้าต้องต่างจริง (ตำแหน่ง/ระยะ)
+   ให้เติม modifier ที่แตะแค่ layout เช่น `.report-head-select{margin-left:auto}` ไม่แตะขนาด/ฟอนต์/สี — ตรวจด้วย
+   Playwright เทียบ `getComputedStyle` กับตัวเดิมที่หน้าอื่นทุกครั้ง
 
 ## โครงสร้าง
 
@@ -2164,11 +2172,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Micropropagation Business 102 (สายกิ่งพันธุ์)"/ย่อหน้า `.sub`) ถูกแทนด้วย `.org-page-head.report-page-head` (reuse class เดียวกับ
   หน้า Organization/Process) ชื่อ "Business Report: 102 Micropropagation Plantlet" — ย่อหน้าอธิบายใต้ชื่อเดิมไม่มีในภาพจึงลบไปด้วย
   (2) `#report-dim-select` ย้ายจาก `.report-dim-picker` (label+select ซ้อนใต้หัว — markup ลบแล้ว CSS เหลือเป็น dead style) มาอยู่ขวา
-  ของชื่อในแถวเดียวกัน (`.report-dim-select.is-head`, `aria-label` แทน `<label>`) ตัวเลือกขึ้นต้น "มิติรายงาน: …" ตามภาพ — id/
+  ของชื่อในแถวเดียวกัน (`aria-label` แทน `<label>`) — ตอนแรกใช้ `.report-dim-select.is-head` แต่ขนาดไม่ตรงกับ dropdown หน้า Process
+  ผู้ใช้ทักจึงเปลี่ยนเป็น component กลาง `.dept-focus-select.psl-select` + `.report-head-select` (layout เท่านั้น) — ดูกฎข้อ 7
+  ด้านบน; `.psl-select` แทน rule เดิม `.focus-bar.is-qwp .dept-focus-select` (dropdown เลือกกระบวนการ/พื้นที่ใส่ class นี้แล้ว) ตัวเลือกขึ้นต้น "มิติรายงาน: …" ตามภาพ — id/
   `onchange="showReportDim(...)"` เดิม JS ไม่ต้องแก้ — จอ ≤760px `.report-page-head{max-width:calc(100vw - 32px)}` เพราะตาราง
   ของมิติภาพรวมดัน `.app-main` กว้างเกินจอ (~834px บนจอ 390px — ปัญหาเดิม) ถ้าไม่จำกัด dropdown จะไปตกขอบขวานอกจอ (3) ปุ่ม
   `#tab-progress-btn` เปลี่ยนชื่อเป็น "ภาพรวม" (เดิม "ความคืบหน้าการผลิตจริง (ภาพรวม)") — แท็บ "R&D Report"/"Production Report"
-  ไม่ได้แตะ (ภาพเขียนแค่ R&D/Production แต่คำสั่งไม่ได้ขอ)
+  เปลี่ยนชื่อเป็น "R&D"/"Production" ตามภาพในรอบถัดมา (id/`showReportTab()` เดิม)
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed

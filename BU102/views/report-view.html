@@ -5,7 +5,7 @@
   </div>
   <header class="org-page-head report-page-head">
     <h1 class="org-page-title">Business Report: 102 Micropropagation Plantlet</h1>
-    <select id="report-dim-select" class="report-dim-select is-head" aria-label="มิติรายงาน" onchange="showReportDim(this.value)">
+    <select id="report-dim-select" class="dept-focus-select psl-select report-head-select" aria-label="มิติรายงาน" onchange="showReportDim(this.value)">
       <option value="overview">มิติรายงาน: ภาพรวมทั้งกระบวนการ</option>
       <option value="deptreport">มิติรายงาน: Operation Report</option>
     </select>
@@ -244,8 +244,8 @@
   <section class="section">
     <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
       <button type="button" class="mini-tab" id="tab-progress-btn" role="tab" aria-selected="true" onclick="showReportTab('progress')">ภาพรวม</button>
-      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="false" onclick="showReportTab('rnd')">R&amp;D Report</button>
-      <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production Report</button>
+      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="false" onclick="showReportTab('rnd')">R&amp;D</button>
+      <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production</button>
     </div>
 
     <div id="repsubtab-progress">

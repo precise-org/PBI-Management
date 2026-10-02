@@ -1138,7 +1138,7 @@
         setPhase(sp);
         return;
       }
-      var html = '<select id="phase-focus-select" class="dept-focus-select phase-focus-select" aria-label="เลือกพื้นที่" onchange="setPhase(this.value)">' +
+      var html = '<select id="phase-focus-select" class="dept-focus-select psl-select phase-focus-select" aria-label="เลือกพื้นที่" onchange="setPhase(this.value)">' +
                  '<option value="all">เลือกพื้นที่: ทั้งหมด</option>';
       zones.forEach(function(z){
         html += '<option value="' + z.id + '">เลือกพื้นที่: ' + escZoneName(z.name) + '</option>';
