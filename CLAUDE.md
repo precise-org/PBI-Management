@@ -270,6 +270,20 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     เหมือนผัง Organization ทั้งคู่แล้ว (`<BU>/overrides.js` ถูกลบออกจาก repo ไปด้วย) — ฟังก์ชัน,
     secret (`CODEBERG_PAT`/`SB_SERVICE_ROLE_KEY`), และ deployment ของมันยังคงอยู่เฉยๆ ไม่ได้ถูก
     ถอดถอนออกจาก Supabase project จริง เป็น cleanup candidate ในอนาคต ไม่ใช่สิ่งที่บล็อกงานนี้
+  - **Claude รัน SQL เองได้ถ้า environment มี `SUPABASE_ACCESS_TOKEN` (Personal Access Token ของ Supabase,
+    ผู้ใช้ตั้งเอง 2026-10-02 — เดิมทุกไฟล์ใน `supabase/` ผู้ใช้ต้องรันเองใน SQL Editor):** เช็คก่อนด้วย
+    `[ -n "$SUPABASE_ACCESS_TOKEN" ]` แล้วเรียก Management API (`api.supabase.com` ต้องอยู่ใน Network access
+    ของ environment พร้อม `sqxmqbtcfszklbluvrhr.supabase.co`): `curl -sS -X POST
+    https://api.supabase.com/v1/projects/sqxmqbtcfszklbluvrhr/database/query -H "Authorization: Bearer
+    $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @<(jq -Rs '{query: .}' < file.sql)`
+    — **ห้าม echo/log/commit token** — ก่อนรัน SQL ที่ลบ/แก้ข้อมูลต้องแจ้งผู้ใช้ก่อนว่าจะรันอะไร และ dump ตาราง
+    ที่จะโดนแก้เก็บไว้ใน scratchpad ก่อนเสมอ (select ทั้งตารางเป็น JSON) — token มีสิทธิ์ทุก project ในบัญชีผู้ใช้
+    — ไม่มี token/ต่อไม่ได้ ให้กลับไปส่งไฟล์ให้ผู้ใช้รันเองแบบเดิม — **งานค้าง ณ 2026-10-02:**
+    `seed/process_cycles_seed.sql` ยังไม่เคยรันสำเร็จบน Supabase จริง (`0005_process_cycles.sql` ผ่านแล้ว) — SQL
+    Editor ตอบ `syntax error at end of input` ทั้งที่ psql รันผ่าน หาสาเหตุไม่เจอ จึงมีฉบับแบ่ง 5 ส่วน
+    `seed/process_cycles_seed_parts/part1..5.sql` (ไม่มี begin/commit, รันซ้ำได้ทีละส่วน, ผลเท่าไฟล์เต็ม) —
+    ตรวจสถานะด้วย `select dept, count(*) from process_roles where bu='BU102' group by dept` (ยังเป็น main/prod/rd
+    = ยังไม่รัน, ที่ถูกคือ c1/c2/c3/main อย่างละ 2)
   - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียวสำหรับผัง Process (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** รัน
     `migrations/0002_process_flow.sql` แล้ว `seed/process_flow_seed.sql` ใน SQL Editor ของ Supabase
     project เดียวกับที่ตั้งไว้สำหรับผัง Organization/ระบบล็อกอินอยู่แล้ว (ไม่ต้องสร้าง project ใหม่ ไม่ต้อง
