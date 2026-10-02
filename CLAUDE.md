@@ -32,7 +32,8 @@
    แท็บ/หัวหน้า/สวิตช์/modal ใหม่ ให้หา class ที่หน้าอื่นใช้อยู่แล้วแล้ว reuse ตรงๆ ห้ามสร้าง variant ต่อหน้า
    (เคยพลาด: dropdown มิติรายงานของ Report ใช้ `.report-dim-select.is-head` ขนาด/ฟอนต์ต่างจาก dropdown หน้า
    Process) — component กลางที่มีแล้ว: dropdown = **`.dept-focus-select.psl-select`** (Sarabun 13px, สูง 37px,
-   มุม 8px), หัวหน้า = `.org-page-head`/`.org-page-title`, แท็บย่อย = `.mini-tab-row`/`.mini-tab`, สวิตช์
+   มุม 8px), หัวหน้า = `.org-page-head`/`.org-page-title` (ชื่อหน้า 22px ทุกหน้า รวม `.report-header h1` ของ BU101/Oprins — เดิม
+   28px ผู้ใช้ว่าใหญ่ไป; หัวข้อย่อยในหน้า เช่น `.rnd-dash-title` = 18px เท่า `.section-head h2`), แท็บย่อย = `.mini-tab-row`/`.mini-tab`, สวิตช์
    ทั่วไป/แก้ไข = `.org-mode-toggle`, modal = `.modal-overlay`/`.modal-panel` — ถ้าต้องต่างจริง (ตำแหน่ง/ระยะ)
    ให้เติม modifier ที่แตะแค่ layout เช่น `.report-head-select{margin-left:auto}` ไม่แตะขนาด/ฟอนต์/สี — ตรวจด้วย
    Playwright เทียบ `getComputedStyle` กับตัวเดิมที่หน้าอื่นทุกครั้ง

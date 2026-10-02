@@ -855,7 +855,8 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 /* ---------- report view ---------- */
 .report-header{display:flex; flex-direction:column; gap:6px; margin-bottom:24px;}
-.report-header h1{font-size:clamp(22px,3vw,28px); font-weight:700;}
+/* page title size is shared with .org-page-title (one size for every page header, user 2026-10-02) */
+.report-header h1{font-size:22px; font-weight:700; line-height:1.25;}
 .report-header .sub{color:var(--ink-soft); font-size:14px;}
 
 .stat-tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;}
@@ -1018,7 +1019,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
    the full KPI table, and the two supporting charts. Scoped to R&D only (per the redesign
    request); Production's tab keeps the older report-table layout untouched. ---------- */
 .rnd-dash-header{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-top:18px;}
-.rnd-dash-title{font-family:Kanit,sans-serif; font-size:22px; font-weight:700; color:var(--ink); margin:0 0 4px;}
+.rnd-dash-title{font-family:Kanit,sans-serif; font-size:18px; font-weight:700; color:var(--ink); margin:0 0 4px;}
 .rnd-dash-sub{font-size:12.5px; color:var(--ink-soft); margin:0; max-width:52ch;}
 .btn-kpi-table{
   display:flex; align-items:center; gap:8px; flex:none;
@@ -1173,7 +1174,8 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
    the ทั่วไป/แก้ไข switch left / tool buttons right. Everything is scoped to .org-page-head and
    .org-toolbar.is-v2 so the Process page's toggle (which reuses .org-mode-toggle) is untouched */
 .org-page-head{display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; margin-bottom:8px;}
-.org-page-title{font-size:clamp(22px,2.4vw,28px); font-weight:700; line-height:1.25; color:var(--ink); letter-spacing:-.01em; text-wrap:balance;}
+/* every page's title (Organization/Process/Report, BU101 too via .report-header h1) = 22px — was clamp(22–28px), too big */
+.org-page-title{font-size:22px; font-weight:700; line-height:1.25; color:var(--ink); letter-spacing:-.01em; text-wrap:balance;}
 .org-updated{
   display:inline-flex; align-items:center; gap:7px; flex:none; padding:5px 12px; border-radius:999px;
   background:var(--surface); border:1px solid var(--line); font-size:12px; font-weight:500; color:var(--ink);
