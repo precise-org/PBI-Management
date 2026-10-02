@@ -2199,7 +2199,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ข้อมูลจริงเหมือนเดิม — dropdown ประเภท/Lot แคบลงตามสายพันธุ์ที่เลือก (ไม่มีทางเลือกจนได้ผลว่าง) — **"ประเภทเนื้อเยื่อ: ทั้งหมด" =
   รวมกิ่งพันธุ์+เมล็ด** (ค่าเริ่มต้นจึงเป็น 29.0%/1.52× ไม่ใช่ 33.7%/1.06× เดิม — สโคป "เฉพาะ Brance" เดิมอยู่ในคำอธิบายที่ผู้ใช้สั่งลบ;
   แยกรายประเภทยังเห็นเป็นชิปใต้ค่าหลักเมื่อเลือกครอบคลุมทั้ง 2 ประเภท, เลือก "กิ่งพันธุ์" ได้ 33.7%/1.06× เป๊ะ) — Production tab ไม่แตะ —
-  ส่วน "R&D OUT-LAB" (Acclimatization/Hardening แยกเป็นหัวข้อของตัวเอง) ใน mockup **ยังไม่ได้ทำ** (ไม่อยู่ใน 4 ข้อที่สั่ง)
+  — **ส่วน "R&D OUT-LAB" ทำแล้ว (ผู้ใช้สั่งต่อ):** หัวข้อ `.rnd-dash-title` "R&D OUT-LAB" ใต้ `.kpi-dash-charts` +
+  `#rnd-outlab-compare` (`.kpi-dash-grid.is-two` = 2 คอลัมน์, modifier layout เท่านั้น) มีการ์ด Acclimatization Survival
+  (ขั้นที่ 11–12) / Hardening Survival (ขั้นที่ 13) ย้ายออกจาก `#rnd-compare` — render ครั้งเดียว ไม่ผูกตัวกรอง (ยังไม่มีข้อมูลจริงรายล็อต)
+  — IN-LAB เหลือ 4 การ์ดลำดับเดิม (Contamination, Multiplication Rate, True-to-type, Rooting — mockup วาง Multiplication Rate
+  ไว้ท้าย แต่ไม่ได้สลับเพราะผู้ใช้สั่งแค่ OUT-LAB และลำดับเดิมตรงกับตาราง KPI)
   — **ข้อ 4 "อ้างอิง Process ที่เปลี่ยน":** กราฟระยะเวลาตาม Stage (R&D/Production) ใช้ `reportStages()` = วันสะสมตามแผน
   (`dayStart+days`) จาก `PSL_PROCESS_PLAN.main` (Process 15 ขั้นใหม่), ชื่อขั้น 13–15 ตาม Process ใหม่, ตัดขั้นที่ 16 ออก — ตาราง KPI
   ฝั่ง Production (Outdoor 7″ ขั้นที่ 15 / Commercial ขั้นที่ 16) และตัวเลขมิติ "ภาพรวม" (Process_PSL102_Data เดิม) **ยังไม่ได้เปลี่ยน**

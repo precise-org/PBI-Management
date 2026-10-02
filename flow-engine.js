@@ -2534,11 +2534,16 @@
         if (all.rootLots > 0) rootField.seed = Object.assign({}, D.rootingRate.seed || {},
           { lotsReaching10B: all.rootLots, deliveredBottles: all.delivered });
         survivalDashCard(rndHost, 'Rooting', rootField, '>=', 'ขั้นที่ 10B');
-        survivalDashCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
-        survivalDashCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
 
         renderContaminationByStepChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'), all);
         renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'), all);
+      }
+      // R&D OUT-LAB (ขั้นที่ 11–13, นอกห้อง LAB) — แยกเป็นหัวข้อของตัวเองใต้กราฟตาม mockup; ยังไม่มีข้อมูลจริง
+      // รายล็อตถึงขั้นเหล่านี้ จึง render ครั้งเดียว ไม่ผูกกับตัวกรอง IN-LAB
+      var outHost = document.getElementById('rnd-outlab-compare');
+      if (outHost) {
+        survivalDashCard(outHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
+        survivalDashCard(outHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
       }
       fillSelect(fVar, 'เลือกสายพันธุ์', uniq(LOTS, varietyKey, varietyLabel), false);
       syncFilterOptions();
