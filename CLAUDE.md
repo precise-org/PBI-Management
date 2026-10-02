@@ -278,12 +278,12 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @<(jq -Rs '{query: .}' < file.sql)`
     — **ห้าม echo/log/commit token** — ก่อนรัน SQL ที่ลบ/แก้ข้อมูลต้องแจ้งผู้ใช้ก่อนว่าจะรันอะไร และ dump ตาราง
     ที่จะโดนแก้เก็บไว้ใน scratchpad ก่อนเสมอ (select ทั้งตารางเป็น JSON) — token มีสิทธิ์ทุก project ในบัญชีผู้ใช้
-    — ไม่มี token/ต่อไม่ได้ ให้กลับไปส่งไฟล์ให้ผู้ใช้รันเองแบบเดิม — **งานค้าง ณ 2026-10-02:**
-    `seed/process_cycles_seed.sql` ยังไม่เคยรันสำเร็จบน Supabase จริง (`0005_process_cycles.sql` ผ่านแล้ว) — SQL
-    Editor ตอบ `syntax error at end of input` ทั้งที่ psql รันผ่าน หาสาเหตุไม่เจอ จึงมีฉบับแบ่ง 5 ส่วน
-    `seed/process_cycles_seed_parts/part1..5.sql` (ไม่มี begin/commit, รันซ้ำได้ทีละส่วน, ผลเท่าไฟล์เต็ม) —
-    ตรวจสถานะด้วย `select dept, count(*) from process_roles where bu='BU102' group by dept` (ยังเป็น main/prod/rd
-    = ยังไม่รัน, ที่ถูกคือ c1/c2/c3/main อย่างละ 2)
+    — ไม่มี token/ต่อไม่ได้ ให้กลับไปส่งไฟล์ให้ผู้ใช้รันเองแบบเดิม — **2026-10-02: seed นี้รันสำเร็จแล้วบน Supabase จริง** (ผู้ใช้รันฉบับแบ่ง 5 ส่วน
+    `seed/process_cycles_seed_parts/part1..5.sql` ใน SQL Editor — ไฟล์เต็มไฟล์เดียวพังใน Editor ด้วย `syntax error
+    at end of input` ทั้งที่ psql รันผ่าน หาสาเหตุไม่เจอ ถ้าต้องส่ง SQL ยาวให้ผู้ใช้รันอีก ให้แบ่งไฟล์เล็กไว้ก่อน) —
+    ตรวจด้วย anon key แล้ว: Role main/c1/c2/c3 อย่างละ 2, กล่อง 21/16/16/16, เส้น 65 ไม่มีปลายลอย — environment
+    `chadapa` อนุญาตโดเมน Supabase แล้ว (อ่านด้วย anon key ได้ทุก session) แต่ Playwright ใน sandbox โหลด
+    `cdn.jsdelivr.net` (supabase-js) ไม่ได้ ต้อง route ไปไฟล์ local
   - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียวสำหรับผัง Process (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** รัน
     `migrations/0002_process_flow.sql` แล้ว `seed/process_flow_seed.sql` ใน SQL Editor ของ Supabase
     project เดียวกับที่ตั้งไว้สำหรับผัง Organization/ระบบล็อกอินอยู่แล้ว (ไม่ต้องสร้าง project ใหม่ ไม่ต้อง
