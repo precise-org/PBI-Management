@@ -116,7 +116,7 @@
    รันด้วย `NODE_PATH=/opt/node22/lib/node_modules node <script>.js`)
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
    พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `supabase-client.js`,
-   `stage-details.js`, `flow-data.js`, `actuals.js`, และตั้งแต่แยกไฟล์ต่อเมนูแล้ว — ดูหัวข้อ
+   `stage-details.js`, `flow-data.js`, `actuals.js`, `lot-actuals.js`, `process-plan.js`, และตั้งแต่แยกไฟล์ต่อเมนูแล้ว — ดูหัวข้อ
    "โครงสร้าง" ▸ `BU102/` — ต้องเพิ่ม `BU102/views/org-view.html`, `process-view.html`,
    `report-view.html` ด้วยเสมอ) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../supabase-client.js` /
@@ -2187,6 +2187,23 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เปลี่ยนชื่อเป็น "R&D"/"Production" ตามภาพในรอบถัดมา (id/`showReportTab()` เดิม) — ระยะหัว→เนื้อหา 20px (`.org-page-head.report-page-head`, ต้องมี
   `.org-page-head` ใน selector เพราะ rule นั้นตั้ง margin 8px ไว้ทีหลังในไฟล์ — เดิม 8px ชิดการ์ดเกินไป ผู้ใช้ทัก;
   หน้า Organization/Process มี toolbar คั่นใต้หัวจึงไม่เจอปัญหานี้)
+- **R&D tab = "R&D IN-LAB" + ตัวกรอง 3 ตัว (2026-10-02, ผู้ใช้แนบ mockup):** ลบคำอธิบายใต้หัว, เปลี่ยนชื่อ "R&D Dashboard" →
+  "R&D IN-LAB" (`.rnd-dash-header.is-compact`), เพิ่มแถว `.rnd-filter-row` = `#rnd-filter-variety`/`#rnd-filter-type`/`#rnd-filter-lot`
+  (component กลาง `.dept-focus-select.psl-select` ตามกฎข้อ 7, ข้อความ "เลือกสายพันธุ์: ทั้งหมด" ฯลฯ) — **ตัวกรองคำนวณจริง** จากไฟล์ใหม่
+  **`BU102/lot-actuals.js`** (`window.BU102_LOTS`, 1 แถวต่อ Preparation ID: variety/Type/ขวดตั้งต้น/ปนเปื้อน/ขวดที่ผ่านมือ/ตายหมด/
+  รอบ Sub-culture state 5–9/ถึง Rooting) — **generate จาก `BU102/tools/gen_lot_actuals.py <Bamboo_tissue_culture_reports_v2.xlsx>`**
+  สูตรเดียวกับ actuals.js (ยืนยันแล้ว: ทุกล็อต Brance = 6,162/2,078 = 33.7%, 18→19 = 1.06×; Seed = 8,957/2,310 = 25.8%, 1,092→1,667
+  = 1.53× ตรงทุกตัว — ขวดที่ผ่านมือรวม `Before` ของแท็บ Rooting ด้วย) — การ์ด Contamination/Multiplication Rate + กราฟ 2 อัน
+  (`renderContaminationByStepChart`/`renderMultiplicationTrendChart` รับ `agg` จาก `aggLots()`) + บรรทัด "ล็อตถึง 10B" ของการ์ด
+  Rooting คำนวณใหม่ทุกครั้งที่เปลี่ยนตัวกรอง (`renderRndInLab()` ใน flow-engine.js); True-to-type/Acclimatization/Hardening ยังไม่มี
+  ข้อมูลจริงเหมือนเดิม — dropdown ประเภท/Lot แคบลงตามสายพันธุ์ที่เลือก (ไม่มีทางเลือกจนได้ผลว่าง) — **"ประเภทเนื้อเยื่อ: ทั้งหมด" =
+  รวมกิ่งพันธุ์+เมล็ด** (ค่าเริ่มต้นจึงเป็น 29.0%/1.52× ไม่ใช่ 33.7%/1.06× เดิม — สโคป "เฉพาะ Brance" เดิมอยู่ในคำอธิบายที่ผู้ใช้สั่งลบ;
+  แยกรายประเภทยังเห็นเป็นชิปใต้ค่าหลักเมื่อเลือกครอบคลุมทั้ง 2 ประเภท, เลือก "กิ่งพันธุ์" ได้ 33.7%/1.06× เป๊ะ) — Production tab ไม่แตะ —
+  ส่วน "R&D OUT-LAB" (Acclimatization/Hardening แยกเป็นหัวข้อของตัวเอง) ใน mockup **ยังไม่ได้ทำ** (ไม่อยู่ใน 4 ข้อที่สั่ง)
+  — **ข้อ 4 "อ้างอิง Process ที่เปลี่ยน":** กราฟระยะเวลาตาม Stage (R&D/Production) ใช้ `reportStages()` = วันสะสมตามแผน
+  (`dayStart+days`) จาก `PSL_PROCESS_PLAN.main` (Process 15 ขั้นใหม่), ชื่อขั้น 13–15 ตาม Process ใหม่, ตัดขั้นที่ 16 ออก — ตาราง KPI
+  ฝั่ง Production (Outdoor 7″ ขั้นที่ 15 / Commercial ขั้นที่ 16) และตัวเลขมิติ "ภาพรวม" (Process_PSL102_Data เดิม) **ยังไม่ได้เปลี่ยน**
+  เพราะต้องมีเป้า KPI ใหม่จากผู้ใช้
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed

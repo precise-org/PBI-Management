@@ -2185,11 +2185,28 @@
     // Real data here is sparse and non-contiguous (only isolated Stages have any Brance lots
     // tagged at all — see actuals.js's own header note), so "filled" means "has evidence for
     // this Stage specifically", not "reached and passed", and dots are never implied continuous.
+    // The stage list follows the CURRENT Main Process (BU102/process-plan.js, generated from the
+    // Process Excel — 15 steps since 2026-09-30): planned cumulative days = that step's dayStart +
+    // days, steps 13-15 take their new names (ลงตะกร้า / ถุงดำ 3 นิ้ว / ถุงดำ 5 นิ้ว — matching the
+    // Main boxes the cycles seed renamed), and old step 16 (no longer in the Process) is dropped.
+    // The real-data side (rnd/production medians) is untouched. Without process-plan.js the
+    // original actuals.js list renders as before.
+    function reportStages(){
+      var plan = window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps;
+      if (!plan) return D.durationByStage;
+      var RENAMED = { '13': 1, '14': 1, '15': 1 };
+      return D.durationByStage.filter(function(s){ return plan[s.step]; }).map(function(s){
+        var p = plan[s.step], out = Object.assign({}, s);
+        out.planCumDays = s.isStart ? 0 : (s.step === '10A' ? null : p.dayStart + p.days);
+        if (RENAMED[s.step]) out.label = 'ขั้นที่ ' + s.step + ' — ' + p.stage;
+        return out;
+      });
+    }
     function durationChart(host, dept){
       if (!host) return;
       var furthestId = D.productionActualProgress && D.productionActualProgress.furthestRealStage;
       var deptLabel = dept === 'rnd' ? 'R&D' : 'Production';
-      var html = D.durationByStage.map(function(s){
+      var html = reportStages().map(function(s){
         // presence of the key (not its value) is what says a stage is in this department's
         // scope at all — a stage with no node for this dept in the real swimlane (e.g. 1-4
         // have no Production box, 14-16 have no R&D box) omits the key entirely; `null` means
@@ -2256,8 +2273,8 @@
     // range (ขั้นที่ 1-9, matching the KPI table's "เกิดขึ้นที่ขั้นตอน: ขั้นที่ 1-9" row) so the axis
     // never depends on which steps happen to have data yet. Per the user's explicit correction to
     // an earlier by-cause version ("ให้วางข้อมูลกราฟตาม KPI ไม่วางตามข้อมูลที่มี...อันไหนไม่มีข้อมูลก็ให้
-    // เว้นไปก่อน"): only step 1 gets a real bar (BU102_PROGRESS.rnd.byType.Brance.init.pctContaminated,
-    // 34.5% — the one per-step number in the source data that's cleanly attributable to a single
+    // เว้นไปก่อน"): only step 1 gets a real bar (contaminated ÷ started at initial culture for the
+    // lots the R&D IN-LAB filters selected — 34.5% for all Brance lots — the one per-step number in the source data that's cleanly attributable to a single
     // numbered step; steps 2 and 6 only have a 'state' tag on the Transfer sheet, and that tag is
     // NOT reliably tied to sequence position — see durationNote — so they render as an explicit
     // "ยังไม่มีข้อมูล" placeholder rather than a guessed value). The single dashed line is the ONE
@@ -2265,16 +2282,16 @@
     // treatment, and the Oprins-table fix's same non-additive principle) — it is not a per-step
     // budget, so a step's real bar (34.5%) can and does sit far above it without implying the
     // other 8 steps also get a 5% allowance each.
-    function renderContaminationByStepChart(host, badgeEl){
+    function renderContaminationByStepChart(host, badgeEl, agg){
       if (!host) return;
       var C = D.contaminationCumulative;
-      var branceInit = window.BU102_PROGRESS && window.BU102_PROGRESS.rnd &&
-        window.BU102_PROGRESS.rnd.byType && window.BU102_PROGRESS.rnd.byType.Brance &&
-        window.BU102_PROGRESS.rnd.byType.Brance.init;
-      var step1Pct = branceInit ? branceInit.pctContaminated : null;
+      // step 1 = contaminated ÷ started at initial culture for the lots the R&D IN-LAB filters
+      // selected (agg from aggLots(); same 34.5% as BU102_PROGRESS's Brance figure when the
+      // selection is every Brance lot)
+      var step1Pct = agg && agg.started > 0 ? Math.round(agg.initCont / agg.started * 1000) / 10 : null;
       var steps = [1,2,3,4,5,6,7,8,9].map(function(n){
         return n === 1 && step1Pct != null
-          ? { step: n, pct: step1Pct, bottles: branceInit.contaminated, total: branceInit.started }
+          ? { step: n, pct: step1Pct, bottles: agg.initCont, total: agg.started }
           : { step: n, pct: null };
       });
       var maxVal = Math.max(C.planPct, step1Pct || 0);
@@ -2297,7 +2314,7 @@
         }
         var x = cx - barW / 2, y = yFor(s.pct), h = baseline - y;
         return '<rect class="mini-chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" fill="#9B2C2C">' +
-            '<title>ขั้นที่ ' + s.step + ': ' + s.pct + '% (' + num(s.bottles) + ' จาก ' + num(s.total) + ' ขวดตั้งต้น, กิ่งพันธุ์)</title></rect>' +
+            '<title>ขั้นที่ ' + s.step + ': ' + s.pct + '% (' + num(s.bottles) + ' จาก ' + num(s.total) + ' ขวดตั้งต้น, ' + esc(agg.scope) + ')</title></rect>' +
           '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + s.pct + '%</text>' +
           '<text class="mini-chart-xlabel" x="' + cx.toFixed(1) + '" y="' + (H - 12).toFixed(1) + '" text-anchor="middle">ขั้นที่ ' + s.step + '</text>';
       }).join('');
@@ -2331,9 +2348,10 @@
     // Sub-Culture round* to transition from (its input comes from step 4, a media-change step, not
     // a Sub-Culture round) — it is deliberately left out of this transition-based chart entirely,
     // matching the exact 4 transitions the user listed (not padded with a 5th "→ round 1" bar).
-    function renderMultiplicationTrendChart(host, badgeEl){
+    function renderMultiplicationTrendChart(host, badgeEl, agg){
       if (!host) return;
       var M = D.multiplicationRate;
+      var allRounds = (agg && agg.rounds) || [];
       var TRANSITIONS = [
         { state: '6', from: 1, to: 2 },
         { state: '7', from: 2, to: 3 },
@@ -2341,7 +2359,7 @@
         { state: '9', from: 4, to: 5 }
       ];
       var steps = TRANSITIONS.map(function(t){
-        var rows = (M.byRound || []).filter(function(r){ return r.state === t.state; });
+        var rows = allRounds.filter(function(r){ return r.state === t.state; });
         if (!rows.length) return { from: t.from, to: t.to, rate: null };
         var b = rows.reduce(function(s, r){ return s + r.before; }, 0);
         var a = rows.reduce(function(s, r){ return s + r.after; }, 0);
@@ -2367,7 +2385,7 @@
         }
         var x = cx - barW / 2, y = yFor(s.rate), h = baseline - y;
         return '<rect class="mini-chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" fill="#9B2C2C">' +
-            '<title>' + label + ': ' + s.rate + '× — ' + s.before + '→' + s.after + ' ขวด (' + s.n + ' รอบ, กิ่งพันธุ์)</title></rect>' +
+            '<title>' + label + ': ' + s.rate + '× — ' + s.before + '→' + s.after + ' ขวด (' + s.n + ' รอบ, ' + esc(agg.scope) + ')</title></rect>' +
           '<text class="mini-chart-bar-label" x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + s.rate + '×</text>' + xlabel;
       }).join('');
       var targetY = yFor(M.planX);
@@ -2377,11 +2395,11 @@
         '<text class="mini-chart-target-label" x="' + (W - padR) + '" y="' + (targetY - 5).toFixed(1) + '" text-anchor="end">เป้าหมายต่อรอบ (' + M.planX + '×)</text>' +
         bars +
         '</svg>' +
-        '<p class="chart-empty-note">เส้นประ = รอบที่ยังไม่มีข้อมูลจริงของสายกิ่งพันธุ์ — แต่ละแท่งคืออัตราขยายพันธุ์ตอนย้ายจากรอบก่อนหน้าไปรอบถัดไป (ไม่ใช่ค่าของรอบใดรอบหนึ่งลอยๆ) เป้าหมาย ≥' + M.planX + '× บังคับใช้แยกทุกรอบตามที่ WI-102-05 ถึง WI-102-09 แต่ละใบระบุไว้ · สายเมล็ด (Seed) ในขอบเขตรอบ Sub-Culture 1–5 เดียวกันนี้ได้ ' + M.seed.actualX + '× รวม (' + num(M.seed.stagedBefore) + '→' + num(M.seed.stagedAfter) + ' ขวด, ' + M.seed.stagedRounds + ' รอบ) ดูการ์ดด้านบน</p>';
+        '<p class="chart-empty-note">เส้นประ = รอบที่ยังไม่มีข้อมูลจริงในล็อตที่เลือก — แต่ละแท่งคืออัตราขยายพันธุ์ตอนย้ายจากรอบก่อนหน้าไปรอบถัดไป (ไม่ใช่ค่าของรอบใดรอบหนึ่งลอยๆ) เป้าหมาย ≥' + M.planX + '× บังคับใช้แยกทุกรอบตามที่ WI-102-05 ถึง WI-102-09 แต่ละใบระบุไว้</p>';
       if (badgeEl) {
-        var ok = M.actualX >= M.planX;
-        badgeEl.className = 'chart-badge ' + (ok ? 'is-ok' : 'is-off');
-        badgeEl.textContent = 'เป้าหมายต่อรอบ ≥' + M.planX + '× (เฉลี่ยจริง ' + M.actualX + '×)';
+        var avg = agg && agg.multRate;
+        badgeEl.className = 'chart-badge ' + (avg == null ? 'is-check' : (avg >= M.planX ? 'is-ok' : 'is-off'));
+        badgeEl.textContent = 'เป้าหมายต่อรอบ ≥' + M.planX + '×' + (avg == null ? ' (ยังไม่มีข้อมูลจริง)' : ' (เฉลี่ยจริง ' + avg + '×)');
       }
     }
 
@@ -2411,35 +2429,126 @@
       // in their follow-up screenshot, asking for "this format" — a single plain value matching
       // the reference card, not a combined total) while leaving the two-tag breakdown row below
       // (outside that red box) untouched from the prior combined-headline revision.
-      var C = D.contaminationCumulative;
-      var cBranceOk = C.actualPct <= C.planPct, cSeedOk = C.seed.actualPct <= C.planPct;
-      var rndContamCard = kpiDashCard(rndHost, {
-        title: 'Contamination', step: 'ขั้นที่ 1–9', plan: '≤ ' + C.planPct + '%',
-        actualHtml: esc(C.actualPct + '%'), actualClass: cBranceOk ? 'is-ok' : 'is-off',
-        secondaryHtml: secondaryTypeChip('กิ่งพันธุ์ (Brance)', C.actualPct + '%', cBranceOk) +
-          secondaryTypeChip('เมล็ด (Seed)', C.seed.actualPct + '%', cSeedOk),
-        verdict: cBranceOk ? 'ok' : 'off',
-        note: 'เสีย ' + num(A.losses.totalLost) + ' จาก ' + num(A.losses.totalHandled) + ' ขวดที่ผ่านมือ'
-      });
-      rndContamCard.title = 'กิ่งพันธุ์: ' + C.note + ' | เมล็ด: ' + C.seed.note;
-      var M = D.multiplicationRate;
-      var mBranceOk = M.actualX >= M.planX, mSeedOk = M.seed.actualX >= M.planX;
-      var rndMultCard = kpiDashCard(rndHost, {
-        title: 'Multiplication Rate', step: 'ขั้นที่ 5–9', plan: '≥ ' + M.planX + ' เท่า',
-        actualHtml: esc(M.actualX + '×'), actualClass: mBranceOk ? 'is-ok' : 'is-off',
-        secondaryHtml: secondaryTypeChip('กิ่งพันธุ์ (Brance)', M.actualX + '×', mBranceOk) +
-          secondaryTypeChip('เมล็ด (Seed)', M.seed.actualX + '×', mSeedOk),
-        verdict: mBranceOk ? 'ok' : 'off',
-        note: num(A.transfer.stagedBefore) + '→' + num(A.transfer.stagedAfter) + ' ขวด (' + A.transfer.stagedRounds + ' รอบ)'
-      });
-      rndMultCard.title = 'กิ่งพันธุ์: ' + M.note + ' | เมล็ด: ' + M.seed.note;
-      survivalDashCard(rndHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
-      survivalDashCard(rndHost, 'Rooting', D.rootingRate, '>=', 'ขั้นที่ 10B');
-      survivalDashCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
-      survivalDashCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
+      // ---- R&D IN-LAB filters (สายพันธุ์ / ประเภทเนื้อเยื่อ / Lot) ----
+      // Every number on the 6 cards + 2 charts is recomputed from window.BU102_LOTS (lot-actuals.js,
+      // one record per Preparation ID, generated from the same Excel with the same formulas as
+      // actuals.js — so "every Brance lot" reproduces 33.7% / 1.06× exactly). "ทั้งหมด" on the
+      // type filter really means both types pooled (the old page-wide "Type = Brance only" scope
+      // lived in the subtitle the user asked to remove); the per-type split stays visible as the
+      // two secondary chips whenever the selection spans both types.
+      var LOTS = window.BU102_LOTS || [];
+      var TYPE_LABEL = { Brance: 'กิ่งพันธุ์ (Brance)', Seed: 'เมล็ด (Seed)' };
+      function varietyKey(l){ return l.v + '|' + l.th; }
+      function varietyLabel(l){ return l.th && l.th !== '-' ? l.th + ' — ' + l.v : l.v; }
+      function aggLots(ls, scope){
+        var g = { lots: ls.length, scope: scope, started: 0, initCont: 0, handled: 0, lost: 0,
+                  rb: 0, ra: 0, rounds: [], rootLots: 0, delivered: 0 };
+        ls.forEach(function(l){
+          g.started += l.s; g.initCont += l.ic; g.handled += l.s + l.h; g.lost += l.ic + l.tc + l.d;
+          g.rootLots += l.rt; g.delivered += l.dl;
+          l.r.forEach(function(r){ g.rb += r[1]; g.ra += r[2]; g.rounds.push({ state: r[0], before: r[1], after: r[2] }); });
+        });
+        g.contPct = g.handled > 0 ? Math.round(g.lost / g.handled * 1000) / 10 : null;
+        g.multRate = g.rb > 0 ? Math.round(g.ra / g.rb * 100) / 100 : null;
+        return g;
+      }
+      var fVar = document.getElementById('rnd-filter-variety');
+      var fType = document.getElementById('rnd-filter-type');
+      var fLot = document.getElementById('rnd-filter-lot');
+      function fillSelect(sel, prefix, items, keep){
+        if (!sel) return;
+        var cur = keep ? sel.value : '';
+        sel.innerHTML = '<option value="">' + esc(prefix) + ': ทั้งหมด</option>' + items.map(function(it){
+          return '<option value="' + esc(it.value) + '">' + esc(prefix + ': ' + it.label) + '</option>';
+        }).join('');
+        sel.value = items.some(function(it){ return it.value === cur; }) ? cur : '';
+      }
+      function uniq(list, keyFn, labelFn){
+        var seen = {}, out = [];
+        list.forEach(function(l){ var k = keyFn(l); if (!seen[k]) { seen[k] = 1; out.push({ value: k, label: labelFn(l) }); } });
+        return out.sort(function(x, y){ return x.label.localeCompare(y.label, 'th'); });
+      }
+      function syncFilterOptions(){
+        // type + lot lists narrow to what the variety (and type) selection still contains, so no
+        // combination can leave the cards with an empty selection
+        var v = fVar ? fVar.value : '';
+        var byVar = LOTS.filter(function(l){ return !v || varietyKey(l) === v; });
+        fillSelect(fType, 'เลือกประเภทเนื้อเยื่อ', ['Brance', 'Seed'].filter(function(t){
+          return byVar.some(function(l){ return l.t === t; });
+        }).map(function(t){ return { value: t, label: TYPE_LABEL[t] }; }), true);
+        var t = fType ? fType.value : '';
+        fillSelect(fLot, 'เลือก Lot', byVar.filter(function(l){ return !t || l.t === t; }).map(function(l){
+          return { value: l.id, label: l.id };
+        }), true);
+      }
+      function selectedLots(){
+        var v = fVar ? fVar.value : '', t = fType ? fType.value : '', id = fLot ? fLot.value : '';
+        return LOTS.filter(function(l){
+          return (!v || varietyKey(l) === v) && (!t || l.t === t) && (!id || l.id === id);
+        });
+      }
+      function renderRndInLab(){
+        var ls = selectedLots();
+        var id = fLot ? fLot.value : '', t = fType ? fType.value : '';
+        var scope = id ? 'Lot ' + id : (t ? TYPE_LABEL[t] : 'ทุกประเภท');
+        var all = aggLots(ls, scope);
+        var types = ['Brance', 'Seed'].filter(function(tp){ return ls.some(function(l){ return l.t === tp; }); });
+        var byType = {};
+        types.forEach(function(tp){ byType[tp] = aggLots(ls.filter(function(l){ return l.t === tp; }), TYPE_LABEL[tp]); });
+        var split = types.length > 1;
+        rndHost.innerHTML = '';
 
-      renderContaminationByStepChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'));
-      renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'));
+        var C = D.contaminationCumulative;
+        var cOk = all.contPct != null && all.contPct <= C.planPct;
+        var rndContamCard = kpiDashCard(rndHost, {
+          title: 'Contamination', step: 'ขั้นที่ 1–9', plan: '≤ ' + C.planPct + '%',
+          actualHtml: esc(all.contPct == null ? 'ยังไม่มีข้อมูลจริง' : all.contPct.toFixed(1) + '%'),
+          actualClass: all.contPct == null ? 'is-check' : (cOk ? 'is-ok' : 'is-off'),
+          secondaryHtml: split ? types.map(function(tp){
+            var g = byType[tp]; return secondaryTypeChip(TYPE_LABEL[tp], g.contPct.toFixed(1) + '%', g.contPct <= C.planPct);
+          }).join('') : null,
+          verdict: all.contPct == null ? 'none' : (cOk ? 'ok' : 'off'),
+          note: all.contPct == null ? null : 'เสีย ' + num(all.lost) + ' จาก ' + num(all.handled) + ' ขวดที่ผ่านมือ (' + num(all.lots) + ' ล็อต)'
+        });
+        rndContamCard.title = A.losses.formula;
+
+        var M = D.multiplicationRate;
+        var mOk = all.multRate != null && all.multRate >= M.planX;
+        var rndMultCard = kpiDashCard(rndHost, {
+          title: 'Multiplication Rate', step: 'ขั้นที่ 5–9', plan: '≥ ' + M.planX + ' เท่า',
+          actualHtml: esc(all.multRate == null ? 'ยังไม่มีข้อมูลจริง' : all.multRate + '×'),
+          actualClass: all.multRate == null ? 'is-check' : (mOk ? 'is-ok' : 'is-off'),
+          secondaryHtml: split ? types.map(function(tp){
+            var g = byType[tp];
+            return secondaryTypeChip(TYPE_LABEL[tp], g.multRate == null ? 'ไม่มีข้อมูล' : g.multRate + '×',
+              g.multRate == null ? null : g.multRate >= M.planX);
+          }).join('') : null,
+          verdict: all.multRate == null ? 'none' : (mOk ? 'ok' : 'off'),
+          note: all.multRate == null ? null : num(all.rb) + '→' + num(all.ra) + ' ขวด (' + all.rounds.length + ' รอบ)'
+        });
+        rndMultCard.title = A.transfer.rateNote;
+
+        survivalDashCard(rndHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
+        // the Rooting card's "lots that reached 10B" line follows the selection too
+        var rootField = Object.assign({}, D.rootingRate, { seed: null });
+        if (all.rootLots > 0) rootField.seed = Object.assign({}, D.rootingRate.seed || {},
+          { lotsReaching10B: all.rootLots, deliveredBottles: all.delivered });
+        survivalDashCard(rndHost, 'Rooting', rootField, '>=', 'ขั้นที่ 10B');
+        survivalDashCard(rndHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
+        survivalDashCard(rndHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
+
+        renderContaminationByStepChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'), all);
+        renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'), all);
+      }
+      fillSelect(fVar, 'เลือกสายพันธุ์', uniq(LOTS, varietyKey, varietyLabel), false);
+      syncFilterOptions();
+      [fVar, fType, fLot].forEach(function(sel){
+        if (sel) sel.addEventListener('change', function(){
+          if (sel !== fLot) syncFilterOptions();
+          renderRndInLab();
+        });
+      });
+      renderRndInLab();
 
       durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
       durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');

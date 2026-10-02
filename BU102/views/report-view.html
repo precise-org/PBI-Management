@@ -314,15 +314,20 @@
     </div>
 
     <div id="repsubtab-rnd" hidden>
-      <div class="rnd-dash-header">
-        <div>
-          <h2 class="rnd-dash-title">R&amp;D Dashboard</h2>
-          <p class="rnd-dash-sub">ระบบตรวจสอบและติดตามประสิทธิภาพขั้นตอนการผลิตและเพาะเลี้ยงเนื้อเยื่อไผ่ (เฉพาะล็อตที่ Type = Brance)</p>
-        </div>
+      <div class="rnd-dash-header is-compact">
+        <h2 class="rnd-dash-title">R&amp;D IN-LAB</h2>
         <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('rnd')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           ดูตาราง KPI
         </button>
+      </div>
+
+      <!-- ตัวกรองรายล็อต — ตัวเลือกสร้างจาก window.BU102_LOTS (lot-actuals.js) ใน flow-engine.js;
+           เปลี่ยนค่าแล้วการ์ดและกราฟ 2 อันด้านล่างคำนวณใหม่จากล็อตที่ตรงเงื่อนไข -->
+      <div class="rnd-filter-row" id="rnd-filter-row">
+        <select id="rnd-filter-variety" class="dept-focus-select psl-select" aria-label="เลือกสายพันธุ์"><option value="">เลือกสายพันธุ์: ทั้งหมด</option></select>
+        <select id="rnd-filter-type" class="dept-focus-select psl-select" aria-label="เลือกประเภทเนื้อเยื่อ"><option value="">เลือกประเภทเนื้อเยื่อ: ทั้งหมด</option></select>
+        <select id="rnd-filter-lot" class="dept-focus-select psl-select" aria-label="เลือก Lot"><option value="">เลือก Lot: ทั้งหมด</option></select>
       </div>
 
       <div class="kpi-dash-grid" id="rnd-compare"></div>
