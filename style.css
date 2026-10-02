@@ -1050,9 +1050,9 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .rnd-outlab-head{margin-top:28px;}
 /* "ดูตาราง KPI" stays on screen while scrolling the tab: a zero-height sticky wrapper spanning the
    whole tab panel (sticky inside the short header row would stop at the header's bottom) */
-.kpi-table-sticky{position:sticky; top:calc(var(--app-header-h, 72px) - 4px); height:0; z-index:15;
+.kpi-table-sticky{position:sticky; top:calc(var(--app-header-h, 72px) - 4px); height:0; z-index:15; align-items:flex-start;
   display:flex; justify-content:flex-end; pointer-events:none;}
-.kpi-table-sticky .btn-kpi-table{margin-top:18px; pointer-events:auto; box-shadow:0 4px 14px rgba(22,35,58,.18);}
+.kpi-table-sticky .btn-kpi-table{margin-top:18px; pointer-events:auto;}
 .kpi-table-sticky + .rnd-dash-header{min-height:38px;}
 /* Stage Information — vertical list of the Process's stages; a row opens into its lots */
 .stage-info-note{margin:6px 0 0;}
