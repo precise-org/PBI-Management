@@ -111,7 +111,33 @@ def build_plan(wb):
     plan = {}
     for dept, sheet in SHEETS:
         plan[dept] = {'sheet': sheet, 'steps': read_sheet(wb[sheet], dept != 'main'), 'summary': summary.get(dept)}
+    align_summary_to_sheets(plan)
     return plan
+
+
+def align_summary_to_sheets(plan):
+    # The user's rule (2026-10-02, "ให้ยึดเลขตามในแท็บC2"): when the สรุป16-ตอน tab disagrees with
+    # a cycle's own sheet, the cycle sheet wins. Concretely: a cycle's output (stock = production,
+    # 50/50 split) is its sheet's 10B yield, and the next cycle's input is that same number, with
+    # its batch count recomputed by the summary's own formula (input ÷ 220 per batch). This only
+    # touches cells that actually disagree (C2 → C3 in Process_LAB_R1: 734,424 vs sheet 743,424).
+    order = [d for d, _ in SHEETS]
+    for i, dept in enumerate(order):
+        sm = plan[dept].get('summary')
+        yq = plan[dept]['steps'].get('10B', {}).get('yieldQty')
+        if dept == 'main' or not sm or yq is None:
+            continue
+        old = sm['stockQty']
+        if sm['stockQty'] != sm['productionQty'] or old == yq:
+            continue
+        sm['stockQty'] = sm['productionQty'] = yq
+        sm['sheetOverride'] = 'stock/production %s → %s ตามแท็บ %s' % (old, yq, plan[dept]['sheet'])
+        if i + 1 < len(order):
+            nxt = plan[order[i + 1]].get('summary')
+            if nxt and nxt['inputQty'] == old:
+                nxt['inputQty'] = yq
+                nxt['inputBatch'] = yq / 220
+                nxt['sheetOverride'] = 'input %s → %s ตามแท็บ %s' % (old, yq, plan[dept]['sheet'])
 
 
 def q(v):

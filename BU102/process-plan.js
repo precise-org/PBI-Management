@@ -531,12 +531,13 @@ window.PSL_PROCESS_PLAN = {
   "summary": {
    "inputBatch": 844.8,
    "inputQty": 185856,
-   "stockQty": 734424,
+   "stockQty": 743424,
    "stockShare": 0.5,
-   "productionQty": 734424,
+   "productionQty": 743424,
    "days": 388,
    "months": 12.933333333333334,
-   "years": 1.063013698630137
+   "years": 1.063013698630137,
+   "sheetOverride": "stock/production 734424 → 743424 ตามแท็บ 16-ตอนC2"
   }
  },
  "c3": {
@@ -688,14 +689,15 @@ window.PSL_PROCESS_PLAN = {
    }
   },
   "summary": {
-   "inputBatch": 3338.2909090909093,
-   "inputQty": 734424,
+   "inputBatch": 3379.2,
+   "inputQty": 743424,
    "stockQty": 594739.2,
    "stockShare": 0.1,
    "productionQty": 5352652.8,
    "days": 388,
    "months": 12.933333333333334,
-   "years": 1.063013698630137
+   "years": 1.063013698630137,
+   "sheetOverride": "input 734424 → 743424 ตามแท็บ 16-ตอนC2"
   }
  }
 };
