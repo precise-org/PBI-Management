@@ -2179,12 +2179,6 @@
       var card = compareCard(host, label, planText, actualText, lines.join('<br>') || null, null, verdict);
       if (field.note) card.title = field.seed ? field.note + ' | ' + field.seed.note : field.note;
     }
-    // one horizontal step per Stage: what it is (label), whether real Brance-lot data ever
-    // reached it (dot filled vs hollow), and — for the one step with the deepest real evidence —
-    // a highlighted ring, so "ทำถึงจุดไหนจริง" reads at a glance instead of scanning a table.
-    // Real data here is sparse and non-contiguous (only isolated Stages have any Brance lots
-    // tagged at all — see actuals.js's own header note), so "filled" means "has evidence for
-    // this Stage specifically", not "reached and passed", and dots are never implied continuous.
     // The stage list follows the CURRENT Main Process (BU102/process-plan.js, generated from the
     // Process Excel — 15 steps since 2026-09-30): planned cumulative days = that step's dayStart +
     // days, steps 13-15 take their new names (ลงตะกร้า / ถุงดำ 3 นิ้ว / ถุงดำ 5 นิ้ว — matching the
@@ -2202,73 +2196,6 @@
         return out;
       });
     }
-    function durationChart(host, dept){
-      if (!host) return;
-      var furthestId = D.productionActualProgress && D.productionActualProgress.furthestRealStage;
-      var deptLabel = dept === 'rnd' ? 'R&D' : 'Production';
-      var html = reportStages().map(function(s){
-        // presence of the key (not its value) is what says a stage is in this department's
-        // scope at all — a stage with no node for this dept in the real swimlane (e.g. 1-4
-        // have no Production box, 14-16 have no R&D box) omits the key entirely; `null` means
-        // the stage IS this dept's own work but no real Brance-lot evidence reached it yet.
-        var inScope = s.isStart || Object.prototype.hasOwnProperty.call(s, dept);
-        var label = String(s.label).replace(/^ขั้นที่\s*\S+\s*—\s*/, '');
-        if (!inScope) {
-          return '<div class="spc-step is-outscope">' +
-            '<div class="spc-marker"></div>' +
-            '<div class="spc-body">' +
-              '<div class="spc-step-no">ขั้นที่ ' + esc(s.step) + '</div>' +
-              '<div class="spc-label">' + esc(label) + '</div>' +
-              '<div class="spc-plan">อยู่นอกขอบเขตของ ' + deptLabel + '</div>' +
-            '</div>' +
-          '</div>';
-        }
-        var d = s[dept];
-        var hasActual = s.isStart || !!d;
-        var isFurthest = !s.isStart && s.step === furthestId && !!d;
-        var planText = s.isStart ? 'จุดเริ่มต้นกระบวนการ'
-          : (s.planCumDays == null ? 'แผน: ไม่ระบุวันสะสม' : 'แผน: ' + s.planCumDays + ' วัน (สะสม)');
-        var actualHtml = s.isStart ? '' :
-          '<div class="spc-actual' + (d ? ' is-ok' : ' is-none') + '">' +
-            (d ? 'จริง ' + d.medianDays + ' วัน (พิสัย ' + d.minDays + '–' + d.maxDays + ', n=' + d.n + ')' : 'ยังไม่มีข้อมูลจริง') +
-          '</div>';
-        return '<div class="spc-step' + (hasActual ? ' is-actual' : '') + (isFurthest ? ' is-furthest' : '') + '">' +
-          '<div class="spc-marker"></div>' +
-          '<div class="spc-body">' +
-            '<div class="spc-step-no">ขั้นที่ ' + esc(s.step) + '</div>' +
-            '<div class="spc-label">' + esc(label) + '</div>' +
-            '<div class="spc-plan">' + planText + '</div>' +
-            actualHtml +
-          '</div>' +
-        '</div>';
-      }).join('');
-      host.innerHTML = '<div class="spc-row">' + html + '</div>';
-    }
-    // the compact "ผลกล้า/ผลผลิต" readout appended under each chart — R&D's output is what it
-    // delivers to Production (bottles); Production's is the seedling count at the final Stage.
-    // Both numbers already exist in byDeptReport (computed and explained in actuals.js) — this
-    // just surfaces them next to the chart instead of only in the separate compare-cards below.
-    function durationOutcome(host, dept){
-      if (!host) return;
-      var badge, planText, actualHtml;
-      if (dept === 'rnd') {
-        var dl = D.deliveryToProduction;
-        badge = 'ผลผลิตส่งมอบ Production';
-        planText = 'เป้าตามแผน ≈ ' + num(dl.targetPerMonthApprox) + ' ขวด/เดือน';
-        actualHtml = '<span class="spc-outcome-actual' + (dl.actualCumulativeBottles > 0 ? ' is-ok' : ' is-none') + '">จริงสะสม ' +
-          num(dl.actualCumulativeBottles) + ' ขวด</span>';
-      } else {
-        var pp = D.productionActualProgress, fs = D.finalStageTarget;
-        badge = 'ผลกล้าที่ได้ (Stage สุดท้าย)';
-        planText = 'เป้าตามแผน ≈ ' + num(fs.perCycleSeedlings) + ' กล้า/รอบ';
-        actualHtml = pp.hasReachedHandoff
-          ? '<span class="spc-outcome-actual is-ok">จริง ' + num(pp.estSeedlings) + ' กล้า</span>'
-          : '<span class="spc-outcome-actual is-none">ยังไม่มีข้อมูลจริงถึงจุดนี้ — ไกลสุด: ' + esc(pp.furthestRealStageLabel) + '</span>';
-      }
-      host.innerHTML = '<span class="spc-outcome-badge">' + badge + '</span>' +
-        '<div class="spc-outcome-body"><span class="spc-outcome-plan">' + planText + '</span>' + actualHtml + '</div>';
-    }
-
     // Contamination bar chart for the R&D Dashboard — laid out by the KPI's OWN defined step
     // range (ขั้นที่ 1-9, matching the KPI table's "เกิดขึ้นที่ขั้นตอน: ขั้นที่ 1-9" row) so the axis
     // never depends on which steps happen to have data yet. Per the user's explicit correction to
@@ -2403,6 +2330,127 @@
       }
     }
 
+    // ---------- Stage Information (both tabs) ----------
+    // Vertical list of the CURRENT Process's stages for one department; each row says how many lots
+    // and bottles sit in that stage right now (from BU102_LOTS[].pos — the "ล่าสุด" Transfer rows,
+    // every Rooting row, and step 1 for never-transferred lots, see gen_lot_actuals.py) and opens
+    // into a per-lot table: variety, type, medium, bottles started / remaining, days in the stage
+    // (counted to today) and days left before the next change per the plan's stage duration
+    // (PSL_PROCESS_PLAN.main.steps[step].days). Empty stages stay listed (laid out by Process, not
+    // by whatever data exists).
+    var stageInfoOpen = { rnd: {}, production: {} };
+    var TYPE_LABEL = { Brance: 'กิ่งพันธุ์ (Brance)', Seed: 'เมล็ด (Seed)' };
+    function thDate(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
+    function daysBetween(fromIso, toDate){
+      var f = new Date(fromIso + 'T00:00:00');
+      return Math.round((toDate - f) / 86400000);
+    }
+    function renderStageInfo(dept, lots){
+      var host = document.getElementById(dept + '-stage-info');
+      var noteEl = document.getElementById(dept + '-stage-info-note');
+      if (!host) return;
+      var plan = (window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps) || {};
+      var posDept = dept === 'rnd' ? 'rd' : 'prod';
+      var stages = reportStages().filter(function(s){
+        return dept === 'rnd' ? (s.isStart || Object.prototype.hasOwnProperty.call(s, 'rnd'))
+                              : Object.prototype.hasOwnProperty.call(s, 'production');
+      });
+      var now = new Date(); var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var byStage = {};
+      lots.forEach(function(l){
+        (l.pos || []).forEach(function(p){
+          if (p[1] !== posDept) return;
+          (byStage[p[0]] = byStage[p[0]] || []).push({ lot: l, stage: p[0], bottles: p[2], since: p[3], medium: p[4], delivered: p[5] });
+        });
+      });
+      var open = stageInfoOpen[dept];
+      host.innerHTML = stages.map(function(s){
+        var rows = (byStage[s.step] || []).slice().sort(function(a, b){ return (a.since || '') < (b.since || '') ? -1 : 1; });
+        var lotIds = {}; rows.forEach(function(r){ lotIds[r.lot.id] = 1; });
+        var nLots = Object.keys(lotIds).length;
+        var nBottles = rows.reduce(function(t, r){ return t + r.bottles; }, 0);
+        var planDays = plan[s.step] && plan[s.step].days;
+        var overdueLots = {};
+        var body = rows.map(function(r){
+          var future = r.since && new Date(r.since + 'T00:00:00') > today;
+          var inDays = r.since ? daysBetween(r.since, today) : null;
+          var dueHtml;
+          if (r.delivered && r.delivered >= r.bottles) dueHtml = '<span class="stage-info-due">ส่งมอบแล้วทั้งหมด</span>';
+          else if (!planDays) dueHtml = '<span class="stage-info-muted">' + (s.step === '10A' ? 'วนกลับขั้นที่ 6 (ไม่มีกำหนดเปลี่ยน)' : 'ไม่มีระยะเวลาตามแผน') + '</span>';
+          else if (inDays == null || future) dueHtml = '<span class="stage-info-muted">—</span>';
+          else {
+            var left = planDays - inDays;
+            if (left < 0) overdueLots[r.lot.id] = 1;
+            dueHtml = left < 0 ? '<span class="stage-info-due is-late">เลยกำหนด ' + num(-left) + ' วัน</span>'
+              : '<span class="stage-info-due' + (left <= 7 ? ' is-soon' : '') + '">' + (left === 0 ? 'ครบกำหนดวันนี้' : 'อีก ' + num(left) + ' วัน') + '</span>';
+          }
+          var inHtml = !r.since ? '—'
+            : future ? '<span class="stage-info-due is-late">วันที่บันทึก ' + thDate(r.since) + ' เกินวันนี้</span>'
+            : num(inDays) + ' วัน<br><span class="stage-info-muted">ตั้งแต่ ' + thDate(r.since) + '</span>';
+          var variety = r.lot.th && r.lot.th !== '-' ? esc(r.lot.th) + '<br><span class="stage-info-muted">' + esc(r.lot.v) + '</span>' : esc(r.lot.v);
+          return '<tr><td class="mono">' + esc(r.lot.id) + '</td><td>' + variety + '</td><td>' + esc(TYPE_LABEL[r.lot.t] || r.lot.t) + '</td>' +
+            '<td>' + esc(r.medium || r.lot.md || '—') + '</td>' +
+            '<td class="num">' + num(r.lot.s) + '</td>' +
+            '<td class="num">' + num(r.bottles) + (r.delivered ? '<br><span class="stage-info-muted">ส่งมอบแล้ว ' + num(r.delivered) + '</span>' : '') + '</td>' +
+            '<td>' + inHtml + '</td><td>' + dueHtml + '</td></tr>';
+        }).join('');
+        var overdue = Object.keys(overdueLots).length;
+        var label = String(s.label).replace(/^ขั้นที่\s*\S+\s*—\s*/, '');
+        var isOpen = !!open[s.step] && rows.length;
+        return '<div class="stage-info-item' + (rows.length ? '' : ' is-empty') + (isOpen ? ' is-open' : '') + '" data-step="' + esc(s.step) + '">' +
+          '<button type="button" class="stage-info-row"' + (rows.length ? '' : ' disabled') + ' aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+            '<span class="stage-info-marker" aria-hidden="true"></span>' +
+            '<span class="stage-info-title"><span class="stage-info-no">ขั้นที่ ' + esc(s.step) + '</span>' +
+              '<span class="stage-info-name">' + esc(label) + '</span>' +
+              '<span class="stage-info-plan">' + (planDays ? 'ระยะเวลาตามแผน ' + planDays + ' วัน' : (s.step === '10A' ? 'วนกลับไปขั้นที่ 6' : '')) + '</span></span>' +
+            '<span class="stage-info-stats">' + (rows.length
+              ? '<span><b>' + num(nLots) + '</b> Lot</span><span><b>' + num(nBottles) + '</b> ขวด</span>' +
+                (overdue ? '<span class="stage-info-late-chip">เลยกำหนด ' + overdue + ' Lot</span>' : '')
+              : '<span class="stage-info-muted">ไม่มี Lot ในขั้นนี้</span>') + '</span>' +
+            (rows.length ? '<span class="stage-info-chev" aria-hidden="true">›</span>' : '') +
+          '</button>' +
+          (rows.length ? '<div class="stage-info-detail"' + (isOpen ? '' : ' hidden') + '><div class="table-wrap"><table class="rev-table report-table stage-info-table">' +
+            '<thead><tr><th>Lot</th><th>สายพันธุ์</th><th>ประเภทเนื้อเยื่อ</th><th>สูตรอาหารที่ใช้</th><th>เริ่มต้น (ขวด)</th><th>คงเหลือ (ขวด)</th><th>อยู่ในขั้นนี้</th><th>ควรเปลี่ยนใน</th></tr></thead>' +
+            '<tbody>' + body + '</tbody></table></div></div>' : '') +
+        '</div>';
+      }).join('');
+      host.querySelectorAll('.stage-info-row:not([disabled])').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var item = btn.parentNode, step = item.getAttribute('data-step');
+          var detail = item.querySelector('.stage-info-detail');
+          var nowOpen = detail.hidden;
+          detail.hidden = !nowOpen; item.classList.toggle('is-open', nowOpen);
+          btn.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+          open[step] = nowOpen;
+        });
+      });
+      if (noteEl) {
+        var meta = window.BU102_LOTS_META || {};
+        var dead = lots.filter(function(l){ return l.x === 'dead'; }).length;
+        var unknown = lots.filter(function(l){ return l.x === 'unknown'; }).length;
+        noteEl.innerHTML = 'นับจากบันทึกล่าสุดของแต่ละ Lot (แถวสถานะ "ล่าสุด" ในแท็บ Transfer, ทุกแถวในแท็บ Rooting และขั้นที่ 1 สำหรับ Lot ที่ยังไม่เคยเปลี่ยนอาหาร) — ' +
+          'ข้อมูลล่าสุด ' + thDate(meta.latestRecord) + ', นับวันถึงวันนี้ ' + thDate(today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2)) +
+          ' · "ควรเปลี่ยนใน" = ระยะเวลาตามแผนของขั้นนั้น (Process ปัจจุบัน) ลบด้วยจำนวนวันที่อยู่ในขั้นแล้ว' +
+          (dept === 'rnd' ? ' · ใช้ตัวกรองด้านบน' : '') +
+          (dead ? ' · ไม่นับ Lot ที่ตายหมด ' + dead + ' Lot' : '') +
+          (unknown ? ' · ข้อมูลไม่ระบุสถานะล่าสุด ' + unknown + ' Lot' : '') +
+          (meta.futureRecords && meta.futureRecords.length ? ' · พบวันที่บันทึกเกินวันนี้ (' + meta.futureRecords.map(thDate).join(', ') + ') ควรตรวจสอบข้อมูล' : '');
+      }
+    }
+    var TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    // delivered-to-Production per month for a set of lots: total ÷ months from the first to the last
+    // month that had a delivery (inclusive) — the Rooting sheet's "จำนวนส่งมอบ"
+    function deliveryStats(ls){
+      var total = 0, months = {};
+      ls.forEach(function(l){ total += l.dl || 0; Object.keys(l.dm || {}).forEach(function(m){ months[m] = 1; }); });
+      var keys = Object.keys(months).sort();
+      if (!total || !keys.length) return { total: total, perMonth: null };
+      var a = keys[0].split('-').map(Number), b = keys[keys.length - 1].split('-').map(Number);
+      var span = (b[0] - a[0]) * 12 + (b[1] - a[1]) + 1;
+      return { total: total, span: span, perMonth: Math.round(total / span),
+        range: TH_MONTH[a[1] - 1] + (span > 1 ? '–' + TH_MONTH[b[1] - 1] : '') + ' ' + b[0] };
+    }
+
     // ---------- R&D tab ----------
     // card order matches the 5-row "ฝั่ง R&D (ขั้นที่ 1-13)" KPI table above it exactly
     // (Contamination/True-to-type/Rooting/Acclimatization/Hardening) — Multiplication Rate is
@@ -2437,7 +2485,6 @@
       // lived in the subtitle the user asked to remove); the per-type split stays visible as the
       // two secondary chips whenever the selection spans both types.
       var LOTS = window.BU102_LOTS || [];
-      var TYPE_LABEL = { Brance: 'กิ่งพันธุ์ (Brance)', Seed: 'เมล็ด (Seed)' };
       function varietyKey(l){ return l.v + '|' + l.th; }
       function varietyLabel(l){ return l.th && l.th !== '-' ? l.th + ' — ' + l.v : l.v; }
       function aggLots(ls, scope){
@@ -2535,8 +2582,26 @@
           { lotsReaching10B: all.rootLots, deliveredBottles: all.delivered });
         survivalDashCard(rndHost, 'Rooting', rootField, '>=', 'ขั้นที่ 10B');
 
+        // ส่งมอบให้ Production — ย้ายขึ้นมาจากการ์ดท้ายแท็บ (รูปแบบเดียวกับ Contamination): ขวดที่ส่งมอบจากแท็บ
+        // Rooting เฉลี่ยต่อเดือน เทียบเป้าตามแผน (60% ของผลผลิตขั้นที่ 9 ≈ ขวด/เดือน — ค่าจากแผน ไม่ใช่ target ทางการ)
+        var DL = D.deliveryToProduction, dAll = deliveryStats(ls);
+        var dOk = dAll.perMonth != null && dAll.perMonth >= DL.targetPerMonthApprox;
+        var delivCard = kpiDashCard(rndHost, {
+          title: 'ส่งมอบให้ Production', step: 'ขั้นที่ 10B', plan: '≈ ' + num(DL.targetPerMonthApprox) + ' ขวด/เดือน',
+          actualHtml: esc(dAll.perMonth == null ? 'ยังไม่มีการส่งมอบ' : num(dAll.perMonth) + ' ขวด/เดือน'),
+          actualClass: dAll.perMonth == null ? 'is-check' : (dOk ? 'is-ok' : 'is-off'),
+          secondaryHtml: split ? types.map(function(tp){
+            var g = deliveryStats(ls.filter(function(l){ return l.t === tp; }));
+            return secondaryTypeChip(TYPE_LABEL[tp], num(g.total) + ' ขวด', g.perMonth == null ? null : g.perMonth >= DL.targetPerMonthApprox);
+          }).join('') : null,
+          verdict: dAll.perMonth == null ? 'none' : (dOk ? 'ok' : 'off'),
+          note: dAll.perMonth == null ? null : 'สะสม ' + num(dAll.total) + ' ขวด ใน ' + dAll.span + ' เดือน (' + dAll.range + ')'
+        });
+        delivCard.title = DL.targetNote;
+
         renderContaminationByStepChart(document.getElementById('rnd-contamination-cause-chart'), document.getElementById('rnd-contamination-chart-badge'), all);
         renderMultiplicationTrendChart(document.getElementById('rnd-multiplication-trend-chart'), document.getElementById('rnd-multiplication-chart-badge'), all);
+        renderStageInfo('rnd', ls);
       }
       // R&D OUT-LAB (ขั้นที่ 11–13, นอกห้อง LAB) — แยกเป็นหัวข้อของตัวเองใต้กราฟตาม mockup; ยังไม่มีข้อมูลจริง
       // รายล็อตถึงขั้นเหล่านี้ จึง render ครั้งเดียว ไม่ผูกกับตัวกรอง IN-LAB
@@ -2554,42 +2619,6 @@
         });
       });
       renderRndInLab();
-
-      durationChart(document.getElementById('rnd-duration-chart'), 'rnd');
-      durationOutcome(document.getElementById('rnd-duration-outcome'), 'rnd');
-      document.getElementById('rnd-duration-note').textContent = D.durationNote;
-
-      var dl = D.deliveryToProduction;
-      var delivHost = document.getElementById('rnd-delivery-compare');
-      compareCard(delivHost, 'ส่งมอบให้ Production (ขวด/เดือน, เฉลี่ย)',
-        '≈ ' + num(dl.targetPerMonthApprox) + ' ขวด/เดือน', num(dl.actualCumulativeBottles) + ' ขวด (สะสม)',
-        dl.actualByMonth.length ? dl.actualByMonth.map(function(m){ return m.month + ': ' + num(m.bottles) + ' ขวด'; }).join(' · ')
-                                 : 'ไม่มีเดือนไหนมีการส่งมอบเลย',
-        dl.targetNote, 'check');
-      document.getElementById('rnd-delivery-note').textContent = dl.actualNote;
-      document.getElementById('rnd-lotsize-note').innerHTML =
-        '<b>ขนาดล็อตเฉลี่ยของ R&D:</b> ' + D.avgLotSize.meanBottles + ' ขวด/ล็อต (มัธยฐาน ' +
-        D.avgLotSize.medianBottles + ' ขวด, พิสัย ' + D.avgLotSize.minBottles + '–' + D.avgLotSize.maxBottles +
-        ' ขวด, นับจาก ' + D.avgLotSize.lotsWithQty + ' ใน ' + D.avgLotSize.totalLots + ' ล็อตที่มีข้อมูลปริมาณ)';
-
-      // ส่งมอบสะสมทั้งหมด (ทุกสาย) — ตัวเลขเดียวกับที่หน้า Progress ใช้แสดง "ส่งมอบให้ Production —
-      // KPI หลักของ R&D" (window.BU102_PROGRESS.rnd.kpi.deliveredToProduction), ไม่ใช่ D.deliveryToProduction
-      // ข้างบนที่กรองเฉพาะ Type = Brance ตามสโคปหน้านี้ — ผู้ใช้ขอให้เห็นยอดสะสมทั้งหมด (รวมสายเมล็ด) ไว้
-      // ในหน้านี้ด้วย ไม่ต้องสลับไปหน้า Progress
-      var progRnd = window.BU102_PROGRESS && window.BU102_PROGRESS.rnd;
-      var allTypesHost = document.getElementById('rnd-delivery-alltypes-tiles');
-      if (allTypesHost && progRnd) {
-        var dpAll = progRnd.kpi.deliveredToProduction;
-        allTypesHost.innerHTML =
-          '<div class="stat-tile"><span class="stat-label">ส่งมอบแล้ว — กิ่งพันธุ์</span>' +
-            '<span class="stat-value">' + num(dpAll.brance) + ' <span class="stat-unit">ขวด</span></span></div>' +
-          '<div class="stat-tile"><span class="stat-label">ส่งมอบแล้ว — เมล็ด</span>' +
-            '<span class="stat-value">' + num(dpAll.seed) + ' <span class="stat-unit">ขวด</span></span></div>' +
-          '<div class="stat-tile"><span class="stat-label">รวมส่งมอบให้ Production</span>' +
-            '<span class="stat-value">' + num(dpAll.total) + ' <span class="stat-unit">ขวด</span></span></div>';
-        var allTypesNoteEl = document.getElementById('rnd-delivery-alltypes-note');
-        if (allTypesNoteEl) allTypesNoteEl.innerHTML = esc(dpAll.note);
-      }
     }
 
     // ---------- Production tab ----------
@@ -2599,6 +2628,8 @@
     // from every cumulative-product KPI table on this page, not just R&D's)
     var prodHost = document.getElementById('production-compare');
     if (prodHost) {
+      // Production IN-LAB (ขั้นที่ 5–10B) / OUT-LAB (ขั้นที่ 11 เป็นต้นไป) / Stage Information — โครงเดียวกับแท็บ R&D
+      var prodOutHost = document.getElementById('production-outlab-compare') || prodHost;
       var PC = D.contaminationCumulative;
       var pContamOk = PC.actualPct <= PC.planPct;
       var prodContamCard = kpiDashCard(prodHost, {
@@ -2610,26 +2641,25 @@
       prodContamCard.title = PC.note;
       survivalDashCard(prodHost, 'True-to-type', D.trueToType, '>=', 'ขั้นที่ 9');
       survivalDashCard(prodHost, 'Rooting', D.rootingRate, '>=', 'ขั้นที่ 10B');
-      survivalDashCard(prodHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
-      survivalDashCard(prodHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
-      survivalDashCard(prodHost, 'Potting 3″ Survival', D.pottingSurvival, '>=', 'ขั้นที่ 14');
-      survivalDashCard(prodHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=', 'ขั้นที่ 15');
-      survivalDashCard(prodHost, 'Commercial Product Rate', D.commercialProductRate, '>=', 'ขั้นที่ 16');
+      survivalDashCard(prodOutHost, 'Acclimatization Survival', D.acclimatizationSurvival, '>=', 'ขั้นที่ 11–12');
+      survivalDashCard(prodOutHost, 'Hardening Survival', D.hardeningSurvivalRate, '>=', 'ขั้นที่ 13');
+      survivalDashCard(prodOutHost, 'Potting 3″ Survival', D.pottingSurvival, '>=', 'ขั้นที่ 14');
+      survivalDashCard(prodOutHost, 'Outdoor 7″ Survival', D.outdoorSurvival, '>=', 'ขั้นที่ 15');
+      survivalDashCard(prodOutHost, 'Commercial Product Rate', D.commercialProductRate, '>=', 'ขั้นที่ 16');
 
-      durationChart(document.getElementById('production-duration-chart'), 'production');
-      durationOutcome(document.getElementById('production-duration-outcome'), 'production');
-      document.getElementById('production-duration-note').textContent = D.durationNote;
+      // จำนวนกล้าต่อ 1 ล็อตการผลิต — ย้ายขึ้นมาจากการ์ดท้ายแท็บ (รูปแบบเดียวกับ Contamination)
+      var fs = D.finalStageTarget, pp = D.productionActualProgress;
+      var fsCard = kpiDashCard(prodOutHost, {
+        title: 'จำนวนกล้าต่อ 1 ล็อตการผลิต', step: 'Stage สุดท้าย (หัก KPI แล้ว)',
+        plan: '≈ ' + num(fs.perCycleSeedlings) + ' กล้า/รอบ',
+        actualHtml: esc(pp.hasReachedHandoff ? num(pp.estSeedlings) + ' กล้า' : 'ยังไม่มีข้อมูลจริง'),
+        actualClass: pp.hasReachedHandoff ? 'is-ok' : 'is-check',
+        verdict: pp.hasReachedHandoff ? 'ok' : 'none',
+        note: num(fs.baseSeedlingsAt10B) + ' กล้าที่ขั้นที่ 10B × ' + fs.cumulativeKpiMultiplier + '%'
+      });
+      fsCard.title = fs.note + ' | ' + pp.note;
 
-      var fs = D.finalStageTarget;
-      var pp = D.productionActualProgress;
-      var fsHost = document.getElementById('production-finalstage-compare');
-      compareCard(fsHost, 'จำนวนกล้าต่อ 1 ล็อตการผลิต (Stage สุดท้าย, หัก KPI แล้ว)',
-        '≈ ' + num(fs.perCycleSeedlings) + ' กล้า/รอบ',
-        pp.hasReachedHandoff ? num(pp.estSeedlings) + ' กล้า' : 'ยังไม่มีข้อมูลจริง',
-        num(fs.baseSeedlingsAt10B) + ' กล้าที่ Stage 10B × ' + fs.cumulativeKpiMultiplier + '%',
-        fs.note, 'check');
-      document.getElementById('production-finalstage-note').innerHTML =
-        '<b>ความคืบหน้าจริงตอนนี้:</b> ไกลสุดที่มีข้อมูล = ' + pp.furthestRealStageLabel + '<br>' + pp.note;
+      renderStageInfo('production', window.BU102_LOTS || []);
     }
   })();
 

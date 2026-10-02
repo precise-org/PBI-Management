@@ -314,16 +314,19 @@
     </div>
 
     <div id="repsubtab-rnd" hidden>
-      <div class="rnd-dash-header is-compact">
-        <h2 class="rnd-dash-title">R&amp;D IN-LAB</h2>
+      <!-- ปุ่มดูตาราง KPI ค้างอยู่มุมขวาบนตอนเลื่อนลง (wrapper สูง 0 + sticky ตลอดความสูงของแท็บ) -->
+      <div class="kpi-table-sticky">
         <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('rnd')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           ดูตาราง KPI
         </button>
       </div>
+      <div class="rnd-dash-header is-compact">
+        <h2 class="rnd-dash-title">R&amp;D IN-LAB</h2>
+      </div>
 
       <!-- ตัวกรองรายล็อต — ตัวเลือกสร้างจาก window.BU102_LOTS (lot-actuals.js) ใน flow-engine.js;
-           เปลี่ยนค่าแล้วการ์ดและกราฟ 2 อันด้านล่างคำนวณใหม่จากล็อตที่ตรงเงื่อนไข -->
+           เปลี่ยนค่าแล้วการ์ด IN-LAB กราฟ 2 อัน และ Stage Information คำนวณใหม่จากล็อตที่ตรงเงื่อนไข -->
       <div class="rnd-filter-row" id="rnd-filter-row">
         <select id="rnd-filter-variety" class="dept-focus-select psl-select" aria-label="เลือกสายพันธุ์"><option value="">เลือกสายพันธุ์: ทั้งหมด</option></select>
         <select id="rnd-filter-type" class="dept-focus-select psl-select" aria-label="เลือกประเภทเนื้อเยื่อ"><option value="">เลือกประเภทเนื้อเยื่อ: ทั้งหมด</option></select>
@@ -382,36 +385,32 @@
         </div>
       </div>
 
-      <div class="chart-card" style="margin-top:18px;">
-        <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
-        <div class="stage-progress-chart" id="rnd-duration-chart"></div>
-        <div class="spc-outcome" id="rnd-duration-outcome"></div>
-        <p class="section-note" id="rnd-duration-note" style="margin-top:10px;"></p>
+      <!-- Stage Information — แต่ละขั้น: จำนวน Lot/ขวดที่อยู่ในขั้นนี้ตอนนี้ กดเพื่อดูรายละเอียดราย Lot -->
+      <div class="rnd-dash-header is-compact rnd-outlab-head">
+        <h2 class="rnd-dash-title">Stage Information</h2>
       </div>
-      <div class="chart-card" style="margin-top:18px;">
-        <h3 class="chart-card-title">ส่งมอบให้ Production</h3>
-        <div class="compare-grid" id="rnd-delivery-compare"></div>
-        <p class="section-note" id="rnd-delivery-note" style="margin-top:10px;"></p>
-        <p class="section-note" id="rnd-lotsize-note" style="margin-top:6px;"></p>
-        <h4 style="margin:16px 0 8px;">ส่งมอบสะสมทั้งหมด (ทุกสาย — กิ่งพันธุ์ + เมล็ด)</h4>
-        <div class="stat-tiles" id="rnd-delivery-alltypes-tiles"></div>
-        <p class="section-note" id="rnd-delivery-alltypes-note" style="margin-top:10px;"></p>
-      </div>
+      <p class="section-note stage-info-note" id="rnd-stage-info-note"></p>
+      <div class="stage-info" id="rnd-stage-info"></div>
     </div>
 
     <div id="repsubtab-production" hidden>
-      <div class="rnd-dash-header">
-        <div>
-          <h2 class="rnd-dash-title">Production Dashboard</h2>
-          <p class="rnd-dash-sub">ระบบตรวจสอบและติดตามประสิทธิภาพขั้นตอนการผลิตและเพาะเลี้ยงเนื้อเยื่อไผ่ ฝั่ง Production (ขั้นที่ 5–16, เฉพาะล็อตที่ Type = Brance)</p>
-        </div>
+      <!-- ปุ่มดูตาราง KPI ค้างอยู่มุมขวาบนตอนเลื่อนลง (wrapper สูง 0 + sticky ตลอดความสูงของแท็บ) -->
+      <div class="kpi-table-sticky">
         <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('production')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           ดูตาราง KPI
         </button>
       </div>
+      <div class="rnd-dash-header is-compact">
+        <h2 class="rnd-dash-title">Production IN-LAB</h2>
+      </div>
 
       <div class="kpi-dash-grid" id="production-compare"></div>
+
+      <div class="rnd-dash-header is-compact rnd-outlab-head">
+        <h2 class="rnd-dash-title">Production OUT-LAB</h2>
+      </div>
+      <div class="kpi-dash-grid" id="production-outlab-compare"></div>
 
       <div class="modal-overlay" id="kpi-table-modal-production" hidden>
         <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="kpi-table-modal-production-title">
@@ -443,17 +442,12 @@
         </div>
       </div>
 
-      <div class="chart-card" style="margin-top:18px;">
-        <h3 class="chart-card-title">ระยะเวลาตาม Stage — แผน vs จริง</h3>
-        <div class="stage-progress-chart" id="production-duration-chart"></div>
-        <div class="spc-outcome" id="production-duration-outcome"></div>
-        <p class="section-note" id="production-duration-note" style="margin-top:10px;"></p>
+      <!-- Stage Information — แต่ละขั้น: จำนวน Lot/ขวดที่อยู่ในขั้นนี้ตอนนี้ กดเพื่อดูรายละเอียดราย Lot -->
+      <div class="rnd-dash-header is-compact rnd-outlab-head">
+        <h2 class="rnd-dash-title">Stage Information</h2>
       </div>
-      <div class="chart-card" style="margin-top:18px;">
-        <h3 class="chart-card-title">เป้าหมายจำนวนกล้าต่อ 1 ล็อตการผลิต (Stage สุดท้าย)</h3>
-        <div class="compare-grid" id="production-finalstage-compare"></div>
-        <p class="section-note" id="production-finalstage-note" style="margin-top:10px;"></p>
-      </div>
+      <p class="section-note stage-info-note" id="production-stage-info-note"></p>
+      <div class="stage-info" id="production-stage-info"></div>
     </div>
   </section>
   </div>

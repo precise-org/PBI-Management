@@ -2208,6 +2208,25 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (`dayStart+days`) จาก `PSL_PROCESS_PLAN.main` (Process 15 ขั้นใหม่), ชื่อขั้น 13–15 ตาม Process ใหม่, ตัดขั้นที่ 16 ออก — ตาราง KPI
   ฝั่ง Production (Outdoor 7″ ขั้นที่ 15 / Commercial ขั้นที่ 16) และตัวเลขมิติ "ภาพรวม" (Process_PSL102_Data เดิม) **ยังไม่ได้เปลี่ยน**
   เพราะต้องมีเป้า KPI ใหม่จากผู้ใช้
+- **แท็บ R&D/Production = 3 section เดียวกัน: IN-LAB / OUT-LAB / Stage Information (2026-10-02, คำสั่ง 5 ข้อ):**
+  (1) ปุ่ม "ดูตาราง KPI" ค้างมุมขวาบนตอนเลื่อน — อยู่ใน `.kpi-table-sticky` (wrapper สูง 0, `position:sticky`, ลูกตัวแรกของ
+  `#repsubtab-*`; sticky ในแถวหัวข้อเองไม่ได้เพราะ parent เตี้ย) (2) การ์ด "ส่งมอบให้ Production" ย้ายจากท้ายแท็บ R&D เข้า
+  `#rnd-compare` เป็นการ์ดที่ 5 แบบ Contamination: ขวดที่ส่งมอบจากแท็บ Rooting (`lot.dl`/`lot.dm`) ÷ จำนวนเดือนตั้งแต่เดือนแรก
+  ถึงเดือนสุดท้ายที่มีการส่งมอบ (`deliveryStats()`) เทียบ `deliveryToProduction.targetPerMonthApprox` (ค่าจากแผน) + ชิปรายประเภท,
+  ตามตัวกรอง — บล็อก lot size/"ส่งมอบสะสมทุกสาย" เดิมถูกลบ (ชิปแทน) — แท็บ Production: การ์ด "จำนวนกล้าต่อ 1 ล็อตการผลิต" ย้าย
+  เข้า OUT-LAB แบบเดียวกัน (3)(4) **"ระยะเวลาตาม Stage" (`durationChart`/`durationOutcome` ลบแล้ว) → section "Stage Information"**
+  (`renderStageInfo(dept, lots)`, `#rnd-stage-info`/`#production-stage-info`): รายการแนวตั้งตามขั้นของ Process ปัจจุบัน
+  (`reportStages()` — R&D ขั้น 1–13, Production 5–15, ขั้นว่างยังแสดง) บอกจำนวน Lot/ขวดตอนนี้ + ชิป "เลยกำหนด N Lot" — กดแถวกาง
+  ตาราง (`.rev-table`) ราย Lot: สายพันธุ์, ประเภท, สูตรอาหาร, เริ่มต้น/คงเหลือ (ขวด), อยู่ในขั้นนี้กี่วัน (นับถึงวันนี้), ควรเปลี่ยนใน
+  (= `PSL_PROCESS_PLAN.main.steps[step].days` − วันที่อยู่แล้ว; 10A ไม่มีกำหนด; แถว Rooting ที่ส่งมอบครบ = "ส่งมอบแล้วทั้งหมด") —
+  แถวที่กางค้างไว้ตอนเปลี่ยนตัวกรอง (`stageInfoOpen`) — ข้อมูลจาก `lot.pos` ใน lot-actuals.js: แถว Transfer สถานะ "ล่าสุด"
+  (state + แท็ก Production_R&D + Survival), ทุกแถว Rooting (ขั้น 10B), ขั้นที่ 1 ของ Lot ที่ไม่เคยเปลี่ยนอาหารแต่ยังมีขวดรอด —
+  Lot ตายหมด/ไม่มีขวดรอด (`x:'dead'`, 39) และไม่มีแถว "ล่าสุด" (`x:'unknown'`, 1) ไม่นับแต่บอกในโน้ต; `BU102_LOTS_META` เก็บวันที่
+  ข้อมูลล่าสุด + วันที่บันทึกเกินวันนี้ (แถว Rooting 09/11/2026) — R&D Stage Information ใช้ตัวกรองด้านบน, Production ไม่มีตัวกรอง
+  (การ์ด Production ยังใช้ตัวเลขรวมเดิม — แถว Transfer ส่วนใหญ่ไม่มีแท็ก R&D/Production ให้แยกคำนวณราย dept) (5) Production:
+  "Production IN-LAB" (Contamination/True-to-type/Rooting) / "Production OUT-LAB" (`#production-outlab-compare`: 5 อัตรารอด +
+  จำนวนกล้า) / Stage Information — คำอธิบายใต้หัวเดิมถูกลบ — **มือถือ:** หน้าเลื่อนแนวนอน (~1100px) เพราะ `.app-main` ในจอแคบ
+  (app-body column + `align-items:flex-start`) กว้างตามเนื้อหา — ปัญหาเดิมทั้งหน้า Report ไม่ได้แก้
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed
