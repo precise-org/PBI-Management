@@ -1279,6 +1279,17 @@
     var ids = Object.keys(STAGE_DETAILS).filter(function(id){ return id.indexOf('node-main-') !== 0; });
     return ids.filter(function(id){ return normTitle(STAGE_DETAILS[id].title) === t; })[0] || null;
   }
+  // Main Process's numbered steps as the org chart's "Stage ที่เกี่ยวข้อง" picklist — live from
+  // NODES (so it follows edits to Main), labelled with the step render() paints. null until
+  // the process data has loaded (org-chart.js then falls back / waits).
+  window.pslMainStages = function(){
+    if (!FLOW.hasProcessDb || !processDataLoaded) return null;
+    var keyNum = function(k){ return parseInt(k, 10) + (/B$/.test(k) ? 0.2 : /A$/.test(k) ? 0.1 : 0); };
+    return NODES.filter(function(n){ return deptOfRole(n.role_id) === 'main'; }).map(function(n){
+      var k = stepKeyOf(n);
+      return k ? { id: n.id, step: k, title: 'ขั้นที่ ' + k + ' — ' + normTitle(n.title), dept: 'Main Process' } : null;
+    }).filter(Boolean).sort(function(a, b){ return keyNum(a.step) - keyNum(b.step); });
+  };
   // The Excel plan only describes the restructured flow (Main 15 steps + Cycle 1–3), which the
   // 0005 SQL seed lays down — until it has run (no Cycle roles in the data yet) Main still has
   // its old 16 steps, so the plan stays out rather than pinning ถุง 5 นิ้ว data on the 7-inch box.
@@ -1345,7 +1356,14 @@
     if (!ov || isBlank(ov)) return base || null;
     if (!base) return ov;
     var out = JSON.parse(JSON.stringify(base));
-    Object.keys(ov).forEach(function(k){ if (!isBlank(ov[k])) out[k] = ov[k]; });
+    Object.keys(ov).forEach(function(k){
+      if (isBlank(ov[k])) return;
+      // Excel plan/summary edits hold only the changed figures — merge them over the sheet's
+      if ((k === 'plan' || k === 'summary') && out[k] && typeof ov[k] === 'object') {
+        Object.keys(ov[k]).forEach(function(f){ if (!isBlank(ov[k][f])) out[k][f] = ov[k][f]; });
+        if (k === 'plan' && ov.plan.days != null && isBlank(ov.duration)) out.duration = ov.plan.days;
+      } else out[k] = ov[k];
+    });
     return out;
   }
   function openBoxDetail(nodeId){
@@ -1464,6 +1482,38 @@
       { key:'unit', label:'หน่วยของผลผลิต', type:'text' },
       { key:'rate', label:'อัตราการขยาย', type:'text' }
     ]},
+    // Excel plan figures (process-plan.js) — editable here; only the values that differ from
+    // the sheet are stored in detail_overrides (see saveEditModal), so untouched ones keep
+    // following the Excel file when it's regenerated
+    { title:'ข้อมูลตามแผนการผลิต (Excel)', plan:true, fields:[
+      { key:'plan.containers', label:'จำนวนภาชนะ', type:'number' },
+      { key:'plan.container', label:'หน่วยภาชนะ', type:'text' },
+      { key:'plan.batch', label:'จำนวน batch', type:'number' },
+      { key:'plan.perContainer', label:'จำนวนต่อภาชนะ', type:'number' },
+      { key:'plan.qty', label:'จำนวนเนื้อเยื่อ/กล้า', type:'number' },
+      { key:'plan.qtyUnit', label:'หน่วย (เนื้อเยื่อ/กล้า)', type:'text' },
+      { key:'plan.share', label:'สัดส่วนที่แบ่งมา (%)', type:'number', pct:true },
+      { key:'plan.yieldQty', label:'ผลผลิตหลังเร่งราก', type:'number' },
+      { key:'plan.yieldUnit', label:'หน่วยผลผลิต', type:'text' },
+      { key:'plan.changeBottle', label:'เปลี่ยนขวด', type:'text' },
+      { key:'plan.changeFormula', label:'เปลี่ยนสูตรอาหาร', type:'text' },
+      { key:'plan.equipment', label:'อุปกรณ์/พื้นที่', type:'text', wide:true },
+      { key:'plan.station', label:'Station number', type:'text', numeric:true },
+      { key:'plan.people', label:'จำนวนคน', type:'text', numeric:true },
+      { key:'plan.hours', label:'จำนวนชั่วโมง', type:'text', numeric:true },
+      { key:'plan.note', label:'หมายเหตุ (Excel)', type:'textarea', wide:true }
+    ]},
+    // the round totals (สรุป16-ตอน) shown on each process's start box only
+    { title:'สรุปผลของรอบ (Excel)', summary:true, fields:[
+      { key:'summary.inputBatch', label:'Input (Batch)', type:'number', basic:true },
+      { key:'summary.inputQty', label:'Input (Explant)', type:'number', basic:true },
+      { key:'summary.stockQty', label:'Output — Stock (Explant)', type:'number', basic:true },
+      { key:'summary.stockShare', label:'สัดส่วน Stock (%)', type:'number', pct:true, basic:true },
+      { key:'summary.productionQty', label:'Output — Production (Explant)', type:'number', basic:true },
+      { key:'summary.days', label:'ระยะเวลา (วัน)', type:'number', basic:true },
+      { key:'summary.months', label:'ระยะเวลา (เดือน)', type:'number', basic:true },
+      { key:'summary.years', label:'ระยะเวลา (ปี)', type:'number', basic:true }
+    ]},
     { title:'อื่นๆ', fields:[
       { key:'note', label:'หมายเหตุ', type:'textarea', wide:true, basic:true },
       { key:'control', label:'Control Item', type:'textarea', wide:true }
@@ -1564,6 +1614,8 @@
     // as every other field here (only takes effect after re-opening once saved).
     var isBasicShape = n.shape !== 'process';
     var groupsToShow = EDIT_GROUPS.map(function(group){
+      // the round summary belongs to a process's start box only (where the detail shows it)
+      if (group.summary && !d.summary) return null;
       var fields = isBasicShape ? group.fields.filter(function(f){ return f.basic; }) : group.fields;
       if (!fields.length) return null;
       // the lone remaining field in "อื่นๆ" once Process-only "Control Item" is hidden is the
@@ -1579,6 +1631,8 @@
         var value;
         if (f.key === 'steps') value = (raw || []).join('\n');
         else if (f.type === 'select') value = raw || f.options[0].value;
+        else if (f.pct && raw != null && raw !== '') value = String(+(raw * 100).toFixed(6));
+        else if (f.type === 'number' && typeof raw === 'number') value = String(+raw.toFixed(6));
         else value = (raw == null) ? '' : String(raw);
         var esc = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         var id = fieldInputId(f.key);
@@ -1627,8 +1681,11 @@
         if (f.key === 'steps') {
           value = raw ? raw.split('\n').map(function(s){ return s.trim(); }).filter(Boolean) : [];
         } else if (f.type === 'number') {
-          value = raw === '' ? null : Number(raw);
+          value = raw === '' ? null : Number(raw.replace(/,/g, ''));
           if (value != null && isNaN(value)) value = null;
+          if (value != null && f.pct) value = +(value / 100).toFixed(8);
+        } else if (f.numeric && raw !== '' && !isNaN(Number(raw.replace(/,/g, '')))) {
+          value = Number(raw.replace(/,/g, '')); // e.g. Station 5400 stays a number, "120 ขวด/คน" stays text
         } else {
           value = raw === '' ? null : raw;
         }
@@ -1654,6 +1711,22 @@
     n.shape = detail.shape || 'process';
     var rich = Object.assign({}, detail);
     delete rich.boxLabel; delete rich.boxMeta; delete rich.shape;
+    // plan/summary: store only what the editor actually changed vs the Excel figures (merged
+    // field-by-field in richDetailFor), so the rest keeps following process-plan.js
+    var base = baseDetailFor(n) || {};
+    ['plan', 'summary'].forEach(function(k){
+      if (!rich[k]) return;
+      var b = base[k] || {}, diff = {};
+      Object.keys(rich[k]).forEach(function(f){
+        var v = rich[k][f], bv = b[f];
+        var same = (v == null && (bv == null || bv === '')) ||
+          (typeof v === 'number' && typeof bv === 'number' ? Math.abs(v - bv) <= 1e-6 * Math.max(1, Math.abs(bv)) : v === bv);
+        if (!same) diff[f] = v;
+      });
+      var prev = n.detail_overrides && n.detail_overrides[k];
+      if (prev) Object.keys(prev).forEach(function(f){ if (!(f in rich[k]) && !(f in diff)) diff[f] = prev[f]; });
+      if (Object.keys(diff).length) rich[k] = diff; else delete rich[k];
+    });
     n.detail_overrides = rich;
     markDirty();
     closeEditModal();

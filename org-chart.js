@@ -287,16 +287,40 @@
     return '<div class="box-detail-section"><div class="box-detail-k">' + label + '</div><div class="box-detail-v">' + valueHtml + '</div></div>';
   }
 
-  // the real Stage catalogue as a flat picklist, grouped by dept for the edit-mode checklist —
-  // built lazily once (STAGE_DETAILS never changes at runtime) rather than on every render
-  var stageChoicesCache = null;
+  // "Stage ที่เกี่ยวข้อง" lists Main Process's numbered steps, live from the process data
+  // (window.pslMainStages in flow-engine.js), so it always matches the Main flow on the web.
+  // A BU without process data (BU101) falls back to its static STAGE_DETAILS catalogue.
+  function mainStages(){ return window.pslMainStages ? window.pslMainStages() : null; }
   function stageChoices(){
-    if (stageChoicesCache) return stageChoicesCache;
-    stageChoicesCache = Object.keys(STAGE_DETAILS).map(function(id){
+    var main = mainStages();
+    if (main) return main;
+    return Object.keys(STAGE_DETAILS).map(function(id){
       var d = STAGE_DETAILS[id];
       return d && d.title ? { id: id, title: d.title, dept: d.dept || 'อื่นๆ' } : null;
     }).filter(Boolean);
-    return stageChoicesCache;
+  }
+  // a box picked before Main existed holds old R&D/Production stage ids (node-stage5,
+  // node-rd-10a…) — map each to the Main step with the same number ("ขั้นที่ 5…" → 5)
+  function resolveStageId(id){
+    var main = mainStages();
+    if (!main) return id;
+    if (main.some(function(c){ return c.id === id; })) return id;
+    var d = STAGE_DETAILS[id];
+    var m = d && String(d.title || '').match(/^\s*ขั้นที่\s*(\d+[AB]?)/);
+    var hit = m && main.filter(function(c){ return c.step === m[1]; })[0];
+    return hit ? hit.id : null;
+  }
+  function chosenStages(node){
+    var byId = {}, out = [];
+    stageChoices().forEach(function(c){ byId[c.id] = c; });
+    (node.stages || []).forEach(function(id){
+      var c = byId[resolveStageId(id)];
+      if (c && out.indexOf(c) === -1) out.push(c);
+    });
+    return out;
+  }
+  function stageTagClass(c){
+    return c.dept === 'Production' ? 'is-prod' : c.dept === 'Main Process' ? 'is-main' : 'is-rd';
   }
 
   function renderNodeDetailView(node){
@@ -306,11 +330,11 @@
     html += detailRow('รายละเอียดงาน', node.detail
       ? esc(node.detail).replace(/\n/g, '<br>')
       : '<span class="placeholder">ยังไม่ได้ระบุ</span>');
-    var chosen = (node.stages || []).map(function(id){ return STAGE_DETAILS[id] ? { id: id, d: STAGE_DETAILS[id] } : null; }).filter(Boolean);
+    var chosen = chosenStages(node);
     var stagesHtml;
     if (chosen.length) {
       stagesHtml = '<ul class="org-detail-stage-tags">' + chosen.map(function(c){
-        return '<li class="org-detail-stage-tag ' + (c.d.dept === 'Production' ? 'is-prod' : 'is-rd') + '">' + esc(c.d.title) + '</li>';
+        return '<li class="org-detail-stage-tag ' + stageTagClass(c) + '">' + esc(c.title) + '</li>';
       }).join('') + '</ul>';
     } else {
       stagesHtml = '<span class="placeholder">ยังไม่ได้ระบุ Stage ที่เกี่ยวข้อง</span>';
@@ -333,7 +357,7 @@
       groups[c.dept].push(c);
     });
     var checked = {};
-    (node.stages || []).forEach(function(id){ checked[id] = true; });
+    chosenStages(node).forEach(function(c){ checked[c.id] = true; });
     var listHtml = order.length
       ? order.map(function(dept){
           return '<div class="org-detail-stage-group">' +

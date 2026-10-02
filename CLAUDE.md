@@ -1162,6 +1162,21 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   734,424 vs ชีท 743,424 (เดิม 734,242) — **ผู้ใช้สั่ง "ให้ยึดเลขตามในแท็บC2"**: สคริปต์ (`align_summary_to_sheets()`) ใช้ผลผลิต 10B ของชีท Cycle เป็น Output (Stock/Production) ของรอบนั้นและเป็น Input ของรอบถัดไปเมื่อแท็บสรุปไม่ตรง (C2 out/C3 in = 743,424, C3 batch = 743,424÷220 = 3,379.2) บันทึกเหตุผลไว้ใน `summary.sheetOverride`, Main รวม 553 วัน (สรุปเคยเขียน 533 แก้แล้ว), C3 แบ่ง 10A/10B = 10%/90%, คอลัมน์ station ของขั้นท้ายๆ เป็น
   ตัวเลขแปลก (5400/5670/0.05) — ตัวเลขหลุดคอลัมน์ในชีท (J/K ของขั้นที่ 14 = 3,008,000/24,064,000) ไม่ได้ใส่ — Report/ผัง
   Organization/STAGE_DETAILS ของ R&D/Production ไม่ได้แตะ (อ่าน actuals.js/stage-details.js ไม่ได้อ่านตาราง process)
+- **ข้อมูล Excel แก้ไขได้บนเว็บแล้ว + Stage ในผัง Organization ผูกกับ Main Process (2026-10-02, ผู้ใช้เลือก "ทางที่ 2 แก้ได้ทุกฟิลด์"):**
+  (1) ฟอร์ม "แก้ไขข้อมูล" (`EDIT_GROUPS` ใน flow-engine.js) มีกลุ่ม "ข้อมูลตามแผนการผลิต (Excel)" (`plan.*` ทุกฟิลด์ที่
+  `planDetailHtml` แสดง — กล่อง process เท่านั้น) และ "สรุปผลของรอบ (Excel)" (`summary.*` — เฉพาะกล่องเริ่มต้นที่มี summary,
+  ฟิลด์ `basic` เพราะกล่องเริ่มเป็น terminator) — สัดส่วน (`pct:true`) แสดง/กรอกเป็น % เก็บเป็นเศษส่วนแบบ Excel, ช่อง
+  `numeric:true` (station/คน/ชั่วโมง) เก็บเป็นตัวเลขถ้ากรอกเป็นตัวเลข ไม่งั้นเป็นข้อความ — **`saveEditModal()` เก็บลง
+  `detail_overrides.plan`/`.summary` เฉพาะฟิลด์ที่ต่างจากค่า Excel** (เทียบ `baseDetailFor()`, tolerance 1e-6) และ
+  `richDetailFor()` merge ทีละฟิลด์สำหรับ 2 key นี้ (key อื่นยังแทนทั้งก้อนเหมือนเดิม) — ฟิลด์ที่ไม่ได้แตะยังตาม
+  process-plan.js เมื่อ generate ใหม่จาก Excel; ฟิลด์ที่แก้แล้วชนะ Excel เสมอ (ผู้ใช้รับทราบ) จนกว่าจะกด "คืนค่าเดิม"
+  (ล้างทั้ง detail_overrides) — ไม่ต้องแก้ schema (jsonb เดิม) — ล้างฟิลด์ให้ว่างไม่ได้ (ว่าง = กลับไปใช้ค่า Excel)
+  (2) checklist "Stage ที่เกี่ยวข้อง" ของผัง Organization (`org-chart.js` `stageChoices()`) มาจาก
+  `window.pslMainStages()` (flow-engine.js) = ขั้นที่มีเลขของ Main Process จากข้อมูลสดใน Supabase ("ขั้นที่ N — ชื่อ",
+  เรียง 1…10A,10B…15, id = node id ของ Main เช่น `node-main-stage5`) แทน STAGE_DETAILS (R&D/Production เดิม) — ค่าเก่าที่
+  เลือกไว้เป็น id R&D/Production (`node-stage5`, `node-rd-10a`…) map ไปขั้น Main เลขเดียวกันด้วย title "ขั้นที่ N" ของ
+  STAGE_DETAILS (`resolveStageId()`) ทั้งตอนแสดงและตอนติ๊ก; อันที่ไม่มีคู่ใน Main (ขั้นที่ 16, จุดแบ่ง 40/60) หายไปเมื่อกด
+  บันทึก — แท็กสี `.is-main` (ม่วง) — BU ที่ไม่มี process data (BU101) ยังใช้ STAGE_DETAILS เดิม
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

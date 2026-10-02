@@ -544,6 +544,7 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 .org-detail-stage-tag{font-size:12px; padding:4px 10px; border-radius:999px; background:var(--surface-2); color:var(--ink);}
 .org-detail-stage-tag.is-rd{background:var(--rd-soft); color:var(--rd);}
 .org-detail-stage-tag.is-prod{background:var(--prod-soft); color:var(--prod);}
+.org-detail-stage-tag.is-main{background:var(--main-dept-soft); color:var(--main-dept);}
 .org-detail-stage-list{display:flex; flex-direction:column; gap:14px; margin-top:8px; max-height:280px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:12px;}
 .org-detail-stage-group-title{font-family:Kanit,sans-serif; font-size:12px; font-weight:700; color:var(--ink); margin-bottom:6px;}
 .org-detail-stage-check{display:flex; align-items:flex-start; gap:7px; font-size:12.5px; color:var(--ink); padding:3px 0; cursor:pointer;}
