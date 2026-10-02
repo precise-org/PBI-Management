@@ -1084,12 +1084,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผ่าน `pslOpenInlineEditor` ไม่เปลี่ยน) — ใช้กับดินสอแก้ Role และ "+ เพิ่มบทบาท" (ชื่อ + Tag ในครั้งเดียว แทน
   prompt 2 ขั้นที่ต่อกันด้วย `setTimeout` เดิม) — Tag ว่าง = ไม่แสดง badge, Enter ในช่องไหนก็บันทึก —
   `commitEditor()` ปิด editor ก่อนแล้วค่อยเรียก callback (เดิมกลับกัน)
-- **แจ้งเตือน "บันทึกสำเร็จ" ของผัง Process เป็น modal แล้ว (2026-10-02, ผู้ใช้วงข้อความ inline "บันทึกแล้ว — เพจอื่น...")** —
-  `showSavedModal()` ใน flow-engine.js (บล็อก publish) สร้าง `#process-saved-modal` ด้วย JS ครั้งแรกที่ใช้ (ไม่ได้แก้ markup ใน
-  views) ใช้ `.modal-overlay` เดิม + `.save-toast` (style.css): ไอคอนถูก + "บันทึกสำเร็จ" + "เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ"
-  + แถบนับถอยหลังด้านล่าง — ค้าง `SAVED_MODAL_MS = 3000` แล้วหายเอง (ผู้ใช้ขอ 3 วินาที ปรับค่าคงที่นี้ที่เดียว), คลิกที่ใดก็ได้/Esc
-  ปิดก่อนได้, กดบันทึกซ้ำนับใหม่ — เฉพาะกรณีสำเร็จ: "กำลังบันทึก…"/"บันทึกไม่สำเร็จ" ยังเป็น inline `#process-publish-status`
-  เหมือนเดิม (error ไม่ควรหายเองใน 3 วิ) — **ผัง Organization (`#org-publish-status`) ยังเป็น inline แบบเดิม** (คำขอชี้แค่หน้า Process)
+- **แจ้งเตือน "บันทึกสำเร็จ" เป็น modal แล้ว ทั้งผัง Process และผัง Organization (2026-10-02, ผู้ใช้วงข้อความ inline "บันทึกแล้ว —
+  เพจอื่น..." ของหน้า Process ก่อน แล้วสั่งให้หน้า Organization ทำแบบเดียวกัน)** — `window.pslShowSavedModal()` อยู่ใน IIFE แยกของ
+  ตัวเองใน flow-engine.js (**ไม่ได้อยู่ในบล็อก publish ของผัง Process** เพราะบล็อกนั้น return ทันทีถ้าไม่มี `hasProcessDb` — BU101
+  มีแต่ผัง Organization) สร้าง `#psl-saved-modal` ด้วย JS ครั้งแรกที่ใช้ (ไม่ได้แก้ markup ใน views) ใช้ `.modal-overlay` เดิม +
+  `.save-toast` (style.css): ไอคอนถูก + "บันทึกสำเร็จ" + "เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ" + แถบนับถอยหลังด้านล่าง — ค้าง
+  `SAVED_MODAL_MS = 3000` แล้วหายเอง (ผู้ใช้ขอ 3 วินาที ปรับค่าคงที่นี้ที่เดียว), คลิกที่ใดก็ได้/Esc ปิดก่อนได้, กดบันทึกซ้ำนับใหม่ —
+  เรียกจาก `#publish-btn` (flow-engine.js) และ `window.pslOrg.publish()` (org-chart.js, fallback เป็น inline เดิมถ้าไม่มีฟังก์ชันนี้)
+  — เฉพาะกรณีสำเร็จ: "กำลังบันทึก…"/"บันทึกไม่สำเร็จ" ยังเป็น inline `#process-publish-status`/`#org-publish-status` เหมือนเดิม
+  (error ไม่ควรหายเองใน 3 วิ) — ยืนยันด้วย Playwright: BU102 Process/Organization และ BU101 Organization ขึ้นแล้วหายใน 3 วิ
 - **หัวหน้าผัง Process เปลี่ยนตามหน้า Organization (3 ข้อ):** (1) ใต้แท็บ Process/Oprins Mapping เป็น
   `.org-page-head` เดียวกับหน้า Organization (reuse class) ชื่อ "Business Process: 102 Micropropagation Plantlet"
   + ป้าย `#process-updated` ("อัพเดตล่าสุด DD/MM/YYYY") อ่าน `process_meta.updated_at` ที่มีอยู่แล้วตั้งแต่ 0002

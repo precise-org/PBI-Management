@@ -2691,6 +2691,42 @@
   // around its NODES/LEVELS mutations.
 
   (function(){
+    // บันทึกสำเร็จ → modal กลางจอ ค้าง 3 วินาทีแล้วหายเอง (คลิก/Esc ปิดก่อนได้) — ใช้ร่วมกันทั้งผัง Process
+    // และผัง Organization (org-chart.js เรียก window.pslShowSavedModal) — เฉพาะกรณีสำเร็จ;
+    // กำลังบันทึก/ไม่สำเร็จยังโชว์ inline (#process-publish-status / #org-publish-status) เหมือนเดิม
+    // IIFE แยกของตัวเอง ไม่อยู่ในบล็อก publish ของผัง Process (ซึ่ง return ทันทีถ้าไม่มี hasProcessDb) เพราะ BU101
+    // ไม่มีผัง Process แต่มีผัง Organization ที่ใช้ modal นี้
+    var SAVED_MODAL_MS = 3000, savedModal = null, savedTimer = null;
+    function hideSavedModal(){
+      clearTimeout(savedTimer);
+      if (savedModal) savedModal.hidden = true;
+    }
+    function showSavedModal(){
+      if (!savedModal) {
+        savedModal = document.createElement('div');
+        savedModal.className = 'modal-overlay save-toast-overlay';
+        savedModal.id = 'psl-saved-modal';
+        savedModal.hidden = true;
+        savedModal.innerHTML = '<div class="modal-panel save-toast" role="status" aria-live="polite">' +
+          '<span class="save-toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+          '<p class="save-toast-title">บันทึกสำเร็จ</p>' +
+          '<p class="save-toast-sub">เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ</p>' +
+          '<span class="save-toast-bar" aria-hidden="true"></span></div>';
+        savedModal.addEventListener('click', hideSavedModal);
+        document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && savedModal && !savedModal.hidden) hideSavedModal(); });
+        document.body.appendChild(savedModal);
+      }
+      clearTimeout(savedTimer);
+      savedModal.hidden = true;
+      void savedModal.offsetWidth; // restart the countdown bar animation on repeat saves
+      savedModal.style.setProperty('--save-toast-ms', SAVED_MODAL_MS + 'ms');
+      savedModal.hidden = false;
+      savedTimer = setTimeout(hideSavedModal, SAVED_MODAL_MS);
+    }
+    window.pslShowSavedModal = showSavedModal;
+  })();
+
+  (function(){
     var bar = document.querySelector('.focus-bar');
     var grid = document.getElementById('flow-grid');
     var dlg = document.getElementById('add-box-dialog');
@@ -2990,35 +3026,6 @@
       pubStatusEl.textContent = msg || '';
       pubStatusEl.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
-    // บันทึกสำเร็จ → modal กลางจอ ค้าง 3 วินาทีแล้วหายเอง (คลิก/Esc ปิดก่อนได้) — แทนข้อความ inline
-    // เดิมเฉพาะกรณีสำเร็จ (ยังบันทึก/ไม่สำเร็จยังโชว์ inline ใน #process-publish-status เหมือนเดิม)
-    var SAVED_MODAL_MS = 3000, savedModal = null, savedTimer = null;
-    function hideSavedModal(){
-      clearTimeout(savedTimer);
-      if (savedModal) savedModal.hidden = true;
-    }
-    function showSavedModal(){
-      if (!savedModal) {
-        savedModal = document.createElement('div');
-        savedModal.className = 'modal-overlay save-toast-overlay';
-        savedModal.id = 'process-saved-modal';
-        savedModal.hidden = true;
-        savedModal.innerHTML = '<div class="modal-panel save-toast" role="status" aria-live="polite">' +
-          '<span class="save-toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
-          '<p class="save-toast-title">บันทึกสำเร็จ</p>' +
-          '<p class="save-toast-sub">เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ</p>' +
-          '<span class="save-toast-bar" aria-hidden="true"></span></div>';
-        savedModal.addEventListener('click', hideSavedModal);
-        document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && savedModal && !savedModal.hidden) hideSavedModal(); });
-        document.body.appendChild(savedModal);
-      }
-      clearTimeout(savedTimer);
-      savedModal.hidden = true;
-      void savedModal.offsetWidth; // restart the countdown bar animation on repeat saves
-      savedModal.style.setProperty('--save-toast-ms', SAVED_MODAL_MS + 'ms');
-      savedModal.hidden = false;
-      savedTimer = setTimeout(hideSavedModal, SAVED_MODAL_MS);
-    }
 
     // "อัพเดตล่าสุด" pill in the Business Process header (#process-updated) — process_meta's
     // updated_at, which publish_process already bumps on every save (migration 0002)
@@ -3044,7 +3051,7 @@
       window.pslPublishProcess()
         .then(function(){
           say('');
-          showSavedModal();
+          if (window.pslShowSavedModal) window.pslShowSavedModal();
           showProcessUpdated(new Date());
           // this tab already has these edits applied locally — don't let the live-update
           // subscription below mistake the server catching up for someone else's edit

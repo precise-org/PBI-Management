@@ -785,7 +785,9 @@
     }
     say('กำลังบันทึก…');
     publishToSupabase(LEVELS, NODES).then(function(){
-      say('บันทึกแล้ว — ทุกคนที่เปิดหน้านี้อยู่จะเห็นข้อมูลใหม่ทันที', 'ok');
+      // modal กลางจอ 3 วิแบบเดียวกับผัง Process (flow-engine.js) — ถ้าไม่มี (หน้าที่ไม่โหลด flow-engine) ใช้ inline เดิม
+      if (window.pslShowSavedModal) { say(''); window.pslShowSavedModal(); }
+      else say('บันทึกแล้ว — ทุกคนที่เปิดหน้านี้อยู่จะเห็นข้อมูลใหม่ทันที', 'ok');
       isDirty = false;
       // this tab already has these edits applied locally — don't let the realtime watcher
       // below mistake its own write echoing back for someone else's edit
