@@ -2160,6 +2160,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `.mini-tab-row` ของ `#reportdim-deptreport` (`aria-selected="true"`, R&D/Production เป็น hidden ตั้งต้น) —
   `showReportTab('progress')` ใช้ได้เลยเพราะ generic ตาม prefix `repsubtab-` — `<section id="progress-section">` เปลี่ยนเป็น
   `<div>` กันซ้อน `<section class="section">` ของแท็บ — มิติของรายงานเหลือ 2 ตัวเลือก: ภาพรวมทั้งกระบวนการ / Operation Report
+- **หัวหน้า Report เปลี่ยนตามภาพ mockup (2026-10-02, 3 ข้อ):** (1) `.report-header` (eyebrow "Report"/h1 "Report —
+  Micropropagation Business 102 (สายกิ่งพันธุ์)"/ย่อหน้า `.sub`) ถูกแทนด้วย `.org-page-head.report-page-head` (reuse class เดียวกับ
+  หน้า Organization/Process) ชื่อ "Business Report: 102 Micropropagation Plantlet" — ย่อหน้าอธิบายใต้ชื่อเดิมไม่มีในภาพจึงลบไปด้วย
+  (2) `#report-dim-select` ย้ายจาก `.report-dim-picker` (label+select ซ้อนใต้หัว — markup ลบแล้ว CSS เหลือเป็น dead style) มาอยู่ขวา
+  ของชื่อในแถวเดียวกัน (`.report-dim-select.is-head`, `aria-label` แทน `<label>`) ตัวเลือกขึ้นต้น "มิติรายงาน: …" ตามภาพ — id/
+  `onchange="showReportDim(...)"` เดิม JS ไม่ต้องแก้ — จอ ≤760px `.report-page-head{max-width:calc(100vw - 32px)}` เพราะตาราง
+  ของมิติภาพรวมดัน `.app-main` กว้างเกินจอ (~834px บนจอ 390px — ปัญหาเดิม) ถ้าไม่จำกัด dropdown จะไปตกขอบขวานอกจอ (3) ปุ่ม
+  `#tab-progress-btn` เปลี่ยนชื่อเป็น "ภาพรวม" (เดิม "ความคืบหน้าการผลิตจริง (ภาพรวม)") — แท็บ "R&D Report"/"Production Report"
+  ไม่ได้แตะ (ภาพเขียนแค่ R&D/Production แต่คำสั่งไม่ได้ขอ)
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed

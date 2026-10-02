@@ -906,6 +906,13 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 .report-dim-select:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
 @media (min-width:520px){ .report-dim-select{width:auto;} }
+/* Business Report header (BU102): title left, report-dimension picker right in the same row —
+   compact variant of .report-dim-select; the old stacked label/picker block is gone from this page */
+.report-page-head{margin-bottom:14px;}
+.report-dim-select.is-head{width:auto; max-width:100%; font-size:13px; padding:8px 36px 8px 14px; margin-left:auto;}
+/* phone (sidebar collapsed at 760px): the overview's wide tables already stretch .app-main past the
+   screen, so cap the header to the viewport — the picker then wraps under the title, still on screen */
+@media (max-width:760px){ .report-page-head{max-width:calc(100vw - 32px);} .report-dim-select.is-head{margin-left:0;} }
 .bar-rd{fill:var(--rd);}
 .bar-prod{fill:var(--prod);}
 

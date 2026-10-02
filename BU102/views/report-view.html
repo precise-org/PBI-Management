@@ -3,19 +3,13 @@
     <strong>ตัวเลขในหน้านี้อาจไม่ตรงกับผัง</strong>
     <span>ผังกระบวนการถูกแก้ไขไว้ในเครื่องนี้ แต่รายงานหน้านี้ยังเป็นตัวเลขชุดเดิมที่คำนวณจากผังต้นฉบับ — ให้ยึดผังเป็นหลักจนกว่าจะปรับรายงานให้คำนวณสดตามผัง</span>
   </div>
-  <header class="report-header">
-    <span class="eyebrow">Report</span>
-    <h1>Report — Micropropagation Business 102 (สายกิ่งพันธุ์)</h1>
-    <p class="sub">รายงานมีหลายมิติ เลือกดูได้จากเมนูด้านล่าง — ตัวเลขทั้งหน้านี้เป็นของสายกิ่งพันธุ์เท่านั้น สายเมล็ดยังไม่มีข้อมูลเพียงพอสำหรับสรุปผล</p>
-  </header>
-
-  <div class="report-dim-picker">
-    <label for="report-dim-select">มิติของรายงาน</label>
-    <select id="report-dim-select" class="report-dim-select" onchange="showReportDim(this.value)">
-      <option value="overview">ภาพรวมทั้งกระบวนการ</option>
-      <option value="deptreport">Operation Report</option>
+  <header class="org-page-head report-page-head">
+    <h1 class="org-page-title">Business Report: 102 Micropropagation Plantlet</h1>
+    <select id="report-dim-select" class="report-dim-select is-head" aria-label="มิติรายงาน" onchange="showReportDim(this.value)">
+      <option value="overview">มิติรายงาน: ภาพรวมทั้งกระบวนการ</option>
+      <option value="deptreport">มิติรายงาน: Operation Report</option>
     </select>
-  </div>
+  </header>
 
   <div id="reportdim-overview">
   <section class="section">
@@ -249,7 +243,7 @@
   <div id="reportdim-deptreport" hidden>
   <section class="section">
     <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
-      <button type="button" class="mini-tab" id="tab-progress-btn" role="tab" aria-selected="true" onclick="showReportTab('progress')">ความคืบหน้าการผลิตจริง (ภาพรวม)</button>
+      <button type="button" class="mini-tab" id="tab-progress-btn" role="tab" aria-selected="true" onclick="showReportTab('progress')">ภาพรวม</button>
       <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="false" onclick="showReportTab('rnd')">R&amp;D Report</button>
       <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production Report</button>
     </div>
