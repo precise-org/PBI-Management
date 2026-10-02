@@ -36,6 +36,11 @@
    ทั่วไป/แก้ไข = `.org-mode-toggle`, modal = `.modal-overlay`/`.modal-panel` — ถ้าต้องต่างจริง (ตำแหน่ง/ระยะ)
    ให้เติม modifier ที่แตะแค่ layout เช่น `.report-head-select{margin-left:auto}` ไม่แตะขนาด/ฟอนต์/สี — ตรวจด้วย
    Playwright เทียบ `getComputedStyle` กับตัวเดิมที่หน้าอื่นทุกครั้ง
+   — **บั๊ก cache ที่ทำให้ผู้ใช้เห็นของเก่า (แก้ 2026-10-02):** `document.write` ที่โหลด `style.css` ในหัว
+   `index.html` ทุกหน้า (Portal/BU101–104) เคยต่อ `?v=Date.now()` ไว้**นอก**เครื่องหมายคำพูดของ `href` จึงไม่เคย
+   bust cache เลย — Codeberg ส่ง `max-age=60, stale-while-revalidate=3600` เบราว์เซอร์ผู้ใช้จึงใช้ style.css เก่าได้นาน
+   ถึงชั่วโมง (ผู้ใช้เห็น dropdown เป็นพิลล์ใหญ่ของ class เก่าทั้งที่เว็บจริงแก้แล้ว) — แก้ให้ `?v=` อยู่ใน `href` แล้ว
+   ถ้าผู้ใช้แจ้งว่า "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน ให้สงสัย cache ก่อน
 
 ## โครงสร้าง
 
