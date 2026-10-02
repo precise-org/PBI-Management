@@ -1105,8 +1105,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `.save-toast` (style.css): ไอคอนถูก + "บันทึกสำเร็จ" + "เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ" + แถบนับถอยหลังด้านล่าง — ค้าง
   `SAVED_MODAL_MS = 3000` แล้วหายเอง (ผู้ใช้ขอ 3 วินาที ปรับค่าคงที่นี้ที่เดียว), คลิกที่ใดก็ได้/Esc ปิดก่อนได้, กดบันทึกซ้ำนับใหม่ —
   เรียกจาก `#publish-btn` (flow-engine.js) และ `window.pslOrg.publish()` (org-chart.js, fallback เป็น inline เดิมถ้าไม่มีฟังก์ชันนี้)
-  — เฉพาะกรณีสำเร็จ: "กำลังบันทึก…"/"บันทึกไม่สำเร็จ" ยังเป็น inline `#process-publish-status`/`#org-publish-status` เหมือนเดิม
-  (error ไม่ควรหายเองใน 3 วิ) — ยืนยันด้วย Playwright: BU102 Process/Organization และ BU101 Organization ขึ้นแล้วหายใน 3 วิ
+  — **ปรับเป็น 3 สถานะ (2026-10-02, ผู้ใช้เลือก "แบบ ข." เพราะรู้สึกว่า modal ขึ้นช้า — เดิมขึ้นหลังบันทึกเสร็จเท่านั้น ระหว่างรอมีแค่
+  inline "กำลังบันทึก…" ตัวเล็ก):** `window.pslSaveModal.saving()` ขึ้นทันทีที่กดบันทึก (spinner "กำลังบันทึก…" — ระยะเวลาเท่ากับการ
+  บันทึกจริง, คลิก/Esc ปิดไม่ได้ระหว่างรอ) → `.success()` (แบบเดิม 3 วิ, แถบนับถอยหลัง = เวลาค้างของ modal ไม่ใช่เวลาบันทึก) หรือ
+  `.error(msg)` (ไอคอนแดง + ข้อความ error + ปุ่ม "ปิด", ไม่หายเอง) — `pslShowSavedModal()` = `success()` — inline status ใช้เป็น fallback
+  เฉพาะหน้าที่ไม่มี modal — **บั๊กที่แก้ไปด้วย:** click handler ปิด `.modal-overlay` แบบ generic ในบล็อก KPI-table modal ของ Report
+  ปิด modal บันทึกตอนคลิกฉากหลังระหว่างกำลังบันทึก — จำกัดให้ปิดเฉพาะ `#kpi-table-modal-*` แล้ว (modal อื่นจัดการคลิกฉากหลังเอง)
+  — ยืนยันด้วย Playwright (จำลอง RPC ช้า 1.5 วิ/ล้มเหลว): BU102 Process/Organization และ BU101 Organization
 - **หัวหน้าผัง Process เปลี่ยนตามหน้า Organization (3 ข้อ):** (1) ใต้แท็บ Process/Oprins Mapping เป็น
   `.org-page-head` เดียวกับหน้า Organization (reuse class) ชื่อ "Business Process: 102 Micropropagation Plantlet"
   + ป้าย `#process-updated` ("อัพเดตล่าสุด DD/MM/YYYY") อ่าน `process_meta.updated_at` ที่มีอยู่แล้วตั้งแต่ 0002

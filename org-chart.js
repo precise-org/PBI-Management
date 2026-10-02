@@ -783,10 +783,12 @@
       statusEl.textContent = msg || '';
       statusEl.className = 'publish-status' + (kind ? ' is-' + kind : '');
     }
-    say('กำลังบันทึก…');
+    // modal สถานะการบันทึกตัวเดียวกับผัง Process (flow-engine.js): กำลังบันทึก → สำเร็จ/ไม่สำเร็จ
+    // ถ้าไม่มี (หน้าที่ไม่โหลด flow-engine) ใช้ข้อความ inline เดิม
+    var SM = window.pslSaveModal;
+    if (SM) { say(''); SM.saving(); } else say('กำลังบันทึก…');
     publishToSupabase(LEVELS, NODES).then(function(){
-      // modal กลางจอ 3 วิแบบเดียวกับผัง Process (flow-engine.js) — ถ้าไม่มี (หน้าที่ไม่โหลด flow-engine) ใช้ inline เดิม
-      if (window.pslShowSavedModal) { say(''); window.pslShowSavedModal(); }
+      if (SM) SM.success();
       else say('บันทึกแล้ว — ทุกคนที่เปิดหน้านี้อยู่จะเห็นข้อมูลใหม่ทันที', 'ok');
       isDirty = false;
       // this tab already has these edits applied locally — don't let the realtime watcher
@@ -794,7 +796,9 @@
       if (window.pslOrg.markOverridesFresh) window.pslOrg.markOverridesFresh();
       PUBLISHED = clone({ levels: LEVELS, nodes: NODES });
       showUpdated(new Date());
-    }).catch(function(err){ say('บันทึกไม่สำเร็จ: ' + err.message, 'error'); });
+    }).catch(function(err){
+      if (SM) SM.error(err.message); else say('บันทึกไม่สำเร็จ: ' + err.message, 'error');
+    });
   };
 
   // used by flow-engine.js's backup-restore flow (org data has its own key in a backup

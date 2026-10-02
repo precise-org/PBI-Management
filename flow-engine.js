@@ -2145,7 +2145,10 @@
       });
     });
     document.addEventListener('click', function(evt){
-      if (evt.target.classList && evt.target.classList.contains('modal-overlay')) evt.target.hidden = true;
+      // KPI-table modals only — other .modal-overlay users (e.g. #psl-saved-modal, which must stay
+      // open while a save is in flight) handle their own backdrop clicks
+      var t = evt.target;
+      if (t.classList && t.classList.contains('modal-overlay') && /^kpi-table-modal-/.test(t.id || '')) t.hidden = true;
     });
     // one small pill for a kpiDashCard()'s "secondary" row (see kpiDashCard's own comment) — a
     // demoted, visually lighter companion to the card's single headline actual value, not a
@@ -2835,39 +2838,69 @@
   // around its NODES/LEVELS mutations.
 
   (function(){
-    // บันทึกสำเร็จ → modal กลางจอ ค้าง 3 วินาทีแล้วหายเอง (คลิก/Esc ปิดก่อนได้) — ใช้ร่วมกันทั้งผัง Process
-    // และผัง Organization (org-chart.js เรียก window.pslShowSavedModal) — เฉพาะกรณีสำเร็จ;
-    // กำลังบันทึก/ไม่สำเร็จยังโชว์ inline (#process-publish-status / #org-publish-status) เหมือนเดิม
+    // modal สถานะการบันทึก ใช้ร่วมกันทั้งผัง Process และผัง Organization (org-chart.js) — ขึ้นทันทีที่กด "บันทึก"
+    // ในสถานะ "กำลังบันทึก…" (spinner, ปิดไม่ได้ระหว่างรอ — ระยะเวลาเท่ากับการบันทึกจริง) แล้วเปลี่ยนเป็น
+    // "บันทึกสำเร็จ" (ค้าง SAVED_MODAL_MS แล้วหายเอง, คลิก/Esc ปิดก่อนได้) หรือ "บันทึกไม่สำเร็จ" (ค้างจนกว่าจะกดปิด)
+    // window.pslSaveModal.saving() / .success() / .error(msg) — pslShowSavedModal() เดิม = success()
     // IIFE แยกของตัวเอง ไม่อยู่ในบล็อก publish ของผัง Process (ซึ่ง return ทันทีถ้าไม่มี hasProcessDb) เพราะ BU101
     // ไม่มีผัง Process แต่มีผัง Organization ที่ใช้ modal นี้
-    var SAVED_MODAL_MS = 3000, savedModal = null, savedTimer = null;
+    var SAVED_MODAL_MS = 3000, savedModal = null, savedTimer = null, state = '';
+    var ICONS = {
+      saving: '<span class="save-toast-spinner"></span>',
+      ok: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      error: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg>'
+    };
     function hideSavedModal(){
+      if (state === 'saving') return; // still waiting on the server — closing would hide the outcome
       clearTimeout(savedTimer);
       if (savedModal) savedModal.hidden = true;
+      state = '';
     }
-    function showSavedModal(){
-      if (!savedModal) {
-        savedModal = document.createElement('div');
-        savedModal.className = 'modal-overlay save-toast-overlay';
-        savedModal.id = 'psl-saved-modal';
-        savedModal.hidden = true;
-        savedModal.innerHTML = '<div class="modal-panel save-toast" role="status" aria-live="polite">' +
-          '<span class="save-toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
-          '<p class="save-toast-title">บันทึกสำเร็จ</p>' +
-          '<p class="save-toast-sub">เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ</p>' +
-          '<span class="save-toast-bar" aria-hidden="true"></span></div>';
-        savedModal.addEventListener('click', hideSavedModal);
-        document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && savedModal && !savedModal.hidden) hideSavedModal(); });
-        document.body.appendChild(savedModal);
-      }
-      clearTimeout(savedTimer);
+    function ensureModal(){
+      if (savedModal) return;
+      savedModal = document.createElement('div');
+      savedModal.className = 'modal-overlay save-toast-overlay';
+      savedModal.id = 'psl-saved-modal';
       savedModal.hidden = true;
-      void savedModal.offsetWidth; // restart the countdown bar animation on repeat saves
-      savedModal.style.setProperty('--save-toast-ms', SAVED_MODAL_MS + 'ms');
-      savedModal.hidden = false;
-      savedTimer = setTimeout(hideSavedModal, SAVED_MODAL_MS);
+      savedModal.innerHTML = '<div class="modal-panel save-toast" role="status" aria-live="polite">' +
+        '<span class="save-toast-icon" aria-hidden="true"></span>' +
+        '<p class="save-toast-title"></p>' +
+        '<p class="save-toast-sub"></p>' +
+        '<button type="button" class="btn save-toast-close" hidden>ปิด</button>' +
+        '<span class="save-toast-bar" aria-hidden="true"></span></div>';
+      savedModal.addEventListener('click', hideSavedModal);
+      document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && savedModal && !savedModal.hidden) hideSavedModal(); });
+      document.body.appendChild(savedModal);
     }
-    window.pslShowSavedModal = showSavedModal;
+    function setState(next, title, sub){
+      ensureModal();
+      clearTimeout(savedTimer);
+      state = next;
+      var panel = savedModal.querySelector('.save-toast');
+      panel.className = 'modal-panel save-toast is-' + next;
+      panel.setAttribute('role', next === 'error' ? 'alert' : 'status');
+      panel.setAttribute('aria-busy', next === 'saving' ? 'true' : 'false');
+      panel.querySelector('.save-toast-icon').innerHTML = ICONS[next];
+      panel.querySelector('.save-toast-title').textContent = title;
+      panel.querySelector('.save-toast-sub').textContent = sub;
+      panel.querySelector('.save-toast-close').hidden = next !== 'error';
+      savedModal.classList.toggle('is-busy', next === 'saving');
+      var bar = panel.querySelector('.save-toast-bar');
+      bar.hidden = next !== 'ok';
+      if (next === 'ok') {
+        // restart the countdown bar animation (repeat saves, or saving → ok)
+        bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+        savedModal.style.setProperty('--save-toast-ms', SAVED_MODAL_MS + 'ms');
+        savedTimer = setTimeout(hideSavedModal, SAVED_MODAL_MS);
+      }
+      savedModal.hidden = false;
+    }
+    window.pslSaveModal = {
+      saving: function(){ setState('saving', 'กำลังบันทึก…', 'กรุณารอสักครู่ อย่าเพิ่งปิดหน้านี้'); },
+      success: function(){ setState('ok', 'บันทึกสำเร็จ', 'เพจอื่นที่เปิดอยู่จะอัปเดตให้อัตโนมัติ'); },
+      error: function(msg){ setState('error', 'บันทึกไม่สำเร็จ', msg || 'ลองกดบันทึกอีกครั้ง'); }
+    };
+    window.pslShowSavedModal = window.pslSaveModal.success;
   })();
 
   (function(){
@@ -3191,17 +3224,21 @@
 
     pubBtn.addEventListener('click', function(){
       if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
-      say('กำลังบันทึก…');
+      var SM = window.pslSaveModal;
+      if (SM) { say(''); SM.saving(); } else say('กำลังบันทึก…');
       window.pslPublishProcess()
         .then(function(){
           say('');
-          if (window.pslShowSavedModal) window.pslShowSavedModal();
+          if (SM) SM.success();
           showProcessUpdated(new Date());
           // this tab already has these edits applied locally — don't let the live-update
           // subscription below mistake the server catching up for someone else's edit
           if (window.pslMarkProcessOverridesFresh) window.pslMarkProcessOverridesFresh();
         })
-        .catch(function(err){ say('บันทึกไม่สำเร็จ: ' + window.pslScrubSecrets(err.message), 'error'); });
+        .catch(function(err){
+          var msg = window.pslScrubSecrets(err.message);
+          if (SM) SM.error(msg); else say('บันทึกไม่สำเร็จ: ' + msg, 'error');
+        });
     });
 
     /* ---------- backup: download the currently-published state as a JSON file the editor
