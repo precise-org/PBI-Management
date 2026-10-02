@@ -1088,6 +1088,26 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 .modal-close-btn:hover{background:var(--handover-soft); color:var(--handover); border-color:var(--handover);}
 
+/* save-success modal (ผัง Process ▸ บันทึก) — compact panel on the shared .modal-overlay,
+   auto-hides after --save-toast-ms (3s); the bar along the bottom shows the remaining time */
+.save-toast-overlay{background:rgba(20,20,15,0.28); cursor:pointer;}
+.modal-panel.save-toast{
+  position:relative; overflow:hidden; width:min(320px, 100%); padding:26px 28px 24px;
+  display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+}
+.save-toast-icon{
+  width:52px; height:52px; border-radius:50%; background:var(--prod-soft); color:var(--prod);
+  display:flex; align-items:center; justify-content:center; margin-bottom:6px;
+}
+.save-toast-title{font-family:Kanit,sans-serif; font-size:18px; font-weight:700; color:var(--ink); margin:0;}
+.save-toast-sub{font-size:13px; color:var(--ink-soft); margin:0;}
+.save-toast-bar{
+  position:absolute; left:0; bottom:0; height:3px; width:100%; background:var(--prod);
+  transform-origin:left; animation:save-toast-countdown var(--save-toast-ms, 3000ms) linear forwards;
+}
+@keyframes save-toast-countdown{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
+@media (prefers-reduced-motion: reduce){ .modal-panel.save-toast{animation:none;} .save-toast-bar{animation:none; opacity:.4;} }
+
 /* contamination-by-cause bar chart + multiplication-rate-by-round line chart — both plain inline
    SVG built from real BU102_ACTUALS data (see flow-engine.js), mirroring the mark conventions the
    rest of this page's charts already use (thin bars/lines, direct value labels, <title> tooltips,
