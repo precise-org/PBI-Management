@@ -1968,7 +1968,8 @@
   })();
 
   /* ---------- Report page: top-level dimension picker (dropdown) ---------- */
-  // The Report page now has several independent "dimensions" (ภาพรวม/Progress/R&D-Production,
+  // The Report page now has several independent "dimensions" (ภาพรวม/Operation Report — Progress is
+  // now the first tab inside Operation Report, see showReportTab,
   // more to come e.g. การเงิน) that used to be stacked vertically in one long scroll. A native
   // <select id="report-dim-select"> now picks which one is visible, generic over
   // [id^="reportdim-"] the same way showProcessTab()/showReportTab() are generic over their own

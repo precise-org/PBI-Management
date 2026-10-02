@@ -13,7 +13,6 @@
     <label for="report-dim-select">มิติของรายงาน</label>
     <select id="report-dim-select" class="report-dim-select" onchange="showReportDim(this.value)">
       <option value="overview">ภาพรวมทั้งกระบวนการ</option>
-      <option value="progress">ความคืบหน้าการผลิตจริง (ภาพรวม)</option>
       <option value="deptreport">Operation Report</option>
     </select>
   </div>
@@ -247,8 +246,16 @@
 
   </div>
 
-  <div id="reportdim-progress" hidden>
-  <section class="section" id="progress-section">
+  <div id="reportdim-deptreport" hidden>
+  <section class="section">
+    <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
+      <button type="button" class="mini-tab" id="tab-progress-btn" role="tab" aria-selected="true" onclick="showReportTab('progress')">ความคืบหน้าการผลิตจริง (ภาพรวม)</button>
+      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="false" onclick="showReportTab('rnd')">R&amp;D Report</button>
+      <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production Report</button>
+    </div>
+
+    <div id="repsubtab-progress">
+    <div id="progress-section">
     <div class="section-head"><h2>ความคืบหน้าการผลิตจริง (Progress)</h2></div>
     <p class="section-note" id="progress-topology-note"></p>
 
@@ -309,17 +316,10 @@
         <p class="section-note" id="progress-delivery-note" style="margin-top:10px;"></p>
       </div>
     </div>
-  </section>
-  </div>
-
-  <div id="reportdim-deptreport" hidden>
-  <section class="section">
-    <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
-      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D Report</button>
-      <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production Report</button>
+    </div>
     </div>
 
-    <div id="repsubtab-rnd">
+    <div id="repsubtab-rnd" hidden>
       <div class="rnd-dash-header">
         <div>
           <h2 class="rnd-dash-title">R&amp;D Dashboard</h2>

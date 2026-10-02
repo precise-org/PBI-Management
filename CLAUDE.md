@@ -2137,6 +2137,12 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     Sub-culture) — ไม่มีคำขอ/ข้อมูลที่ verify แล้วสำหรับสมการเทียบเท่าฝั่ง Production ในคำขอนี้ จึงไม่แต่ง
     กราฟขึ้นมาเอง (ขัดกับหลักการ data-integrity ของเว็บนี้) — ถ้าต้องการกราฟแบบเดียวกันสำหรับ Production
     ต้องแจ้งเพิ่มแยกต่างหาก
+- **"ความคืบหน้าการผลิตจริง (ภาพรวม)" ย้ายจากมิติแยกใน `#report-dim-select` มาเป็นแท็บแรกของ Operation Report**
+  (2026-10-02, ผู้ใช้สั่งตรงๆ) — `<option value="progress">` และ `#reportdim-progress` ถูกลบ เนื้อหาเดิมทั้งก้อน (id ภายใน
+  `#progress-*` ทุกตัวเหมือนเดิม JS ไม่ต้องแก้) ย้ายเข้า `#repsubtab-progress` + ปุ่ม `#tab-progress-btn` เป็นปุ่มแรกใน
+  `.mini-tab-row` ของ `#reportdim-deptreport` (`aria-selected="true"`, R&D/Production เป็น hidden ตั้งต้น) —
+  `showReportTab('progress')` ใช้ได้เลยเพราะ generic ตาม prefix `repsubtab-` — `<section id="progress-section">` เปลี่ยนเป็น
+  `<div>` กันซ้อน `<section class="section">` ของแท็บ — มิติของรายงานเหลือ 2 ตัวเลือก: ภาพรวมทั้งกระบวนการ / Operation Report
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed
