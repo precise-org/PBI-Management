@@ -912,6 +912,21 @@
       // narrower — side-to-side routes must start/end at the diamond's own vertex, not the box edge
       function visRect(el){ var dm = el.classList.contains('shape-decision') && el.querySelector('.diamond-inner'); return (dm || el).getBoundingClientRect(); }
       function laneColOf(el){ var cell = el.closest('.lane-cell'); return cell ? cell.style.gridColumn : ''; }
+      // กล่องอื่นทั้งหมดบนผัง (ยกเว้นต้นทาง/ปลายทาง) เป็นพิกัดใน grid — ใช้กันเส้นทะลุกล่อง
+      function nodeRects(a, b){
+        var grid = document.getElementById('flow-grid'), gr = grid.getBoundingClientRect(), out = [];
+        Array.prototype.forEach.call(grid.querySelectorAll('[data-node-id]'), function(el){
+          if (el === a || el === b) return;
+          var r = visRect(el);
+          if (r.width === 0 && r.height === 0) return;
+          out.push({ left: r.left - gr.left, right: r.right - gr.left, top: r.top - gr.top, bottom: r.bottom - gr.top });
+        });
+        return out;
+      }
+      function hitsBox(x, yA, yB, a, b){
+        var lo = Math.min(yA, yB) + 1, hi = Math.max(yA, yB) - 1;
+        return nodeRects(a, b).some(function(r){ return x > r.left && x < r.right && r.bottom > lo && r.top < hi; });
+      }
       function draw(){
         var grid = document.getElementById('flow-grid');
         var svg = document.getElementById('connector-overlay');
@@ -930,15 +945,14 @@
           // of drawing a line collapsed to (0,0)
           if ((ar.width === 0 && ar.height === 0) || (br.width === 0 && br.height === 0)) return;
           // เส้นฉาก (orthogonal) ทุกเส้น — เดินตรงแล้วหักมุม 90° ไม่ใช้เส้นโค้ง bezier/quadratic
-          var d, labelX, labelY, labelMid = false;
-          if (c.route === 'left' || c.route === 'right') {
-            var side = c.route === 'left' ? -1 : 1;
-            var routeX = side < 0 ? 16 : gr.width - 16;
-            var x1 = (side < 0 ? ar.left : ar.right) - gr.left, y1 = ar.top + ar.height/2 - gr.top;
-            var x2 = (side < 0 ? br.left : br.right) - gr.left, y2 = br.top + br.height/2 - gr.top;
-            d = 'M ' + x1 + ' ' + y1 + ' H ' + routeX + ' V ' + y2 + ' H ' + x2;
-            labelX = routeX + side*14; labelY = (y1+y2)/2;
-          } else if (ar.top < br.bottom && br.top < ar.bottom && (br.left >= ar.right || br.right <= ar.left)) {
+          var d, labelX, labelY, labelMid = false, labelSide = 0;
+          // กติกา (ผู้ใช้กำหนด): ปลายทางอยู่ข้างล่าง → เส้นลงจากขอบล่างกล่อง; เส้นย้อนขึ้น/ปลายทางไม่ได้อยู่
+          // ข้างล่าง (หรือเส้นดิ่งจะทะลุกล่องอื่น) → เดินเส้นด้านข้าง: ออกข้างกล่องต้นทาง → ดิ่งข้างกล่อง → เข้าข้างปลายทาง
+          var sideRoute = c.route === 'left' || c.route === 'right';
+          var isSameRow = ar.top < br.bottom && br.top < ar.bottom;
+          if (!sideRoute && !isSameRow && br.top < ar.bottom) sideRoute = true;   // ปลายทางอยู่สูงกว่า = เส้นย้อน
+          if (!sideRoute && isSameRow && !(br.left >= ar.right || br.right <= ar.left)) sideRoute = true;
+          if (!sideRoute && isSameRow && (br.left >= ar.right || br.right <= ar.left)) {
             // กล่องอยู่แถวเดียวกันคนละเลน (วางข้างๆ กัน) — ต่อขอบข้างถึงขอบข้างแนวนอน
             var toRight = br.left >= ar.right, av = visRect(a), bv = visRect(b);
             var x1 = (toRight ? av.right : av.left) - gr.left, y1 = av.top + av.height/2 - gr.top;
@@ -946,30 +960,53 @@
             var midX = (x1 + x2) / 2;
             d = Math.abs(y2 - y1) < 1 ? 'M ' + x1 + ' ' + y1 + ' H ' + x2 : 'M ' + x1 + ' ' + y1 + ' H ' + midX + ' V ' + y2 + ' H ' + x2;
             labelX = midX + (c.labelDx != null ? c.labelDx : 0); labelY = Math.min(y1, y2) - 6; labelMid = true;
-          } else if (a.classList.contains('shape-decision') && br.top >= ar.bottom && laneColOf(a) !== laneColOf(b)) {
+          } else if (!sideRoute && a.classList.contains('shape-decision') && br.top >= ar.bottom && laneColOf(a) !== laneColOf(b)) {
             // ทางแยกจากกล่องตัดสินใจไปเลนอื่น — ออกจากมุมข้างของเพชร วิ่งแนวนอนแล้วลงเข้าขอบบนปลายทาง
             var toRight2 = (br.left + br.width/2) > (ar.left + ar.width/2);
             var av2 = visRect(a);
             var x1 = (toRight2 ? av2.right : av2.left) - gr.left, y1 = av2.top + av2.height/2 - gr.top;
             var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
-            d = 'M ' + x1 + ' ' + y1 + ' H ' + x2 + ' V ' + y2;
-            labelX = (x1 + x2) / 2 + (c.labelDx != null ? c.labelDx : 0); labelY = y1 - 6; labelMid = true;
-          } else {
+            if (hitsBox(x2, y1, y2, a, b)) sideRoute = true;
+            else {
+              d = 'M ' + x1 + ' ' + y1 + ' H ' + x2 + ' V ' + y2;
+              labelX = (x1 + x2) / 2 + (c.labelDx != null ? c.labelDx : 0); labelY = y1 - 6; labelMid = true;
+            }
+          } else if (!sideRoute) {
             var x1 = ar.left + ar.width/2 - gr.left, y1 = ar.bottom - gr.top;
             var x2 = br.left + br.width/2 - gr.left, y2 = br.top - gr.top;
-            if (y2 < y1) { y1 = ar.top - gr.top; y2 = br.bottom - gr.top; }
-            var dir = y2 >= y1 ? 1 : -1;
             // จุดหักมุมอยู่ใกล้ต้นทาง (แตกกิ่งแบบต้นไม้ เช่น 10A/10B) — ไม่เกินครึ่งทางกันเลยปลายทาง
-            var jogY = c.route === 'early' ? y1 + 24 : y1 + dir * Math.min(24, Math.abs(y2 - y1) / 2);
-            if (Math.abs(x2 - x1) < 1) {
+            var jogY = c.route === 'early' ? y1 + 24 : y1 + Math.min(24, Math.abs(y2 - y1) / 2);
+            var straight = Math.abs(x2 - x1) < 1;
+            // เส้นดิ่งที่จะทะลุกล่องอื่นระหว่างทาง (เช่นข้ามแถวในเลนเดียวกัน) → ย้ายไปเดินด้านข้างแทน
+            if (straight ? hitsBox(x1, y1, y2, a, b) : (hitsBox(x1, y1, jogY, a, b) || hitsBox(x2, jogY, y2, a, b))) sideRoute = true;
+            else if (straight) {
               d = 'M ' + x1 + ' ' + y1 + ' V ' + y2;
-              labelX = x1 + 8; labelY = y1 + dir * 13;
+              labelX = x1 + 8; labelY = y1 + 13;
             } else {
               d = 'M ' + x1 + ' ' + y1 + ' V ' + jogY + ' H ' + x2 + ' V ' + y2;
               // ป้ายวางข้างช่วงดิ่งสุดท้าย ใต้มุมหัก (label_dx เดิมใช้เลื่อนแนวนอนได้ เช่น -34 = ไปซ้ายของเส้น)
               labelX = x2 + (c.labelDx != null ? c.labelDx : 6);
-              labelY = jogY + dir * 14;
+              labelY = jogY + 14;
             }
+          }
+          if (sideRoute) {
+            // เส้นด้านข้าง (default ซ้าย; route 'right' = ขวา) — ดิ่งห่างจากขอบกล่องที่ยื่นออกมาที่สุดในช่วงนั้น 18px
+            var side = c.route === 'right' ? 1 : -1;
+            var av3 = visRect(a), bv3 = visRect(b);
+            var y1 = av3.top + av3.height/2 - gr.top, y2 = bv3.top + bv3.height/2 - gr.top;
+            var x1 = (side < 0 ? av3.left : av3.right) - gr.left, x2 = (side < 0 ? bv3.left : bv3.right) - gr.left;
+            var edge = side < 0 ? Math.min(x1, x2) : Math.max(x1, x2);
+            var lo = Math.min(y1, y2), hi = Math.max(y1, y2);
+            var spanL = Math.min(av3.left, bv3.left) - gr.left, spanR = Math.max(av3.right, bv3.right) - gr.left;
+            nodeRects(a, b).forEach(function(r){
+              if (r.bottom <= lo || r.top >= hi || r.right <= spanL || r.left >= spanR) return;
+              edge = side < 0 ? Math.min(edge, r.left) : Math.max(edge, r.right);
+            });
+            var vx = edge + side * 18;
+            vx = Math.max(4, Math.min(gr.width - 4, vx));
+            d = 'M ' + x1 + ' ' + y1 + ' H ' + vx + ' V ' + y2 + ' H ' + x2;
+            labelX = vx + side * 6 + (c.labelDx != null ? c.labelDx : 0); labelY = (y1 + y2) / 2;
+            labelSide = side;
           }
           var edgeKey = c.from + '|' + c.to;
           var label = c.label;
@@ -988,7 +1025,7 @@
             text.setAttribute('class', 'conn-label');
             text.setAttribute('data-edge', edgeKey);
             if (labelMid) text.setAttribute('text-anchor', 'middle');
-            if (c.route === 'left' || c.route === 'right') { text.setAttribute('text-anchor', 'middle'); text.setAttribute('transform', 'rotate(-90 ' + labelX + ' ' + labelY + ')'); }
+            if (labelSide) text.setAttribute('text-anchor', labelSide < 0 ? 'end' : 'start');
             text.textContent = label;
             svg.appendChild(text);
           }
