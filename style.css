@@ -1166,8 +1166,8 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .modal-close-btn:hover{background:var(--handover-soft); color:var(--handover); border-color:var(--handover);}
 
 /* save-status modal (ผัง Process/Organization ▸ บันทึก) — compact panel on the shared .modal-overlay:
-   .is-saving (spinner, stays until the server answers) → .is-ok (auto-hides after --save-toast-ms;
-   the bar along the bottom shows the remaining time) or .is-error (stays until closed) */
+   .is-saving (spinner, stays until the server answers) → .is-ok (auto-hides after SAVED_MODAL_MS in
+   flow-engine.js) or .is-error (stays until closed) */
 .save-toast-overlay{background:rgba(20,20,15,0.28); cursor:pointer;}
 .save-toast-overlay.is-busy{cursor:progress;}
 .modal-panel.save-toast{
@@ -1180,11 +1180,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 .save-toast-title{font-family:Kanit,sans-serif; font-size:18px; font-weight:700; color:var(--ink); margin:0;}
 .save-toast-sub{font-size:13px; color:var(--ink-soft); margin:0;}
-.save-toast-bar{
-  position:absolute; left:0; bottom:0; height:3px; width:100%; background:var(--prod);
-  transform-origin:left; animation:save-toast-countdown var(--save-toast-ms, 500ms) linear forwards;
-}
-@keyframes save-toast-countdown{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
 .save-toast.is-saving .save-toast-icon{background:var(--brand-soft); color:var(--brand);}
 .save-toast.is-error .save-toast-icon{background:#FBE9E9; color:#9B2C2C;}
 .save-toast.is-error .save-toast-sub{color:#9B2C2C; word-break:break-word;}
@@ -1192,7 +1187,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   border-right-color:transparent; animation:save-toast-spin .8s linear infinite;}
 @keyframes save-toast-spin{ to{ transform:rotate(360deg); } }
 .save-toast-close{margin-top:10px;}
-@media (prefers-reduced-motion: reduce){ .modal-panel.save-toast{animation:none;} .save-toast-bar{animation:none; opacity:.4;}
+@media (prefers-reduced-motion: reduce){ .modal-panel.save-toast{animation:none;}
   .save-toast-spinner{animation-duration:2.4s;} }
 
 /* contamination-by-cause bar chart + multiplication-rate-by-round line chart — both plain inline

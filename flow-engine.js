@@ -2866,8 +2866,7 @@
         '<span class="save-toast-icon" aria-hidden="true"></span>' +
         '<p class="save-toast-title"></p>' +
         '<p class="save-toast-sub"></p>' +
-        '<button type="button" class="btn save-toast-close" hidden>ปิด</button>' +
-        '<span class="save-toast-bar" aria-hidden="true"></span></div>';
+        '<button type="button" class="btn save-toast-close" hidden>ปิด</button></div>';
       savedModal.addEventListener('click', hideSavedModal);
       document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && savedModal && !savedModal.hidden) hideSavedModal(); });
       document.body.appendChild(savedModal);
@@ -2885,14 +2884,7 @@
       panel.querySelector('.save-toast-sub').textContent = sub;
       panel.querySelector('.save-toast-close').hidden = next !== 'error';
       savedModal.classList.toggle('is-busy', next === 'saving');
-      var bar = panel.querySelector('.save-toast-bar');
-      bar.hidden = next !== 'ok';
-      if (next === 'ok') {
-        // restart the countdown bar animation (repeat saves, or saving → ok)
-        bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
-        savedModal.style.setProperty('--save-toast-ms', SAVED_MODAL_MS + 'ms');
-        savedTimer = setTimeout(hideSavedModal, SAVED_MODAL_MS);
-      }
+      if (next === 'ok') savedTimer = setTimeout(hideSavedModal, SAVED_MODAL_MS);
       savedModal.hidden = false;
     }
     window.pslSaveModal = {
