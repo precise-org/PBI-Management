@@ -1182,7 +1182,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .save-toast-sub{font-size:13px; color:var(--ink-soft); margin:0;}
 .save-toast-bar{
   position:absolute; left:0; bottom:0; height:3px; width:100%; background:var(--prod);
-  transform-origin:left; animation:save-toast-countdown var(--save-toast-ms, 800ms) linear forwards;
+  transform-origin:left; animation:save-toast-countdown var(--save-toast-ms, 500ms) linear forwards;
 }
 @keyframes save-toast-countdown{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
 .save-toast.is-saving .save-toast-icon{background:var(--brand-soft); color:var(--brand);}

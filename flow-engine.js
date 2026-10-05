@@ -2844,7 +2844,7 @@
     // window.pslSaveModal.saving() / .success() / .error(msg) — pslShowSavedModal() เดิม = success()
     // IIFE แยกของตัวเอง ไม่อยู่ในบล็อก publish ของผัง Process (ซึ่ง return ทันทีถ้าไม่มี hasProcessDb) เพราะ BU101
     // ไม่มีผัง Process แต่มีผัง Organization ที่ใช้ modal นี้
-    var SAVED_MODAL_MS = 800, savedModal = null, savedTimer = null, state = '';
+    var SAVED_MODAL_MS = 500, savedModal = null, savedTimer = null, state = '';
     var ICONS = {
       saving: '<span class="save-toast-spinner"></span>',
       ok: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
