@@ -1098,6 +1098,17 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผ่าน `pslOpenInlineEditor` ไม่เปลี่ยน) — ใช้กับดินสอแก้ Role และ "+ เพิ่มบทบาท" (ชื่อ + Tag ในครั้งเดียว แทน
   prompt 2 ขั้นที่ต่อกันด้วย `setTimeout` เดิม) — Tag ว่าง = ไม่แสดง badge, Enter ในช่องไหนก็บันทึก —
   `commitEditor()` ปิด editor ก่อนแล้วค่อยเรียก callback (เดิมกลับกัน)
+- **"วางสำเนา" กล่อง Process + แท็กสีม่วงแก้ได้ทุกกล่อง (2026-10-05, คำสั่ง 5 ข้อ):** ไอคอนที่ 4 บนกล่องในโหมดแก้ไข (ก่อนถังขยะ,
+  `data-act="box-duplicate"`, ไอคอน `ICONS.copy`) → `window.pslOpenDuplicateDialog(nodeId)` = `#add-box-dialog` ตัวเดิม
+  `dataset.mode='duplicate'` ("วางสำเนากล่อง"/ปุ่ม "วางสำเนา") — ผู้ใช้เลือก "วางในเลน"/"วางถัดจาก" ก่อนวาง (ค่าตั้งต้น = เลนเดิม, ถัดจากแถวของ
+  กล่องต้นฉบับ; ใช้ได้ทั้ง after/same/beside), ชื่อ/ข้อมูลย่อ/รูปแบบ prefill จากต้นฉบับแก้ได้ — **คัดลอกเนื้อหาทั้งหมด** โดย snapshot
+  `richDetailFor(ต้นฉบับ)` (ตัด `dept`) เป็น `detail_overrides` ของกล่องใหม่ (`addNode(opts.detail)`) ก่อนแทรก — เพราะข้อมูลอ้างอิง/Excel
+  ผูกกับเลขขั้น ถ้าไม่ snapshot กล่องสำเนาที่ไปอยู่ขั้นอื่นจะได้ข้อมูลของขั้นนั้นแทน (สำเนาจึงขึ้น "แก้ไขแล้ว"; "คืนค่าเดิม" = กลับไปใช้ข้อมูล
+  ของตำแหน่งใหม่) — **ไม่คัดลอกเส้นเชื่อม** — ใช้ได้ทุก shape (กล่องเริ่มต้นที่มี "สรุปผลของรอบ" สำเนาก็ติด summary ไปด้วย) —
+  **แท็กสีม่วง (`.loop-badge`)** = field ใหม่ `loopTag` ใน rich detail (ฟอร์ม "แก้ไขข้อมูล" กลุ่ม "แสดงบนผังกระบวนการ", `basic:true` ทุก shape)
+  — ค่าเริ่มต้นของกล่อง id `-10a` ย้ายจาก render() เข้า `baseDetailFor()` (ข้อความเดิม "↺ กลับไป Sub-culture #2 (ขั้นที่ 6) → Cycle N")
+  — เว้นว่างบนกล่องที่มีค่าเริ่มต้น → `saveEditModal()` เก็บ `loopTag:''` และ `richDetailFor()` ถือ `''` ที่เป็น own property ว่า "ลบโดยตั้งใจ"
+  (ฟิลด์อื่นว่าง = fallback ไปค่าอ้างอิงตามเดิม; โครง merge เดิมย้ายเป็น `mergedDetailFor()`) — tooltip ของแท็กยังเป็น `note`
 - **แจ้งเตือน "บันทึกสำเร็จ" เป็น modal แล้ว ทั้งผัง Process และผัง Organization (2026-10-02, ผู้ใช้วงข้อความ inline "บันทึกแล้ว —
   เพจอื่น..." ของหน้า Process ก่อน แล้วสั่งให้หน้า Organization ทำแบบเดียวกัน)** — `window.pslShowSavedModal()` อยู่ใน IIFE แยกของ
   ตัวเองใน flow-engine.js (**ไม่ได้อยู่ในบล็อก publish ของผัง Process** เพราะบล็อกนั้น return ทันทีถ้าไม่มี `hasProcessDb` — BU101

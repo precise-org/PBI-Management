@@ -75,6 +75,7 @@
     link: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h9M9.6 3.1L12 5.5 9.6 7.9M13 10.5H4M6.4 8.1L4 10.5l2.4 2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     trash: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 4.8h9M6.4 4.8V3.3h3.2v1.5M4.8 4.8l.6 8h5.2l.6-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M3 10.2V4a1 1 0 011-1h6.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
     save: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 2h8.6L14 4.4V13a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm2 1.2v2.9h5V3.2zm-.2 5.9v3.7h6.4V9.1z"/></svg>',
     caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
   };
@@ -393,6 +394,7 @@
           // per user's confirmation of the mockup's icon order
           iconBtn('box-icon qwp-icon is-blue', 'box-move', 'lane', 'แก้ไขเลน / บทบาท / ตำแหน่ง') +
           (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'link', 'เพิ่มเส้นเชื่อมจากกล่องนี้') : '') +
+          iconBtn('box-icon qwp-icon is-blue', 'box-duplicate', 'copy', 'วางสำเนากล่องนี้') +
           iconBtn('box-icon qwp-icon is-red', 'box-delete', 'trash', 'ลบกล่องนี้')
         : iconBtn('box-icon qwp-icon is-blue info-btn', 'box-detail', 'doc', 'ดูรายละเอียด');
       box.appendChild(actions);
@@ -403,17 +405,14 @@
         badge.textContent = 'แก้ไขแล้ว';
         box.insertBefore(badge, actions);
       }
-      // on-box "loops back" tag — only the 10A box ITSELF loops back (id ending in "-10a" is the
-      // established naming for that box in every process; matching on note text false-positived
-      // onto neighbours that merely mention the loop). Per the Excel plan, 10A becomes Stage 5
-      // of the next round, whose own work starts at ขั้นที่ 6 (Sub-culture #2) — the next Cycle.
+      // on-box purple tag (e.g. "↺ กลับไปขั้นที่ …") — the rich detail's loopTag, editable on
+      // every box through "แก้ไขข้อมูล"; the 10A boxes get a default one from baseDetailFor()
       var rich = n ? richDetailFor(n) : null;
-      if (n && /-10a$/i.test(n.id)) {
-        var dm = deptMeta(deptOfRole(n.role_id));
+      if (rich && rich.loopTag) {
         var loopBadge = document.createElement('span');
         loopBadge.className = 'loop-badge';
-        if (rich && rich.note) loopBadge.title = rich.note;
-        loopBadge.textContent = '↺ กลับไป Sub-culture #2 (ขั้นที่ 6)' + (dm && dm.next && planReady() ? ' → ' + dm.next : '');
+        if (rich.note) loopBadge.title = rich.note;
+        loopBadge.textContent = rich.loopTag;
         box.insertBefore(loopBadge, actions);
       }
     });
@@ -529,7 +528,8 @@
 
   function nextNodeId(){ return 'node-custom-' + Date.now().toString(36); }
 
-  // opts: {label, meta, roleId, zoneId, afterRowOrder, mode, shape}. mode is 'after' (default —
+  // opts: {label, meta, roleId, zoneId, afterRowOrder, mode, shape, detail}. detail = the new
+  // node's detail_overrides (a duplicate's copied content), else null. mode is 'after' (default —
   // insert a brand-new row right after the anchor, -1 = "start of zone") or 'same' (join the
   // anchor's EXACT existing row_order as a step-pair, e.g. BU102's 10A/10B — afterRowOrder here
   // is the row to join, not "insert after"; roleId must be the anchor node's own role_id, which
@@ -557,7 +557,7 @@
       NODES.push({
         id: id, role_id: opts.roleId, zone_id: zoneId, row_order: rowOrder, slot: slot,
         shape: opts.shape || 'process', title: opts.label,
-        meta_text: opts.meta || null, detail_overrides: null
+        meta_text: opts.meta || null, detail_overrides: opts.detail || null
       });
       // row_order set for this zone is unchanged (we joined an existing row, not created a
       // new one) — no gap introduced, so renumberZone() has nothing to do here
@@ -573,7 +573,7 @@
     NODES.push({
       id: id, role_id: opts.roleId, zone_id: zoneId, row_order: insertAt, slot: 0,
       shape: opts.shape || 'process', title: opts.label,
-      meta_text: opts.meta || null, detail_overrides: null
+      meta_text: opts.meta || null, detail_overrides: opts.detail || null
     });
     renumberZone(zoneId);
     markDirty(); render();
@@ -1377,6 +1377,15 @@
       if (summary) d.summary = summary;
     }
     if (d && isFlowDept(dept)) d.dept = deptMeta(dept).short;
+    // default purple tag on the 10A box ITSELF (id ending in "-10a" is the established naming
+    // for that box in every process; matching on note text false-positived onto neighbours that
+    // merely mention the loop). Per the Excel plan, 10A becomes Stage 5 of the next round,
+    // whose own work starts at ขั้นที่ 6 (Sub-culture #2) — the next Cycle. Editable/clearable.
+    if (/-10a$/i.test(node.id)) {
+      var dm = deptMeta(dept);
+      d = d || {};
+      d.loopTag = '↺ กลับไป Sub-culture #2 (ขั้นที่ 6)' + (dm && dm.next && planReady() ? ' → ' + dm.next : '');
+    }
     return d;
   }
   function isBlank(v){
@@ -1388,6 +1397,14 @@
   // detail_overrides wins field-by-field, but a blank field falls back to the reference detail —
   // an override saved while no reference existed (e.g. only a title typed in) must not hide it
   function richDetailFor(node){
+    var out = mergedDetailFor(node);
+    // loopTag '' (own property) = the editor removed a default tag on purpose — unlike every
+    // other field, a blank here must not fall back to the reference value
+    var ov = node.detail_overrides;
+    if (out && ov && ov.loopTag === '') { out = JSON.parse(JSON.stringify(out)); out.loopTag = ''; }
+    return out;
+  }
+  function mergedDetailFor(node){
     var base = baseDetailFor(node);
     var ov = node.detail_overrides;
     if (!ov || isBlank(ov)) return base || null;
@@ -1492,7 +1509,8 @@
     ]},
     { title:'แสดงบนผังกระบวนการ', fields:[
       { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true, basic:true },
-      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz', basic:true }
+      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz', basic:true },
+      { key:'loopTag', label:'แท็กสีม่วงบนกล่อง', type:'text', wide:true, hint:'เช่น ↺ กลับไปขั้นที่ 6 — เว้นว่าง = ไม่แสดงแท็ก', basic:true }
     ]},
     { title:'ข้อมูลทั่วไป', fields:[
       { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
@@ -1764,6 +1782,10 @@
       if (prev) Object.keys(prev).forEach(function(f){ if (!(f in rich[k]) && !(f in diff)) diff[f] = prev[f]; });
       if (Object.keys(diff).length) rich[k] = diff; else delete rich[k];
     });
+    // emptied a tag that has a default (10A) → store '' so it stays hidden (see richDetailFor)
+    if (rich.loopTag == null) {
+      if (base.loopTag) rich.loopTag = ''; else delete rich.loopTag;
+    }
     n.detail_overrides = rich;
     markDirty();
     closeEditModal();
@@ -1889,6 +1911,7 @@
       if (act === 'box-edit') openEditModal(nodeId);
       else if (act === 'box-connect') { if (window.pslOpenAddConnDialog) window.pslOpenAddConnDialog(nodeId); }
       else if (act === 'box-move') { if (window.pslOpenMoveDialog) window.pslOpenMoveDialog(nodeId); }
+      else if (act === 'box-duplicate') { if (window.pslOpenDuplicateDialog) window.pslOpenDuplicateDialog(nodeId); }
       else if (act === 'box-delete') {
         if (confirm('ลบกล่องนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) window.pslRemoveBox(nodeId);
       }
@@ -3087,6 +3110,34 @@
       dlg.hidden = false;
     };
 
+    // "วางสำเนา" — same dialog again: the user picks the lane + position first (defaults: the
+    // original's lane, right after its row), name/meta/shape prefilled from the original. The
+    // copy takes ALL of the original's content as its own detail_overrides (a snapshot of the
+    // effective detail, taken before inserting — reference/Excel data is keyed by step number,
+    // so a copy placed at another step would otherwise show that step's data instead).
+    // Connections are never copied. Works for every shape.
+    window.pslOpenDuplicateDialog = function(nodeId){
+      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      var n = nodeById(nodeId);
+      if (!n) return;
+      dlg.dataset.mode = 'duplicate';
+      dlg.dataset.editId = nodeId;
+      dlg.querySelector('[data-dialog-title]').textContent = 'วางสำเนากล่อง';
+      dlg.querySelector('[data-act="add"]').textContent = 'วางสำเนา';
+      dlg.querySelectorAll('[data-f-group="content"]').forEach(function(l){ l.hidden = false; });
+      populateCol();
+      populateAfterChoices();
+      dlg.querySelector('[data-f="col"]').value = n.role_id;
+      var afterField = dlg.querySelector('[data-f="after"]');
+      var v = n.zone_id + '|' + n.row_order + '|after|';
+      if (Array.prototype.some.call(afterField.options, function(o){ return o.value === v; })) afterField.value = v;
+      shapeField.value = n.shape;
+      dlg.querySelector('[data-f="label"]').value = n.title || '';
+      dlg.querySelector('[data-f="meta"]').value = n.meta_text || '';
+      dlg.hidden = false;
+      dlg.querySelector('[data-f="label"]').focus();
+    };
+
     // rect is the clicked +เพิ่ม Section button's own bounding box (from render()'s click
     // delegation), used to anchor the inline editor popup right under wherever it was clicked
     window.pslOpenAddZonePrompt = function(rect){
@@ -3170,7 +3221,18 @@
 
       var label = dlg.querySelector('[data-f="label"]').value.trim();
       if (!label) { dlg.querySelector('[data-f="label"]').focus(); return; }
+      var detail = null;
+      if (dlg.dataset.mode === 'duplicate') {
+        var src = nodeById(dlg.dataset.editId);
+        var srcRich = src ? richDetailFor(src) : null;
+        if (srcRich && !isBlank(srcRich)) {
+          detail = JSON.parse(JSON.stringify(srcRich));
+          delete detail.dept; // derived from the lane the copy lands in
+          if (!detail.loopTag && src.detail_overrides && src.detail_overrides.loopTag === '') detail.loopTag = '';
+        }
+      }
       var added = window.pslAddBox({
+        detail: detail,
         label: label,
         meta: dlg.querySelector('[data-f="meta"]').value.trim(),
         roleId: roleId,
