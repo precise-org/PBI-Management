@@ -1109,6 +1109,12 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — ค่าเริ่มต้นของกล่อง id `-10a` ย้ายจาก render() เข้า `baseDetailFor()` (ข้อความเดิม "↺ กลับไป Sub-culture #2 (ขั้นที่ 6) → Cycle N")
   — เว้นว่างบนกล่องที่มีค่าเริ่มต้น → `saveEditModal()` เก็บ `loopTag:''` และ `richDetailFor()` ถือ `''` ที่เป็น own property ว่า "ลบโดยตั้งใจ"
   (ฟิลด์อื่นว่าง = fallback ไปค่าอ้างอิงตามเดิม; โครง merge เดิมย้ายเป็น `mergedDetailFor()`) — tooltip ของแท็กยังเป็น `note`
+- **เส้นเชื่อมผัง Process คลิกง่ายขึ้นในโหมดแก้ไข (2026-10-05, ผู้ใช้: "เส้นในผังชี้ยากมาก ตอนที่จะแก้ไข"):** เส้นที่มองเห็น (`.conn-path`)
+  บางแค่ ~1.3px — `draw()` วาด path โปร่งใสซ้อนทับอีกเส้น (`.conn-hit`, `stroke-width:14`, d เดียวกัน, `data-edge` เดียวกัน, มี `<title>`
+  "คลิกเพื่อแก้ไข/ลบเส้นเชื่อม: A → B") รับคลิก/hover แทน — `pointer-events:stroke` เฉพาะ `body.is-process-edit` (โหมดทั่วไปไม่มีผล)
+  — hover เส้นหรือป้าย → ทั้งเส้น+ป้ายเป็นสีส้ม `#E8590C` หนาขึ้น (class `.is-hot` ผ่าน mouseover delegation บน `#flow-grid`) — click handler
+  เดิมหา `path.conn-path[data-edge]` เจาะจงแล้ว (มี 2 path ต่อเส้น) — กล่อง (positioned) ยังอยู่เหนือ overlay ปุ่มบนกล่องจึงไม่โดนบัง —
+  ยืนยันด้วย Playwright: ทั้ง 20 เส้นของ Main คลิกโดนได้ที่ระยะ 5px จากเส้น
 - **แจ้งเตือน "บันทึกสำเร็จ" เป็น modal แล้ว ทั้งผัง Process และผัง Organization (2026-10-02, ผู้ใช้วงข้อความ inline "บันทึกแล้ว —
   เพจอื่น..." ของหน้า Process ก่อน แล้วสั่งให้หน้า Organization ทำแบบเดียวกัน)** — `window.pslShowSavedModal()` อยู่ใน IIFE แยกของ
   ตัวเองใน flow-engine.js (**ไม่ได้อยู่ในบล็อก publish ของผัง Process** เพราะบล็อกนั้น return ทันทีถ้าไม่มี `hasProcessDb` — BU101

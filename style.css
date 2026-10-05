@@ -737,6 +737,11 @@ button.qwp-icon:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
 .flow-grid.is-qwp .conn-path{stroke:#1F4E8C; stroke-width:1.3;}
 .flow-grid.is-qwp .conn-marker{fill:#1F4E8C;}
 .flow-grid.is-qwp .conn-label{fill:#1F4E8C;}
+/* wide invisible click/hover target over each line — only live in แก้ไข mode */
+.conn-hit{fill:none; stroke:transparent; stroke-width:14; stroke-linecap:round; pointer-events:none;}
+body.is-process-edit .conn-hit{pointer-events:stroke; cursor:pointer;}
+body.is-process-edit .flow-grid.is-qwp .conn-path.is-hot{stroke:#E8590C; stroke-width:2.6;}
+body.is-process-edit .flow-grid.is-qwp .conn-label.is-hot{fill:#E8590C; font-weight:700;}
 
 .flow-grid.is-qwp .zone-add-proc,
 .flow-grid.is-qwp .zone-add{

@@ -934,7 +934,7 @@
         svg.setAttribute('width', gr.width);
         svg.setAttribute('height', gr.height);
         svg.setAttribute('viewBox', '0 0 ' + gr.width + ' ' + gr.height);
-        Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-label')).forEach(function(el){ el.remove(); });
+        Array.prototype.slice.call(svg.querySelectorAll('.conn-path,.conn-hit,.conn-label')).forEach(function(el){ el.remove(); });
         CONNECTIONS.forEach(function(cRow){
           var c = { from: cRow.from_node_id, to: cRow.to_node_id, label: cRow.label, route: cRow.route, labelDx: cRow.label_dx };
           var a = document.getElementById(c.from), b = document.getElementById(c.to);
@@ -1018,6 +1018,17 @@
           path.setAttribute('data-label-x', labelX);
           path.setAttribute('data-label-y', labelY);
           svg.appendChild(path);
+          // the visible line is ~1.3px — far too thin to click; a wide transparent twin on top
+          // takes the clicks/hover in แก้ไข mode (CSS turns its pointer-events on only there)
+          var hit = document.createElementNS('http://www.w3.org/2000/svg','path');
+          hit.setAttribute('d', d);
+          hit.setAttribute('class', 'conn-hit');
+          hit.setAttribute('data-edge', edgeKey);
+          var nameOf = function(id){ var n = nodeById(id); return n ? normTitle(n.title) || n.title : id; };
+          var tip = document.createElementNS('http://www.w3.org/2000/svg','title');
+          tip.textContent = 'คลิกเพื่อแก้ไข/ลบเส้นเชื่อม: ' + nameOf(c.from) + ' → ' + nameOf(c.to);
+          hit.appendChild(tip);
+          svg.appendChild(hit);
           if (label) {
             var text = document.createElementNS('http://www.w3.org/2000/svg','text');
             text.setAttribute('x', labelX);
@@ -1994,7 +2005,7 @@
       var el = evt.target.closest('[data-edge]');
       if (!el) return;
       var key = el.getAttribute('data-edge');
-      var path = document.querySelector('#connector-overlay path[data-edge="' + key + '"]');
+      var path = document.querySelector('#connector-overlay path.conn-path[data-edge="' + key + '"]');
       var gr = grid.getBoundingClientRect();
       var x = gr.left + window.scrollX + parseFloat(path.getAttribute('data-label-x'));
       var y = gr.top + window.scrollY + parseFloat(path.getAttribute('data-label-y'));
@@ -2009,6 +2020,21 @@
         if (!confirm('ลบเส้นเชื่อมนี้ออกจากผัง? การลบนี้ย้อนกลับไม่ได้')) return;
         if (window.pslRemoveConnection) window.pslRemoveConnection(parts[0], parts[1]);
       });
+    });
+
+    // hovering a line (its wide hit path) or its label lights up the whole connection
+    function hotEdge(key, on){
+      grid.querySelectorAll('#connector-overlay [data-edge]').forEach(function(el){
+        el.classList.toggle('is-hot', on && el.getAttribute('data-edge') === key);
+      });
+    }
+    grid.addEventListener('mouseover', function(evt){
+      var el = evt.target.closest && evt.target.closest('#connector-overlay [data-edge]');
+      if (el && procCanEdit()) hotEdge(el.getAttribute('data-edge'), true);
+    });
+    grid.addEventListener('mouseout', function(evt){
+      var el = evt.target.closest && evt.target.closest('#connector-overlay [data-edge]');
+      if (el) hotEdge(null, false);
     });
 
     document.addEventListener('keydown', function(e){
