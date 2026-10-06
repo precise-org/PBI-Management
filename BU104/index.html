@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>104 · Biochar Business</title>
+<title>Biochar Process</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <script>
   document.write('<link rel="stylesheet" href="../style.css' +
@@ -12,16 +12,168 @@
 </head>
 <body>
 
-<div class="view-nav">
-  <a href="../index.html" class="view-nav-btn back-btn">← Portal</a>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="app-hamburger-btn" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="app-sidebar-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <a href="../index.html" class="app-logo">PSL Bamboo Industry</a>
+      <span class="app-header-sep">/</span>
+      <span class="app-header-bu">Business 104 · Biochar</span>
+    </div>
+    <div class="app-header-right">
+      <button type="button" class="view-nav-btn auth-btn" id="auth-btn">เข้าสู่ระบบ</button>
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar" id="app-sidebar-nav">
+      <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')">ผังองค์กรระดับธุรกิจ</button>
+      <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
+    </nav>
+    <main class="app-main">
+
+<script>
+  // Cache-busting for both scripts (pslLoadScript, further below) and these three view
+  // partials — served over http(s) only; opening this file directly (file://) keeps plain
+  // uncached src's since a query string isn't a real cache key there, and some browsers
+  // block a file:// document from XHR-ing another local file at all.
+  var pslBust = (location.protocol === 'http:' || location.protocol === 'https:');
+  // One file per menu (views/process-view.html, views/report-view.html, views/org-view.html)
+  // instead of one long index.html — each view's markup is easy to find/edit on its own now,
+  // while the single-page-app behavior (instant showView() switching, no reload, no lost
+  // Supabase state/session/Realtime subscriptions) is completely unchanged, because this still
+  // runs SYNCHRONOUSLY during the initial parse — exactly like pslLoadScript further below —
+  // and writes the fetched HTML in place before flow-engine.js/org-chart.js (which assume the
+  // whole DOM tree already exists the moment they run) load. Synchronous XHR is deprecated,
+  // but is the only way to keep this document.write-based loading pattern working: an async
+  // fetch() here would only resolve after the parser has already moved past this point, and
+  // document.write() called after that point wipes the entire document instead of inserting
+  // inline (a much worse failure mode than a deprecation warning).
+  function pslLoadView(src){
+    var xhr = new XMLHttpRequest();
+    var s = src + (pslBust ? (src.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now() : '');
+    xhr.open('GET', s, false);
+    xhr.send(null);
+    document.write(xhr.responseText);
+  }
+  pslLoadView('views/process-view.html');
+  pslLoadView('views/org-view.html');
+</script>
+
+    </main>
+  </div>
 </div>
 
-<div class="pending-card">
-  <span class="pending-card-badge">เร็วๆ นี้</span>
-  <h1>104 · Biochar Business</h1>
-  <p>การผลิตถ่านชีวภาพ (Biochar) จากเศษวัสดุไผ่</p>
-  <p>ยังไม่มีผังกระบวนการ (Process Flow) หรือรายงานผลเชิงตัวเลขสำหรับสายธุรกิจนี้ในระบบ — จะเพิ่มเข้ามาเมื่อได้รับข้อมูล Process ของสายธุรกิจนี้</p>
+
+
+<div id="box-detail-overlay" class="box-detail-overlay" hidden onclick="handleBoxDetailOverlayClick(event)">
+  <div class="box-detail-panel" role="dialog" aria-modal="true" aria-labelledby="box-detail-title">
+    <button type="button" class="box-detail-close" onclick="closeBoxDetail()" aria-label="ปิด">&times;</button>
+    <div id="box-detail-body"></div>
+  </div>
 </div>
+
+<div id="kebab-menu" class="kebab-menu" hidden role="menu"></div>
+
+<div id="add-box-dialog" class="side-dialog" hidden>
+  <h3 data-dialog-title>เพิ่มกล่อง Process</h3>
+  <label data-f-group="content">ชื่อกล่อง<input type="text" data-f="label" placeholder="เช่น รับวัตถุดิบเข้าโรงงาน"></label>
+  <label data-f-group="content">ข้อมูลย่อ (ไม่บังคับ)<input type="text" data-f="meta" placeholder="เช่น 2 วัน"></label>
+  <label>รูปแบบสัญลักษณ์<select data-f="shape"></select></label>
+  <label>วางในเลน<select data-f="col"></select></label>
+  <label>วางถัดจาก<select data-f="after"></select></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="add">เพิ่มกล่อง</button>
+  </div>
+</div>
+
+<div id="add-conn-dialog" class="side-dialog" hidden>
+  <h3>เพิ่มเส้นเชื่อม Process</h3>
+  <label>จาก (ต้นทาง)<select data-f="from"></select></label>
+  <label>ไป (ปลายทาง)<select data-f="to"></select></label>
+  <label>ข้อความบนเส้น (ไม่บังคับ)<input type="text" data-f="label" placeholder="เช่น 40%"></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="add">เพิ่มเส้นเชื่อม</button>
+  </div>
+</div>
+
+<div id="org-node-dialog" class="side-dialog" hidden>
+  <h3 data-dialog-title>เพิ่มกล่อง</h3>
+  <p class="side-dialog-note" data-f-group="reparent-note" hidden>ย้ายกล่องนี้ไปสังกัดใต้กล่องอื่นในระดับก่อนหน้า — แก้ชื่อ/ผู้รับผิดชอบ/รายละเอียดงาน/Stage ทำผ่านปุ่ม "ดูรายละเอียด" ของกล่องแทน</p>
+  <label data-f-group="title">ชื่อตำแหน่ง/หน่วยงาน<input type="text" data-f="title" placeholder="เช่น ฝ่าย R&amp;D"></label>
+  <label data-f-group="owner">ชื่อผู้รับผิดชอบ<input type="text" data-f="owner" placeholder="ชื่อ-นามสกุล"></label>
+  <label data-f-group="detail">รายละเอียดงานที่รับผิดชอบ<textarea data-f="detail" rows="3" placeholder="สรุปขอบเขตงานที่รับผิดชอบ"></textarea></label>
+  <label data-f-group="parent">สังกัดใต้<select data-f="parent"></select></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบกล่องนี้</button>
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="save">บันทึก</button>
+  </div>
+</div>
+
+<div id="auth-dialog" class="side-dialog" hidden>
+  <h3>เข้าสู่ระบบเพื่อแก้ไข</h3>
+  <p class="side-dialog-note">
+    ใช้บัญชีที่ admin สร้างให้ทางทีม — เข้าระบบแล้วแต่ยังแก้อะไรไม่ได้ แปลว่า admin ยังไม่ได้ตั้งสิทธิ์
+    (admin/editor) ให้ ติดต่อ admin ให้ตั้งสิทธิ์ในหน้า Supabase Dashboard
+  </p>
+  <label>อีเมล<input type="email" data-f="email" autocomplete="username" placeholder="name@company.com"></label>
+  <label>รหัสผ่าน<input type="password" data-f="password" autocomplete="current-password"></label>
+  <span class="publish-status" data-auth-status></span>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="submit">เข้าสู่ระบบ</button>
+  </div>
+</div>
+
+<div id="inline-editor" class="inline-editor" hidden>
+  <span class="inline-editor-hint"></span>
+  <input type="text" aria-label="ค่าที่ต้องการแก้ไข">
+  <div class="inline-editor-actions">
+    <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบเส้นนี้</button>
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="save">ตกลง</button>
+  </div>
+</div>
+
+<div id="edit-overlay" class="edit-overlay" hidden onclick="handleEditOverlayClick(event)">
+  <div class="edit-panel" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="edit-head">
+      <h2 id="edit-title">แก้ไขข้อมูล Process<span class="edit-head-sub" id="edit-node-id"></span></h2>
+      <button type="button" class="btn" onclick="closeEditModal()" aria-label="ปิด">&times;</button>
+    </div>
+    <div class="edit-body" id="edit-body"></div>
+    <div class="edit-foot">
+      <button type="button" class="btn btn-ghost-danger" id="edit-reset-btn" onclick="resetEditForm()">คืนค่าเดิม</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" onclick="closeEditModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditModal()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* nothing here — engine code and published data alike — should ever come from the
+     browser's HTTP cache, or a code fix or a "บันทึกขึ้นเว็บ" publish could sit invisible
+     behind a stale cached copy until someone manually clears their cache. Only relevant when
+     actually served over http(s): a file:// query string isn't a real cache key and Chromium
+     hangs trying to resolve it, so file:// keeps plain, uncached-anyway tags. pslBust itself is
+     declared once, up near pslLoadView() at the top of <body> (same cache-busting rule applies
+     to the view partials it fetches), and reused here as a plain global var. */
+  function pslLoadScript(src){
+    var s = pslBust ? (src + (src.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now()) : src;
+    document.write('<script src="' + s + '"><\/script>');
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>pslLoadScript('flow-data.js');</script>
+<script>pslLoadScript('stage-details.js');</script>
+<script>pslLoadScript('../supabase-client.js');</script>
+<script>pslLoadScript('../flow-engine.js');</script>
+<script>pslLoadScript('../org-chart.js');</script>
 
 </body>
 </html>

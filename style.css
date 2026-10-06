@@ -1327,6 +1327,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
 .org-conn-path{fill:none; stroke:var(--org-line); stroke-width:1.25;}
 .org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
+.org-empty-state{display:flex; flex-direction:column; align-items:center; gap:12px; padding:40px 0;}
 
 /* root card on top; its children (DEPARTMENT) fan out in a row of fixed-width columns; every
    other node's children stack in a column INDENTED to the right of their parent and stretched

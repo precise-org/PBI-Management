@@ -47,7 +47,21 @@
 
 - `index.html` — Portal หน้าหลัก รวม 4 สายธุรกิจ
 - `style.css` — stylesheet เดียวของทั้งเว็บ (ทุกหน้าใช้ร่วมกัน)
-- `BU103/`, `BU104/` — หน้า "เร็วๆ นี้" ยังไม่มี Process
+- **ทุก BU ใช้ UI/เมนูเดียวกันแล้ว (2026-10-06, ผู้ใช้สั่ง "ต่อไปนี้ทุก BU จะมี UI และเมนูเหมือนกัน แต่ข้อมูลจะไม่เหมือน"):**
+  BU101/103/104 มีโครงไฟล์เดียวกับ BU102 — `index.html` (shell เดียวกัน คัดจาก BU102 ต่างแค่ชื่อ BU ใน `<title>`/breadcrumb),
+  `views/org-view.html` + `views/process-view.html` (ต่างแค่ชื่อหัว "Business Chart/Process: 10X …"), `flow-data.js`
+  (`{bu, hasProcessDb:true}`), `stage-details.js` (`{}`) — ข้อมูลผังทั้งสองอยู่ใน Supabase ตาม `bu` (เริ่มว่างสำหรับ 103/104 และ
+  ผัง Process ของ 101; ผัง Organization ของ 101 มีอยู่แล้ว) — **เมนู sidebar: "ผังองค์กรระดับธุรกิจ" (เดิม "ผัง Organization", ทุก BU)
+  / "ผังกระบวนการ" / "Report" (เฉพาะ BU102)** — BU อื่นไม่มี Report และเมนู "รายงานผลเชิงตัวเลข" เดิมของ BU101 ถูกลบ (ผู้ใช้สั่ง) —
+  ส่วนที่ไม่ได้คัดไป BU อื่น: แท็บย่อย "Oprins Mapping" (ตารางอ้างอิงการเพาะเลี้ยงเนื้อเยื่อเฉพาะ BU102, เหลือแค่ผัง Process ไม่มี
+  `.mini-tab-row`), โน้ต `#dept-color-note` (พูดถึง 10A/10B ของ BU102), `process-plan.js`/`actuals.js`/`lot-actuals.js` —
+  **ผังว่างเริ่มได้จากหน้าเว็บ:** ผัง Organization ไม่มีกล่องเลย → โหมดแก้ไขมีปุ่ม `#org-add-root-btn` "+ เพิ่มกล่องบนสุด"
+  (`openNodeDialog('', null, 0)` → `ensureLevel(0)`; ชื่อระดับตั้งต้น `DEFAULT_LEVEL_LABELS` = Top Management/แผนก/ทีม เหมือน BU102),
+  ผัง Process ว่างมี "+ เพิ่มบทบาท"/"+ เพิ่มพื้นที่" อยู่แล้ว — dropdown กระบวนการเขียน "Main Process" เฉยๆ เมื่อไม่มี Cycle (`(C0)` เฉพาะ
+  BU ที่มี Cycle) — Portal: ปุ่ม 103/104 เปลี่ยนจาก "ยังไม่มีข้อมูล" (เทา) เป็น "ดู Process Flow →" (ป้าย "เร็วๆ นี้" คงไว้) —
+  `BU101/overrides.js` (ข้อมูลทดสอบยุค diff เดิม) ไม่ถูกโหลดแล้ว — **แก้ UI ร่วมในอนาคตต้องแก้ view ของทุก BU ให้ตรงกัน** (หรือแก้ใน
+  engine/CSS กลาง) — ทดสอบ Playwright ทั้ง 4 BU: เมนู/หัวข้อถูก, เริ่มผังองค์กรจากว่างได้, สร้าง พื้นที่→บทบาท→กล่อง แล้ว publish
+  ส่ง `bu` ถูกตัว
 - `BU101/` — Pulp & Packaging: ยังไม่มี Process จริง (โครงผัง swimlane เตรียมไว้ล่วงหน้ารอข้อมูล) แต่มี
   **ผัง Organization เต็มรูปแบบแล้ว** (ข้อมูลอยู่ใน Supabase — ดูหัวข้อ "ฐานข้อมูล (Supabase)" ด้านล่าง) —
   ใช้ `org-chart.js` ตัวเดียวกับ BU102 ทุกประการ พิสูจน์ว่า org-chart.js เป็น engine กลางที่ BU-agnostic

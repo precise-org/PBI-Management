@@ -1,9 +1,6 @@
-/* BU101 — Pulp & Packaging: what this flow is made of.
-   The shared engine in ../flow-engine.js reads this; stage text lives in stage-details.js.
-   No process steps yet — the page is the structure, waiting on the real flow. */
+/* BU101 — Roles/Zones/Nodes/Connections live in Supabase (process_* tables, bu = 'BU101'),
+   same engine and UI as BU102; empty until the team builds the flow on the page. */
 window.FLOW_CONFIG = {
   bu: 'BU101',
-  repo: 'ChadaF/ProcessCap',
-  branch: 'pages',
-  connections: []
+  hasProcessDb: true
 };

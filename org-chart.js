@@ -33,6 +33,8 @@
   // ensureLevel) the first time a box is added under a tier-3 box, and persisted by publish like
   // any other org_levels row — no SQL migration needed.
   var MAX_LEVELS = 4;
+  // names a brand-new BU's tiers get (same as BU102's) — editable via "แก้ไขระดับ"
+  var DEFAULT_LEVEL_LABELS = ['Top Management', 'แผนก', 'ทีม'];
 
   var tree = document.getElementById('org-tree');
   var toolbar = document.getElementById('org-toolbar');
@@ -71,7 +73,7 @@
       var n = LEVELS.length + 1;
       var id = 'lvl-' + n;
       while (levelIndex(id) > -1) id = uid('lvl');
-      LEVELS.push({ id: id, label: 'ระดับ ' + n });
+      LEVELS.push({ id: id, label: DEFAULT_LEVEL_LABELS[n - 1] || 'ระดับ ' + n });
     }
     return LEVELS[idx];
   }
@@ -592,7 +594,10 @@
     var html = '';
     var root = rootNode();
     if (!root) {
-      html += '<p class="org-level-empty">ยังไม่มีกล่องใน Top Management</p>';
+      // a BU with no chart yet (BU103/104 at rollout): editors start it from the top box
+      html += '<div class="org-empty-state"><p class="org-level-empty">ยังไม่มีผังองค์กรของธุรกิจนี้</p>' +
+        (canEdit ? '<button type="button" class="btn btn-primary" id="org-add-root-btn">+ เพิ่มกล่องบนสุด</button>' : '') +
+        '</div>';
     } else {
       html += nodeCardHTML(root, canEdit);
       var topKids = childrenOf(root.id);
@@ -605,6 +610,8 @@
     html += '<div id="org-level-guides" class="org-level-guides"></div>';
     html += '<svg id="org-connector-overlay" class="org-connector-overlay"></svg>';
     tree.innerHTML = html;
+    var addRootBtn = document.getElementById('org-add-root-btn');
+    if (addRootBtn) addRootBtn.addEventListener('click', function(){ openNodeDialog(LEVELS[0] ? LEVELS[0].id : '', null, 0); });
     wireCards();
     drawConnectors();
     drawLevelGuides();

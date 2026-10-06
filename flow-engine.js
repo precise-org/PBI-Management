@@ -101,7 +101,8 @@
     if (!sel) return;
     var sig = avail.map(function(d){ return d.key; }).join(',');
     if (sel.getAttribute('data-sig') !== sig) {
-      sel.innerHTML = avail.map(function(d){ return '<option value="' + d.key + '">' + esc(d.label) + '</option>'; }).join('');
+      // "(C0)" only means something next to Cycle 1–3 — a BU without cycles just says Main Process
+      sel.innerHTML = avail.map(function(d){ return '<option value="' + d.key + '">' + esc(avail.length > 1 ? d.label : d.short) + '</option>'; }).join('');
       sel.setAttribute('data-sig', sig);
     }
     if (want && sel.value !== want) sel.value = want;
