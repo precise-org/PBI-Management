@@ -2267,6 +2267,19 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   "Production IN-LAB" (Contamination/True-to-type/Rooting) / "Production OUT-LAB" (`#production-outlab-compare`: 5 อัตรารอด +
   จำนวนกล้า) / Stage Information — คำอธิบายใต้หัวเดิมถูกลบ — **มือถือ:** หน้าเลื่อนแนวนอน (~1100px) เพราะ `.app-main` ในจอแคบ
   (app-body column + `align-items:flex-start`) กว้างตามเนื้อหา — ปัญหาเดิมทั้งหน้า Report ไม่ได้แก้
+- **Report BU102: ลบ `.section-note` ทั้งหมด + มิติ "ภาพรวมทั้งกระบวนการ" ดึงจากผังกระบวนการสด (2026-10-06, คำสั่ง 2 ข้อ):**
+  (1) `<p class="section-note">` ใน `BU102/views/report-view.html` ถูกลบทั้ง 14 จุด (รวมใน modal ตาราง KPI และโน้ตที่ JS เติม
+  เช่น `#progress-*-note`/`#rnd-stage-info-note` — JS ทุกจุด null-guard อยู่แล้ว) **ห้ามเติม section-note กลับในหน้า Report** —
+  section-note ในหน้า Process ไม่ได้แตะ (นอกขอบเขต) (2) **มิติภาพรวมเลิกใช้ตัวเลข static ของ `Process_PSL102_Data.xlsx` (16 ขั้น/527 วัน/
+  35,200 กล้า)** — `renderReportOverview()` ใน flow-engine.js (เรียกท้าย `render()` ทุกครั้ง จึงตามการแก้ผังทันที) สร้าง stat tiles
+  (`#overview-stat-tiles`), แถวรวมตาราง KPI (`#overview-kpi-total`), กราฟระยะเวลา (`#overview-duration-chart`), กราฟผลผลิต log
+  (`#overview-yield-chart`) และตาราง 03 (`#overview-step-table`) จาก: ขั้นที่/ชื่อขั้น/เลนที่ทำ = กล่อง process ของ dept `main` ใน Supabase
+  (`stepKeyOf`, ชื่อตัด "ขั้นที่ N —" และ "<ชื่อเลน>:" ออก, ใช้ชื่อในเลนแรก); วัน/ภาชนะ/ผลผลิต = `PSL_PROCESS_PLAN.main.steps` (fallback วัน
+  จาก "N วัน" ใน meta_text); วันสะสมรวมตามเส้นทางหลัก (10A ไม่บวกเพราะวนกลับ); ผลผลิตขั้นต่ำ = qty 10B × ผลคูณ 5 อัตรารอด
+  (`KPI_SURVIVAL`, ต้องตรงกับตาราง KPI) — ณ วันทำ: 16 ขั้น (16 = ส่งมอบไผ่สูง 100 ซม. ไม่มีในแผน Excel จึงเป็น "—"), 553 วัน, R&D 1–13 ·
+  Production 6–16, 46,464 กล้า → ขั้นต่ำ ≈ 31,759 — สีแท่ง: R&D / Production / ลายทาง R&D+Production (คู่ขนาน, `.sw-both` + SVG pattern)
+  — ตาราง KPI 6 แถว (ขั้นที่อ้างอิงยังตรงกับผัง) เหมือนเดิม — footer-note ย้ายเข้าในมิติภาพรวมและแก้ข้อความให้ตรงที่มา — Operation Report
+  ไม่ได้แตะ (ยังอ้าง 24,059/19,977 ของแผนเดิมในการ์ด/ตาราง KPI Production)
 - **ข้อค้นพบสำคัญระหว่างทำงานนี้ที่กระทบทุกตัวเลขใน `actuals.js`: ต้องกรอง `Type = "Brance"` เท่านั้น**
   คอลัมน์ `Type` ของชีท "การเพาะเลี้ยงเริ่มต้น" มี 2 ค่า คือ `Brance` (กิ่งพันธุ์ — สโคปของหน้านี้) กับ
   `Seed` (เมล็ด — อีกหน้าหนึ่งที่ยังไม่มีรายงาน) ปนอยู่ในไฟล์เดียวกัน (98 ล็อตรวม = 60 Brance + 38 Seed

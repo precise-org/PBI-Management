@@ -420,6 +420,7 @@
 
     if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
     if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
+    renderReportOverview();
   }
   window.pslProcessRender = render;
 
@@ -1339,6 +1340,162 @@
       return k ? { id: n.id, step: k, title: 'ขั้นที่ ' + k + ' — ' + normTitle(n.title), dept: 'Main Process' } : null;
     }).filter(Boolean).sort(function(a, b){ return keyNum(a.step) - keyNum(b.step); });
   };
+  // Report ▸ "ภาพรวมทั้งกระบวนการ" — built from the live Main Process chart (step numbers, box
+  // names, which lane runs each step) + its Excel plan (days/containers/output, the same numbers
+  // "ดูรายละเอียด" shows), so the overview can never drift from the chart again. Re-rendered on
+  // every render(), so edits to Main show up here too.
+  var KPI_SURVIVAL = [0.95, 0.99, 0.85, 0.90, 0.95]; // Contamination, True-to-type, Rooting, Acclimatization, Hardening
+  function renderReportOverview(){
+    var tiles = document.getElementById('overview-stat-tiles');
+    if (!tiles || !FLOW.hasProcessDb || !processDataLoaded) return;
+    var P = window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main;
+    var plan = (P && planReady()) ? P.steps : {};
+    var fmt = function(v, dp){ return Number(v).toLocaleString('en-US', { maximumFractionDigits: dp == null ? 2 : dp }); };
+    var keyNum = function(k){ return parseInt(k, 10) + (/B$/.test(k) ? 0.2 : /A$/.test(k) ? 0.1 : 0); };
+    var roles = ROLES.filter(function(r){ return r.dept === 'main'; }).sort(function(a, b){ return a.seq - b.seq; });
+    var roleIdx = {}; roles.forEach(function(r, i){ roleIdx[r.id] = i; });
+    var byKey = {};
+    NODES.forEach(function(n){
+      if (deptOfRole(n.role_id) !== 'main' || n.shape !== 'process') return;
+      var k = stepKeyOf(n); if (!k) return;
+      (byKey[k] = byKey[k] || { key: k, nodes: [] }).nodes.push(n);
+    });
+    var steps = Object.keys(byKey).sort(function(a, b){ return keyNum(a) - keyNum(b); }).map(function(k){
+      var e = byKey[k];
+      e.nodes.sort(function(a, b){ return (roleIdx[a.role_id] || 0) - (roleIdx[b.role_id] || 0); });
+      var lanes = [];
+      e.nodes.forEach(function(n){ var i = roleIdx[n.role_id]; if (i != null && lanes.indexOf(i) === -1) lanes.push(i); });
+      lanes.sort();
+      var t = normTitle(e.nodes[0].title);
+      roles.forEach(function(r){ t = t.replace(new RegExp('^' + r.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*'), ''); });
+      var pl = plan[k] || null;
+      var days = pl && pl.days != null ? pl.days : null;
+      if (days == null) { var m = /(\d+)\s*วัน/.exec(e.nodes[0].meta_text || ''); if (m) days = +m[1]; }
+      return { key: k, num: parseInt(k, 10), title: t, lanes: lanes, plan: pl, days: days, loop: /A$/.test(k) };
+    });
+    if (!steps.length) return;
+    // cumulative days along the main path (10A loops back to step 6, so it adds no time)
+    var cum = 0;
+    steps.forEach(function(s){ if (!s.loop && s.days != null) cum += s.days; s.cum = s.loop ? null : cum; });
+    var totalDays = cum;
+    var laneName = function(s){ return s.lanes.map(function(i){ return roles[i].name; }).join(' + ') || '—'; };
+    var laneCls = function(s){ return s.lanes.length > 1 ? 'both' : (s.lanes[0] === 1 ? 'prod' : 'rd'); };
+    var nums = []; steps.forEach(function(s){ if (nums.indexOf(s.num) === -1) nums.push(s.num); });
+    // which steps each lane runs, e.g. "R&D ขั้นที่ 1–13 · Production ขั้นที่ 6–16"
+    var laneRanges = roles.map(function(r, i){
+      var ns = steps.filter(function(s){ return s.lanes.indexOf(i) !== -1; }).map(function(s){ return s.num; });
+      if (!ns.length) return null;
+      var lo = Math.min.apply(null, ns), hi = Math.max.apply(null, ns);
+      return esc(r.name) + ' ขั้นที่ ' + lo + (hi > lo ? '–' + hi : '');
+    }).filter(Boolean).join(' · ');
+    var p1 = plan['1'], p9 = plan['9'], p10b = plan['10B'];
+    var surv = KPI_SURVIVAL.reduce(function(a, b){ return a * b; }, 1);
+    var tile = function(label, value, unit, sub){
+      return '<div class="stat-tile"><span class="stat-label">' + label + '</span>' +
+        '<span class="stat-value">' + value + ' <span class="stat-unit">' + unit + '</span></span>' +
+        (sub ? '<span class="stat-sub">' + sub + '</span>' : '') + '</div>';
+    };
+    var lastNum = nums[nums.length - 1];
+    var html = tile('ระยะเวลารวมทั้งกระบวนการ', fmt(totalDays, 0), 'วัน', '≈ ' + fmt(totalDays / 30, 1) + ' เดือน จากขั้นที่ 1 ถึงขั้นที่ ' + lastNum) +
+      tile('จำนวนขั้นตอนหลัก', nums.length, 'Stage', laneRanges);
+    if (p1 && p9 && p1.containers) html += tile('อัตราขยายพันธุ์ (ขั้นที่ 1→9)', '×' + fmt(p9.containers / p1.containers, 1), 'เท่า',
+      fmt(p1.containers, 0) + ' → ' + fmt(p9.containers, 0) + ' ขวด ก่อนแบ่งไปขั้นที่ 10A/10B');
+    if (p10b) {
+      html += tile('ผลผลิตกล้าไผ่ต่อรอบ', fmt(p10b.qty, 0), 'กล้า', 'ณ ขั้นที่ 10B' + (p10b.share != null ? ' (แบ่ง ' + fmt(p10b.share * 100, 0) + '% จากขั้นที่ 9)' : '') + ' — ก่อนคิด KPI');
+      html += tile('ผลผลิตขั้นต่ำตาม KPI (ทั้งกระบวนการ)', fmt(Math.round(p10b.qty * surv), 0), 'กล้า',
+        fmt(p10b.qty, 0) + ' × ' + fmt(surv * 100, 1) + '% — คูณสะสมจาก Contamination, True-to-type, Rooting, Acclimatization, Hardening (ดูตาราง KPI ด้านล่าง)');
+    }
+    tiles.innerHTML = html;
+    var kpiTotal = document.getElementById('overview-kpi-total');
+    if (kpiTotal && p10b) kpiTotal.innerHTML = '<td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ควรได้รับทั้งกระบวนการ</b> = ' + fmt(p10b.qty, 0) +
+      ' กล้า (ขั้นที่ 10B) × ' + fmt(surv * 100, 2) + '% (ผลคูณของ 5 อัตรารอด ไม่รวม Multiplication Rate)</td><td class="mono"><b>≈ ' + fmt(Math.round(p10b.qty * surv), 0) + ' กล้า</b></td>';
+
+    // legend — one entry per lane combination actually present
+    var seen = {};
+    steps.forEach(function(s){ seen[laneCls(s)] = seen[laneCls(s)] || laneName(s); });
+    var legend = ['rd', 'both', 'prod'].filter(function(c){ return seen[c]; }).map(function(c){
+      return '<span class="legend-swatch sw-' + c + '"></span>' + esc(seen[c]) + (c === 'both' ? ' (คู่ขนาน)' : '');
+    }).join(' ');
+    document.querySelectorAll('#reportdim-overview .overview-legend').forEach(function(el){ el.innerHTML = legend; });
+    var pattern = function(id){
+      return '<defs><pattern id="' + id + '" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+        '<rect width="4" height="8" class="bar-rd"/><rect x="4" width="4" height="8" class="bar-prod"/></pattern></defs>';
+    };
+    var fillAttr = function(s, id){ return laneCls(s) === 'both' ? ' fill="url(#' + id + ')"' : ' class="bar-' + laneCls(s) + '"'; };
+
+    // timeline — each step's width proportional to its days
+    var timed = steps.filter(function(s){ return !s.loop && s.days > 0; });
+    var dHost = document.getElementById('overview-duration-chart');
+    if (dHost && timed.length) {
+      var W = 860, x0 = 16, gap = 2, span = W - 2 * x0 - gap * (timed.length - 1);
+      var sc = span / totalDays, x = x0, svg = '', narrow = [], runs = [];
+      timed.forEach(function(s){
+        var w = s.days * sc;
+        svg += '<rect x="' + x.toFixed(1) + '" y="66" width="' + Math.max(w, 0.4).toFixed(1) + '" height="56"' + fillAttr(s, 'ov-both-d') + '><title>ขั้นที่ ' + s.key + ' — ' + esc(s.title) + ' (' + esc(laneName(s)) + '): ' + s.days + ' วัน — สะสม ' + s.cum + ' วัน</title></rect>';
+        if (w >= 22) {
+          svg += '<text x="' + (x + w / 2).toFixed(1) + '" y="98.0" text-anchor="middle" class="chart-val-inverse">' + s.days + '</text>' +
+            '<text x="' + (x + w / 2).toFixed(1) + '" y="138.0" text-anchor="middle" class="chart-xlabel">' + s.key + '</text>';
+          if (narrow.length) { runs.push(narrow); narrow = []; }
+        } else narrow.push({ s: s, mid: x + w / 2 });
+        x += w + gap;
+      });
+      if (narrow.length) runs.push(narrow);
+      runs.forEach(function(r){
+        var mid = (r[0].mid + r[r.length - 1].mid) / 2;
+        var lbl = 'ขั้นที่ ' + r[0].s.key + (r.length > 1 ? '–' + r[r.length - 1].s.key : '') + ' · ' + r.map(function(o){ return o.s.days; }).join('+') + ' วัน';
+        svg += '<line x1="' + mid.toFixed(1) + '" y1="64" x2="' + mid.toFixed(1) + '" y2="50" class="chart-leader"/>' +
+          '<text x="' + mid.toFixed(1) + '" y="44.0" text-anchor="middle" class="chart-val">' + lbl + '</text>';
+      });
+      svg += '<line x1="' + x0 + '" y1="154" x2="' + (W - x0) + '" y2="154" class="chart-axis"/>';
+      for (var t = 0; t <= totalDays; t += 100) {
+        var tx = x0 + t * sc;
+        svg += '<line x1="' + tx.toFixed(1) + '" y1="150" x2="' + tx.toFixed(1) + '" y2="158" class="chart-axis"/>' +
+          '<text x="' + tx.toFixed(1) + '" y="170.0" text-anchor="middle" class="chart-tick">' + t + ' วัน</text>';
+      }
+      dHost.innerHTML = '<svg viewBox="0 0 860 180" role="img" aria-label="แถบเวลาแสดงระยะเวลาของแต่ละขั้นตอนตามสัดส่วน รวม ' + totalDays + ' วัน" class="duration-chart timeline-chart">' + pattern('ov-both-d') + svg + '</svg>';
+    }
+
+    // output per step (log scale)
+    var yielded = steps.filter(function(s){ return !s.loop && s.plan && s.plan.qty > 0; });
+    var yHost = document.getElementById('overview-yield-chart');
+    if (yHost && yielded.length) {
+      var qs = yielded.map(function(s){ return s.plan.qty; });
+      var lo = Math.pow(10, Math.floor(Math.log10(Math.min.apply(null, qs))));
+      var hi = Math.pow(10, Math.ceil(Math.log10(Math.max.apply(null, qs))));
+      var L = 56, R = 844, T = 16, B = 286, ySc = function(v){ return B - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (B - T); };
+      var ysvg = '';
+      for (var g = lo; g <= hi; g *= 10) ysvg += '<line x1="' + L + '" y1="' + ySc(g).toFixed(1) + '" x2="' + R + '" y2="' + ySc(g).toFixed(1) + '" class="chart-grid"/>' +
+        '<text x="' + (L - 8) + '" y="' + (ySc(g) + 4).toFixed(1) + '" text-anchor="end" class="chart-tick">' + fmt(g, 0) + '</text>';
+      var slot = (R - L) / yielded.length, bw = Math.min(24, slot - 8);
+      yielded.forEach(function(s, i){
+        var cx = L + slot * (i + 0.5), top = ySc(s.plan.qty), x1 = cx - bw / 2, x2 = cx + bw / 2, r = 4;
+        var unit = s.plan.qtyUnit || 'กล้า';
+        ysvg += '<path d="M ' + (x1 + r).toFixed(1) + ' ' + top.toFixed(1) + ' H ' + (x2 - r).toFixed(1) + ' Q ' + x2.toFixed(1) + ' ' + top.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + (top + r).toFixed(1) +
+          ' V ' + B + ' H ' + x1.toFixed(1) + ' V ' + (top + r).toFixed(1) + ' Q ' + x1.toFixed(1) + ' ' + top.toFixed(1) + ' ' + (x1 + r).toFixed(1) + ' ' + top.toFixed(1) + ' Z"' + fillAttr(s, 'ov-both-y') + '>' +
+          '<title>ขั้นที่ ' + s.key + ' — ' + esc(s.title) + ' (' + esc(laneName(s)) + '): ' + fmt(s.plan.qty, 0) + ' ' + esc(unit) + (s.days != null ? ' — ใช้เวลา ' + s.days + ' วัน (สะสม ' + s.cum + ' วัน)' : '') + '</title></path>' +
+          '<text x="' + cx.toFixed(1) + '" y="' + (top - 6).toFixed(1) + '" text-anchor="middle" class="chart-val">' + fmt(s.plan.qty, 0) + '</text>' +
+          '<text x="' + cx.toFixed(1) + '" y="302.0" text-anchor="middle" class="chart-xlabel">' + s.key + '</text>';
+      });
+      ysvg += '<line x1="' + L + '" y1="' + B + '" x2="' + R + '" y2="' + B + '" class="chart-axis"/>';
+      yHost.innerHTML = '<svg viewBox="0 0 860 320" role="img" aria-label="กราฟแท่งแสดงจำนวนผลผลิตของแต่ละขั้นตอนบนสเกลลอการิทึม" class="duration-chart yield-chart">' + pattern('ov-both-y') + ysvg + '</svg>';
+    }
+
+    // per-step table
+    var tbody = document.getElementById('overview-step-table');
+    if (tbody) tbody.innerHTML = steps.map(function(s){
+      var pl = s.plan, cont = '—', out = '—';
+      if (pl) {
+        if (pl.containers > 0) cont = fmt(pl.containers) + ' ' + esc(pl.container || 'ขวด');
+        if (pl.qty > 0) out = fmt(pl.qty, 0) + ' ' + esc(pl.qtyUnit || 'กล้า');
+        if (pl.share != null) out += ' (แบ่ง ' + fmt(pl.share * 100, 0) + '%)';
+        if (s.loop && pl.note) out += ' — ' + esc(pl.note);
+      }
+      return '<tr><td class="mono">' + s.key + '</td><td>' + esc(s.title) + '</td><td>' + esc(laneName(s)) + '</td>' +
+        '<td class="mono">' + (s.loop ? '—' : (s.days != null ? s.days : '—')) + '</td><td class="mono">' + (s.cum != null && s.days != null ? s.cum : '—') + '</td>' +
+        '<td class="mono">' + cont + '</td><td>' + out + '</td></tr>';
+    }).join('');
+  }
+  window.pslRenderReportOverview = renderReportOverview;
   // The Excel plan only describes the restructured flow (Main 15 steps + Cycle 1–3), which the
   // 0005 SQL seed lays down — until it has run (no Cycle roles in the data yet) Main still has
   // its old 16 steps, so the plan stays out rather than pinning ถุง 5 นิ้ว data on the 7-inch box.

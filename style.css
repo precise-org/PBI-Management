@@ -882,6 +882,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .legend-swatch:first-child{margin-left:0;}
 .sw-rd{background:var(--rd);}
 .sw-prod{background:var(--prod);}
+.sw-both{background:repeating-linear-gradient(45deg,var(--rd) 0 3px,var(--prod) 3px 6px);}
 .chart-scroll{overflow-x:auto;}
 .duration-chart{width:100%; min-width:760px; height:auto;}
 .chart-grid{stroke:var(--line); stroke-width:1;}
