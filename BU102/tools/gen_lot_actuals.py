@@ -41,7 +41,7 @@ for r in rows:
         continue
     L = lots.setdefault(pid, {'id': pid, 'v': (r[H['Variety']] or '').strip(), 'th': (r[H['Thai name']] or '').strip(),
                               't': typ, 's': 0, 'ic': 0, 'h': 0, 'tc': 0, 'd': 0, 'rt': 0, 'dl': 0, 'r': [],
-                              'dt': day(r[H['Days']]), 'md': text(r[H['Media']]), 'sv': 0, 'pos': [], 'dm': {},
+                              'dt': day(r[H['Days']]), 'md': text(r[H['Media']]), 'sv': 0, 'pos': [], 'dm': {}, 'dv': [],
                               '_tr': 0, '_dead': 0})
     L['s'] += num(r[H['Quantity (Bottle)']]); L['ic'] += num(r[H['Contamination (Bot.)']])
     L['sv'] += num(r[H['Survivals (Bot.)']])
@@ -74,6 +74,7 @@ for r in rows:
     dlv, d = num(r[R['จำนวนส่งมอบ']]), day(r[R['Date']])
     if dlv and d: L['dm'][d[:7]] = L['dm'].get(d[:7], 0) + dlv
     dept = 'prod' if str(r[R['Production_R&D']] or '').lower().startswith('prod') else 'rd'
+    if dlv and d: L['dv'].append([d, int(dlv) if float(dlv).is_integer() else dlv, dept])
     if num(r[R['After (Bot.)']]) > 0:
         L['pos'].append(['10B', dept, num(r[R['After (Bot.)']]), d, text(r[R['Rooting Media']]), dlv])
 
@@ -87,6 +88,7 @@ def clean(L):
         L[k] = int(L[k]) if float(L[k]).is_integer() else L[k]
     L['pos'] = [[p[0], p[1], int(p[2]) if float(p[2]).is_integer() else p[2], p[3], p[4], int(p[5])] for p in L['pos']]
     L['dm'] = {k: int(v) for k, v in sorted(L['dm'].items())}
+    L['dv'] = sorted(L['dv'])
     # dead = marked "ตายหมด", or never transferred with no survivors at step 1
     gone = L['_dead'] or (not L['_tr'] and L['sv'] <= 0)
     L['x'] = '' if L['pos'] else ('dead' if gone else 'unknown')
@@ -103,7 +105,8 @@ print('// round (handled after step 1 — total handled = s + h), tc = contamina
 print('// rt = 1 if the lot reached Rooting (10B), dl = bottles delivered from Rooting,')
 print('// r = Sub-culture rounds [state 5-9, before, after], dt = lot start date, md = starting medium,')
 print('// sv = bottles surviving step 1, pos = current positions [stage, rd|prod, bottles, since, medium,')
-print('// delivered], dm = bottles delivered from Rooting by month, x = dead|unknown when no position.')
+print('// delivered], dm = bottles delivered from Rooting by month, dv = each delivery [date, bottles, rd|prod],')
+print('// x = dead|unknown when no position.')
 print('// Read by the R&D/Production report (IN-LAB filters + Stage Information) in flow-engine.js.')
 today = datetime.date.today().isoformat()
 dates = [p[3] for L in out for p in L['pos'] if p[3]]

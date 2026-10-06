@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot Detail</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  // same cache-busting rule as index.html (http(s) only)
+  var pslBust = (location.protocol === 'http:' || location.protocol === 'https:');
+  function pslAsset(src){ return pslBust ? src + '?v=' + Date.now() : src; }
+  document.write('<link rel="stylesheet" href="' + pslAsset('../style.css') + '">');
+</script>
+</head>
+<body class="rr-lp">
+  <!-- BU102 Report ▸ R&D — opened in a new tab from the lot tables' header icon:
+       lot-detail.html?variety=<sci|th>  or  lot-detail.html?stage=<key>&v=<variety key|all> -->
+  <header class="rr-lp-head">
+    <div>
+      <h1 class="rr-lp-title" id="lp-title"></h1>
+      <p class="rr-detail-sub" id="lp-sub"></p>
+    </div>
+    <div class="rr-lp-dates">
+      <span class="rr-lp-label">ช่วงวันที่ (วันที่เข้าขั้นตอน)</span>
+      <div class="rr-lp-date-row">
+        <input type="date" id="lp-from" class="rr-input" aria-label="วันเริ่มต้น">
+        <span>ถึง</span>
+        <input type="date" id="lp-to" class="rr-input" aria-label="วันสิ้นสุด">
+      </div>
+    </div>
+  </header>
+
+  <section class="rr-lp-info" id="lp-info"></section>
+
+  <section class="rr-panel rr-lp-filters">
+    <div class="rr-lp-filters-head">
+      <h2 class="rr-panel-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h7M12 4h2M2 8h2M7 8h7M2 12h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10.5" cy="4" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="8" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12.5" cy="12" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>ตัวกรองข้อมูล</h2>
+      <div class="rr-lp-actions">
+        <button type="button" class="btn rr-back-btn" id="lp-clear">ล้างตัวกรอง</button>
+        <button type="button" class="btn-kpi-table" id="lp-apply"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>ใช้ตัวกรอง</button>
+      </div>
+    </div>
+    <div class="rr-lp-filter-grid" id="lp-filters"></div>
+  </section>
+
+  <section class="rr-panel rr-lp-table">
+    <div class="rr-panel-body" id="lp-table"></div>
+    <div class="rr-panel-foot"><span id="lp-count"></span><span>หน่วย: ขวด</span></div>
+  </section>
+  <p class="rr-fine">หมายเหตุ: — หรือ "ไม่มีข้อมูล" หมายถึงยังไม่มีข้อมูล ไม่ใช่จำนวนศูนย์ • ตอนนี้มีเฉพาะขั้นตอนล่าสุดของแต่ละ Lot ยังไม่มีประวัติขั้นตอนที่ผ่านมาแล้ว</p>
+
+<script>
+  document.write('<script src="' + pslAsset('lot-actuals.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('process-plan.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('report-rnd.js') + '"><\/script>');
+</script>
+<script>
+(function(){
+  var R = window.PSL_RND;
+  if (!R) return;
+  var esc = R.esc, n = R.n, q = new URLSearchParams(location.search), today = R.todayIso();
+  var ST = R.stages(), byKey = {}; ST.forEach(function(s){ byKey[s.key] = s; });
+  var mode = q.has('variety') ? 'variety' : 'stage';
+  var vKey = q.get('variety'), sKey = q.get('stage') || '1';
+  if (mode === 'stage' && !byKey[sKey]) sKey = '1';
+  var lots = R.LOTS.filter(function(l){ return mode === 'stage' || R.varietyKey(l) === vKey; });
+  var V = mode === 'variety' ? R.varieties(lots)[0] : null;
+
+  // one row per lot per stage: current positions (กำลังดำเนินการ / สำเร็จ when 10B is fully
+  // delivered) + lots that died out (ไม่สำเร็จ — the data doesn't say at which step)
+  var ALL = R.positions(lots).filter(function(p){ return mode === 'variety' || p.key === sKey; }).map(function(p){
+    var st = byKey[p.key], t = R.timing(p, st, today);
+    return {lot: p.lot, p: p, st: st, t: t, start: p.lot.s, remain: p.bottles,
+      status: p.delivered && p.delivered >= p.bottles ? 'done' : 'active'};
+  });
+  if (mode === 'variety') lots.filter(function(l){ return l.x === 'dead'; }).forEach(function(l){
+    ALL.push({lot: l, p: null, st: null, t: null, start: l.s, remain: 0, status: 'fail'});
+  });
+
+  var STATUS = {done: ['ok', 'สำเร็จ'], active: ['wip', 'กำลังดำเนินการ'], fail: ['fail', 'ไม่สำเร็จ']};
+  var f = {lot: 'all', second: 'all', type: 'all', due: 'all', status: 'all', from: '', to: ''};
+  if (mode === 'stage' && q.get('v') && q.get('v') !== 'all') f.second = q.get('v');
+
+  /* header + info box */
+  var lotCount = Object.keys(ALL.reduce(function(o, r){ o[r.lot.id] = 1; return o; }, {})).length;
+  var bottles = ALL.reduce(function(s, r){ return s + (r.status === 'active' ? r.remain : 0); }, 0);
+  if (mode === 'variety') {
+    document.getElementById('lp-title').textContent = 'รายละเอียดสายพันธุ์';
+    document.getElementById('lp-sub').textContent = 'ข้อมูลจากตารางย่อยสายพันธุ์ • รายละเอียด Lot และขั้นตอนการเพาะเลี้ยงในห้องปฏิบัติการ';
+    document.title = V ? V.sci : 'รายละเอียดสายพันธุ์';
+  } else {
+    document.getElementById('lp-title').textContent = 'รายละเอียดขั้นตอน';
+    document.getElementById('lp-sub').textContent = 'ข้อมูลจากตารางย่อยขั้นตอน • รายละเอียด Lot ทุกสายพันธุ์ที่อยู่ในขั้นนี้';
+    document.title = 'ขั้นที่ ' + sKey + ' ' + byKey[sKey].name;
+  }
+  document.getElementById('lp-info').innerHTML = (mode === 'variety'
+      ? '<div><span class="rr-lp-label">สายพันธุ์</span><b class="rr-lp-name">' + esc(V ? V.sci : 'ไม่พบสายพันธุ์นี้') + '</b>' +
+        '<span class="rr-lp-muted">ชื่อภาษาไทย: ' + (V && V.th ? esc(V.th) : 'ยังไม่มีข้อมูล') + '</span></div>'
+      : '<div><span class="rr-lp-label">ขั้นตอน</span><b class="rr-lp-name">ขั้นที่ ' + esc(sKey) + ' — ' + esc(byKey[sKey].name) + '</b>' +
+        '<span class="rr-lp-muted">' + esc(R.planText(byKey[sKey])) + '</span></div>') +
+    '<div class="rr-lp-totals"><span class="rr-lp-label">' + (mode === 'variety' ? 'ยอดรวมทั้งสายพันธุ์' : 'ยอดรวมทั้งขั้นตอน') + '</span>' +
+      '<div class="rr-lp-total-row"><span>จำนวน Lot ทั้งหมด: <b>' + (lotCount ? n(lotCount) : '—') + '</b></span>' +
+      '<span>จำนวนขวดคงเหลือ: <b>' + (bottles ? n(bottles) : '—') + '</b></span></div>' +
+      '<span class="rr-lp-muted">' + (lotCount ? 'ขวดคงเหลือ = ขวดที่ยังอยู่ในขั้นตอนของ R&amp;D ตอนนี้' : 'ไม่มีข้อมูล') + '</span></div>';
+
+  /* filters — selects apply with "ใช้ตัวกรอง"; the date range applies right away */
+  function uniq(arr){ var o = {}, out = []; arr.forEach(function(x){ if (!o[x[0]]) { o[x[0]] = 1; out.push(x); } }); return out; }
+  var secondOpts = mode === 'variety'
+    ? ST.filter(function(s){ return ALL.some(function(r){ return r.p && r.p.key === s.key; }); }).map(function(s){ return [s.key, 'ขั้นที่ ' + s.key + ' — ' + s.name]; })
+    : R.varieties(ALL.map(function(r){ return r.lot; })).map(function(v){ return [v.key, v.th || v.sci]; });
+  function sel(id, label, opts, val){
+    return '<label class="rr-lp-field"><span>' + label + '</span><select id="' + id + '" class="dept-focus-select psl-select">' +
+      [['all', 'ทั้งหมด']].concat(opts).map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
+      '</select></label>';
+  }
+  function drawFilters(){
+    document.getElementById('lp-filters').innerHTML =
+      sel('lp-lot', 'Lot', uniq(ALL.map(function(r){ return [r.lot.id, r.lot.id]; })).sort(), f.lot) +
+      sel('lp-second', mode === 'variety' ? 'ขั้นตอน' : 'สายพันธุ์', secondOpts, f.second) +
+      sel('lp-type', 'ประเภทเนื้อเยื่อ', [['Brance', R.typeLabel('Brance')], ['Seed', R.typeLabel('Seed')]], f.type) +
+      sel('lp-due', 'กำหนดเปลี่ยนขั้น', [['late', 'เลยกำหนด'], ['soon', 'ภายใน 7 วัน'], ['later', 'มากกว่า 7 วัน'], ['none', 'ไม่มีกำหนด / ไม่มีข้อมูล']], f.due) +
+      sel('lp-status', 'สถานะ', [['active', 'กำลังดำเนินการ'], ['done', 'สำเร็จ'], ['fail', 'ไม่สำเร็จ']], f.status);
+  }
+  function dueKind(r){
+    if (r.status !== 'active' || !r.t || r.t.left == null) return 'none';
+    return r.t.left < 0 ? 'late' : (r.t.left <= 7 ? 'soon' : 'later');
+  }
+  function matches(r){
+    if (f.lot !== 'all' && r.lot.id !== f.lot) return false;
+    if (f.second !== 'all' && (mode === 'variety' ? !r.p || r.p.key !== f.second : R.varietyKey(r.lot) !== f.second)) return false;
+    if (f.type !== 'all' && r.lot.t !== f.type) return false;
+    if (f.due !== 'all' && dueKind(r) !== f.due) return false;
+    if (f.status !== 'all' && r.status !== f.status) return false;
+    if ((f.from || f.to) && !(r.p && r.p.since)) return false;
+    if (f.from && today < f.from) return false;
+    if (f.to && r.p && r.p.since > f.to) return false;
+    return true;
+  }
+  function drawTable(){
+    var rows = ALL.filter(matches).sort(function(a, b){
+      if (a.lot.id !== b.lot.id) return a.lot.id < b.lot.id ? -1 : 1;
+      return (a.p ? a.p.key : '') < (b.p ? b.p.key : '') ? -1 : 1;
+    });
+    var html = rows.length ? '<table class="rr-lot-table rr-lp-rows"><thead><tr><th>No.</th><th>Lot</th><th>' + (mode === 'variety' ? 'ขั้นตอน' : 'สายพันธุ์') +
+      '</th><th>ประเภทเนื้อเยื่อ</th><th>สูตรอาหารที่ใช้</th><th class="num">เริ่มต้น (ขวด)</th><th class="num">คงเหลือ (ขวด)</th><th>อยู่ในขั้นนี้</th><th>กำหนดเปลี่ยนขั้น</th><th>สถานะ</th></tr></thead><tbody>' +
+      rows.map(function(r, i){
+        var second = mode === 'variety'
+          ? (r.p ? '<b>' + esc(r.st.name) + '</b><span class="rr-sci is-plain">ขั้นตอนที่ ' + esc(r.p.key) + '</span>' : '<span class="rr-due is-none">ไม่มีข้อมูล</span>')
+          : R.varietyCell(r.lot);
+        var due = r.status === 'active' ? R.dueHtml(r.p, r.t) : '<span class="rr-lp-dash">-</span>';
+        if (r.status === 'active' && r.t && r.t.left != null && r.t.left < 0) due = '<span class="rr-pill is-fail">เลยกำหนด ' + n(-r.t.left) + ' วัน</span>';
+        var st = STATUS[r.status];
+        return '<tr><td>' + (i + 1) + '</td><td class="mono rr-lot-id">' + esc(r.lot.id) + '</td><td class="rr-stack">' + second + '</td>' +
+          '<td>' + R.typeLabel(r.lot.t) + '</td><td class="rr-formula">' + esc((r.p && r.p.medium) || r.lot.md || '—') + '</td>' +
+          '<td class="num"><b>' + n(r.start) + '</b></td><td class="num"><b>' + n(r.remain) + '</b></td>' +
+          '<td class="rr-stack">' + (r.p ? R.inStageHtml(r.p, r.t) : '<span class="rr-lp-dash">—</span>') + '</td>' +
+          '<td>' + due + '</td><td><span class="rr-pill is-' + st[0] + '">' + st[1] + '</span></td></tr>';
+      }).join('') + '</tbody></table>'
+      : '<div class="rr-empty"><b>' + (ALL.length ? 'ไม่มีรายการที่ตรงกับตัวกรอง' : 'ไม่มีข้อมูล') + '</b><p>' +
+        (ALL.length ? 'ลองล้างตัวกรองหรือเปลี่ยนช่วงวันที่' : 'ยังไม่มี Lot ใน' + (mode === 'variety' ? 'สายพันธุ์นี้' : 'ขั้นตอนนี้')) + '</p></div>';
+    document.getElementById('lp-table').innerHTML = html;
+    document.getElementById('lp-count').textContent = 'แสดง ' + n(rows.length) + ' รายการ' +
+      (rows.length !== ALL.length ? ' จากทั้งหมด ' + n(ALL.length) : '') + ' • 1 แถว = 1 Lot ใน 1 ขั้นตอน • ยังไม่มีข้อมูลประวัติในขั้นตอนที่ผ่านมาแล้ว';
+  }
+  document.getElementById('lp-apply').addEventListener('click', function(){
+    ['lot', 'second', 'type', 'due', 'status'].forEach(function(k){ f[k] = document.getElementById('lp-' + k).value; });
+    drawTable();
+  });
+  document.getElementById('lp-clear').addEventListener('click', function(){
+    f.lot = f.second = f.type = f.due = f.status = 'all'; f.from = f.to = '';
+    document.getElementById('lp-from').value = document.getElementById('lp-to').value = '';
+    drawFilters(); drawTable();
+  });
+  ['from', 'to'].forEach(function(k){
+    document.getElementById('lp-' + k).addEventListener('change', function(){ f[k] = this.value; drawTable(); });
+  });
+  drawFilters(); drawTable();
+})();
+</script>
+</body>
+</html>

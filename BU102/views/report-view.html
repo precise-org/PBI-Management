@@ -73,142 +73,79 @@
   <div id="reportdim-deptreport" hidden>
   <section class="section">
     <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
-      <button type="button" class="mini-tab" id="tab-progress-btn" role="tab" aria-selected="true" onclick="showReportTab('progress')">ภาพรวม</button>
-      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="false" onclick="showReportTab('rnd')">R&amp;D</button>
+      <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D</button>
       <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production</button>
     </div>
 
-    <div id="repsubtab-progress">
-    <div id="progress-section">
-    <div class="section-head"><h2>ความคืบหน้าการผลิตจริง (Progress)</h2></div>
-
-    <div class="stat-tiles" id="progress-stat-tiles"></div>
-
-    <div class="progress-dept-block">
-      <div class="progress-dept-head">
-        <span class="progress-dept-badge is-rd">R&amp;D</span>
-        <h3 class="progress-dept-title">ในห้อง LAB (ขั้นที่ 1–10B) — ส่งต่อกล้าที่สำเร็จให้ Production</h3>
-      </div>
-
-      <div class="chart-card">
-        <h3 class="chart-card-title">ล็อตที่กำลังดำเนินการอยู่ตอนนี้ — แยกกิ่งพันธุ์ / เมล็ด</h3>
-        <div id="progress-wip-brance" class="stage-progress-chart"></div>
-        <div id="progress-wip-seed" class="stage-progress-chart" style="margin-top:16px;"></div>
-      </div>
-
-      <div class="chart-card">
-        <h3 class="chart-card-title">แยกตามสายพันธุ์ไผ่ (เฉพาะล็อตในแลป)</h3>
-        <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
-          <table class="rev-table report-table" id="progress-variety-table">
-            <thead><tr><th>สายพันธุ์</th><th>ชนิด (จำนวนล็อต)</th><th>รวมล็อต</th><th>รวมขวดตั้งต้น</th><th>ไกลสุดที่ถึงตอนนี้</th></tr></thead>
-            <tbody></tbody>
-          </table>
+    <div id="repsubtab-rnd">
+      <!-- R&D (redesign 2026-10-06) — rendered by BU102/report-rnd.js from window.BU102_LOTS (lot-actuals.js)
+           + the live Main Process chart for step names. The overview (#rr-rnd-home) and the
+           "ดูข้อมูล …" detail pages (#rr-rnd-detail, routed by location.hash) share this tab. -->
+      <div id="rr-rnd-home">
+        <div class="kpi-table-sticky">
+          <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('rnd')">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6h13M1.5 10h13M6 2v12M10.5 2v12" stroke="currentColor" stroke-width="1.2"/></svg>
+            KPI &amp; เป้าหมาย
+          </button>
         </div>
-      </div>
-
-      <div class="chart-card">
-        <h3 class="chart-card-title">ส่งมอบให้ Production — KPI หลักของ R&amp;D</h3>
-        <div class="stat-tiles" id="progress-rnd-kpi-tiles"></div>
-      </div>
-    </div>
-
-    <div class="progress-dept-block">
-      <div class="progress-dept-head">
-        <span class="progress-dept-badge is-prod">Production</span>
-        <h3 class="progress-dept-title">รับต่อจาก R&amp;D + ตุ้มตอนซื้อภายนอก — ผลิตกล้า FG ตอบเป้าบริษัท</h3>
-      </div>
-
-      <div class="chart-card">
-        <h3 class="chart-card-title">Hardening — อัตราการรอดของกล้าไผ่ (ขั้นที่ 13 → 14, นอกห้อง LAB)</h3>
-        <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
-          <table class="rev-table report-table" id="progress-survival-table">
-            <thead><tr><th>สายพันธุ์</th><th>จำนวนเริ่มต้น</th><th>สัปดาห์ 1</th><th>สัปดาห์ 2</th><th>สัปดาห์ 3</th><th>สัปดาห์ 4</th><th>อัตรารอดเฉลี่ย</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="chart-card">
-        <h3 class="chart-card-title">ยอดส่งมอบกล้าไผ่เทียบเป้าหมาย — KPI หลักของ Production (ภาพรวมทั้งบริษัท)</h3>
-        <div class="stat-tiles" id="progress-delivery-tiles"></div>
-      </div>
-    </div>
-    </div>
-    </div>
-
-    <div id="repsubtab-rnd" hidden>
-      <!-- ปุ่มดูตาราง KPI ค้างอยู่มุมขวาบนตอนเลื่อนลง (wrapper สูง 0 + sticky ตลอดความสูงของแท็บ) -->
-      <div class="kpi-table-sticky">
-        <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('rnd')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          ดูตาราง KPI
-        </button>
-      </div>
-      <div class="rnd-dash-header is-compact">
-        <h2 class="rnd-dash-title">R&amp;D IN-LAB</h2>
-      </div>
-
-      <!-- ตัวกรองรายล็อต — ตัวเลือกสร้างจาก window.BU102_LOTS (lot-actuals.js) ใน flow-engine.js;
-           เปลี่ยนค่าแล้วการ์ด IN-LAB กราฟ 2 อัน และ Stage Information คำนวณใหม่จากล็อตที่ตรงเงื่อนไข -->
-      <div class="rnd-filter-row" id="rnd-filter-row">
-        <select id="rnd-filter-variety" class="dept-focus-select psl-select" aria-label="เลือกสายพันธุ์"><option value="">เลือกสายพันธุ์: ทั้งหมด</option></select>
-        <select id="rnd-filter-type" class="dept-focus-select psl-select" aria-label="เลือกประเภทเนื้อเยื่อ"><option value="">เลือกประเภทเนื้อเยื่อ: ทั้งหมด</option></select>
-        <select id="rnd-filter-lot" class="dept-focus-select psl-select" aria-label="เลือก Lot"><option value="">เลือก Lot: ทั้งหมด</option></select>
-      </div>
-
-      <div class="kpi-dash-grid" id="rnd-compare"></div>
-
-      <div class="kpi-dash-charts">
-        <div class="chart-card">
-          <div class="chart-card-head">
-            <h3 class="chart-card-title">อัตราการเกิด Contamination แบ่งตามขั้นตอน (%)</h3>
-            <span class="chart-badge is-off" id="rnd-contamination-chart-badge"></span>
+        <div class="rnd-dash-header is-compact">
+          <div class="rr-title-row">
+            <h2 class="rnd-dash-title">R&amp;D IN-LAB</h2>
+            <span class="org-updated" id="rr-updated" hidden><i aria-hidden="true"></i><span></span></span>
           </div>
-          <div id="rnd-contamination-cause-chart"></div>
         </div>
-        <div class="chart-card">
-          <div class="chart-card-head">
-            <h3 class="chart-card-title">อัตราขยายพันธุ์ระหว่างรอบ Sub-Culture (เท่า)</h3>
-            <span class="chart-badge is-off" id="rnd-multiplication-chart-badge"></span>
-          </div>
-          <div id="rnd-multiplication-trend-chart"></div>
+        <div class="rnd-filter-row">
+          <select id="rr-variety" class="dept-focus-select psl-select" aria-label="เลือกสายพันธุ์"><option value="all">เลือกสายพันธุ์: ทั้งหมด</option></select>
+        </div>
+
+        <div class="kpi-dash-grid" id="rr-cards"></div>
+
+        <div class="mini-tab-row rr-data-tabs" id="rr-data-tabs" role="tablist">
+          <button type="button" class="mini-tab" role="tab" data-tab="stage" aria-controls="rr-by-stage" aria-selected="true">ข้อมูลตามขั้นตอน</button>
+          <button type="button" class="mini-tab" role="tab" data-tab="variety" aria-controls="rr-by-variety" aria-selected="false">ข้อมูลตามสายพันธุ์</button>
+        </div>
+        <div id="rr-by-stage" role="tabpanel" class="rr-list">
+          <div class="rr-list-head"><span>Stage</span><span>ชื่อขั้นตอน</span><span class="num">Lot</span><span class="num">จำนวนขวด</span><span></span></div>
+          <div id="rr-stage-list"></div>
+        </div>
+        <div id="rr-by-variety" role="tabpanel" class="rr-list" hidden>
+          <div class="rr-list-head"><span>No.</span><span>สายพันธุ์ / ชื่อภาษาไทย</span><span class="num">Lot</span><span class="num">จำนวนขวด</span><span></span></div>
+          <div id="rr-variety-list"></div>
         </div>
       </div>
+      <div id="rr-rnd-detail" hidden></div>
 
-      <!-- R&D OUT-LAB — KPI ที่วัดนอกห้อง LAB (ขั้นที่ 11–13) แยกเป็นหัวข้อของตัวเองตาม mockup -->
-      <div class="rnd-dash-header is-compact rnd-outlab-head">
-        <h2 class="rnd-dash-title">R&amp;D OUT-LAB</h2>
-      </div>
-      <div class="kpi-dash-grid is-two" id="rnd-outlab-compare"></div>
-
-      <div class="modal-overlay" id="kpi-table-modal-rnd" hidden>
+      <div class="modal-overlay rr-kpi-modal" id="kpi-table-modal-rnd" hidden>
         <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="kpi-table-modal-rnd-title">
-          <div class="modal-head">
-            <h3 id="kpi-table-modal-rnd-title">ตาราง KPI ควบคุมคุณภาพ — ฝั่ง R&amp;D (ขั้นที่ 1–13)</h3>
-            <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('rnd')" aria-label="ปิด">✕</button>
+          <div class="rr-kpi-modal-body">
+            <div class="modal-head">
+              <div>
+                <h3 id="kpi-table-modal-rnd-title">KPI &amp; เป้าหมาย</h3>
+                <p class="rr-kpi-modal-sub">เกณฑ์อ้างอิงและขอบเขตขั้นตอนสำหรับ Business Report: 102 Micropropagation Plantlet</p>
+              </div>
+              <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('rnd')" aria-label="ปิด">✕</button>
+            </div>
+            <div class="rr-kpi-table-wrap">
+              <table class="rr-kpi-table">
+                <thead><tr><th scope="col">ตัวชี้วัด (KPI)</th><th scope="col">ขอบเขตขั้นตอน</th><th scope="col">เป้าหมาย</th></tr></thead>
+                <tbody>
+              <tr><th scope="row">Contamination</th><td class="rr-kpi-scope"><b>ตั้งแต่ขั้นที่ 1–9</b><span>เพาะพันธุ์ในห้อง LAB</span></td><td class="rr-kpi-target"><b>≤ 5%</b></td></tr>
+              <tr><th scope="row">Multiplication Rate</th><td class="rr-kpi-scope"><b>แต่ละขั้นที่ 5–9</b><span>Sub-Culture</span></td><td class="rr-kpi-target"><b>≥ 2 เท่า</b></td></tr>
+              <tr><th scope="row">True-to-type</th><td class="rr-kpi-scope"><b>ขั้นตอนที่ 9</b><span>ก่อนแยกแม่พันธุ์และเร่งราก</span></td><td class="rr-kpi-target"><b>≥ 99%</b></td></tr>
+              <tr><th scope="row">Rooting</th><td class="rr-kpi-scope"><b>ขั้นตอนที่ 10B</b><span>เร่งราก</span></td><td class="rr-kpi-target"><b>≥ 85%</b></td></tr>
+              <tr><th scope="row">ส่งมอบให้ Production</th><td class="rr-kpi-scope"><b>ส่งกลุ่มเยื่อขั้นที่ 9</b></td><td class="rr-kpi-target"><b>264 ขวด/เดือน</b></td></tr>
+              <tr><th scope="row">Acclimatization Survival</th><td class="rr-kpi-scope"><b>ขั้นตอนที่ 11–12</b></td><td class="rr-kpi-target"><b>≥ 90%</b><span>เป้าหมายตาม Process</span></td></tr>
+              <tr><th scope="row">Hardening Survival</th><td class="rr-kpi-scope"><b>ขั้นตอนที่ 13</b></td><td class="rr-kpi-target"><b>≥ 95%</b><span>เป้าหมายตาม Process</span></td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
-            <table class="rev-table report-table">
-              <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย</th><th>ผลคูณสะสม</th></tr></thead>
-              <tbody>
-                <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 1–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
-                <tr><td class="mono">2</td><td>Multiplication Rate</td><td>ขั้นที่ 5–9 (ต่อรอบ Sub-culture)</td><td class="mono">≥4×/รอบ</td><td class="mono">—</td></tr>
-                <tr><td class="mono">3</td><td>True-to-type</td><td>ขั้นที่ 9 (ก่อนแบ่งสาย R&amp;D/Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
-                <tr><td class="mono">4</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
-                <tr><td class="mono">5</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (ปรับอุณหภูมิ/ล้างราก)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
-                <tr><td class="mono">6</td><td>Hardening Survival</td><td>ขั้นที่ 13 (Hardening ลงตะกร้า)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
-                <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตขั้นต่ำที่ R&amp;D ควรส่งมอบให้ Production</b> = 35,200 กล้า (ขั้นที่ 10B) × 68.35% (ผลคูณของ 5 อัตรารอด ไม่รวม Multiplication Rate)</td><td class="mono"><b>≈ 24,059 กล้า</b></td></tr>
-              </tbody>
-            </table>
+          <div class="rr-kpi-modal-foot">
+            <span>ทั้งหมด 7 ตัวชี้วัด</span>
+            <button type="button" class="btn-kpi-table rr-modal-close" onclick="window.pslCloseKpiTableModal('rnd')">ปิด</button>
           </div>
         </div>
       </div>
-
-      <!-- Stage Information — แต่ละขั้น: จำนวน Lot/ขวดที่อยู่ในขั้นนี้ตอนนี้ กดเพื่อดูรายละเอียดราย Lot -->
-      <div class="rnd-dash-header is-compact rnd-outlab-head">
-        <h2 class="rnd-dash-title">Stage Information</h2>
-      </div>
-      <div class="stage-info" id="rnd-stage-info"></div>
     </div>
 
     <div id="repsubtab-production" hidden>
