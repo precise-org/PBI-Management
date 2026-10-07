@@ -1603,6 +1603,13 @@
     var html = '';
     html += '<div class="box-detail-title" id="box-detail-title">' + d.title + '</div>';
     html += '<span class="box-detail-dept ' + boxDetailDeptClass(d.dept) + '">' + d.dept + '</span>';
+    if (DETAIL_PROFILE === 'factory') {
+      html += factoryDetailHtml(d);
+      document.getElementById('box-detail-body').innerHTML = html;
+      document.getElementById('box-detail-overlay').hidden = false;
+      document.body.style.overflow = 'hidden';
+      return;
+    }
 
     if (d.dayStart != null || d.duration != null) {
       var timing = '';
@@ -1641,6 +1648,34 @@
     document.getElementById('box-detail-overlay').hidden = false;
     document.body.style.overflow = 'hidden';
   }
+  // BU101 (pulp/fibre mill + packaging) — a factory step has no bottles, varieties or growth
+  // media, so its detail is machine/throughput/quality based (fields: FACTORY_EDIT_GROUPS)
+  function factoryDetailHtml(d){
+    function list(a){ a = (a || []).filter(Boolean);
+      return a.length > 1 ? '<ol class="box-detail-steps">' + a.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : esc(a[0] || ''); }
+    var out = '';
+    var time = [];
+    if (d.cycleTime) time.push('รอบเวลา ' + esc(d.cycleTime));
+    if (d.capacity) time.push('กำลังการผลิต ' + esc(d.capacity));
+    if (d.shift) time.push('กะทำงาน ' + esc(d.shift));
+    if (time.length) out += boxDetailSection('เวลาและกำลังการผลิต', time.join(' &middot; '));
+    if (d.inputs && d.inputs.length) out += boxDetailSection('วัตถุดิบ/สารเคมีที่ใช้', list(d.inputs));
+    if (d.outputs || d.yieldRate) out += boxDetailSection('ผลผลิตที่ได้',
+      (d.outputs ? esc(d.outputs) : '') + (d.yieldRate ? (d.outputs ? ' &middot; ' : '') + 'Yield ' + esc(d.yieldRate) : ''));
+    if (d.steps && d.steps.length) out += boxDetailSection('รายละเอียดขั้นตอน', list(d.steps));
+    if (d.params && d.params.length) out += boxDetailSection('พารามิเตอร์ควบคุม', list(d.params));
+    if (d.equipment && d.equipment.name) out += boxDetailSection('เครื่องจักร/อุปกรณ์',
+      esc(d.equipment.name) + (d.equipment.size ? ' (' + esc(d.equipment.size) + ')' : ''));
+    if (d.layout) out += boxDetailSection('ไลน์ผลิต/พื้นที่', esc(d.layout));
+    if (d.qcSpec && d.qcSpec.length) out += boxDetailSection('เกณฑ์คุณภาพ (Spec)', list(d.qcSpec));
+    if (d.control) out += boxDetailSection('จุดตรวจคุณภาพ (Control Item)', esc(d.control));
+    if (d.byproducts) out += boxDetailSection('ของเสีย/ผลพลอยได้', esc(d.byproducts));
+    if (d.safety) out += boxDetailSection('ความปลอดภัย/PPE', esc(d.safety));
+    if (d.utilities) out += boxDetailSection('น้ำ ไฟ ไอน้ำ', esc(d.utilities));
+    if (d.note) out += boxDetailSection('หมายเหตุ', esc(d.note));
+    if (d.doc) out += boxDetailSection('เอกสารอ้างอิง', '<span class="box-detail-v mono">' + DOC_ICON_SVG + esc(d.doc) + '</span>');
+    return out || '<p class="box-detail-empty">ยังไม่มีรายละเอียด — กด “แก้ไขข้อมูล” ในโหมดแก้ไขเพื่อเพิ่ม</p>';
+  }
   function closeBoxDetail(){
     document.getElementById('box-detail-overlay').hidden = true;
     document.body.style.overflow = '';
@@ -1673,7 +1708,8 @@
   // list for shape 'process' but only the basic-marked fields otherwise (per user request:
   // start/end boxes should be able to edit name + a basic description, without the full
   // battery of Process-only fields like formula/equipment/quantities that don't apply to them)
-  var EDIT_GROUPS = [
+  var DETAIL_PROFILE = FLOW.detailProfile || 'lab';
+  var LAB_EDIT_GROUPS = [
     { title:'รูปแบบสัญลักษณ์', fields:[
       { key:'shape', label:'รูปแบบสัญลักษณ์', type:'select', options:SHAPE_OPTIONS, basic:true }
     ]},
@@ -1693,7 +1729,7 @@
     ]},
     { title:'การดำเนินงาน', fields:[
       { key:'formula', label:'สูตรอาหาร/สูตรดิน', type:'text', wide:true },
-      { key:'steps', label:'รายละเอียดขั้นตอน', type:'textarea', wide:true, hint:'1 บรรทัด = 1 ขั้นตอนย่อย' }
+      { key:'steps', label:'รายละเอียดขั้นตอน', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอนย่อย' }
     ]},
     { title:'อุปกรณ์และการจัดวาง', fields:[
       { key:'equipment.name', label:'ชื่ออุปกรณ์', type:'text' },
@@ -1744,6 +1780,54 @@
       { key:'control', label:'Control Item', type:'textarea', wide:true }
     ]}
   ];
+  // BU101 — pulp/fibre mill + packaging (FLOW_CONFIG.detailProfile = 'factory'): same shape
+  // and on-box fields as the lab, but no bottles/varieties/media/Excel plan — throughput,
+  // materials, machine settings and quality instead
+  var FACTORY_EDIT_GROUPS = [
+    LAB_EDIT_GROUPS[0],
+    { title:'แสดงบนผังกระบวนการ', fields:[
+      { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true, basic:true },
+      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 4 ชม./batch · 20 ตัน/วัน', basic:true },
+      { key:'loopTag', label:'แท็กสีม่วงบนกล่อง', type:'text', wide:true, hint:'เช่น ↺ ส่งกลับไปขั้นที่ 3 — เว้นว่าง = ไม่แสดงแท็ก', basic:true }
+    ]},
+    { title:'ข้อมูลทั่วไป', fields:[
+      { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
+      { key:'dept', label:'หน่วยงานที่รับผิดชอบ', type:'text' },
+      { key:'doc', label:'เอกสารอ้างอิง (WI/SOP)', type:'text' }
+    ]},
+    { title:'เวลาและกำลังการผลิต', fields:[
+      { key:'cycleTime', label:'รอบเวลา (Cycle time)', type:'text', hint:'เช่น 4 ชม./batch' },
+      { key:'capacity', label:'กำลังการผลิต', type:'text', hint:'เช่น 20 ตัน/วัน' },
+      { key:'shift', label:'กะทำงาน', type:'text', hint:'เช่น 2 กะ × 12 ชม.' }
+    ]},
+    { title:'วัตถุดิบและผลผลิต', fields:[
+      { key:'inputs', label:'วัตถุดิบ/สารเคมีที่ใช้', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 รายการ เช่น ชิ้นไม้ไผ่สับ 10 ตัน/batch' },
+      { key:'outputs', label:'ผลผลิตที่ได้', type:'text', hint:'เช่น เยื่อไผ่ไม่ฟอก' },
+      { key:'yieldRate', label:'อัตราผลผลิต (Yield)', type:'text', hint:'เช่น 45% ของน้ำหนักแห้ง' },
+      { key:'byproducts', label:'ของเสีย/ผลพลอยได้', type:'text', wide:true, hint:'เช่น น้ำดำ ส่งไปหม้อเผา' }
+    ]},
+    { title:'การดำเนินงาน', fields:[
+      { key:'steps', label:'รายละเอียดขั้นตอน', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอนย่อย' },
+      { key:'params', label:'พารามิเตอร์ควบคุม', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ค่า เช่น อุณหภูมิ 160–170°C' }
+    ]},
+    { title:'เครื่องจักรและพื้นที่', fields:[
+      { key:'equipment.name', label:'เครื่องจักร/อุปกรณ์', type:'text' },
+      { key:'equipment.size', label:'ขนาด/กำลังเครื่อง', type:'text' },
+      { key:'layout', label:'ไลน์ผลิต/พื้นที่', type:'text', wide:true }
+    ]},
+    { title:'คุณภาพ', fields:[
+      { key:'qcSpec', label:'เกณฑ์คุณภาพ (Spec)', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 เกณฑ์ เช่น ความชื้น ≤ 10%' },
+      { key:'control', label:'จุดตรวจคุณภาพ (Control Item)', type:'textarea', wide:true }
+    ]},
+    { title:'ความปลอดภัยและสาธารณูปโภค', fields:[
+      { key:'safety', label:'ข้อควรระวัง/PPE', type:'textarea', wide:true },
+      { key:'utilities', label:'การใช้น้ำ ไฟ ไอน้ำ', type:'text', wide:true }
+    ]},
+    { title:'อื่นๆ', fields:[
+      { key:'note', label:'หมายเหตุ', type:'textarea', wide:true, basic:true }
+    ]}
+  ];
+  var EDIT_GROUPS = DETAIL_PROFILE === 'factory' ? FACTORY_EDIT_GROUPS : LAB_EDIT_GROUPS;
 
   function getPath(obj, path){
     return path.split('.').reduce(function(o, k){ return (o == null) ? null : o[k]; }, obj);
@@ -1854,7 +1938,7 @@
       var fields = group.fields.map(function(f){
         var raw = getPath(d, f.key);
         var value;
-        if (f.key === 'steps') value = (raw || []).join('\n');
+        if (f.list) value = (Array.isArray(raw) ? raw : (raw ? [raw] : [])).join('\n');
         else if (f.type === 'select') value = raw || f.options[0].value;
         else if (f.pct && raw != null && raw !== '') value = String(+(raw * 100).toFixed(6));
         else if (f.type === 'number' && typeof raw === 'number') value = String(+raw.toFixed(6));
@@ -1903,7 +1987,7 @@
         if (!el) return;
         var raw = el.value.trim();
         var value;
-        if (f.key === 'steps') {
+        if (f.list) {
           value = raw ? raw.split('\n').map(function(s){ return s.trim(); }).filter(Boolean) : [];
         } else if (f.type === 'number') {
           value = raw === '' ? null : Number(raw.replace(/,/g, ''));

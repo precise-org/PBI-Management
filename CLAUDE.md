@@ -1127,6 +1127,16 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — ค่าเริ่มต้นของกล่อง id `-10a` ย้ายจาก render() เข้า `baseDetailFor()` (ข้อความเดิม "↺ กลับไป Sub-culture #2 (ขั้นที่ 6) → Cycle N")
   — เว้นว่างบนกล่องที่มีค่าเริ่มต้น → `saveEditModal()` เก็บ `loopTag:''` และ `richDetailFor()` ถือ `''` ที่เป็น own property ว่า "ลบโดยตั้งใจ"
   (ฟิลด์อื่นว่าง = fallback ไปค่าอ้างอิงตามเดิม; โครง merge เดิมย้ายเป็น `mergedDetailFor()`) — tooltip ของแท็กยังเป็น `note`
+- **รายละเอียดกล่อง Process แยกชุดข้อมูลตาม BU (2026-10-07, ผู้ใช้: "BU101 เป็นโรงงานผลิตเส้นใยและเยื่อไผ่ รวมถึง Packaging
+  … ปรับปรุงเฉพาะข้อมูลที่เป็นขวด สายพันธุ์ สูตรอาหาร เพราะ 101 ไม่มี"):** `FLOW_CONFIG.detailProfile` (ไม่ใส่ = `'lab'` แบบ BU102 เดิม)
+  — `BU101/flow-data.js` ตั้ง `'factory'` → ฟอร์ม "แก้ไขข้อมูล" ใช้ `FACTORY_EDIT_GROUPS` และ "ดูรายละเอียด" ใช้ `factoryDetailHtml()` ใน
+  flow-engine.js: ส่วนบนกล่องเหมือนเดิม (รูปแบบสัญลักษณ์, ชื่อ/ข้อมูลย่อ/แท็กสีม่วง — แค่ตัวอย่างใน hint เป็นของโรงงาน), ข้อมูลทั่วไป (ชื่อเต็ม/
+  หน่วยงาน/เอกสาร WI-SOP), เวลาและกำลังการผลิต (`cycleTime`/`capacity`/`shift`), วัตถุดิบและผลผลิต (`inputs` รายการ, `outputs`,
+  `yieldRate`, `byproducts`), การดำเนินงาน (`steps`, `params` พารามิเตอร์ควบคุม), เครื่องจักรและพื้นที่ (`equipment.name/size`, `layout`),
+  คุณภาพ (`qcSpec` รายการ, `control`), ความปลอดภัย/สาธารณูปโภค (`safety`, `utilities`), หมายเหตุ — ไม่มีขวด/สูตรอาหาร/ระยะเวลาเป็นวัน/
+  ปริมาณขยาย/แผน Excel — เก็บใน `detail_overrides` jsonb เดิม ไม่ต้องแก้ schema — ช่องแบบรายการ (`list:true` ใน field: steps/inputs/params/
+  qcSpec) = 1 บรรทัดต่อ 1 รายการ — กล่องที่ยังไม่กรอกขึ้น "ยังไม่มีรายละเอียด" — BU103/104 ยังเป็น `'lab'` (ผู้ใช้ยังไม่ได้สั่ง) — preview:
+  https://claude.ai/artifact/ChccPSvqqRMa2saBSBFva4 (ข้อมูลสมมติ)
 - **เส้นเชื่อมผัง Process คลิกง่ายขึ้นในโหมดแก้ไข (2026-10-05, ผู้ใช้: "เส้นในผังชี้ยากมาก ตอนที่จะแก้ไข"):** เส้นที่มองเห็น (`.conn-path`)
   บางแค่ ~1.3px — `draw()` วาด path โปร่งใสซ้อนทับอีกเส้น (`.conn-hit`, `stroke-width:14`, d เดียวกัน, `data-edge` เดียวกัน, มี `<title>`
   "คลิกเพื่อแก้ไข/ลบเส้นเชื่อม: A → B") รับคลิก/hover แทน — `pointer-events:stroke` เฉพาะ `body.is-process-edit` (โหมดทั่วไปไม่มีผล)

@@ -527,6 +527,7 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 .box-detail-v{font-size:13.5px; line-height:1.6; color:var(--ink);}
 .box-detail-v.mono{font-family:'IBM Plex Mono',monospace; font-size:12.5px; display:flex; align-items:center; gap:6px;}
 .box-detail-steps{margin:0; padding-left:19px; display:flex; flex-direction:column; gap:5px;}
+.box-detail-empty{margin:18px 0 0; font-size:13.5px; color:var(--ink-soft);}
 /* Excel plan figures (Process_LAB_R6) in "ดูรายละเอียด" — label/value rows */
 .box-detail-plan{display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; font-size:13px;}
 .box-detail-plan dt{color:var(--ink-soft);}
