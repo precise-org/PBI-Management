@@ -10,11 +10,15 @@
   var LOTS = window.BU102_LOTS || [];
   var META = window.BU102_LOTS_META || {};
   var PLAN = (window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps) || {};
-  var T = {contamination: 5, multiplication: 2, trueToType: 99, rooting: 85, deliveryPerMonth: 264};
-  var STEP_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A', '10B'];   // R&D steps inside the LAB
+  var T = {contamination: 5, multiplication: 2, trueToType: 99, deliveryPerMonth: 264};
+  // R&D lane of the Process chart: 1–9 → hand over to Production (90%) → step 10 คัดแม่พันธุ์ (loops back to 6).
+  // Rooting (10B) and everything outside the LAB is Production's lane now (user 2026-10-07).
+  // '10A' stays the data key (lot-actuals / rnd_* tables); the page shows it as step 10 like the chart.
+  var STEP_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A'];
   var FALLBACK_NAMES = {'1': 'ตัดชิ้นส่วนไผ่ใส่ขวด', '2': 'เปลี่ยนอาหาร ครั้งที่ 1', '3': 'เปลี่ยนอาหาร ครั้งที่ 2',
     '4': 'เปลี่ยนอาหาร ครั้งที่ 3', '5': 'Sub-culture #1', '6': 'Sub-culture #2', '7': 'Sub-culture #3',
-    '8': 'Sub-culture #4', '9': 'Sub-culture #5', '10A': 'คัดแม่พันธุ์', '10B': 'เร่งราก (Rooting)'};
+    '8': 'Sub-culture #4', '9': 'Sub-culture #5', '10A': 'คัดแม่พันธุ์'};
+  function stepLabel(k){ return k === '10A' ? '10' : k; }
   var CACHE_KEY = 'psl-bu102-rnd-stage-names';
   var TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   var TYPE_LABEL = {Brance: 'กิ่งพันธุ์ (Brance)', Seed: 'เมล็ด (Seed)'};
@@ -114,7 +118,7 @@
     var body = items.map(function(it){
       var p = it.p;
       var second = mode === 'stage' ? varietyCell(p.lot)
-        : '<b>' + esc(it.st.name) + '</b><span class="rr-sci is-plain">ขั้นตอนที่ ' + esc(p.key) + '</span>';
+        : '<b>' + esc(it.st.name) + '</b><span class="rr-sci is-plain">ขั้นตอนที่ ' + esc(stepLabel(p.key)) + '</span>';
       return '<tr><td class="mono rr-lot-id">' + esc(p.lot.id) + '</td><td class="rr-stack">' + second + '</td>' +
         '<td>' + typeLabel(p.lot.t) + '</td><td class="rr-formula">' + esc(p.medium || '—') + '</td>' +
         '<td class="num"><b>' + n(p.lot.s) + '</b></td><td class="num"><b>' + n(p.bottles) + '</b></td>' +
@@ -135,7 +139,7 @@
   }
 
   window.PSL_RND = {esc: esc, n: n, dmy: dmy, todayIso: todayIso, daysBetween: daysBetween, typeLabel: typeLabel,
-    varietyKey: varietyKey, varietyName: varietyName, varietyCell: varietyCell, stages: stages, planText: planText,
+    varietyKey: varietyKey, varietyName: varietyName, varietyCell: varietyCell, stages: stages, stepLabel: stepLabel, planText: planText,
     positions: positions, timing: timing, dueHtml: dueHtml, inStageHtml: inStageHtml, varieties: varieties, LOTS: LOTS, META: META};
 
   /* ---------- the Report page itself ---------- */
@@ -207,12 +211,10 @@
       html += card({title: 'Multiplication Rate', step: 'แต่ละขั้นที่ 5-9 (Sub-Culture)', target: '≥ ' + T.multiplication + ' เท่า',
         verdict: 'none', link: 'ดูข้อมูล Multiplication'});
     }
-    html += card({title: 'True-to-type', step: 'ขั้นตอนที่ 9 (ก่อนแยกแม่พันธุ์และเร่งราก)', target: '≥ ' + T.trueToType + '%',
+    html += card({title: 'True-to-type', step: 'ขั้นตอนที่ 9 (ก่อนส่งมอบและคัดแม่พันธุ์)', target: '≥ ' + T.trueToType + '%',
       verdict: 'none', link: 'ดูข้อมูลการตรวจ True-to-type'});
-    html += card({title: 'Rooting', step: 'ขั้นตอนที่ 10B (เร่งราก)', target: '≥ ' + T.rooting + '%',
-      verdict: 'none', link: 'ดูข้อมูล Rooting'});
     var d = deliveryMonths(lots, today), gap = T.deliveryPerMonth - d.curBottles;
-    html += card({title: 'ส่งมอบให้ Production', step: 'ส่งกลุ่มเยื่อขั้นที่ 9', target: n(T.deliveryPerMonth) + ' ขวด/เดือน',
+    html += card({title: 'ส่งมอบให้ Production', step: 'หลังขั้นที่ 9 (ส่ง 90% · เก็บไว้ 10%)', target: n(T.deliveryPerMonth) + ' ขวด/เดือน',
       actual: n(d.curBottles) + ' ขวด/' + monthLabel(d.cur), verdict: gap <= 0 ? 'ok' : 'pending',
       notes: [(gap <= 0 ? 'ถึงเป้าเดือนนี้แล้ว' : 'ขาดอีก ' + n(gap) + ' ขวด') + ' · นับถึง ' + dmy(today),
         d.total ? 'สะสม ' + n(d.total) + ' ขวด ใน ' + d.span + ' เดือน (' + monthLabel(d.first) + '–' + monthLabel(d.cur) + ' ' + d.cur.slice(0, 4) + ')' : 'ยังไม่มีการส่งมอบ'],
@@ -240,7 +242,7 @@
     var rows = positions(lotsFor(state.variety));
     document.getElementById('rr-stage-list').innerHTML = stList.map(function(st){
       return listRow({kind: 'stage', key: st.key, open: state.openStage[st.key],
-        lead: '<span class="rr-step-no' + (st.key.length > 2 ? ' is-wide' : '') + '">' + esc(st.key) + '</span>',
+        lead: '<span class="rr-step-no' + (stepLabel(st.key).length > 2 ? ' is-wide' : '') + '">' + esc(stepLabel(st.key)) + '</span>',
         name: st.name, sub: planText(st), rows: rows.filter(function(p){ return p.key === st.key; }),
         href: 'lot-detail.html?stage=' + encodeURIComponent(st.key) + '&v=' + encodeURIComponent(state.variety)}, stList, today);
     }).join('');

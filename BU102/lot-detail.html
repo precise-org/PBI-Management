@@ -66,7 +66,7 @@
   var lots = R.LOTS.filter(function(l){ return mode === 'stage' || R.varietyKey(l) === vKey; });
   var V = mode === 'variety' ? R.varieties(lots)[0] : null;
 
-  // one row per lot per stage: current positions (กำลังดำเนินการ / สำเร็จ when 10B is fully
+  // one row per lot per stage: current positions (กำลังดำเนินการ / สำเร็จ when a stage is fully
   // delivered) + lots that died out (ไม่สำเร็จ — the data doesn't say at which step)
   var ALL = R.positions(lots).filter(function(p){ return mode === 'variety' || p.key === sKey; }).map(function(p){
     var st = byKey[p.key], t = R.timing(p, st, today);
@@ -91,12 +91,12 @@
   } else {
     document.getElementById('lp-title').textContent = 'รายละเอียดขั้นตอน';
     document.getElementById('lp-sub').textContent = 'ข้อมูลจากตารางย่อยขั้นตอน • รายละเอียด Lot ทุกสายพันธุ์ที่อยู่ในขั้นนี้';
-    document.title = 'ขั้นที่ ' + sKey + ' ' + byKey[sKey].name;
+    document.title = 'ขั้นที่ ' + R.stepLabel(sKey) + ' ' + byKey[sKey].name;
   }
   document.getElementById('lp-info').innerHTML = (mode === 'variety'
       ? '<div><span class="rr-lp-label">สายพันธุ์</span><b class="rr-lp-name">' + esc(V ? V.sci : 'ไม่พบสายพันธุ์นี้') + '</b>' +
         '<span class="rr-lp-muted">ชื่อภาษาไทย: ' + (V && V.th ? esc(V.th) : 'ยังไม่มีข้อมูล') + '</span></div>'
-      : '<div><span class="rr-lp-label">ขั้นตอน</span><b class="rr-lp-name">ขั้นที่ ' + esc(sKey) + ' — ' + esc(byKey[sKey].name) + '</b>' +
+      : '<div><span class="rr-lp-label">ขั้นตอน</span><b class="rr-lp-name">ขั้นที่ ' + esc(R.stepLabel(sKey)) + ' — ' + esc(byKey[sKey].name) + '</b>' +
         '<span class="rr-lp-muted">' + esc(R.planText(byKey[sKey])) + '</span></div>') +
     '<div class="rr-lp-totals"><span class="rr-lp-label">' + (mode === 'variety' ? 'ยอดรวมทั้งสายพันธุ์' : 'ยอดรวมทั้งขั้นตอน') + '</span>' +
       '<div class="rr-lp-total-row"><span>จำนวน Lot ทั้งหมด: <b>' + (lotCount ? n(lotCount) : '—') + '</b></span>' +
@@ -106,7 +106,7 @@
   /* filters — selects apply with "ใช้ตัวกรอง"; the date range applies right away */
   function uniq(arr){ var o = {}, out = []; arr.forEach(function(x){ if (!o[x[0]]) { o[x[0]] = 1; out.push(x); } }); return out; }
   var secondOpts = mode === 'variety'
-    ? ST.filter(function(s){ return ALL.some(function(r){ return r.p && r.p.key === s.key; }); }).map(function(s){ return [s.key, 'ขั้นที่ ' + s.key + ' — ' + s.name]; })
+    ? ST.filter(function(s){ return ALL.some(function(r){ return r.p && r.p.key === s.key; }); }).map(function(s){ return [s.key, 'ขั้นที่ ' + R.stepLabel(s.key) + ' — ' + s.name]; })
     : R.varieties(ALL.map(function(r){ return r.lot; })).map(function(v){ return [v.key, v.th || v.sci]; });
   function sel(id, label, opts, val){
     return '<label class="rr-lp-field"><span>' + label + '</span><select id="' + id + '" class="dept-focus-select psl-select">' +
@@ -145,7 +145,7 @@
       '</th><th>ประเภทเนื้อเยื่อ</th><th>สูตรอาหารที่ใช้</th><th class="num">เริ่มต้น (ขวด)</th><th class="num">คงเหลือ (ขวด)</th><th>อยู่ในขั้นนี้</th><th>กำหนดเปลี่ยนขั้น</th><th>สถานะ</th></tr></thead><tbody>' +
       rows.map(function(r, i){
         var second = mode === 'variety'
-          ? (r.p ? '<b>' + esc(r.st.name) + '</b><span class="rr-sci is-plain">ขั้นตอนที่ ' + esc(r.p.key) + '</span>' : '<span class="rr-due is-none">ไม่มีข้อมูล</span>')
+          ? (r.p ? '<b>' + esc(r.st.name) + '</b><span class="rr-sci is-plain">ขั้นตอนที่ ' + esc(R.stepLabel(r.p.key)) + '</span>' : '<span class="rr-due is-none">ไม่มีข้อมูล</span>')
           : R.varietyCell(r.lot);
         var due = r.status === 'active' ? R.dueHtml(r.p, r.t) : '<span class="rr-lp-dash">-</span>';
         if (r.status === 'active' && r.t && r.t.left != null && r.t.left < 0) due = '<span class="rr-pill is-fail">เลยกำหนด ' + n(-r.t.left) + ' วัน</span>';

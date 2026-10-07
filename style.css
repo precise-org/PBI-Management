@@ -1051,7 +1051,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .kpi-dash-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-top:18px;}
 @media (max-width:900px){ .kpi-dash-grid{grid-template-columns:repeat(2, minmax(0, 1fr));} }
 @media (max-width:600px){ .kpi-dash-grid{grid-template-columns:1fr;} }
-/* R&D OUT-LAB: 2 cards side by side (layout-only modifier of .kpi-dash-grid) */
+/* 2 columns (R&D IN-LAB 4 cards = 2×2, OUT-LAB 2 cards) — layout-only modifier of .kpi-dash-grid */
 .kpi-dash-grid.is-two{grid-template-columns:repeat(2, minmax(0, 1fr));}
 @media (max-width:600px){ .kpi-dash-grid.is-two{grid-template-columns:1fr;} }
 .rnd-outlab-head{margin-top:28px;}
