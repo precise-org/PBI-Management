@@ -16,17 +16,29 @@
   window.sb = sb;
 
   var session = null;
-  var role = null; // null (no access yet) | 'admin' | 'editor'
+  // per-BU permissions from the Role system (migration 0008, managed on /admin/) — a list of
+  // {perm, bu} rows; bu '*' = every BU. Replaces profiles.role ('admin'/'editor') as the edit gate
+  // (migration 0011 switched the write RLS of both charts to has_perm(..., bu) as well).
+  var perms = [];
 
   function refreshRole(){
-    if (!session) { role = null; return Promise.resolve(null); }
-    return sb.from('profiles').select('role').eq('user_id', session.user.id).maybeSingle()
-      .then(function(res){ role = (res.data && res.data.role) || null; return role; })
-      .catch(function(){ role = null; return null; }); // fail closed on any lookup error
+    if (!session) { perms = []; return Promise.resolve(perms); }
+    return Promise.resolve(sb.rpc('my_permissions'))
+      .then(function(res){ perms = (res && !res.error && res.data) || []; return perms; })
+      .catch(function(){ perms = []; return perms; }); // fail closed on any lookup error
   }
 
-  window.pslIsEditor = function(){ return role === 'admin' || role === 'editor'; };
-  window.pslIsAdmin = function(){ return role === 'admin'; };
+  function pageBu(){ return (window.FLOW_CONFIG && window.FLOW_CONFIG.bu) || null; }
+  // bu omitted/null = "this perm for ANY BU" (pages without a BU, e.g. the Portal)
+  window.pslCan = function(perm, bu){
+    return perms.some(function(p){ return p.perm === perm && (!bu || p.bu === '*' || p.bu === bu); });
+  };
+  window.pslCanEditOrg = function(){ return window.pslCan('org_edit', pageBu()); };
+  window.pslCanEditProcess = function(){ return window.pslCan('process_edit', pageBu()); };
+  // "may edit something on this page" — the shared [data-editor-only]/body.is-editor sweep
+  window.pslIsEditor = function(){ return window.pslCanEditOrg() || window.pslCanEditProcess(); };
+  window.pslIsAdmin = function(){ return window.pslCan('manage_users', '*'); };
+  window.pslIsSignedIn = function(){ return !!session; };
   window.pslCurrentUserEmail = function(){ return session ? session.user.email : null; };
 
   window.pslLogin = function(email, password){
@@ -37,7 +49,7 @@
     });
   };
   window.pslLogout = function(){
-    return sb.auth.signOut().then(function(){ session = null; role = null; });
+    return sb.auth.signOut().then(function(){ session = null; perms = []; });
   };
 
   /* Successor to the old client-held-token pslGitApi(token, path, opts) — no git

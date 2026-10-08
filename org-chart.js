@@ -99,7 +99,8 @@
   // logging in already means "logged in to edit" — there is no separate "แก้ไของค์กร" mode to
   // turn on first any more (removed per user request, matching flow-engine.js's own Process
   // page: every editor-gated control depends on isEditor() alone)
-  function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
+  // org_edit for THIS page's BU (Role permissions, /admin/)
+  function isEditor(){ return !!(window.pslCanEditOrg && window.pslCanEditOrg()); }
 
   // ทั่วไป/แก้ไข mode switch — ORG CHART PAGE ONLY, re-introduced per explicit user request
   // (a Figma-style mockup showing 2 distinct states, with a real switch on the page, not just

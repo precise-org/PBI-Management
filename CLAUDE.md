@@ -2343,8 +2343,19 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เหลือ 0 คนที่จัดการผู้ใช้ได้; ตั้งต้น Role Admin/Editor/Management จาก profiles.role เดิม; เพิ่มอย่างเดียว รันซ้ำได้ — ทดสอบกับ local
   Postgres แล้ว) — **0008 และ 0009 รันบน Supabase จริงแล้ว (2026-10-08)** (สำรอง profiles/rnd_lots ไว้ก่อนรัน; Role ตั้งต้น: chadapa.s=Admin, kumpanat.l=Editor, Management ยังไม่มีคน; lab_staff ว่าง) — **บทเรียน: Supabase ให้ execute ฟังก์ชันใหม่กับ anon/authenticated อัตโนมัติ `revoke ... from public` อย่างเดียวไม่พอ** (เจอตอนตรวจด้วย anon key: anon เรียก `admin_log` เขียน audit ปลอมได้) — แก้แล้วด้วย revoke from anon/authenticated ชัดเจนในไฟล์ (บน `lab-wip`) และบน live; ฟังก์ชันใหม่ทุกตัวต่อไปต้องตรวจ `has_function_privilege('anon', ...)` หลังรัน — ตอนเปิดใช้ที่เหลือ: merge `admin-wip`/`lab-wip` เข้า `pages` → เพิ่มลิงก์ "จัดการผู้ใช้"
   ใน `#auth-btn` ของหน้าอื่น → สลับ RLS/RPC เขียนผังองค์กร/กระบวนการจาก `profiles.role` ไปใช้ `has_perm('org_edit'|'process_edit', bu)`
-  (ระหว่างนี้เว็บจริงยังใช้ profiles.role เดิม การตั้งสิทธิ์ราย BU ในหน้า Admin ยังไม่มีผลกับผัง) — preview (ฐานข้อมูลจำลอง):
+  (**ทำแล้ว 2026-10-08 — ดูหัวข้อ "สิทธิ์แก้ไขผังเป็นราย BU" ด้านล่าง**) — preview (ฐานข้อมูลจำลอง):
   https://claude.ai/artifact/Y13qm89TequKxE8LzRW8wQ
+  — **สิทธิ์แก้ไขผังเป็นราย BU แล้ว (2026-10-08, ผู้ใช้สั่ง "สลับเลย") — `profiles.role` ('admin'/'editor') ไม่ใช่ตัวกันสิทธิ์อีกต่อไป:**
+  `supabase/migrations/0011_perbu_edit_rls.sql` (รันบน Supabase จริงแล้ว, สำรอง policy เดิมไว้ใน scratchpad `live-0011/`) เปลี่ยน write policy
+  ของ `org_levels`/`org_nodes`/`org_meta` เป็น `has_perm('org_edit', bu)` และ `process_roles`/`zones`/`nodes`/`connections`/`meta` เป็น
+  `has_perm('process_edit', bu)` (`publish_*` เป็น security invoker จึงโดนบังคับเอง; has_perm เช็ค `is_active` ด้วย — ปิดบัญชีในหน้า Admin
+  = แก้ไม่ได้ทันที) — ฝั่งหน้าเว็บ `supabase-client.js` โหลด `my_permissions()` แทน `profiles.role`: `pslCan(perm, bu)`,
+  `pslCanEditOrg()`/`pslCanEditProcess()` (bu = `FLOW_CONFIG.bu` ของหน้า), `pslIsEditor()` = อย่างใดอย่างหนึ่ง, `pslIsAdmin()` =
+  manage_users, `pslIsSignedIn()` — org-chart.js ใช้ `pslCanEditOrg()`, ส่วนผัง Process/ปุ่มบันทึก-สำรอง-คืนค่าใน flow-engine.js ใช้
+  `pslCanEditProcess()` — ปุ่ม `#auth-btn` แสดง "อีเมล · ออกจากระบบ" ตาม **การเข้าระบบ** (ไม่ใช่สิทธิ์ BU นี้) และลิงก์ "จัดการผู้ใช้" ตาม
+  `pslIsAdmin()` — เข้าระบบแล้วไม่มีสิทธิ์ BU นี้ = ไม่มีสวิตช์ "แก้ไข" + ข้อความในกล่องล็อกอิน "ยังไม่มีสิทธิ์แก้ไขของ BU นี้" —
+  ข้อจำกัดที่รู้: "คืนค่า" (ไฟล์สำรองเดียวครอบ 2 ผัง) ผูกกับ process_edit; คนที่มีแค่ org_edit กดไม่ได้ — ณ วันทำ: chadapa.s มีครบ 4 BU,
+  kumpanat.l (Role Editor) มีแค่ BU102 ตามที่ตั้งในหน้า Admin
   — **หน้า LAB (ภาพรวม LAB + Modal สร้าง Lot ใหม่) สร้างตามแบบภาพของผู้ใช้แล้ว (2026-10-08) อยู่บน branch `lab-wip` (แตกจาก
   `admin-wip`) ไม่ได้ merge เข้า `pages`** — ไฟล์: `lab/index.html` + `lab/lab.js`, CSS `lab-*` ท้าย `style.css` (layout เท่านั้น — การ์ด =
   `.stat-tile.rr-sum-tile`, ตาราง = `.rr-panel`/`.rr-data-table`, ฟอร์ม = `.adm-field`, modal = `.modal-*`), `supabase/migrations/0009_lab_entry.sql`

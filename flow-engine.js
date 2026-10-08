@@ -55,7 +55,8 @@
   // on first any more (removed per user request: every editor-gated control, from the kebab
   // menu to +เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม to Role/Section rename-delete, now depends
   // on isEditor() alone)
-  function isEditor(){ return !!(window.pslIsEditor && window.pslIsEditor()); }
+  // process_edit for THIS page's BU (Role permissions, /admin/) — org_edit is org-chart.js's own check
+  function isEditor(){ return !!(window.pslCanEditProcess && window.pslCanEditProcess()); }
   // ทั่วไป/แก้ไข switch on the Process page too now (user's QWP mockup — same pattern as the
   // Org chart's orgMode): logging in alone no longer shows edit controls; an editor flips the
   // toggle to "แก้ไข" first. Never persisted; a non-editor is always 'general'.
@@ -750,40 +751,37 @@
     function applyEditorState(on){
       document.body.classList.toggle('is-editor', on);
       document.querySelectorAll('[data-editor-only]').forEach(function(el){ el.hidden = !on; });
+      // the button follows "signed in", not "may edit here" — permissions are per BU now, so an
+      // account can be signed in yet have no edit rights on this particular BU's page
+      var signedIn = !!(window.pslIsSignedIn && window.pslIsSignedIn());
       var btn = document.getElementById('auth-btn');
       if (btn) {
-        btn.textContent = on ? (window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() + ' · ออกจากระบบ') : 'ออกจากระบบ') : 'เข้าสู่ระบบ';
-        btn.classList.toggle('is-editor', on);
+        btn.textContent = signedIn ? (window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() + ' · ออกจากระบบ') : 'ออกจากระบบ') : 'เข้าสู่ระบบ';
+        btn.classList.toggle('is-editor', signedIn);
       }
       // logging out mid-edit shouldn't leave an inline editor (role/zone rename, edge label)
       // open and unusable behind now-hidden controls
       if (!on && window.pslCloseInlineEditor) window.pslCloseInlineEditor();
-      syncAdminLink(on);
+      syncAdminLink();
       window.pslSyncEditToolbar();
     }
 
     // "จัดการผู้ใช้" link (→ /admin/) beside #auth-btn — only for accounts whose Role has manage_users
-    // (checked server-side via has_perm, migration 0008); same look as #auth-btn
-    var adminCheck = 0;
-    function syncAdminLink(on){
+    // (pslIsAdmin() reads the permissions supabase-client.js loaded via my_permissions); same look as #auth-btn
+    function syncAdminLink(){
       var btn = document.getElementById('auth-btn');
       if (!btn || !btn.parentNode) return;
       var link = document.getElementById('admin-link');
-      var ticket = ++adminCheck;
-      if (link) link.hidden = true;
-      if (!on || !window.sb) return;
-      window.sb.rpc('has_perm', { p_perm: 'manage_users', p_bu: '*' }).then(function(res){
-        if (ticket !== adminCheck || !res || res.error || res.data !== true) return;
-        if (!link) {
-          link = document.createElement('a');
-          link.id = 'admin-link';
-          link.className = 'view-nav-btn auth-btn';
-          link.href = '../admin/';
-          link.textContent = 'จัดการผู้ใช้';
-          btn.parentNode.insertBefore(link, btn);
-        }
-        link.hidden = false;
-      });
+      if (!(window.pslIsAdmin && window.pslIsAdmin())) { if (link) link.hidden = true; return; }
+      if (!link) {
+        link = document.createElement('a');
+        link.id = 'admin-link';
+        link.className = 'view-nav-btn auth-btn';
+        link.href = '../admin/';
+        link.textContent = 'จัดการผู้ใช้';
+        btn.parentNode.insertBefore(link, btn);
+      }
+      link.hidden = false;
     }
     window.pslApplyEditorState = applyEditorState;
 
@@ -827,7 +825,7 @@
     }
 
     authBtn.addEventListener('click', function(){
-      if (window.pslIsEditor()) {
+      if (window.pslIsSignedIn()) {
         if (!confirm('ออกจากระบบ?')) return;
         window.pslLogout().then(function(){ applyEditorState(false); });
         return;
@@ -841,11 +839,11 @@
       if (!email || !password) { say('ใส่อีเมลและรหัสผ่านก่อน', 'error'); return; }
       say('กำลังเข้าสู่ระบบ…');
       window.pslLogin(email, password).then(function(){
+        applyEditorState(window.pslIsEditor());
         if (!window.pslIsEditor()) {
-          say('เข้าสู่ระบบสำเร็จ แต่ยังไม่มีสิทธิ์แก้ไข — รอ admin ตั้งสิทธิ์ให้ก่อน', 'error');
+          say('เข้าสู่ระบบสำเร็จ แต่บัญชีนี้ยังไม่มีสิทธิ์แก้ไขของ BU นี้ — ให้ admin ตั้งสิทธิ์ในหน้าจัดการผู้ใช้', 'error');
           return;
         }
-        applyEditorState(true);
         dlg.hidden = true;
       }).catch(function(err){
         say('เข้าสู่ระบบไม่สำเร็จ: ' + (err && err.message ? err.message : 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'), 'error');
@@ -3194,7 +3192,7 @@
     // zoneId: passed by a Section's own "+ เพิ่มกระบวนการ" button — preselects "วางถัดจาก" to
     // the last row of that Section so the new box lands at its end by default
     window.pslOpenAddBoxDialog = function(zoneId){
-      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
       dlg.dataset.mode = 'add';
       dlg.dataset.editId = '';
       dlg.querySelector('[data-dialog-title]').textContent = 'เพิ่มกล่อง Process';
@@ -3222,7 +3220,7 @@
     // reuses the same dialog to reassign an EXISTING box's Role/Zone/Stage and/or symbol —
     // content (label/meta) is edited separately, through "แก้ไขข้อมูล", so those fields stay hidden here
     window.pslOpenMoveDialog = function(nodeId){
-      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
       var n = nodeById(nodeId);
       if (!n) return;
 
@@ -3272,7 +3270,7 @@
     // so a copy placed at another step would otherwise show that step's data instead).
     // Connections are never copied. Works for every shape.
     window.pslOpenDuplicateDialog = function(nodeId){
-      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
       var n = nodeById(nodeId);
       if (!n) return;
       dlg.dataset.mode = 'duplicate';
@@ -3296,7 +3294,7 @@
     // rect is the clicked +เพิ่ม Section button's own bounding box (from render()'s click
     // delegation), used to anchor the inline editor popup right under wherever it was clicked
     window.pslOpenAddZonePrompt = function(rect){
-      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
       var r = rect || { left: 0, bottom: 0 };
       window.pslOpenInlineEditor(r.left + window.scrollX, r.bottom + window.scrollY + 6, '',
         'ชื่อพื้นที่ใหม่ (เช่น คลังสินค้า)', function(v){
@@ -3307,7 +3305,7 @@
     if (connDlg) {
       // fromNodeId: passed by a box's own connect icon — preselects "จาก" to that box
       window.pslOpenAddConnDialog = function(fromNodeId){
-        if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+        if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
         // scoped to the current dept only, per the user's explicit request that every picker
         // on this page show just its own dept's boxes — note this means a cross-dept
         // convergence like the seed's conn-28/29 (node-hard-rd-13 -> node-stage14, a
@@ -3432,7 +3430,7 @@
     }
 
     pubBtn.addEventListener('click', function(){
-      if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+      if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
       var SM = window.pslSaveModal;
       if (SM) { say(''); SM.saving(); } else say('กำลังบันทึก…');
       window.pslPublishProcess()
@@ -3487,7 +3485,7 @@
       document.body.appendChild(restoreInput);
 
       restoreBtn.addEventListener('click', function(){
-        if (!window.pslIsEditor()) { document.getElementById('auth-btn').click(); return; }
+        if (!window.pslCanEditProcess()) { document.getElementById('auth-btn').click(); return; }
         restoreInput.value = '';
         restoreInput.click();
       });
