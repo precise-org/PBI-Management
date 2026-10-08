@@ -2336,6 +2336,16 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (7) **หน้า LAB ยืนยันด้วยอีเมลอย่างเดียวสำหรับทุกคน (ผู้ใช้สั่ง 2026-10-08)** — ไม่ใช้ session ล็อกอิน/รหัสผ่านในหน้า LAB เลย:
   อีเมลที่รับ = (ก) อยู่ในรายชื่อเจ้าหน้าที่ LAB ที่เปิดใช้งาน หรือ (ข) เป็นอีเมลของบัญชีที่ Role มีสิทธิ์ "กรอกข้อมูล LAB" ของ BU นั้น
   (เช่น Manager) — บัญชีกลุ่ม (ข) ไม่ต้องเพิ่มอีเมลซ้ำในรายชื่อเจ้าหน้าที่ — RPC บันทึกตรวจทั้ง 2 แหล่งทุกครั้ง, audit log เก็บอีเมลผู้ทำ
+  — **หน้า Admin สร้างเสร็จแล้ว (2026-10-08, ผู้ใช้อนุมัติแบบโครงหน้าตามที่ Claude ออกแบบ) แต่อยู่บน branch `admin-wip` บน Codeberg
+  เท่านั้น ไม่ได้ merge เข้า `pages`** (ผู้ใช้สั่งห้าม push หน้า Admin/LAB ขึ้นเว็บจนกว่าจะสั่ง; webhook deploy เฉพาะ `pages` จึงไม่ขึ้นเว็บ) —
+  ไฟล์: `admin/index.html` + `admin/admin.js` (เมนูซ้าย ผู้ใช้/Role และสิทธิ์/เจ้าหน้าที่ LAB/ประวัติการแก้ไข, เข้าระบบอีเมล+รหัสผ่าน,
+  ไม่มีสิทธิ์ = การ์ด "ไม่มีสิทธิ์เข้าหน้านี้"), CSS `adm-*` ท้าย `style.css`, `supabase/migrations/0008_admin_rbac.sql` (app_roles/
+  app_role_perms/app_user_roles/lab_staff/audit_log + `has_perm()`/`my_permissions()`/RPC `admin_*` ทุกตัวตรวจ manage_users และกันไม่ให้
+  เหลือ 0 คนที่จัดการผู้ใช้ได้; ตั้งต้น Role Admin/Editor/Management จาก profiles.role เดิม; เพิ่มอย่างเดียว รันซ้ำได้ — ทดสอบกับ local
+  Postgres แล้ว) — **ยังไม่ได้รัน 0008 บน Supabase จริง** — ตอนเปิดใช้: รัน 0008 → merge `admin-wip` เข้า `pages` → เพิ่มลิงก์ "จัดการผู้ใช้"
+  ใน `#auth-btn` ของหน้าอื่น → สลับ RLS/RPC เขียนผังองค์กร/กระบวนการจาก `profiles.role` ไปใช้ `has_perm('org_edit'|'process_edit', bu)`
+  (ระหว่างนี้เว็บจริงยังใช้ profiles.role เดิม การตั้งสิทธิ์ราย BU ในหน้า Admin ยังไม่มีผลกับผัง) — preview (ฐานข้อมูลจำลอง):
+  https://claude.ai/artifact/Y13qm89TequKxE8LzRW8wQ
 - **Report BU102 ▸ Operation ▸ แท็บ R&D แบบใหม่ขึ้นเว็บจริงแล้ว (2026-10-06):** แท็บ "ภาพรวม" (Progress) ถูกลบจาก Operation (เหลือ R&D |
   Production, R&D เป็นค่าเริ่มต้น) — Production ยังเป็นแบบเดิม (รอแบบ) — **โค้ด:** `BU102/report-rnd.js` (โหลดหลัง org-chart.js) render ทั้งแท็บ
   R&D: การ์ด 5 ใบ (Contamination/Multiplication/True-to-type/Rooting/ส่งมอบ), แท็บ ข้อมูลตามขั้นตอน/ตามสายพันธุ์ (ขั้น 1–9, 10A, 10B; ชื่อขั้นจาก
