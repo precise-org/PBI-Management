@@ -758,7 +758,32 @@
       // logging out mid-edit shouldn't leave an inline editor (role/zone rename, edge label)
       // open and unusable behind now-hidden controls
       if (!on && window.pslCloseInlineEditor) window.pslCloseInlineEditor();
+      syncAdminLink(on);
       window.pslSyncEditToolbar();
+    }
+
+    // "จัดการผู้ใช้" link (→ /admin/) beside #auth-btn — only for accounts whose Role has manage_users
+    // (checked server-side via has_perm, migration 0008); same look as #auth-btn
+    var adminCheck = 0;
+    function syncAdminLink(on){
+      var btn = document.getElementById('auth-btn');
+      if (!btn || !btn.parentNode) return;
+      var link = document.getElementById('admin-link');
+      var ticket = ++adminCheck;
+      if (link) link.hidden = true;
+      if (!on || !window.sb) return;
+      window.sb.rpc('has_perm', { p_perm: 'manage_users', p_bu: '*' }).then(function(res){
+        if (ticket !== adminCheck || !res || res.error || res.data !== true) return;
+        if (!link) {
+          link = document.createElement('a');
+          link.id = 'admin-link';
+          link.className = 'view-nav-btn auth-btn';
+          link.href = '../admin/';
+          link.textContent = 'จัดการผู้ใช้';
+          btn.parentNode.insertBefore(link, btn);
+        }
+        link.hidden = false;
+      });
     }
     window.pslApplyEditorState = applyEditorState;
 

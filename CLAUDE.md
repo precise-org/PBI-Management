@@ -2336,8 +2336,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (7) **หน้า LAB ยืนยันด้วยอีเมลอย่างเดียวสำหรับทุกคน (ผู้ใช้สั่ง 2026-10-08)** — ไม่ใช้ session ล็อกอิน/รหัสผ่านในหน้า LAB เลย:
   อีเมลที่รับ = (ก) อยู่ในรายชื่อเจ้าหน้าที่ LAB ที่เปิดใช้งาน หรือ (ข) เป็นอีเมลของบัญชีที่ Role มีสิทธิ์ "กรอกข้อมูล LAB" ของ BU นั้น
   (เช่น Manager) — บัญชีกลุ่ม (ข) ไม่ต้องเพิ่มอีเมลซ้ำในรายชื่อเจ้าหน้าที่ — RPC บันทึกตรวจทั้ง 2 แหล่งทุกครั้ง, audit log เก็บอีเมลผู้ทำ
-  — **หน้า Admin สร้างเสร็จแล้ว (2026-10-08, ผู้ใช้อนุมัติแบบโครงหน้าตามที่ Claude ออกแบบ) แต่อยู่บน branch `admin-wip` บน Codeberg
-  เท่านั้น ไม่ได้ merge เข้า `pages`** (ผู้ใช้สั่งห้าม push หน้า Admin/LAB ขึ้นเว็บจนกว่าจะสั่ง; webhook deploy เฉพาะ `pages` จึงไม่ขึ้นเว็บ) —
+  — **หน้า Admin ขึ้นเว็บจริงแล้ว (2026-10-08, ผู้ใช้สั่ง "เอาหน้า Admin ขึ้นเว็บได้เลย") ที่ `/admin/`** — merge `admin-wip` เข้า `pages` + ลิงก์ "จัดการผู้ใช้" (`#admin-link`, คลาส `.view-nav-btn.auth-btn` เดียวกับ `#auth-btn`, `href ../admin/`) สร้างใน `syncAdminLink()` ของ `applyEditorState()` (flow-engine.js) เฉพาะเมื่อ `has_perm('manage_users','*')` = true — ทุก BU ได้เพราะใช้ engine เดียวกัน; หน้า LAB ยังอยู่บน `lab-wip` (ยังไม่ขึ้นเว็บ) — ประวัติเดิม: หน้า Admin สร้างบน branch `admin-wip` (ผู้ใช้สั่งห้าม push หน้า Admin/LAB ขึ้นเว็บจนกว่าจะสั่ง; webhook deploy เฉพาะ `pages` จึงไม่ขึ้นเว็บ) —
   ไฟล์: `admin/index.html` + `admin/admin.js` (เมนูซ้าย ผู้ใช้/Role และสิทธิ์/เจ้าหน้าที่ LAB/ประวัติการแก้ไข, เข้าระบบอีเมล+รหัสผ่าน,
   ไม่มีสิทธิ์ = การ์ด "ไม่มีสิทธิ์เข้าหน้านี้"), CSS `adm-*` ท้าย `style.css`, `supabase/migrations/0008_admin_rbac.sql` (app_roles/
   app_role_perms/app_user_roles/lab_staff/audit_log + `has_perm()`/`my_permissions()`/RPC `admin_*` ทุกตัวตรวจ manage_users และกันไม่ให้
