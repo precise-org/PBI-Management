@@ -1143,6 +1143,14 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — hover เส้นหรือป้าย → ทั้งเส้น+ป้ายเป็นสีส้ม `#E8590C` หนาขึ้น (class `.is-hot` ผ่าน mouseover delegation บน `#flow-grid`) — click handler
   เดิมหา `path.conn-path[data-edge]` เจาะจงแล้ว (มี 2 path ต่อเส้น) — กล่อง (positioned) ยังอยู่เหนือ overlay ปุ่มบนกล่องจึงไม่โดนบัง —
   ยืนยันด้วย Playwright: ทั้ง 20 เส้นของ Main คลิกโดนได้ที่ระยะ 5px จากเส้น
+- **ปุ่ม "Export PDF" ผังกระบวนการ (2026-10-08, ผู้ใช้เลือก: PDF / ผังที่กำลังเลือกอยู่ / ทุกคนเห็น):** `#process-export-btn`
+  (component `.btn.org-tool-btn` เดียวกับ "ดูเต็มจอ" ของผัง Organization) อยู่ใน `.focus-bar-right` ก่อนปุ่มบันทึก — สร้างใน toolbar IIFE ของ
+  flow-engine.js จึงมีทุก BU — `exportProcessPdf()`: โหลด `html-to-image@1.11.11` + `jspdf@2.5.1` จาก jsdelivr **ตอนกดครั้งแรกเท่านั้น**,
+  สลับเป็นโหมดทั่วไปชั่วคราวถ้ากำลังแก้ไข, ใส่ class `.flow-grid.is-exporting` (style.css: ทุกพื้นที่สีเต็มไม่หรี่/ไม่มี transition, ซ่อน `.qwp-icon`
+  ด้วย visibility) แล้ว `htmlToImage.toCanvas(#flow-grid)` (ล้มเหลว → ลองใหม่ `skipFonts`) จากนั้นคืนโหมด/ตัวกรองพื้นที่เดิม — ตัดหน้า A4 (แนวตั้ง;
+  แนวนอนถ้ากริดกว้าง >1300px) **เฉพาะจุดที่ไม่ตัดผ่านกล่อง/แถบพื้นที่/หัวบทบาท** (แถบพื้นที่ติดกับแถวแรกของมันเสมอ), หน้า 2+ ทำซ้ำแถวหัวบทบาท —
+  ข้อความหัว/ท้ายหน้า (ชื่อหน้า, ชื่อกระบวนการ, อัพเดตล่าสุด, เวลา Export, หน้า n/N) วาดบน canvas ทั้งหมด jsPDF จึงไม่ต้องมีฟอนต์ไทย — ชื่อไฟล์
+  ASCII `BU102_Process_Main_2026-10-08.pdf` / `..._C1_...` — ทดสอบ Playwright: route jsdelivr ไปไฟล์จาก `npm pack` (sandbox ต่อ jsdelivr ไม่ได้)
 - **แจ้งเตือน "บันทึกสำเร็จ" เป็น modal แล้ว ทั้งผัง Process และผัง Organization (2026-10-02, ผู้ใช้วงข้อความ inline "บันทึกแล้ว —
   เพจอื่น..." ของหน้า Process ก่อน แล้วสั่งให้หน้า Organization ทำแบบเดียวกัน)** — `window.pslShowSavedModal()` อยู่ใน IIFE แยกของ
   ตัวเองใน flow-engine.js (**ไม่ได้อยู่ในบล็อก publish ของผัง Process** เพราะบล็อกนั้น return ทันทีถ้าไม่มี `hasProcessDb` — BU101

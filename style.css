@@ -622,6 +622,10 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 .flow-grid[data-focus="prod"] .dept-rd{display:none;}
 .flow-grid [data-phase].is-zone-dim{opacity:.22; filter:grayscale(.8);}
 .flow-grid .phase-head.is-zone-dim{opacity:.35;}
+/* Export PDF (flow-engine.js exportProcessPdf): print every area at full colour, with no
+   transition, and blank the on-screen-only icon buttons (visibility keeps box heights intact) */
+.flow-grid.is-exporting [data-phase], .flow-grid.is-exporting .phase-head{opacity:1 !important; filter:none !important; transition:none !important;}
+.flow-grid.is-exporting .qwp-icon{visibility:hidden;}
 
 /* ---------- QWP mockup style (Supabase-backed Process grid only — render() adds .is-qwp; BU101's
    static placeholder grid keeps the original look above) ----------

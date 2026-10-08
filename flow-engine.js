@@ -77,7 +77,8 @@
     plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M3 10.2V4a1 1 0 011-1h6.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
     save: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 2h8.6L14 4.4V13a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm2 1.2v2.9h5V3.2zm-.2 5.9v3.7h6.4V9.1z"/></svg>',
-    caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+    caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    download: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.2M5 6.8l3 3 3-3M3 11.5v1.5h10v-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
   };
   window.pslIcons = ICONS;
   function iconBtn(cls, act, icon, label, extra){
@@ -2906,6 +2907,186 @@
         '<button type="button" role="menuitem" id="restore-btn">คืนค่าจากไฟล์สำรอง</button>' +
       '</div>';
     right.appendChild(split);
+
+    // Export PDF — visible to everyone (a viewing/sharing action like org's ดูเต็มจอ, not an
+    // edit). Exports the Process currently picked in #dept-focus-select. Reuses the org toolbar's
+    // .org-tool-btn component (rule 7) and is wired here so every BU gets it from the engine.
+    var exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.id = 'process-export-btn';
+    exportBtn.className = 'btn org-tool-btn';
+    exportBtn.innerHTML = (ICONS.download || '') + '<span>Export PDF</span>';
+    right.insertBefore(exportBtn, split);
+    exportBtn.addEventListener('click', function(){
+      if (exportBtn.disabled) return;
+      var label = exportBtn.querySelector('span');
+      exportBtn.disabled = true;
+      label.textContent = 'กำลังสร้าง PDF…';
+      exportProcessPdf().catch(function(err){
+        console.error('Export PDF failed', err);
+        alert('สร้าง PDF ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      }).then(function(){
+        exportBtn.disabled = false;
+        label.textContent = 'Export PDF';
+      });
+    });
+
+    // Libraries load only on the first click, so ordinary page views don't pay for them.
+    // html-to-image renders the live grid (boxes, Thai text, SVG connectors) through the
+    // browser itself; jsPDF wraps the result. All text on the pages is drawn on canvas, so
+    // jsPDF never needs a Thai font.
+    var EXPORT_LIBS = [
+      ['htmlToImage', 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js'],
+      ['jspdf', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']
+    ];
+    function loadExportLib(name, src){
+      if (window[name]) return Promise.resolve();
+      return new Promise(function(resolve, reject){
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = function(){ reject(new Error('โหลดไลบรารีสำหรับสร้าง PDF ไม่ได้ — ตรวจการเชื่อมต่ออินเทอร์เน็ต')); };
+        document.head.appendChild(s);
+      });
+    }
+    function nextFrames(){
+      return new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); });
+    }
+    function pad2(n){ return (n < 10 ? '0' : '') + n; }
+
+    function exportProcessPdf(){
+      var wasEdit = !!(window.pslProcessCanEdit && window.pslProcessCanEdit());
+      var phaseSel = document.getElementById('phase-focus-select');
+      var deptSel = document.getElementById('dept-focus-select');
+      var procLabel = deptSel && deptSel.selectedIndex > -1 ? deptSel.options[deptSel.selectedIndex].text : '';
+      var titleEl = document.querySelector('#process-view .org-page-title');
+      var pageTitle = titleEl ? titleEl.textContent.trim() : 'Business Process';
+      var updEl = document.getElementById('process-updated');
+      var updated = updEl && !updEl.hidden ? updEl.textContent.trim() : '';
+
+      function restore(){
+        grid.classList.remove('is-exporting');
+        if (wasEdit && window.pslSetProcessMode) window.pslSetProcessMode('edit');
+        if (phaseSel && typeof window.setPhase === 'function') window.setPhase(phaseSel.value);
+        if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+      }
+
+      return Promise.all(EXPORT_LIBS.map(function(l){ return loadExportLib(l[0], l[1]); })).then(function(){
+        // export the ทั่วไป look (no edit icons) with every area at full colour
+        if (wasEdit) window.pslSetProcessMode('general');
+        return nextFrames();
+      }).then(function(){
+        grid.classList.add('is-exporting');
+        if (window.pslRedrawConnectors) window.pslRedrawConnectors();
+        return nextFrames();
+      }).then(function(){
+        var gr = grid.getBoundingClientRect();
+        var gridW = grid.scrollWidth, gridH = grid.scrollHeight;
+        // boxes/bars a page break must not cut through
+        var blocks = [];
+        grid.querySelectorAll('.lane-cell, .phase-head, .lane-head, .step-badge, .zone-add, .zone-add-proc').forEach(function(el){
+          var r = el.getBoundingClientRect();
+          if (!r.height) return;
+          // an area bar never ends a page on its own — keep it with (most of) its first row
+          var extra = el.classList.contains('phase-head') ? 60 : 0;
+          blocks.push({ top: r.top - gr.top, bottom: r.bottom - gr.top + extra });
+        });
+        var headBottom = 0;
+        grid.querySelectorAll('.lane-head').forEach(function(el){
+          headBottom = Math.max(headBottom, el.getBoundingClientRect().bottom - gr.top);
+        });
+        var ratio = Math.min(2, Math.sqrt(40e6 / Math.max(1, gridW * gridH)));
+        var opts = { pixelRatio: ratio, backgroundColor: '#ffffff', width: gridW, height: gridH };
+        return window.htmlToImage.toCanvas(grid, opts).catch(function(){
+          // web-font embedding is the usual failure point; fall back to the browser's fonts
+          return window.htmlToImage.toCanvas(grid, Object.assign({ skipFonts: true }, opts));
+        }).then(function(src){
+          return { src: src, gridW: gridW, gridH: gridH, blocks: blocks, headBottom: headBottom };
+        });
+      }).then(function(cap){
+        restore();
+        buildPdf(cap);
+      }, function(err){
+        restore();
+        throw err;
+      });
+
+      function buildPdf(cap){
+        var k = cap.src.width / cap.gridW;              // canvas px per CSS px
+        var margin = 28, footerH = 30, titleH = 64, headGap = 8;
+        var landscape = cap.gridW > 1300;
+        var pageW = cap.gridW + margin * 2;
+        var pageH = pageW * (landscape ? 210 / 297 : 297 / 210);
+        var repeatH = cap.headBottom ? cap.headBottom + headGap : 0;
+
+        // page breaks only where no box/bar is cut
+        function canCut(y){
+          return !cap.blocks.some(function(b){ return y > b.top + 1 && y < b.bottom - 1; });
+        }
+        var cuts = cap.blocks.map(function(b){ return Math.max(0, b.top - 6); }).filter(canCut);
+        cuts.push(cap.gridH);
+        var slices = [];
+        var start = 0;
+        while (start < cap.gridH - 1) {
+          var avail = pageH - margin * 2 - footerH - (slices.length ? repeatH : titleH);
+          var limit = start + avail;
+          var best = 0;
+          cuts.forEach(function(y){ if (y > start + 40 && y <= limit && y > best) best = y; });
+          var end = best || Math.min(limit, cap.gridH);
+          slices.push([start, end]);
+          start = end;
+        }
+
+        var now = new Date();
+        var stamp = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear() +
+          ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+        var fontStack = 'Kanit, Sarabun, Tahoma, sans-serif';
+        var pdf = new window.jspdf.jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+        var mmW = landscape ? 297 : 210, mmH = landscape ? 210 : 297;
+
+        slices.forEach(function(sl, i){
+          var c = document.createElement('canvas');
+          c.width = Math.round(pageW * k);
+          c.height = Math.round(pageH * k);
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.scale(k, k);
+          var y = margin;
+          ctx.textBaseline = 'top';
+          if (i === 0) {
+            ctx.fillStyle = '#1B2A3A';
+            ctx.font = '600 20px ' + fontStack;
+            ctx.fillText(pageTitle, margin, y);
+            ctx.fillStyle = '#5B6B7A';
+            ctx.font = '400 13px ' + fontStack;
+            ctx.fillText([procLabel, updated].filter(Boolean).join('   ·   '), margin, y + 30);
+            y += titleH;
+          } else if (repeatH) {
+            // repeat the Role header row so later pages still say which lane is which
+            ctx.drawImage(cap.src, 0, 0, cap.src.width, cap.headBottom * k, margin, y, cap.gridW, cap.headBottom);
+            y += repeatH;
+          }
+          var h = sl[1] - sl[0];
+          ctx.drawImage(cap.src, 0, sl[0] * k, cap.src.width, h * k, margin, y, cap.gridW, h);
+          ctx.fillStyle = '#7A8896';
+          ctx.font = '400 11px ' + fontStack;
+          var fy = pageH - margin - 12;
+          ctx.fillText((FLOW.bu || '') + ' · ' + procLabel + ' · Export ' + stamp, margin, fy);
+          var pg = 'หน้า ' + (i + 1) + '/' + slices.length;
+          ctx.fillText(pg, pageW - margin - ctx.measureText(pg).width, fy);
+          if (i) pdf.addPage();
+          pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, mmW, mmH);
+        });
+
+        var day = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+        // ASCII-only name (the dropdown label is long Thai text): BU102_Process_Main_2026-10-08.pdf
+        var key = deptSel ? deptSel.value : '';
+        key = key === 'main' || !key ? 'Main' : key.toUpperCase().replace(/[^A-Z0-9]+/g, '');
+        pdf.save((FLOW.bu || 'BU') + '_Process_' + key + '_' + day + '.pdf');
+      }
+    }
+
     var saveMenu = split.querySelector('#process-save-menu');
     var saveCaret = split.querySelector('#process-save-caret');
     saveCaret.addEventListener('click', function(e){
