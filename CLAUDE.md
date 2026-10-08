@@ -2342,7 +2342,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ไม่มีสิทธิ์ = การ์ด "ไม่มีสิทธิ์เข้าหน้านี้"), CSS `adm-*` ท้าย `style.css`, `supabase/migrations/0008_admin_rbac.sql` (app_roles/
   app_role_perms/app_user_roles/lab_staff/audit_log + `has_perm()`/`my_permissions()`/RPC `admin_*` ทุกตัวตรวจ manage_users และกันไม่ให้
   เหลือ 0 คนที่จัดการผู้ใช้ได้; ตั้งต้น Role Admin/Editor/Management จาก profiles.role เดิม; เพิ่มอย่างเดียว รันซ้ำได้ — ทดสอบกับ local
-  Postgres แล้ว) — **ยังไม่ได้รัน 0008 บน Supabase จริง** — ตอนเปิดใช้: รัน 0008 → merge `admin-wip` เข้า `pages` → เพิ่มลิงก์ "จัดการผู้ใช้"
+  Postgres แล้ว) — **0008 และ 0009 รันบน Supabase จริงแล้ว (2026-10-08)** (สำรอง profiles/rnd_lots ไว้ก่อนรัน; Role ตั้งต้น: chadapa.s=Admin, kumpanat.l=Editor, Management ยังไม่มีคน; lab_staff ว่าง) — **บทเรียน: Supabase ให้ execute ฟังก์ชันใหม่กับ anon/authenticated อัตโนมัติ `revoke ... from public` อย่างเดียวไม่พอ** (เจอตอนตรวจด้วย anon key: anon เรียก `admin_log` เขียน audit ปลอมได้) — แก้แล้วด้วย revoke from anon/authenticated ชัดเจนในไฟล์ (บน `lab-wip`) และบน live; ฟังก์ชันใหม่ทุกตัวต่อไปต้องตรวจ `has_function_privilege('anon', ...)` หลังรัน — ตอนเปิดใช้ที่เหลือ: merge `admin-wip`/`lab-wip` เข้า `pages` → เพิ่มลิงก์ "จัดการผู้ใช้"
   ใน `#auth-btn` ของหน้าอื่น → สลับ RLS/RPC เขียนผังองค์กร/กระบวนการจาก `profiles.role` ไปใช้ `has_perm('org_edit'|'process_edit', bu)`
   (ระหว่างนี้เว็บจริงยังใช้ profiles.role เดิม การตั้งสิทธิ์ราย BU ในหน้า Admin ยังไม่มีผลกับผัง) — preview (ฐานข้อมูลจำลอง):
   https://claude.ai/artifact/Y13qm89TequKxE8LzRW8wQ
@@ -2350,8 +2350,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `admin-wip`) ไม่ได้ merge เข้า `pages`** — ไฟล์: `lab/index.html` + `lab/lab.js`, CSS `lab-*` ท้าย `style.css` (layout เท่านั้น — การ์ด =
   `.stat-tile.rr-sum-tile`, ตาราง = `.rr-panel`/`.rr-data-table`, ฟอร์ม = `.adm-field`, modal = `.modal-*`), `supabase/migrations/0009_lab_entry.sql`
   (`lab_check_email` ด่านอีเมล + `lab_create_lot` ออกรหัส `[สายพันธุ์]-[แหล่งที่มา]-[B|S]-[DDMMYY]-[ลำดับ]` ลำดับวิ่งต่อตาม สายพันธุ์+แหล่งที่มา,
-  กัน race ด้วย advisory lock, เก็บ `backdated`/`created_at`, audit_log actor_kind `lab_email`; ทดสอบ local Postgres แล้ว) — **ยังไม่ได้รัน 0009**
-  (ต้องรัน 0008 ก่อน) — **ปิดการดึง Excel แล้ว (2026-10-08, ผู้ใช้สั่ง; `supabase/migrations/0010_disable_rnd_excel_sync.sql` รันบน Supabase จริงแล้ว):** `rnd_sync_apply` เปลี่ยนให้ raise ทุกครั้ง + ถอนสิทธิ์ทุก role (รวม service_role), ลบ cron ของ 0007 ถ้ามี (ตรวจแล้วไม่เคยมี/Edge Function ไม่เคย deploy) — ข้อมูลเดิมไม่ถูกแตะ (98 Lot) — `0007`/`functions/rnd-excel-sync` เหลือเป็นของเก่า ห้ามรัน — สถานะ Lot
+  กัน race ด้วย advisory lock, เก็บ `backdated`/`created_at`, audit_log actor_kind `lab_email`; ทดสอบ local Postgres แล้ว) — **0009 รันแล้ว** — **ปิดการดึง Excel แล้ว (2026-10-08, ผู้ใช้สั่ง; `supabase/migrations/0010_disable_rnd_excel_sync.sql` รันบน Supabase จริงแล้ว):** `rnd_sync_apply` เปลี่ยนให้ raise ทุกครั้ง + ถอนสิทธิ์ทุก role (รวม service_role), ลบ cron ของ 0007 ถ้ามี (ตรวจแล้วไม่เคยมี/Edge Function ไม่เคย deploy) — ข้อมูลเดิมไม่ถูกแตะ (98 Lot) — `0007`/`functions/rnd-excel-sync` เหลือเป็นของเก่า ห้ามรัน — สถานะ Lot
   คำนวณในเครื่อง: ขั้นปัจจุบัน = `to_step` ของการย้ายขั้นล่าสุด (ไม่มีการย้าย = ขั้นที่ 1), คงเหลือ = ขวดหลังย้ายล่าสุด − ขวดเสีย − ส่งมอบหลังวันนั้น,
   เลยกำหนด = วันในขั้น > `PSL_PROCESS_PLAN.main.steps[ขั้น].days`, "ใน LAB" = ยังไม่ปิด Lot และยังมีขวด — แถวในตารางกดไป `#lot/<id>` (หน้ารายละเอียด
   ชั่วคราว รอแบบจากผู้ใช้) — preview: https://claude.ai/artifact/La9TyrqgBppGB7z1Csyymb
