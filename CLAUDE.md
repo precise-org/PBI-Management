@@ -2336,16 +2336,34 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (7) **หน้า LAB ยืนยันด้วยอีเมลอย่างเดียวสำหรับทุกคน (ผู้ใช้สั่ง 2026-10-08)** — ไม่ใช้ session ล็อกอิน/รหัสผ่านในหน้า LAB เลย:
   อีเมลที่รับ = (ก) อยู่ในรายชื่อเจ้าหน้าที่ LAB ที่เปิดใช้งาน หรือ (ข) เป็นอีเมลของบัญชีที่ Role มีสิทธิ์ "กรอกข้อมูล LAB" ของ BU นั้น
   (เช่น Manager) — บัญชีกลุ่ม (ข) ไม่ต้องเพิ่มอีเมลซ้ำในรายชื่อเจ้าหน้าที่ — RPC บันทึกตรวจทั้ง 2 แหล่งทุกครั้ง, audit log เก็บอีเมลผู้ทำ
-  — **หน้า Admin สร้างเสร็จแล้ว (2026-10-08, ผู้ใช้อนุมัติแบบโครงหน้าตามที่ Claude ออกแบบ) แต่อยู่บน branch `admin-wip` บน Codeberg
-  เท่านั้น ไม่ได้ merge เข้า `pages`** (ผู้ใช้สั่งห้าม push หน้า Admin/LAB ขึ้นเว็บจนกว่าจะสั่ง; webhook deploy เฉพาะ `pages` จึงไม่ขึ้นเว็บ) —
+  — **หน้า Admin ขึ้นเว็บจริงแล้ว (2026-10-08, ผู้ใช้สั่ง "เอาหน้า Admin ขึ้นเว็บได้เลย") ที่ `/admin/`** — merge `admin-wip` เข้า `pages` + ลิงก์ "จัดการผู้ใช้" (`#admin-link`, คลาส `.view-nav-btn.auth-btn` เดียวกับ `#auth-btn`, `href ../admin/`) สร้างใน `syncAdminLink()` ของ `applyEditorState()` (flow-engine.js) เฉพาะเมื่อ `has_perm('manage_users','*')` = true — ทุก BU ได้เพราะใช้ engine เดียวกัน; หน้า LAB ยังอยู่บน `lab-wip` (ยังไม่ขึ้นเว็บ) — ประวัติเดิม: หน้า Admin สร้างบน branch `admin-wip` (ผู้ใช้สั่งห้าม push หน้า Admin/LAB ขึ้นเว็บจนกว่าจะสั่ง; webhook deploy เฉพาะ `pages` จึงไม่ขึ้นเว็บ) —
   ไฟล์: `admin/index.html` + `admin/admin.js` (เมนูซ้าย ผู้ใช้/Role และสิทธิ์/เจ้าหน้าที่ LAB/ประวัติการแก้ไข, เข้าระบบอีเมล+รหัสผ่าน,
   ไม่มีสิทธิ์ = การ์ด "ไม่มีสิทธิ์เข้าหน้านี้"), CSS `adm-*` ท้าย `style.css`, `supabase/migrations/0008_admin_rbac.sql` (app_roles/
   app_role_perms/app_user_roles/lab_staff/audit_log + `has_perm()`/`my_permissions()`/RPC `admin_*` ทุกตัวตรวจ manage_users และกันไม่ให้
   เหลือ 0 คนที่จัดการผู้ใช้ได้; ตั้งต้น Role Admin/Editor/Management จาก profiles.role เดิม; เพิ่มอย่างเดียว รันซ้ำได้ — ทดสอบกับ local
-  Postgres แล้ว) — **ยังไม่ได้รัน 0008 บน Supabase จริง** — ตอนเปิดใช้: รัน 0008 → merge `admin-wip` เข้า `pages` → เพิ่มลิงก์ "จัดการผู้ใช้"
+  Postgres แล้ว) — **0008 และ 0009 รันบน Supabase จริงแล้ว (2026-10-08)** (สำรอง profiles/rnd_lots ไว้ก่อนรัน; Role ตั้งต้น: chadapa.s=Admin, kumpanat.l=Editor, Management ยังไม่มีคน; lab_staff ว่าง) — **บทเรียน: Supabase ให้ execute ฟังก์ชันใหม่กับ anon/authenticated อัตโนมัติ `revoke ... from public` อย่างเดียวไม่พอ** (เจอตอนตรวจด้วย anon key: anon เรียก `admin_log` เขียน audit ปลอมได้) — แก้แล้วด้วย revoke from anon/authenticated ชัดเจนในไฟล์ (บน `lab-wip`) และบน live; ฟังก์ชันใหม่ทุกตัวต่อไปต้องตรวจ `has_function_privilege('anon', ...)` หลังรัน — ตอนเปิดใช้ที่เหลือ: merge `admin-wip`/`lab-wip` เข้า `pages` → เพิ่มลิงก์ "จัดการผู้ใช้"
   ใน `#auth-btn` ของหน้าอื่น → สลับ RLS/RPC เขียนผังองค์กร/กระบวนการจาก `profiles.role` ไปใช้ `has_perm('org_edit'|'process_edit', bu)`
-  (ระหว่างนี้เว็บจริงยังใช้ profiles.role เดิม การตั้งสิทธิ์ราย BU ในหน้า Admin ยังไม่มีผลกับผัง) — preview (ฐานข้อมูลจำลอง):
+  (**ทำแล้ว 2026-10-08 — ดูหัวข้อ "สิทธิ์แก้ไขผังเป็นราย BU" ด้านล่าง**) — preview (ฐานข้อมูลจำลอง):
   https://claude.ai/artifact/Y13qm89TequKxE8LzRW8wQ
+  — **สิทธิ์แก้ไขผังเป็นราย BU แล้ว (2026-10-08, ผู้ใช้สั่ง "สลับเลย") — `profiles.role` ('admin'/'editor') ไม่ใช่ตัวกันสิทธิ์อีกต่อไป:**
+  `supabase/migrations/0011_perbu_edit_rls.sql` (รันบน Supabase จริงแล้ว, สำรอง policy เดิมไว้ใน scratchpad `live-0011/`) เปลี่ยน write policy
+  ของ `org_levels`/`org_nodes`/`org_meta` เป็น `has_perm('org_edit', bu)` และ `process_roles`/`zones`/`nodes`/`connections`/`meta` เป็น
+  `has_perm('process_edit', bu)` (`publish_*` เป็น security invoker จึงโดนบังคับเอง; has_perm เช็ค `is_active` ด้วย — ปิดบัญชีในหน้า Admin
+  = แก้ไม่ได้ทันที) — ฝั่งหน้าเว็บ `supabase-client.js` โหลด `my_permissions()` แทน `profiles.role`: `pslCan(perm, bu)`,
+  `pslCanEditOrg()`/`pslCanEditProcess()` (bu = `FLOW_CONFIG.bu` ของหน้า), `pslIsEditor()` = อย่างใดอย่างหนึ่ง, `pslIsAdmin()` =
+  manage_users, `pslIsSignedIn()` — org-chart.js ใช้ `pslCanEditOrg()`, ส่วนผัง Process/ปุ่มบันทึก-สำรอง-คืนค่าใน flow-engine.js ใช้
+  `pslCanEditProcess()` — ปุ่ม `#auth-btn` แสดง "อีเมล · ออกจากระบบ" ตาม **การเข้าระบบ** (ไม่ใช่สิทธิ์ BU นี้) และลิงก์ "จัดการผู้ใช้" ตาม
+  `pslIsAdmin()` — เข้าระบบแล้วไม่มีสิทธิ์ BU นี้ = ไม่มีสวิตช์ "แก้ไข" + ข้อความในกล่องล็อกอิน "ยังไม่มีสิทธิ์แก้ไขของ BU นี้" —
+  ข้อจำกัดที่รู้: "คืนค่า" (ไฟล์สำรองเดียวครอบ 2 ผัง) ผูกกับ process_edit; คนที่มีแค่ org_edit กดไม่ได้ — ณ วันทำ: chadapa.s มีครบ 4 BU,
+  kumpanat.l (Role Editor) มีแค่ BU102 ตามที่ตั้งในหน้า Admin
+  — **หน้า LAB (ภาพรวม LAB + Modal สร้าง Lot ใหม่) สร้างตามแบบภาพของผู้ใช้แล้ว (2026-10-08) อยู่บน branch `lab-wip` (แตกจาก
+  `admin-wip`) ไม่ได้ merge เข้า `pages`** — ไฟล์: `lab/index.html` + `lab/lab.js`, CSS `lab-*` ท้าย `style.css` (layout เท่านั้น — การ์ด =
+  `.stat-tile.rr-sum-tile`, ตาราง = `.rr-panel`/`.rr-data-table`, ฟอร์ม = `.adm-field`, modal = `.modal-*`), `supabase/migrations/0009_lab_entry.sql`
+  (`lab_check_email` ด่านอีเมล + `lab_create_lot` ออกรหัส `[สายพันธุ์]-[แหล่งที่มา]-[B|S]-[DDMMYY]-[ลำดับ]` ลำดับวิ่งต่อตาม สายพันธุ์+แหล่งที่มา,
+  กัน race ด้วย advisory lock, เก็บ `backdated`/`created_at`, audit_log actor_kind `lab_email`; ทดสอบ local Postgres แล้ว) — **0009 รันแล้ว** — **ปิดการดึง Excel แล้ว (2026-10-08, ผู้ใช้สั่ง; `supabase/migrations/0010_disable_rnd_excel_sync.sql` รันบน Supabase จริงแล้ว):** `rnd_sync_apply` เปลี่ยนให้ raise ทุกครั้ง + ถอนสิทธิ์ทุก role (รวม service_role), ลบ cron ของ 0007 ถ้ามี (ตรวจแล้วไม่เคยมี/Edge Function ไม่เคย deploy) — ข้อมูลเดิมไม่ถูกแตะ (98 Lot) — `0007`/`functions/rnd-excel-sync` เหลือเป็นของเก่า ห้ามรัน — สถานะ Lot
+  คำนวณในเครื่อง: ขั้นปัจจุบัน = `to_step` ของการย้ายขั้นล่าสุด (ไม่มีการย้าย = ขั้นที่ 1), คงเหลือ = ขวดหลังย้ายล่าสุด − ขวดเสีย − ส่งมอบหลังวันนั้น,
+  เลยกำหนด = วันในขั้น > `PSL_PROCESS_PLAN.main.steps[ขั้น].days`, "ใน LAB" = ยังไม่ปิด Lot และยังมีขวด — แถวในตารางกดไป `#lot/<id>` (หน้ารายละเอียด
+  ชั่วคราว รอแบบจากผู้ใช้) — preview: https://claude.ai/artifact/La9TyrqgBppGB7z1Csyymb
 - **Report BU102 ▸ Operation ▸ แท็บ R&D แบบใหม่ขึ้นเว็บจริงแล้ว (2026-10-06):** แท็บ "ภาพรวม" (Progress) ถูกลบจาก Operation (เหลือ R&D |
   Production, R&D เป็นค่าเริ่มต้น) — Production ยังเป็นแบบเดิม (รอแบบ) — **โค้ด:** `BU102/report-rnd.js` (โหลดหลัง org-chart.js) render ทั้งแท็บ
   R&D: การ์ด 5 ใบ (Contamination/Multiplication/True-to-type/Rooting/ส่งมอบ), แท็บ ข้อมูลตามขั้นตอน/ตามสายพันธุ์ (ขั้น 1–9, 10A, 10B; ชื่อขั้นจาก
