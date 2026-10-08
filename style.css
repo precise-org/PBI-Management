@@ -1686,3 +1686,88 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .rr-data-table tr.is-none td{color:var(--ink-soft);}
 #rr-rnd-detail .rr-panel-filters{grid-template-columns:repeat(4, minmax(0,1fr));}
 @media (max-width:760px){ #rr-rnd-detail .rr-panel-filters{grid-template-columns:1fr;} }
+
+/* ---------- Admin page (/admin/) — จัดการผู้ใช้ / Role / เจ้าหน้าที่ LAB / ประวัติ ----------
+   layout-only additions; controls reuse the shared components (.app-shell, .org-page-head, .btn,
+   .psl-select, .modal-*, .rev-table, .kpi-dash-badge) */
+  /* admin-only layout bits — every control re-uses the site's shared components
+     (.app-shell, .org-page-head, .mini-tab, .btn, .psl-select, .modal-*, .rev-table, .kpi-dash-badge) */
+  .adm-toolbar{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:6px 0 14px;}
+  .adm-toolbar .spacer{flex:1;}
+  .adm-search{font:inherit; font-size:13px; padding:9px 12px; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface); color:var(--ink); min-width:220px;}
+  .adm-search:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+  .adm-card{background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .adm-table-wrap{overflow-x:auto;}
+  .adm-card .rev-table{min-width:760px;}
+  .adm-card .rev-table td{vertical-align:middle;}
+  .adm-chips{display:flex; flex-wrap:wrap; gap:4px;}
+  .adm-chip{display:inline-flex; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:600;
+    background:var(--brand-soft); color:var(--brand);}
+  .adm-muted{color:var(--ink-soft); font-size:12px;}
+  .adm-link{font:inherit; font-size:12.5px; font-weight:600; color:var(--brand); background:none; border:none;
+    cursor:pointer; padding:4px 6px; border-radius:6px;}
+  .adm-link:hover{background:var(--brand-soft);}
+  .adm-link.is-danger{color:#9B2C2C;}
+  .adm-link.is-danger:hover{background:#FBEAEA;}
+  .adm-info{font-size:12.5px; color:var(--ink-soft); margin:0 0 12px;}
+
+  /* Role & permission */
+  .adm-roles{display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start;}
+  .adm-role-list{display:flex; flex-direction:column; padding:8px;}
+  .adm-role-item{display:flex; justify-content:space-between; align-items:center; gap:8px; font:inherit; text-align:left;
+    padding:10px 12px; border-radius:8px; border:none; background:none; cursor:pointer; color:var(--ink);}
+  .adm-role-item:hover{background:var(--surface-2);}
+  .adm-role-item.is-active{background:var(--brand-soft); color:var(--brand);}
+  .adm-role-item b{font-size:13.5px; font-weight:600;}
+  .adm-role-item span{font-size:11.5px; color:var(--ink-soft); white-space:nowrap;}
+  .adm-role-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--line);}
+  .adm-role-head h3{font-family:Kanit,sans-serif; font-size:17px; font-weight:700; margin:0;}
+  .adm-role-head .spacer{flex:1;}
+  .adm-matrix{width:100%; border-collapse:collapse; font-size:13px; min-width:560px;}
+  .adm-matrix th, .adm-matrix td{padding:11px 14px; border-top:1px solid var(--line); text-align:center;}
+  .adm-matrix thead th{border-top:none; background:var(--surface-2); font-size:12px; font-weight:600; color:var(--ink-soft);}
+  .adm-matrix th:first-child, .adm-matrix td:first-child{text-align:left;}
+  .adm-matrix td:first-child b{display:block; font-weight:600;}
+  .adm-matrix td:first-child span{font-size:11.5px; color:var(--ink-soft);}
+  .adm-matrix input{width:17px; height:17px; accent-color:var(--brand); cursor:pointer;}
+  .adm-matrix .adm-na{color:var(--line-strong);}
+  .adm-role-foot{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:14px 18px; border-top:1px solid var(--line); background:var(--surface-2);}
+  .adm-role-foot .spacer{flex:1;}
+
+  /* modal form */
+  .adm-form{display:flex; flex-direction:column; gap:14px; margin-top:6px;}
+  .adm-field{display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600;}
+  .adm-field input[type=text], .adm-field input[type=email], .adm-field input[type=password]{font:inherit; font-weight:400; padding:10px 12px;
+    border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink);}
+  .adm-field input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+  .adm-field .hint{font-weight:400; font-size:11.5px; color:var(--ink-soft);}
+  .adm-checks{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;}
+  .adm-check{display:flex; gap:8px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+    font-weight:500; cursor:pointer;}
+  .adm-check:has(input:checked){border-color:var(--brand); background:var(--brand-soft);}
+  .adm-check input{accent-color:var(--brand); margin-top:2px;}
+  .adm-check small{display:block; font-size:11px; color:var(--ink-soft); font-weight:400;}
+  .adm-modal-foot{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:20px;}
+  .adm-modal-foot .spacer{flex:1;}
+  .adm-switch{display:inline-flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;}
+  .adm-switch input{accent-color:var(--brand); width:17px; height:17px;}
+
+  /* audit */
+  .adm-diff{font-size:12px; color:var(--ink-soft);}
+  .adm-diff del{color:#9B2C2C;} .adm-diff ins{color:var(--prod); text-decoration:none;}
+
+  @media (max-width:900px){ .adm-roles{grid-template-columns:1fr;} }
+  @media (max-width:760px){ .adm-page .app-main{align-self:stretch;} }
+  .adm-gate{max-width:420px; margin:40px auto; padding:28px 26px; display:flex; flex-direction:column; gap:14px;}
+  .adm-gate h1{font-family:Kanit,sans-serif; font-size:20px; margin:0;}
+  .adm-gate p{margin:0; color:var(--ink-soft); font-size:13.5px;}
+  .adm-error{color:#9B2C2C; font-size:12.5px; font-weight:500;}
+  .adm-error:empty{display:none;}
+  .adm-empty{padding:28px; text-align:center; color:var(--ink-soft); font-size:13px;}
+  .adm-toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:80; padding:10px 18px; border-radius:999px;
+    background:var(--ink); color:var(--surface); font-size:13px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,.2);}
+  .adm-toast.is-error{background:#9B2C2C; color:#fff;}
+  .adm-toast[hidden]{display:none;}
+  .adm-dirty{color:#8A5A00; font-size:12px; font-weight:600;}
+  .adm-dirty[hidden]{display:none;}
