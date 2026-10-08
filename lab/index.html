@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LAB · ภาพรวม</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body class="lab-page">
+<!-- หน้ากรอกข้อมูล LAB (BU102) — ลิงก์แยก /lab/ ยืนยันตัวด้วยอีเมลอย่างเดียว (ดู CLAUDE.md ข้อตกลง (5)(7))
+     อ่านตาราง rnd_* (public read) · เขียนผ่าน RPC lab_* ใน supabase/migrations/0009_lab_entry.sql เท่านั้น -->
+<main class="lab-main">
+
+  <!-- ด่านอีเมล -->
+  <div class="adm-card adm-gate" id="lab-loading"><p>กำลังโหลด…</p></div>
+  <form class="adm-card adm-gate" id="lab-gate" hidden novalidate>
+    <h1>เข้าหน้ากรอกข้อมูล LAB</h1>
+    <p>กรอกอีเมลที่ผู้ดูแลระบบเพิ่มไว้ในรายชื่อเจ้าหน้าที่ LAB หรืออีเมลบัญชีที่มีสิทธิ์กรอกข้อมูล LAB — ทุกการบันทึกจะเก็บอีเมลนี้เป็นผู้บันทึก</p>
+    <label class="adm-field">อีเมล<input type="email" id="lab-gate-email" autocomplete="email" placeholder="name@psl.co.th" required></label>
+    <div class="adm-error" id="lab-gate-error" role="alert"></div>
+    <button type="submit" class="btn btn-primary" id="lab-gate-btn">เข้าใช้งาน</button>
+  </form>
+
+  <div id="lab-app" hidden>
+    <!-- ภาพรวม LAB -->
+    <section id="lab-overview">
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">ภาพรวม LAB</h1>
+          <p class="lab-who">ผู้บันทึก: <b id="lab-who-name"></b> <span id="lab-who-email"></span> · <button type="button" class="adm-link" id="lab-switch-btn">เปลี่ยนอีเมล</button></p>
+        </div>
+        <button type="button" class="btn btn-primary lab-head-btn" id="lab-new-btn">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>สร้าง Lot ใหม่
+        </button>
+      </header>
+
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-stats"></div>
+
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <h2 class="rr-panel-title">ตารางทะเบียนกล้าไผ่</h2>
+          <span class="rr-panel-chip" id="lab-count"></span>
+        </div>
+        <div class="rr-panel-filters">
+          <label class="lab-search">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="search" id="lab-q" placeholder="ค้นหารหัส Lot หรือสายพันธุ์" aria-label="ค้นหารหัส Lot หรือสายพันธุ์">
+          </label>
+          <select class="dept-focus-select psl-select" id="lab-f-variety" aria-label="เลือกสายพันธุ์"></select>
+          <select class="dept-focus-select psl-select" id="lab-f-step" aria-label="เลือกขั้น"></select>
+          <select class="dept-focus-select psl-select" id="lab-f-status" aria-label="สถานะ"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-table">
+            <thead><tr><th>รหัส Lot</th><th>สายพันธุ์</th><th>จำนวนขวดที่เหลือ</th><th>วันที่เริ่ม</th><th>ขั้นตอนปัจจุบัน</th><th>สถานะ</th></tr></thead>
+            <tbody id="lab-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="lab-shown"></span></div>
+      </section>
+    </section>
+
+    <!-- รายละเอียด Lot (ชั่วคราว — รอแบบ) -->
+    <section id="lab-lot" hidden>
+      <div class="rr-detail-head">
+        <div><h1 class="org-page-title" id="lab-lot-title"></h1><p class="rr-detail-sub" id="lab-lot-sub"></p></div>
+        <button type="button" class="btn rr-back-btn" id="lab-back-btn">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับภาพรวม LAB
+        </button>
+      </div>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-lot-facts"></div>
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-empty"><b>หน้ารายละเอียด Lot</b><p>รอแบบหน้าจอ — ตอนนี้แสดงเฉพาะข้อมูลสรุปด้านบน</p></div>
+      </section>
+    </section>
+  </div>
+</main>
+
+<!-- Modal: สร้าง Lot ใหม่ -->
+<div class="modal-overlay" id="lab-new-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-new-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-new-title">สร้าง Lot ใหม่</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-new-form" novalidate>
+      <label class="adm-field">
+        <span>สายพันธุ์ <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="ln-variety" required><option value="">— เลือก —</option></select>
+      </label>
+      <div class="adm-field" role="group" aria-labelledby="ln-tissue-label">
+        <span id="ln-tissue-label">ประเภทเนื้อเยื่อ <i class="lab-req">*</i></span>
+        <div class="lab-seg" id="ln-tissue">
+          <button type="button" class="btn btn-primary" data-tissue="กิ่งพันธุ์" aria-pressed="true">กิ่งพันธุ์</button>
+          <button type="button" class="btn" data-tissue="เมล็ด" aria-pressed="false">เมล็ด</button>
+        </div>
+      </div>
+      <label class="adm-field">
+        <span>วันที่เริ่มเพาะ <i class="lab-req">*</i> <span class="adm-dirty" id="ln-back" hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="ln-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>จำนวนขวดเริ่มต้น <i class="lab-req">*</i></span>
+        <input type="number" id="ln-bottles" min="1" step="1" inputmode="numeric" placeholder="0" required>
+      </label>
+      <label class="adm-field">
+        <span>สูตรอาหารเริ่มต้น</span>
+        <select class="dept-focus-select psl-select" id="ln-medium"><option value="">— ไม่ระบุ —</option></select>
+      </label>
+      <label class="adm-field">
+        <span>แหล่งที่มา</span>
+        <select class="dept-focus-select psl-select" id="ln-source">
+          <option value="TH">TH — ในประเทศ</option>
+          <option value="CN">CN — จีน</option>
+        </select>
+      </label>
+      <div class="lab-code-box">
+        <b>รหัส Lot ที่จะได้: <span id="ln-code">–</span></b>
+        <span>สายพันธุ์-แหล่งที่มา-กิ่ง/เมล็ด-วันที่เริ่มเพาะ-ลำดับ · ระบบออกให้ไม่ซ้ำ</span>
+      </div>
+      <div class="adm-error lab-span" id="ln-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="ln-save">สร้าง Lot</button></div>
+  </div>
+</div>
+
+<div class="adm-toast" id="lab-toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  (function(){
+    var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="../BU102/process-plan.js' + bust + '"><\/script>');
+    document.write('<script src="lab.js' + bust + '"><\/script>');
+  })();
+</script>
+</body>
+</html>
