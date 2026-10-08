@@ -58,6 +58,9 @@ def step(v):
 
 
 def sheet(wb, name):
+    # the source file renamed some sheets over time (e.g. "การเพาะเลี้ยงเริ่มต้น(ขั้นที่1)") -> match by prefix
+    if name not in wb.sheetnames:
+        name = next(n for n in wb.sheetnames if n.startswith(name))
     rows = list(wb[name].iter_rows(values_only=True))
     return {h: i for i, h in enumerate(rows[0])}, rows[1:]
 
