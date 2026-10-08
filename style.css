@@ -1775,6 +1775,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 /* ---------- หน้ากรอกข้อมูล LAB (/lab/) — ภาพรวม LAB + Modal สร้าง Lot ----------
    layout-only additions; controls reuse shared components (.org-page-head, .btn, .psl-select, .stat-tile/.rr-sum-*,
    .rr-panel/.rr-data-table, .modal-*, .adm-field/.adm-gate/.adm-toast) */
+body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutters in .lab-main (mockup: full width, 24px gutter) */
 .lab-main{max-width:1440px; margin:0 auto; padding:40px 24px 48px;}
 @media (max-width:600px){ .lab-main{padding:24px 16px 40px;} }
 .lab-head{align-items:flex-start; margin-bottom:22px;}
@@ -1811,3 +1812,41 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .lab-code-box b{font-size:13.5px; font-weight:500; color:var(--ink);}
 .lab-code-box b #ln-code{font-weight:600;}
 .lab-code-box > span{font-size:12px; color:var(--ink-soft);}
+/* ---------- /lab/ รายละเอียด Lot + Modal ย้ายขั้น / ขวดเสีย / ส่งมอบ — layout-only (controls reuse .btn, .adm-link,
+   .stat-tile/.rr-sum-*, .rr-panel, .rev-table, .mini-tab, .psl-select, .lab-seg, .lab-code-box, .rr-pill, .modal-*) ---------- */
+.lab-back{display:inline-flex; align-items:center; gap:8px; padding:4px 6px; margin:-4px 0 18px -6px;}
+.lab-lot-meta{font-size:14px; color:var(--ink-soft); margin-top:6px; display:flex; flex-wrap:wrap; gap:4px 18px;}
+.lab-lot-meta b{color:var(--ink); font-weight:600;}
+.lab-lot-meta i{font-style:italic;}
+.lab-sec-head{margin-top:34px;}
+.lab-sec-sub{font-size:13.5px; color:var(--ink-soft); margin:4px 0 0;}
+.lab-pos-list{display:flex; flex-direction:column; gap:18px; margin-top:20px;}
+.lab-pos-card{flex-direction:row; justify-content:space-between; gap:18px; padding:22px 24px;}
+.lab-pos-main{min-width:0;}
+.lab-pos-title{font-family:Kanit,sans-serif; font-size:17px; font-weight:600; color:var(--ink); margin:0;}
+.lab-pos-sub{font-size:13px; color:var(--ink-soft); margin:6px 0 0;}
+.lab-pos-sub .rr-due{font-weight:600;}
+.lab-pos-btns{display:flex; flex-wrap:wrap; gap:12px; margin-top:18px;}
+.lab-pos-count{flex:none; text-align:right; display:flex; flex-direction:column; align-items:flex-end;}
+.lab-pos-count b{font-family:Kanit,sans-serif; font-size:30px; font-weight:700; color:var(--ink); line-height:1.1;}
+.lab-pos-count span{font-size:12.5px; color:var(--ink-soft); margin-top:4px;}
+.lab-pos-empty{padding:26px; text-align:center; color:var(--ink-soft); font-size:13.5px;}
+#lab-lot .rr-data-tabs{margin-top:34px;}
+.lab-route-filters{display:grid; grid-template-columns:repeat(2, minmax(0, 340px)); gap:12px; margin:6px 0 22px;}
+.lab-route-filters .psl-select{width:100%; min-width:0;}
+@media (max-width:600px){ .lab-route-filters{grid-template-columns:1fr;} .lab-pos-card{flex-direction:column;} .lab-pos-count{align-items:flex-start; text-align:left;} }
+.lab-route .rev-table{min-width:980px; font-size:13px;}
+.lab-route .rev-table th{padding:14px 12px; font-size:12px; white-space:nowrap;}
+.lab-route .rev-table td{padding:14px 12px; vertical-align:middle;}
+.lab-route .rev-table .num{text-align:center; font-variant-numeric:tabular-nums;}
+.lab-route .rev-table .big{font-size:15px; font-weight:600;}
+.lab-route .lab-note{display:block; font-size:11px; color:var(--ink-soft); margin-top:2px;}
+.lab-fieldset{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px 24px; border:1px solid var(--line); border-radius:10px; padding:14px 16px;}
+@media (max-width:600px){ .lab-fieldset{grid-template-columns:1fr;} }
+.lab-loss-rows{display:flex; flex-direction:column; gap:10px;}
+.lab-loss-row{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 44px; gap:12px; align-items:center;}
+.lab-loss-row .psl-select{width:100%; min-width:0;}
+.lab-loss-row .btn{padding:0; height:44px;}
+.lab-add-cause{align-self:flex-start; padding:4px 6px; margin-left:-6px;}
+.adm-field input.lab-readonly{background:var(--brand-soft); border-color:var(--brand-soft);}
+@media (max-width:600px){ .lab-pos-count{order:-1; flex-direction:row; align-items:baseline; gap:6px;} }

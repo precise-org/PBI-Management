@@ -65,18 +65,40 @@
       </section>
     </section>
 
-    <!-- รายละเอียด Lot (ชั่วคราว — รอแบบ) -->
+    <!-- รายละเอียด Lot -->
     <section id="lab-lot" hidden>
-      <div class="rr-detail-head">
-        <div><h1 class="org-page-title" id="lab-lot-title"></h1><p class="rr-detail-sub" id="lab-lot-sub"></p></div>
-        <button type="button" class="btn rr-back-btn" id="lab-back-btn">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับภาพรวม LAB
-        </button>
-      </div>
+      <button type="button" class="adm-link lab-back" id="lab-back-btn">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม LAB
+      </button>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="lab-lot-title"></h1>
+          <p class="lab-lot-meta" id="lab-lot-meta"></p>
+        </div>
+        <button type="button" class="btn lab-head-btn" id="lab-close-lot-btn">ปิด Lot</button>
+      </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-lot-facts"></div>
-      <section class="rr-panel rr-panel-gap">
-        <div class="rr-empty"><b>หน้ารายละเอียด Lot</b><p>รอแบบหน้าจอ — ตอนนี้แสดงเฉพาะข้อมูลสรุปด้านบน</p></div>
-      </section>
+
+      <div class="lab-sec-head">
+        <h2 class="rnd-dash-title">จัดการข้อมูล Lot</h2>
+        <p class="lab-sec-sub">ขวดของ Lot นี้อยู่ที่ไหนบ้างตอนนี้ — กดปุ่มตามสิ่งที่ทำจริง ระบบบันทึกลง Log ให้เอง</p>
+      </div>
+      <div class="lab-pos-list" id="lab-pos-list"></div>
+
+      <div class="mini-tab-row rr-data-tabs" id="lab-lot-tabs" role="tablist">
+        <button type="button" class="mini-tab" role="tab" data-tab="route" aria-controls="lab-tab-route" aria-selected="true">เส้นทางตามขั้นตอน</button>
+        <button type="button" class="mini-tab" role="tab" data-tab="log" aria-controls="lab-tab-log" aria-selected="false" id="lab-log-tab">Log การบันทึก</button>
+      </div>
+      <div id="lab-tab-route">
+        <div class="lab-route-filters">
+          <select class="dept-focus-select psl-select" id="lab-r-cycle" aria-label="Cycle"></select>
+          <select class="dept-focus-select psl-select" id="lab-r-step" aria-label="เลือกขั้น"></select>
+        </div>
+        <div class="rr-panel lab-route"><div class="rr-panel-body" id="lab-route-body"></div></div>
+      </div>
+      <div id="lab-tab-log" hidden>
+        <div class="rr-panel lab-route"><div class="rr-panel-body" id="lab-log-body"></div></div>
+      </div>
     </section>
   </div>
 </main>
@@ -127,6 +149,110 @@
       <div class="adm-error lab-span" id="ln-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="ln-save">สร้าง Lot</button></div>
+  </div>
+</div>
+
+<!-- Modal: ย้ายขั้นตอน -->
+<div class="modal-overlay" id="lab-move-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-move-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-move-title">ย้ายขั้นตอน</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-move-form" novalidate>
+      <label class="adm-field">
+        <span>ย้ายไปขั้น <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="mv-to"></select>
+      </label>
+      <label class="adm-field">
+        <span>วันที่ย้าย <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="mv-date" required>
+        <span class="hint">เลือกวันที่ทำจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <div class="lab-fieldset lab-span">
+        <label class="adm-field">
+          <span>จำนวนขวดที่นำมาย้าย <i class="lab-req">*</i></span>
+          <input type="number" id="mv-good" min="1" step="1" inputmode="numeric" placeholder="0">
+          <span class="hint" id="mv-have"></span>
+        </label>
+        <div class="adm-field" role="group" aria-label="ขนาดขวดที่นำมาย้าย">
+          <span>ขนาด <i class="lab-req">*</i></span>
+          <div class="lab-seg" id="mv-good-size" data-seg></div>
+        </div>
+      </div>
+      <div class="lab-fieldset lab-span">
+        <label class="adm-field">
+          <span>จำนวนขวดที่ได้ <i class="lab-req">*</i></span>
+          <input type="number" id="mv-new" min="1" step="1" inputmode="numeric" placeholder="0">
+        </label>
+        <div class="adm-field" role="group" aria-label="ขนาดขวดที่ได้">
+          <span>ขนาด <i class="lab-req">*</i></span>
+          <div class="lab-seg" id="mv-new-size" data-seg></div>
+        </div>
+      </div>
+      <label class="adm-field lab-span">
+        <span>สูตรอาหารในขั้นใหม่</span>
+        <select class="dept-focus-select psl-select" id="mv-medium"></select>
+      </label>
+      <div class="adm-error lab-span" id="mv-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="mv-save">ย้ายขั้นตอน</button></div>
+  </div>
+</div>
+
+<!-- Modal: บันทึกของเสีย -->
+<div class="modal-overlay" id="lab-loss-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-loss-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-loss-title">บันทึกของเสีย</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-loss-form" novalidate>
+      <label class="adm-field lab-span">
+        <span>วันที่คัดออก <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="ls-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <div class="adm-field lab-span" role="group" aria-labelledby="ls-items-label">
+        <span id="ls-items-label">สาเหตุและจำนวนขวด <i class="lab-req">*</i></span>
+        <div class="lab-loss-rows" id="ls-rows"></div>
+        <button type="button" class="adm-link lab-add-cause" id="ls-add">+ เพิ่มสาเหตุ</button>
+      </div>
+      <div class="lab-code-box">
+        <b id="ls-summary"></b>
+        <span>เฉพาะสาเหตุที่ขึ้นต้น "ปนเปื้อน" ที่นับเป็น Contamination</span>
+      </div>
+      <div class="adm-error lab-span" id="ls-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="ls-save">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Modal: ส่งมอบ -->
+<div class="modal-overlay" id="lab-dl-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-dl-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-dl-title">ส่งมอบ</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-dl-form" novalidate>
+      <label class="adm-field">
+        <span>เลขที่ใบส่งมอบ <i class="lab-req">*</i></span>
+        <input type="text" id="dl-no" readonly class="lab-readonly" tabindex="-1">
+        <span class="hint">ระบบออกเลขให้</span>
+      </label>
+      <label class="adm-field">
+        <span>วันที่ส่งมอบ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="dl-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>จำนวนขวดที่ส่ง <i class="lab-req">*</i></span>
+        <input type="number" id="dl-bottles" min="1" step="1" inputmode="numeric" placeholder="0">
+      </label>
+      <div class="adm-error lab-span" id="dl-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="dl-save">บันทึกการส่งมอบ</button></div>
   </div>
 </div>
 

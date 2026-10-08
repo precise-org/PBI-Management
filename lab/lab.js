@@ -2,7 +2,11 @@
    - ด่านอีเมล: RPC lab_check_email (ไม่มี session/รหัสผ่าน) — จำอีเมลไว้ในเครื่อง (localStorage) เพื่อไม่ต้องกรอกทุกครั้ง
      แต่ตรวจกับฐานข้อมูลใหม่ทุกครั้งที่เปิดหน้า และ RPC เขียนทุกตัวตรวจซ้ำเอง
    - ภาพรวม: อ่าน rnd_* (public read) แล้วคำนวณสถานะของแต่ละ Lot ในเครื่อง
-   - สร้าง Lot: RPC lab_create_lot (ระบบออกรหัส Lot ให้ฝั่งฐานข้อมูล) */
+   - สร้าง Lot: RPC lab_create_lot (ระบบออกรหัส Lot ให้ฝั่งฐานข้อมูล)
+   - รายละเอียด Lot (#lot/<id>): ขวดของ Lot อยู่ได้หลายขั้นพร้อมกัน — "ตำแหน่ง" = Cycle + ขั้น นับแบบสมุดบัญชี:
+     ยอดยกมา (view lab_lot_opening) + ขวดที่ได้จากการย้ายเข้า − ขวดที่นำมาย้ายออก − ขวดเสีย − ส่งมอบ (ไม่นับที่ถูกตีกลับ)
+     กติกาเดียวกับ lab_position_balance ฝั่งฐานข้อมูล (migration 0012) ซึ่งตรวจซ้ำทุกครั้งก่อนบันทึก
+     ย้ายขั้น / บันทึกขวดเสีย / ส่งมอบ = RPC lab_move_step / lab_record_loss / lab_deliver */
 (function(){
   var sb = window.sb;
   if (!sb) return;
@@ -10,6 +14,17 @@
   var EMAIL_KEY = 'psl-lab-email';
   var PLAN = (window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps) || {};
   var STEPS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A', '10B'];
+  var LAB_ORDER = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A'];   // ขั้นในห้อง LAB ที่ย้ายเข้าได้ (เลน R&D ของผังกระบวนการ)
+  var SUBCULTURE_STEPS = ['5', '6', '7', '8', '9'];
+  var DELIVER_STEPS = ['9', '10B'];
+  var SIZES = ['4 oz', '8 oz', '12 oz'];
+  var LOSS_TYPES = ['ปนเปื้อน - เชื้อรา', 'ปนเปื้อน - แบคทีเรีย', 'ปนเปื้อน - ไม่ระบุเชื้อ', 'ตาย / สีน้ำตาล',
+    'ไม่เจริญเติบโต', 'ขวดแตก / อุบัติเหตุ', 'อื่นๆ (ระบุในหมายเหตุ)'];
+  // ชื่อขั้นอ่านสดจากผังกระบวนการ (Main Process) — ใช้ชุดนี้เมื่ออ่านไม่ได้
+  var FALLBACK_NAMES = {'1': 'ตัดชิ้นส่วนไผ่ใส่ขวด', '2': 'เปลี่ยนอาหาร ครั้งที่ 1', '3': 'เปลี่ยนอาหาร ครั้งที่ 2',
+    '4': 'เปลี่ยนอาหาร ครั้งที่ 3', '5': 'Sub-culture #1', '6': 'Sub-culture #2', '7': 'Sub-culture #3',
+    '8': 'Sub-culture #4', '9': 'Sub-culture #5', '10A': 'คัดแม่พันธุ์', '10B': 'เร่งราก (Rooting)'};
+  var NAMES = {};
   var TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   var $ = function(id){ return document.getElementById(id); };
   var me = null;          // {email, name}
@@ -29,7 +44,7 @@
   function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function errText(e){
     var m = (e && (e.message || e.error_description)) || String(e || '');
-    if (/lab_check_email|lab_create_lot|schema cache|does not exist/i.test(m)) return 'ระบบกรอกข้อมูล LAB ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
+    if (/lab_check_email|lab_create_lot|lab_move_step|lab_record_loss|lab_deliver|lab_lot_opening|schema cache|does not exist/i.test(m)) return 'ระบบกรอกข้อมูล LAB ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
     return m;
   }
   var toastTimer = null;
@@ -85,44 +100,124 @@
 
   // ---------- ข้อมูล ----------
   function loadData(){
-    var T = ['rnd_varieties', 'rnd_media', 'rnd_kpi_targets', 'rnd_lots', 'rnd_moves', 'rnd_losses', 'rnd_deliveries', 'rnd_closures'];
-    return Promise.all(T.map(fetchAll)).then(function(res){
+    var T = ['rnd_varieties', 'rnd_media', 'rnd_kpi_targets', 'rnd_lots', 'rnd_moves', 'rnd_losses', 'rnd_deliveries', 'rnd_closures', 'lab_lot_opening'];
+    var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
+      return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
+    })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
+    return Promise.all(T.map(fetchAll).concat([names])).then(function(res){
       D = {}; T.forEach(function(t, i){ D[t.replace('rnd_', '')] = res[i]; });
-      compute(); fillFilters(); fillModalOptions(); route();
+      NAMES = res[T.length] || {};
+      compute(); fillFilters(); fillModalOptions(); route(!!CUR);
     }).catch(function(e){ toast('โหลดข้อมูลไม่สำเร็จ: ' + errText(e), true); });
   }
-  function group(rows){ var m = {}; rows.forEach(function(r){ (m[r.lot_id] = m[r.lot_id] || []).push(r); }); return m; }
-  function varietyName(code){
-    var v = (D.varieties || []).filter(function(x){ return x.code === code; })[0];
-    return v ? (v.th_name || v.sci_name || code) : code;
+  // เลขขั้นตามที่ผังกระบวนการ (Main Process) นับ — แถวที่มีกล่อง process นับเป็น 1 ขั้น, ขั้นที่ 10 แยก 10A/10B ตาม slot
+  function stageNamesFrom(roles, zones, nodes){
+    var seq = {};
+    roles.forEach(function(r){ if (r.dept === 'main') seq[r.id] = r.seq; });
+    var mn = nodes.filter(function(x){ return x.role_id in seq; });
+    var counter = 0, names = {};
+    zones.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
+      var inZ = mn.filter(function(x){ return x.zone_id === z.id; });
+      var rows = [];
+      inZ.forEach(function(x){ if (rows.indexOf(x.row_order) < 0) rows.push(x.row_order); });
+      rows.sort(function(a, b){ return a - b; }).forEach(function(ro){
+        var procs = inZ.filter(function(x){ return x.row_order === ro && x.shape === 'process'; });
+        if (!procs.length) return;
+        counter++;
+        procs.sort(function(a, b){ return seq[a.role_id] - seq[b.role_id]; }).forEach(function(x){
+          var k = counter === 10 ? (x.slot === 1 ? '10B' : '10A') : String(counter);
+          var t = String(x.title || '').replace(/^\s*ขั้นที่\s*\S+\s*[—–-]\s*/, '').replace(/\s*\[(สาย )?(R&D|Production)\]\s*/g, ' ')
+            .replace(/^(Production|R&D)\s*:\s*/i, '').replace(/\s+/g, ' ').trim();
+          if (t && !names[k]) names[k] = t;
+        });
+      });
+    });
+    return names;
   }
+  function stepName(k){ return NAMES[k] || FALLBACK_NAMES[k] || ''; }
+  function stepLabel(k){ return k == null ? '?' : k === '10A' ? '10' : k; }
+  function stepTitle(k){ return k == null ? 'ไม่ทราบขั้น (ข้อมูลเดิม)' : 'ขั้นที่ ' + stepLabel(k) + (stepName(k) ? ': ' + stepName(k) : ''); }
+  function stepIdx(k){ var i = STEPS.indexOf(k); return k == null ? -1 : i < 0 ? 99 : i; }
+  function cycleNum(c){ return +(String(c || 'C0').slice(1)) || 0; }
+  function planSize(k){ var m = PLAN[k] && /(\d+)\s*oz/i.exec(PLAN[k].stage || ''); return m ? m[1] + ' oz' : null; }
+  function group(rows){ var m = {}; rows.forEach(function(r){ (m[r.lot_id] = m[r.lot_id] || []).push(r); }); return m; }
+  function varietyOf(code){ return (D.varieties || []).filter(function(x){ return x.code === code; })[0] || null; }
+  function varietyName(code){ var v = varietyOf(code); return v ? (v.th_name || v.sci_name || code) : code; }
+  function isNew(r){ return !!r.created_at; }   // บันทึกจากหน้า LAB (แถวเดิมจาก Excel ไม่มี created_at)
+  function byWhen(dateKey){
+    return function(a, b){
+      var x = a[dateKey] + (a.created_at || ''), y = b[dateKey] + (b.created_at || '');
+      return x < y ? -1 : x > y ? 1 : (a.id || 0) - (b.id || 0);
+    };
+  }
+
+  // สมุดบัญชีขวดของ Lot เดียว → ตำแหน่ง (Cycle + ขั้น) พร้อมสถิติของแต่ละตำแหน่งสำหรับตาราง "เส้นทางตามขั้นตอน"
+  function ledger(lotId){
+    var pos = {}, list = [];
+    function at(c, st){
+      var k = c + '|' + (st == null ? '' : st);
+      if (!pos[k]) { pos[k] = {cycle: c, step: st, bottles: 0, inQty: 0, firstIn: null, since: null, medium: null, size: null,
+        contam: 0, other: 0, outs: [], sent: 0, opening: false}; list.push(pos[k]); }
+      return pos[k];
+    }
+    function enter(p, d){ if (!p.firstIn || d < p.firstIn) p.firstIn = d; if (!p.since || d >= p.since) p.since = d; }
+    var o = (G.opening[lotId] || [])[0];
+    if (o) {
+      var p0 = at(o.cycle || 'C0', o.step);
+      p0.bottles += +o.bottles || 0; p0.inQty += +o.bottles || 0; p0.opening = true;
+      enter(p0, o.since); p0.medium = o.medium || null; p0.size = o.size || null;
+    }
+    (G.moves[lotId] || []).filter(isNew).sort(byWhen('moved_on')).forEach(function(m){
+      var from = at(m.cycle, m.from_step), to = at(m.to_cycle || m.cycle, m.to_step);
+      from.bottles -= +m.good_bottles || 0;
+      from.outs.push(m);
+      to.bottles += +m.new_bottles || 0; to.inQty += +m.new_bottles || 0;
+      enter(to, m.moved_on);
+      if (m.moved_on >= to.since) { to.medium = m.medium || to.medium; to.size = m.new_size || to.size; }
+    });
+    (G.losses[lotId] || []).filter(isNew).forEach(function(x){
+      var p = at(x.cycle, x.step); p.bottles -= +x.bottles || 0;
+      if (/^ปนเปื้อน/.test(x.loss_type)) p.contam += +x.bottles || 0; else p.other += +x.bottles || 0;
+    });
+    (G.deliveries[lotId] || []).filter(isNew).forEach(function(d){
+      if (d.status === 'ตีกลับ') return;
+      var p = at(d.cycle, d.from_step); p.bottles -= +d.sent_bottles || 0; p.sent += +d.sent_bottles || 0;
+    });
+    return list.sort(function(a, b){ return cycleNum(a.cycle) - cycleNum(b.cycle) || stepIdx(a.step) - stepIdx(b.step); });
+  }
+
+  var G = {};
   function compute(){
     var t = today();
-    var moves = group(D.moves), losses = group(D.losses), dlv = group(D.deliveries), closed = {};
+    G = {moves: group(D.moves), losses: group(D.losses), deliveries: group(D.deliveries), opening: group(D.lab_lot_opening || [])};
+    var closed = {};
     D.closures.forEach(function(c){ closed[c.lot_id] = c; });
     LOTS = D.lots.map(function(l){
-      var mv = (moves[l.lot_id] || []).slice().sort(function(a, b){ return a.moved_on < b.moved_on ? -1 : a.moved_on > b.moved_on ? 1 : a.id - b.id; });
-      var last = mv[mv.length - 1] || null;
-      var since = last ? last.moved_on : l.start_date;
-      var step = last ? (last.to_step || null) : '1';
-      var base = last ? (last.new_bottles != null ? last.new_bottles : last.good_bottles) : l.start_bottles;
-      var after = function(d){ return last ? d > since : d >= since; };
-      var lost = (losses[l.lot_id] || []).reduce(function(s, x){ return s + (after(x.lost_on) ? +x.bottles || 0 : 0); }, 0);
-      var sent = (dlv[l.lot_id] || []).reduce(function(s, x){ return s + (x.status !== 'ตีกลับ' && after(x.sent_on) ? +x.sent_bottles || 0 : 0); }, 0);
-      var remain = base == null ? null : Math.max(0, base - lost - sent);
       var c = closed[l.lot_id] || null;
-      var inLab = !c && (remain == null || remain > 0);
-      var plan = step && PLAN[step] ? PLAN[step].days : 0;
-      var inStep = days(since, t);
+      var all = ledger(l.lot_id);
+      var live = all.filter(function(p){ return p.bottles > 0; });
+      var remain = live.reduce(function(s, p){ return s + p.bottles; }, 0);
+      var inLab = !c && remain > 0;
+      // สถานะ = ตำแหน่งที่เลยกำหนดมากที่สุด
+      var worst = null, unknown = false, noPlan = false, future = false;
+      live.forEach(function(p){
+        if (p.step == null) { unknown = true; return; }
+        var plan = PLAN[p.step] ? PLAN[p.step].days : 0, inStep = days(p.since, t);
+        if (inStep < 0) { future = true; return; }
+        if (!plan) { noPlan = true; return; }
+        var over = inStep - plan;
+        if (worst == null || over > worst) worst = over;
+      });
       var st;
       if (!inLab) st = {key: 'out', text: c ? (c.result || 'ปิด Lot แล้ว') : 'ไม่มีขวดคงเหลือ', cls: 'is-none'};
-      else if (inStep < 0) st = {key: 'none', text: 'วันที่บันทึกเกินวันนี้', cls: 'is-none'};
-      else if (!step) st = {key: 'none', text: 'ไม่ทราบขั้น', cls: 'is-none'};
-      else if (!plan) st = {key: 'none', text: 'ไม่มีกำหนด', cls: 'is-none'};
-      else if (inStep > plan) st = {key: 'late', text: 'เลยกำหนด ' + n(inStep - plan) + ' วัน', cls: 'is-late'};
-      else st = {key: 'ontime', text: 'ตามกำหนด', cls: ''};
-      return {lot: l, id: l.lot_id, variety: varietyName(l.variety_code), step: step, since: since, remain: remain,
-              inLab: inLab, status: st, closure: c, inStep: inStep, plan: plan};
+      else if (worst != null && worst > 0) st = {key: 'late', text: 'เลยกำหนด ' + n(worst) + ' วัน', cls: 'is-late'};
+      else if (worst != null) st = {key: 'ontime', text: 'ตามกำหนด', cls: ''};
+      else if (future) st = {key: 'none', text: 'วันที่บันทึกเกินวันนี้', cls: 'is-none'};
+      else if (unknown) st = {key: 'none', text: 'ไม่ทราบขั้น', cls: 'is-none'};
+      else st = {key: 'none', text: 'ไม่มีกำหนด', cls: 'is-none'};
+      var steps = live.map(function(p){ return p.step; });
+      return {lot: l, id: l.lot_id, variety: varietyName(l.variety_code), steps: steps, positions: all, live: live,
+              remain: remain, inLab: inLab, status: st, closure: c};
     }).sort(function(a, b){ return a.lot.start_date < b.lot.start_date ? 1 : a.lot.start_date > b.lot.start_date ? -1 : (a.id < b.id ? 1 : -1); });
   }
 
@@ -137,14 +232,13 @@
     var ym = today().slice(0, 7), mon = TH_MONTH[+ym.slice(5, 7) - 1];
     var got = D.deliveries.filter(function(d){ return d.status === 'Production รับแล้ว' && (d.received_on || '').slice(0, 7) === ym; })
       .reduce(function(s, d){ return s + (+(d.received_bottles != null ? d.received_bottles : d.sent_bottles) || 0); }, 0);
-    var tgtRow = (D.kpi_targets || []).filter(function(k){ return /ส่งมอบ/.test(k.kpi); })[0];
-    var tgt = tgtRow && /([\d,]+)/.exec(tgtRow.target || '');
+    var tgt = deliveryTarget();
     var started = D.lots.reduce(function(s, l){ return s + (+l.start_bottles || 0); }, 0);
     var lost = D.losses.reduce(function(s, x){ return s + (+x.bottles || 0); }, 0);
     var waste = started ? lost / started * 100 : null;
     $('lab-stats').innerHTML =
       tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมที่ส่งมอบแล้ว') +
-      tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt[1] + ' ขวด/เดือน' : '')) +
+      tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : '')) +
       tile('Lot ที่เลยกำหนดย้ายขั้น', n(late) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมที่ส่งมอบแล้ว', late ? 'is-fail' : 'is-plain') +
       tile('อัตราของเสีย', waste == null ? '—' : (Math.round(waste * 10) / 10) + '%', 'คิดจากขวดทั้งหมดที่มีการเริ่มเพาะพันธุ์', waste > 5 ? 'is-fail' : 'is-plain');
   }
@@ -169,7 +263,7 @@
       if (ft === 'out' ? x.inLab : !x.inLab) return false;
       if (ft && ft !== 'out' && x.status.key !== ft) return false;
       if (fv && x.variety !== fv) return false;
-      if (fs && (fs === '?' ? x.step : x.step !== fs)) return false;
+      if (fs && x.steps.indexOf(fs === '?' ? null : fs) < 0) return false;
       if (q && (x.id + ' ' + x.variety + ' ' + x.lot.variety_code).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
@@ -179,7 +273,7 @@
       return '<tr class="lab-row" tabindex="0" data-lot="' + esc(x.id) + '" title="ดูรายละเอียด Lot">' +
         '<td>' + esc(x.id) + '</td><td>' + esc(x.variety) + '</td>' +
         '<td>' + (x.remain == null ? '—' : n(x.remain) + ' ขวด') + '</td><td>' + dmy(x.lot.start_date) + '</td>' +
-        '<td>' + esc(x.step || '—') + '</td><td><span class="rr-due ' + x.status.cls + '">' + esc(x.status.text) + '</span></td></tr>';
+        '<td>' + (x.steps.length ? esc(x.steps.map(function(k){ return k == null ? '?' : k; }).join(', ')) : '—') + '</td><td><span class="rr-due ' + x.status.cls + '">' + esc(x.status.text) + '</span></td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="adm-empty">ไม่พบ Lot ที่ตรงกับตัวกรอง</div></td></tr>';
   }
   ['lab-q', 'lab-f-variety', 'lab-f-step', 'lab-f-status'].forEach(function(id){
@@ -193,26 +287,345 @@
     var tr = ev.target.closest('tr[data-lot]'); if (tr) { ev.preventDefault(); location.hash = 'lot/' + encodeURIComponent(tr.getAttribute('data-lot')); }
   });
 
-  // ---------- รายละเอียด Lot (ชั่วคราว รอแบบ) ----------
+  function deliveryTarget(){
+    var row = (D.kpi_targets || []).filter(function(k){ return /ส่งมอบ/.test(k.kpi); })[0];
+    var m = row && /([\d,]+)/.exec(row.target || '');
+    return m ? m[1] : null;
+  }
+
+  // ---------- รายละเอียด Lot ----------
+  var CUR = null;                 // Lot ที่เปิดอยู่ (แถวใน LOTS)
+  function fmtTime(ts){
+    var d = new Date(ts);
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function posLabel(p){ return p.cycle + ' · ' + stepTitle(p.step); }
   function renderLot(id){
     var x = LOTS.filter(function(r){ return r.id === id; })[0];
     if (!x) { location.hash = ''; return; }
+    CUR = x;
+    var l = x.lot, v = varietyOf(l.variety_code);
     $('lab-lot-title').textContent = x.id;
-    $('lab-lot-sub').textContent = x.variety + ' · ' + x.lot.tissue_type + ' · แหล่งที่มา ' + (x.lot.source || '—');
+    var vname = v ? (v.th_name ? '<b>' + esc(v.th_name) + '</b> <i>' + esc(v.sci_name) + '</i>' : '<b><i>' + esc(v.sci_name) + '</i></b>') : '<b>' + esc(l.variety_code) + '</b>';
+    $('lab-lot-meta').innerHTML = '<span>สายพันธุ์ ' + vname + '</span><span>ประเภท <b>' + esc(l.tissue_type) + '</b></span>' +
+      '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b></span><span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
+      (x.closure ? '<span>ปิด Lot <b>' + dmy(x.closure.closed_on) + '</b> · ' + esc(x.closure.result || '') + '</span>' : '');
+    $('lab-close-lot-btn').hidden = !!x.closure;
+
+    var lost = (G.losses[x.id] || []).reduce(function(s, r){ return s + (+r.bottles || 0); }, 0);
+    var sent = (G.deliveries[x.id] || []).reduce(function(s, r){ return s + (r.status !== 'ตีกลับ' ? +r.sent_bottles || 0 : 0); }, 0);
+    var remain = x.closure ? 0 : x.remain;
+    var tgt = deliveryTarget();
     $('lab-lot-facts').innerHTML =
-      tile('ขั้นตอนปัจจุบัน', x.step ? 'ขั้นที่ ' + esc(x.step) : '—', 'ตั้งแต่ ' + dmy(x.since)) +
-      tile('จำนวนขวดที่เหลือ', x.remain == null ? '—' : n(x.remain) + ' ขวด', 'เริ่มต้น ' + n(x.lot.start_bottles || 0) + ' ขวด') +
-      tile('สถานะ', esc(x.status.text), x.plan ? 'กำหนดอยู่ขั้นนี้ ' + x.plan + ' วัน' : '&nbsp;', x.status.key === 'late' ? 'is-fail' : 'is-plain') +
-      tile('วันที่เริ่ม', dmy(x.lot.start_date), esc(x.lot.start_medium || 'ไม่ระบุสูตรอาหาร'));
+      tile('ขวดเริ่มต้น', n(l.start_bottles || 0) + ' ขวด', 'จำนวนขวดเริ่มต้นเพาะของ Lot นี้') +
+      tile('ขวดคงเหลือ', n(remain) + ' ขวด', x.closure ? 'ปิด Lot แล้ว' : 'ขวดที่เหลือรอดในกระบวนการ') +
+      tile('จำนวนของเสีย', n(lost) + ' ขวด', 'ขวดที่เสียในกระบวนการ', lost ? 'is-fail' : 'is-plain') +
+      tile('ส่งมอบ', sent ? n(sent) + ' ขวด' : 'ยังไม่มีการส่งมอบ', 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : ''));
+
+    renderPositions(x);
+    fillRouteFilters(x);
+    renderRoute(); renderLog();
   }
-  function route(){
+
+  function moveTargets(p){
+    if (p.step === '10A') return [{step: '6', cycle: 'C' + (cycleNum(p.cycle) + 1)}];
+    var i = p.step == null ? -1 : LAB_ORDER.indexOf(p.step);
+    if (p.step != null && i < 0) return [];
+    return LAB_ORDER.slice(i + 1).map(function(k){ return {step: k, cycle: p.cycle}; });
+  }
+  function renderPositions(x){
+    var t = today();
+    if (x.closure) { $('lab-pos-list').innerHTML = '<div class="rr-panel lab-pos-empty">Lot นี้ปิดแล้ว (' + esc(x.closure.result || '') + ' · ' + dmy(x.closure.closed_on) + ')</div>'; return; }
+    if (!x.live.length) { $('lab-pos-list').innerHTML = '<div class="rr-panel lab-pos-empty">ไม่มีขวดคงเหลือใน Lot นี้</div>'; return; }
+    $('lab-pos-list').innerHTML = x.live.map(function(p, i){
+      var plan = p.step && PLAN[p.step] ? PLAN[p.step].days : 0, inStep = days(p.since, t);
+      var bits = ['Cycle ' + esc(p.cycle), dmy(p.since)];
+      if (plan) bits.push('<span' + (inStep > plan ? ' class="rr-due is-late"' : '') + '>' + n(inStep) + ' วัน จาก ' + plan + '</span>');
+      else bits.push(n(inStep) + ' วัน' + (p.step === '10A' ? ' (ไม่มีกำหนดเปลี่ยนขั้น)' : ''));
+      if (p.medium) bits.push('สูตรอาหาร ' + esc(p.medium));
+      var btns = [];
+      if (moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">ย้ายไปขั้นถัดไป</button>');
+      if (SUBCULTURE_STEPS.indexOf(p.step) >= 0) btns.push('<button type="button" class="btn" data-act="subculture" data-pos="' + i + '">ทำ Sub-Culture</button>');
+      btns.push('<button type="button" class="btn" data-act="loss" data-pos="' + i + '">บันทึกขวดเสีย</button>');
+      if (DELIVER_STEPS.indexOf(p.step) >= 0) btns.push('<button type="button" class="btn" data-act="deliver" data-pos="' + i + '">ส่งมอบ</button>');
+      return '<article class="rr-panel lab-pos-card"><div class="lab-pos-main">' +
+        '<h3 class="lab-pos-title">' + esc(stepTitle(p.step)) + '</h3>' +
+        '<p class="lab-pos-sub">' + bits.join(' · ') + '</p>' +
+        '<div class="lab-pos-btns">' + btns.join('') + '</div></div>' +
+        '<div class="lab-pos-count"><b>' + n(p.bottles) + '</b><span>ขวด</span></div></article>';
+    }).join('');
+  }
+  $('lab-pos-list').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-act]'); if (!b || !CUR) return;
+    var p = CUR.live[+b.getAttribute('data-pos')]; if (!p) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'move') openMove(p);
+    else if (act === 'loss') openLoss(p);
+    else if (act === 'deliver') openDeliver(p);
+    else toast('ปุ่ม "ทำ Sub-Culture" ยังรอกำหนดการทำงาน');
+  });
+  $('lab-close-lot-btn').addEventListener('click', function(){ toast('ปุ่ม "ปิด Lot" ยังรอกำหนดการทำงาน'); });
+
+  // ---------- แท็บ: เส้นทางตามขั้นตอน / Log ----------
+  $('lab-lot-tabs').addEventListener('click', function(ev){
+    var b = ev.target.closest('.mini-tab'); if (!b) return;
+    [].forEach.call($('lab-lot-tabs').querySelectorAll('.mini-tab'), function(x){
+      var on = x === b; x.setAttribute('aria-selected', on ? 'true' : 'false');
+      $(x.getAttribute('aria-controls')).hidden = !on;
+    });
+  });
+  function fillRouteFilters(x){
+    var keep = {c: $('lab-r-cycle').value, s: $('lab-r-step').value};
+    var cycles = [], steps = [];
+    x.positions.forEach(function(p){
+      if (cycles.indexOf(p.cycle) < 0) cycles.push(p.cycle);
+      var k = p.step == null ? '?' : p.step; if (steps.indexOf(k) < 0) steps.push(k);
+    });
+    cycles.sort(function(a, b){ return cycleNum(a) - cycleNum(b); });
+    steps.sort(function(a, b){ return stepIdx(a === '?' ? null : a) - stepIdx(b === '?' ? null : b); });
+    $('lab-r-cycle').innerHTML = opt('', 'Cycle: ทั้งหมด') + cycles.map(function(c){ return opt(c, 'Cycle: ' + c, c === keep.c); }).join('');
+    $('lab-r-step').innerHTML = opt('', 'เลือกขั้น: ทั้งหมด') + steps.map(function(k){
+      return opt(k, 'เลือกขั้น: ' + (k === '?' ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(k)), k === keep.s);
+    }).join('');
+  }
+  ['lab-r-cycle', 'lab-r-step'].forEach(function(id){ $(id).addEventListener('change', renderRoute); });
+  function routeStatus(p, x){
+    if (p.bottles > 0) {
+      if (!x.closure) return '<span class="rr-pill is-wip">กำลังดำเนินการ</span>';
+      return /^ไม่สำเร็จ/.test(x.closure.result || '') ? '<span class="rr-pill is-fail">ไม่สำเร็จ</span>' : '<span class="rr-pill is-ok">ผ่านแล้ว</span>';
+    }
+    if (p.outs.length || p.sent) return '<span class="rr-pill is-ok">ผ่านแล้ว</span>';
+    return '<span class="rr-pill is-fail">ไม่สำเร็จ</span>';
+  }
+  function dash(v){ return v ? n(v) : '—'; }
+  function renderRoute(){
+    var x = CUR; if (!x) return;
+    var fc = $('lab-r-cycle').value, fs = $('lab-r-step').value;
+    var hasOld = (G.moves[x.id] || []).concat(G.losses[x.id] || [], G.deliveries[x.id] || []).some(function(r){ return !isNew(r); });
+    var rows = x.positions.filter(function(p){
+      if (fc && p.cycle !== fc) return false;
+      if (fs && (p.step == null ? '?' : p.step) !== fs) return false;
+      return p.inQty > 0 || p.bottles !== 0 || p.outs.length || p.sent;
+    });
+    var head = '<tr><th>Cycle</th><th>ขั้น</th><th>เข้าขั้น</th><th class="num">ขวดเข้า</th><th class="num">ปนเปื้อน</th><th class="num">เสียอื่น</th>' +
+      '<th>ย้ายขวด (จาก → ไป)</th><th>ย้ายหน่อ (แยกเข้าขั้น)</th><th class="num">ส่งมอบ</th><th>สถานะ</th></tr>';
+    $('lab-route-body').innerHTML = '<table class="rev-table lab-route-table"><thead>' + head + '</thead><tbody>' + (rows.length ? rows.map(function(p){
+      var outs = p.outs.map(function(m){
+        var to = (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + stepLabel(m.to_step);
+        return n(m.good_bottles) + ' → ' + n(m.new_bottles) + ' (' + esc(to) + ')';
+      }).join('<br>');
+      return '<tr><td>' + esc(p.cycle) + '</td><td>' + esc(p.step == null ? 'ไม่ทราบขั้น' : stepLabel(p.step) + ' ' + stepName(p.step)) +
+        (p.opening && hasOld ? '<span class="lab-note">ยอดยกมาจากข้อมูลเดิม</span>' : '') + '</td>' +
+        '<td>' + dmy(p.firstIn) + '</td><td class="num big">' + n(p.inQty) + '</td><td class="num big">' + dash(p.contam) + '</td>' +
+        '<td class="num big">' + dash(p.other) + '</td><td>' + (outs || '—') + '</td><td>—</td><td class="num big">' + dash(p.sent) + '</td>' +
+        '<td>' + routeStatus(p, x) + '</td></tr>';
+    }).join('') : '<tr><td colspan="10"><div class="adm-empty">ไม่มีข้อมูลตามตัวกรอง</div></td></tr>') + '</tbody></table>';
+  }
+  // Log: ทุกเหตุการณ์ของ Lot — แถวจากหน้า LAB มีเวลาที่กดบันทึก, แถวเดิมจาก Excel มีแค่วันที่อ้างอิง
+  function renderLog(){
+    var x = CUR; if (!x) return;
+    var E = [], l = x.lot;
+    function push(r, when, ref, what, where, detail, who){
+      E.push({ts: r.created_at || null, sort: (r.created_at || ref + 'T00:00:00'), ref: ref, what: what, where: where, detail: detail, who: who, back: !!r.backdated});
+    }
+    push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ 1', n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + esc(l.start_medium) : ''), l.recorder);
+    (G.moves[x.id] || []).forEach(function(m){
+      var to = (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + 'ขั้นที่ ' + stepLabel(m.to_step);
+      push(m, null, m.moved_on, 'ย้ายขั้น', esc(m.cycle) + ' · ' + (m.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(m.from_step)) + ' → ' + (m.to_step == null ? 'ไม่ทราบขั้น' : esc(to)),
+        (m.good_bottles != null ? n(m.good_bottles) + ' ขวด' + (m.good_size ? ' (' + esc(m.good_size) + ')' : '') : '—') + ' → ' +
+        (m.new_bottles != null ? n(m.new_bottles) + ' ขวด' + (m.new_size ? ' (' + esc(m.new_size) + ')' : '') : '—') + (m.medium ? ' · ' + esc(m.medium) : ''), m.recorder);
+    });
+    var lossGroups = {};
+    (G.losses[x.id] || []).forEach(function(r){
+      var k = r.created_at ? r.created_at + '|' + r.step : 'old' + r.id;
+      (lossGroups[k] = lossGroups[k] || []).push(r);
+    });
+    Object.keys(lossGroups).forEach(function(k){
+      var g = lossGroups[k], r = g[0];
+      push(r, null, r.lost_on, 'บันทึกขวดเสีย', esc(r.cycle) + ' · ' + (r.step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(r.step)),
+        g.map(function(x){ return esc(x.loss_type) + ' ' + n(x.bottles) + ' ขวด'; }).join(', '), r.recorder);
+    });
+    (G.deliveries[x.id] || []).forEach(function(d){
+      push(d, null, d.sent_on, 'ส่งมอบ', esc(d.cycle) + ' · ' + (d.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(d.from_step)),
+        esc(d.delivery_no) + ' · ' + n(d.sent_bottles) + ' ขวด · ' + esc(d.status), d.sender);
+    });
+    if (x.closure) push(x.closure, null, x.closure.closed_on, 'ปิด Lot', '—', esc(x.closure.result || ''), x.closure.approver);
+    E.sort(function(a, b){ return a.sort < b.sort ? 1 : a.sort > b.sort ? -1 : 0; });
+    $('lab-log-tab').textContent = 'Log การบันทึก (' + n(E.length) + ')';
+    $('lab-log-body').innerHTML = '<table class="rev-table lab-route-table"><thead><tr><th>เวลาที่บันทึก</th><th>วันที่อ้างอิง</th><th>รายการ</th>' +
+      '<th>Cycle / ขั้น</th><th>รายละเอียด</th><th>ผู้บันทึก</th></tr></thead><tbody>' + E.map(function(e){
+        return '<tr><td>' + (e.ts ? fmtTime(e.ts) : '<span class="lab-note">ข้อมูลเดิม</span>') + '</td><td>' + dmy(e.ref) +
+          (e.back ? ' <span class="adm-dirty">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + e.what + '</td><td>' + e.where + '</td><td>' + e.detail +
+          '</td><td>' + esc(e.who || '—') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function route(keepScroll){
     var m = /^#lot\/(.+)$/.exec(location.hash);
     $('lab-overview').hidden = !!m; $('lab-lot').hidden = !m;
-    if (m) renderLot(decodeURIComponent(m[1])); else { renderStats(); renderTable(); }
-    window.scrollTo(0, 0);
+    if (m) renderLot(decodeURIComponent(m[1])); else { CUR = null; renderStats(); renderTable(); }
+    if (!keepScroll) window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
   $('lab-back-btn').addEventListener('click', function(){ location.hash = ''; });
+
+  // ---------- Modal ทั่วไป ----------
+  function bindModal(m, onOpenFocus){
+    [].forEach.call(m.querySelectorAll('[data-close]'), function(b){ b.addEventListener('click', function(){ m.hidden = true; }); });
+    m.addEventListener('click', function(ev){ if (ev.target === m) m.hidden = true; });
+    document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !m.hidden) m.hidden = true; });
+    var form = m.querySelector('form'), err = m.querySelector('.adm-error');
+    ['input', 'change'].forEach(function(t){ form.addEventListener(t, function(){ err.textContent = ''; }); });
+  }
+  function dateField(input){
+    var badge = input.closest('.adm-field').querySelector('[data-back]');
+    function sync(){ badge.hidden = !input.value || input.value === today(); }
+    input.addEventListener('input', sync); input.addEventListener('change', sync);
+    return function(){ input.value = today(); input.max = today(); sync(); };
+  }
+  function segInit(box){
+    box.innerHTML = SIZES.map(function(z){ return '<button type="button" class="btn" data-size="' + z + '" aria-pressed="false">' + z + '</button>'; }).join('');
+    box.addEventListener('click', function(ev){ var b = ev.target.closest('[data-size]'); if (b) segSet(box, b.getAttribute('data-size')); });
+  }
+  function segSet(box, v){
+    [].forEach.call(box.querySelectorAll('[data-size]'), function(b){
+      var on = b.getAttribute('data-size') === v; b.classList.toggle('btn-primary', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    box.setAttribute('data-value', v || '');
+  }
+  function intOf(el){ var v = el.value.trim(); return /^\d+$/.test(v) ? +v : null; }
+  function saving(btn, on, label){ btn.disabled = on; btn.textContent = on ? 'กำลังบันทึก…' : label; }
+  function afterSave(msg){ toast(msg); return loadData(); }
+  function checkDate(d, p){
+    if (!d) return 'กรุณาระบุวันที่';
+    if (d > today()) return 'วันที่ต้องไม่เกินวันนี้';
+    if (CUR && d < CUR.lot.start_date) return 'วันที่ต้องไม่ก่อนวันเริ่มเพาะของ Lot (' + dmy(CUR.lot.start_date) + ')';
+    return '';
+  }
+
+  // ---------- Modal: ย้ายขั้นตอน ----------
+  var mvModal = $('lab-move-modal'), mvPos = null, mvDateReset = dateField($('mv-date'));
+  bindModal(mvModal);
+  segInit($('mv-good-size')); segInit($('mv-new-size'));
+  function openMove(p){
+    mvPos = p;
+    $('lab-move-form').reset(); $('mv-error').textContent = '';
+    $('mv-to').innerHTML = moveTargets(p).map(function(t, i){
+      return opt(t.step, 'ขั้นที่ ' + stepLabel(t.step) + (stepName(t.step) ? ' — ' + stepName(t.step) : '') +
+        (t.cycle !== p.cycle ? ' (Cycle ' + t.cycle + ')' : ''), i === 0);
+    }).join('');
+    mvDateReset();
+    $('mv-good').value = p.bottles; $('mv-good').max = p.bottles;
+    $('mv-have').textContent = 'มีอยู่ ' + n(p.bottles) + ' ขวด';
+    $('mv-new').value = p.bottles;
+    segSet($('mv-good-size'), p.size || planSize(p.step) || '8 oz');
+    syncMoveTarget();
+    $('mv-medium').value = p.medium && D.media.some(function(m){ return m.name === p.medium; }) ? p.medium : '';
+    mvModal.hidden = false; $('mv-to').focus();
+  }
+  function syncMoveTarget(){ segSet($('mv-new-size'), planSize($('mv-to').value) || $('mv-good-size').getAttribute('data-value') || '8 oz'); }
+  $('mv-to').addEventListener('change', syncMoveTarget);
+  $('mv-save').addEventListener('click', function(){
+    var p = mvPos, d = $('mv-date').value, good = intOf($('mv-good')), nw = intOf($('mv-new'));
+    var gs = $('mv-good-size').getAttribute('data-value'), ns = $('mv-new-size').getAttribute('data-value');
+    var err = !$('mv-to').value ? 'กรุณาเลือกขั้นที่จะย้ายไป' : checkDate(d) ||
+      (!good ? 'จำนวนขวดที่นำมาย้ายต้องเป็นจำนวนเต็มมากกว่า 0' : good > p.bottles ? 'ขั้นนี้มีอยู่ ' + n(p.bottles) + ' ขวด' :
+       !nw ? 'จำนวนขวดที่ได้ต้องเป็นจำนวนเต็มมากกว่า 0' : !gs || !ns ? 'กรุณาเลือกขนาดขวด' : '');
+    $('mv-error').textContent = err; if (err) return;
+    var btn = $('mv-save'); saving(btn, true);
+    sb.rpc('lab_move_step', {p_email: me.email, p_bu: BU, p_lot: CUR.id, p_cycle: p.cycle, p_from_step: p.step, p_to_step: $('mv-to').value,
+      p_moved_on: d, p_good: good, p_good_size: gs, p_new: nw, p_new_size: ns, p_medium: $('mv-medium').value || null}).then(function(r){
+      saving(btn, false, 'ย้ายขั้นตอน');
+      if (r.error) throw r.error;
+      mvModal.hidden = true;
+      return afterSave('ย้าย ' + n(good) + ' ขวดไปขั้นที่ ' + stepLabel($('mv-to').value) + (r.data.to_cycle !== p.cycle ? ' (' + r.data.to_cycle + ')' : '') + ' แล้ว' +
+        (r.data.backdated ? ' (บันทึกย้อนหลัง)' : ''));
+    }).catch(function(e){ saving(btn, false, 'ย้ายขั้นตอน'); $('mv-error').textContent = errText(e); });
+  });
+
+  // ---------- Modal: บันทึกของเสีย ----------
+  var lsModal = $('lab-loss-modal'), lsPos = null, lsDateReset = dateField($('ls-date'));
+  bindModal(lsModal);
+  function lossRow(){
+    return '<div class="lab-loss-row"><select class="dept-focus-select psl-select" data-f="type" aria-label="สาเหตุ">' + opt('', '— สาเหตุ —') +
+      LOSS_TYPES.map(function(t){ return opt(t, t); }).join('') + '</select>' +
+      '<input type="number" min="1" step="1" inputmode="numeric" placeholder="0" data-f="bottles" aria-label="จำนวนขวด">' +
+      '<button type="button" class="btn" data-del aria-label="ลบสาเหตุนี้">✕</button></div>';
+  }
+  function lossItems(){
+    return [].map.call($('ls-rows').querySelectorAll('.lab-loss-row'), function(r){
+      return {type: r.querySelector('[data-f="type"]').value, bottles: intOf(r.querySelector('[data-f="bottles"]')), raw: r.querySelector('[data-f="bottles"]').value.trim()};
+    });
+  }
+  function lossSummary(){
+    var items = lossItems(), total = 0, contam = 0;
+    items.forEach(function(it){ if (it.bottles) { total += it.bottles; if (/^ปนเปื้อน/.test(it.type)) contam += it.bottles; } });
+    $('ls-summary').textContent = 'หลังบันทึก: ขั้น ' + stepLabel(lsPos.step) + ' เหลือ ' + n(lsPos.bottles - total) + ' ขวด · นับเป็น Contamination ' + n(contam) + ' ขวด';
+  }
+  function openLoss(p){
+    lsPos = p;
+    $('lab-loss-form').reset(); $('ls-error').textContent = '';
+    lsDateReset();
+    $('ls-rows').innerHTML = lossRow();
+    lossSummary();
+    lsModal.hidden = false; $('ls-date').focus();
+  }
+  $('ls-add').addEventListener('click', function(){ $('ls-rows').insertAdjacentHTML('beforeend', lossRow()); lossSummary(); });
+  $('ls-rows').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-del]'); if (!b) return;
+    if ($('ls-rows').children.length > 1) b.closest('.lab-loss-row').remove();
+    else { b.closest('.lab-loss-row').outerHTML = lossRow(); }
+    lossSummary();
+  });
+  ['input', 'change'].forEach(function(t){ $('ls-rows').addEventListener(t, lossSummary); });
+  $('ls-save').addEventListener('click', function(){
+    var p = lsPos, d = $('ls-date').value, items = lossItems().filter(function(it){ return it.type || it.raw; });
+    var total = items.reduce(function(s, it){ return s + (it.bottles || 0); }, 0);
+    var bad = items.filter(function(it){ return !it.type || !it.bottles; })[0];
+    var err = checkDate(d) || (!items.length ? 'กรุณาระบุสาเหตุและจำนวนขวด' : bad ? (!bad.type ? 'กรุณาเลือกสาเหตุให้ครบทุกแถว' : 'จำนวนขวดต้องเป็นจำนวนเต็มมากกว่า 0') :
+      total > p.bottles ? 'ขั้นนี้มีอยู่ ' + n(p.bottles) + ' ขวด — บันทึก ' + n(total) + ' ขวดไม่ได้' : '');
+    $('ls-error').textContent = err; if (err) return;
+    var btn = $('ls-save'); saving(btn, true);
+    sb.rpc('lab_record_loss', {p_email: me.email, p_bu: BU, p_lot: CUR.id, p_cycle: p.cycle, p_step: p.step, p_lost_on: d,
+      p_items: items.map(function(it){ return {type: it.type, bottles: it.bottles}; })}).then(function(r){
+      saving(btn, false, 'บันทึก');
+      if (r.error) throw r.error;
+      lsModal.hidden = true;
+      return afterSave('บันทึกขวดเสีย ' + n(r.data.total) + ' ขวดแล้ว' + (r.data.backdated ? ' (บันทึกย้อนหลัง)' : ''));
+    }).catch(function(e){ saving(btn, false, 'บันทึก'); $('ls-error').textContent = errText(e); });
+  });
+
+  // ---------- Modal: ส่งมอบ ----------
+  var dlModal = $('lab-dl-modal'), dlPos = null, dlDateReset = dateField($('dl-date'));
+  bindModal(dlModal);
+  // เลขตัวอย่าง — เลขจริงออกโดยฐานข้อมูลตอนบันทึก (DL-YYMM-NNN ตามเดือนของวันที่ส่งมอบ)
+  function dlPreview(){
+    var d = $('dl-date').value;
+    if (!d) { $('dl-no').value = ''; return; }
+    var pre = 'DL-' + d.slice(2, 4) + d.slice(5, 7) + '-', max = 0;
+    D.deliveries.forEach(function(x){ var m = /^DL-(\d{4})-(\d+)$/.exec(x.delivery_no || ''); if (m && 'DL-' + m[1] + '-' === pre) max = Math.max(max, +m[2]); });
+    var seq = String(max + 1); while (seq.length < 3) seq = '0' + seq;
+    $('dl-no').value = pre + seq;
+  }
+  $('dl-date').addEventListener('change', dlPreview); $('dl-date').addEventListener('input', dlPreview);
+  function openDeliver(p){
+    dlPos = p;
+    $('lab-dl-form').reset(); $('dl-error').textContent = '';
+    dlDateReset(); dlPreview();
+    dlModal.hidden = false; $('dl-bottles').focus();
+  }
+  $('dl-save').addEventListener('click', function(){
+    var p = dlPos, d = $('dl-date').value, b = intOf($('dl-bottles'));
+    var err = checkDate(d) || (!b ? 'จำนวนขวดที่ส่งต้องเป็นจำนวนเต็มมากกว่า 0' : b > p.bottles ? 'ขั้นนี้มีอยู่ ' + n(p.bottles) + ' ขวด' : '');
+    $('dl-error').textContent = err; if (err) return;
+    var btn = $('dl-save'); saving(btn, true);
+    sb.rpc('lab_deliver', {p_email: me.email, p_bu: BU, p_lot: CUR.id, p_cycle: p.cycle, p_step: p.step, p_sent_on: d, p_bottles: b}).then(function(r){
+      saving(btn, false, 'บันทึกการส่งมอบ');
+      if (r.error) throw r.error;
+      dlModal.hidden = true;
+      return afterSave('บันทึกการส่งมอบ ' + r.data.delivery_no + ' แล้ว' + (r.data.backdated ? ' (บันทึกย้อนหลัง)' : ''));
+    }).catch(function(e){ saving(btn, false, 'บันทึกการส่งมอบ'); $('dl-error').textContent = errText(e); });
+  });
 
   // ---------- Modal: สร้าง Lot ใหม่ ----------
   var modal = $('lab-new-modal');
@@ -221,6 +634,7 @@
       .sort(function(a, b){ return (a.th_name || a.sci_name).localeCompare(b.th_name || b.sci_name, 'th'); })
       .map(function(v){ return opt(v.code, (v.th_name ? v.th_name + ' — ' : '') + v.sci_name + ' (' + v.code + ')'); }).join('');
     $('ln-medium').innerHTML = opt('', '— ไม่ระบุ —') + D.media.map(function(m){ return opt(m.name, m.name); }).join('');
+    $('mv-medium').innerHTML = opt('', '— ไม่ระบุ —') + D.media.map(function(m){ return opt(m.name, m.name); }).join('');
   }
   function setTissue(v){
     tissue = v;

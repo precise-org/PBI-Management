@@ -2363,7 +2363,21 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   กัน race ด้วย advisory lock, เก็บ `backdated`/`created_at`, audit_log actor_kind `lab_email`; ทดสอบ local Postgres แล้ว) — **0009 รันแล้ว** — **ปิดการดึง Excel แล้ว (2026-10-08, ผู้ใช้สั่ง; `supabase/migrations/0010_disable_rnd_excel_sync.sql` รันบน Supabase จริงแล้ว):** `rnd_sync_apply` เปลี่ยนให้ raise ทุกครั้ง + ถอนสิทธิ์ทุก role (รวม service_role), ลบ cron ของ 0007 ถ้ามี (ตรวจแล้วไม่เคยมี/Edge Function ไม่เคย deploy) — ข้อมูลเดิมไม่ถูกแตะ (98 Lot) — `0007`/`functions/rnd-excel-sync` เหลือเป็นของเก่า ห้ามรัน — สถานะ Lot
   คำนวณในเครื่อง: ขั้นปัจจุบัน = `to_step` ของการย้ายขั้นล่าสุด (ไม่มีการย้าย = ขั้นที่ 1), คงเหลือ = ขวดหลังย้ายล่าสุด − ขวดเสีย − ส่งมอบหลังวันนั้น,
   เลยกำหนด = วันในขั้น > `PSL_PROCESS_PLAN.main.steps[ขั้น].days`, "ใน LAB" = ยังไม่ปิด Lot และยังมีขวด — แถวในตารางกดไป `#lot/<id>` (หน้ารายละเอียด
-  ชั่วคราว รอแบบจากผู้ใช้) — preview: https://claude.ai/artifact/La9TyrqgBppGB7z1Csyymb
+  ชั่วคราว รอแบบจากผู้ใช้ — ทำแล้ว ดูด้านล่าง) — preview: https://claude.ai/artifact/La9TyrqgBppGB7z1Csyymb
+  — **หน้ารายละเอียด Lot (`#lot/<id>`) + Modal ย้ายขั้น / บันทึกขวดเสีย / ส่งมอบ ตามภาพผู้ใช้ 4 ภาพ (2026-10-08, บน `lab-wip`):**
+  **ขวดของ Lot อยู่ได้หลายขั้นพร้อมกัน** — "ตำแหน่ง" = Cycle + ขั้น นับแบบสมุดบัญชี: ยอดยกมา + ขวดที่ได้จากการย้ายเข้า − ขวดที่นำมาย้ายออก −
+  ขวดเสีย − ส่งมอบ (ไม่นับตีกลับ) — `supabase/migrations/0012_lab_lot_actions.sql` (**ยังไม่รันบน Supabase จริง**): view `lab_lot_opening` =
+  ยอดยกมา (แถวเดิมจาก Excel ที่ไม่มี `created_at` พับเป็นตำแหน่งเดียวด้วยกติกาภาพรวมเดิม; Lot ใหม่ = ขวดเริ่มต้นที่ C0 ขั้นที่ 1), เพิ่มคอลัมน์
+  `to_cycle`/`good_size`/`new_size`/`created_at`/`backdated` ใน rnd_moves (+ `created_at`/`backdated` ใน losses/deliveries), RPC
+  `lab_move_step` (ย้ายเฉพาะไปขั้นถัดไปในห้อง LAB 1–9, 10A; 10A → 6 = Cycle +1), `lab_record_loss` (หลายสาเหตุ = หลายแถว, รายการสาเหตุเดียวกับ
+  แบบกรอก D3), `lab_deliver` (เลข `DL-YYMM-NNN` ตามเดือนวันที่ส่ง, สถานะ "รอ Production ยืนยันรับ") — ทุกตัวตรวจอีเมล/Lot ไม่ปิด/วันที่/ขวดพอ
+  (`lab_position_balance`, advisory lock ต่อ Lot) + audit_log — ทดสอบกับ local Postgres + ข้อมูลจริงแล้ว — หน้าเว็บ `lab/lab.js` คำนวณตำแหน่งด้วย
+  `ledger()` กติกาเดียวกัน (ภาพรวม LAB ใช้ด้วย: ขั้นตอนปัจจุบัน = ทุกขั้นที่มีขวด, สถานะ = ตำแหน่งที่เลยกำหนดมากสุด) — ชื่อขั้นอ่านสดจากผัง Main Process
+  (`stageNamesFrom`, fallback ชุดเดียวกับ report-rnd) — ปุ่มบนการ์ดตำแหน่ง: ย้ายไปขั้นถัดไป (มีขั้นให้ไป), ทำ Sub-Culture (ขั้น 5–9),
+  บันทึกขวดเสีย, ส่งมอบ (ขั้น 9 และ 10B ข้อมูลเดิม) — **"ทำ Sub-Culture" และ "ปิด Lot" ยังเป็นปุ่มเปล่า (toast "รอกำหนดการทำงาน")** และคอลัมน์
+  "ย้ายหน่อ (แยกเข้าขั้น)" ขึ้น "—" จนกว่าผู้ใช้จะกำหนด — แท็บ Log สร้างจากแถวข้อมูลของ Lot (แถวเดิม = "ข้อมูลเดิม" ไม่มีเวลาบันทึก) — `body.lab-page`
+  ยกเลิก max-width/padding ของ body ให้เต็มจอตามภาพ — preview เดิม (Version 2, ฐานข้อมูลจำลอง, อีเมลตัวอย่าง somchai.k@psl.co.th, Lot ตัวอย่าง
+  DA69-TH-B-090826-001 อยู่ 5 ตำแหน่ง)
 - **Report BU102 ▸ Operation ▸ แท็บ R&D แบบใหม่ขึ้นเว็บจริงแล้ว (2026-10-06):** แท็บ "ภาพรวม" (Progress) ถูกลบจาก Operation (เหลือ R&D |
   Production, R&D เป็นค่าเริ่มต้น) — Production ยังเป็นแบบเดิม (รอแบบ) — **โค้ด:** `BU102/report-rnd.js` (โหลดหลัง org-chart.js) render ทั้งแท็บ
   R&D: การ์ด 5 ใบ (Contamination/Multiplication/True-to-type/Rooting/ส่งมอบ), แท็บ ข้อมูลตามขั้นตอน/ตามสายพันธุ์ (ขั้น 1–9, 10A, 10B; ชื่อขั้นจาก
