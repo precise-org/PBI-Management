@@ -276,6 +276,14 @@
     b.slips.forEach(function(d){ var x = varietyName(d.lot_id); if (v.indexOf(x) < 0) v.push(x); });
     return esc(v.join(', '));
   }
+  // ตาราง Batch / ใบที่ตีกลับ — รูปแบบเดียวกับ "เส้นทางตามขั้นตอน / Log การบันทึก" ของหน้ารายละเอียด Lot (LAB): แท็บ + ตัวกรองนอกกล่อง + rev-table หัวเข้ม
+  $('pd-tabs').addEventListener('click', function(ev){
+    var b = ev.target.closest('.mini-tab'); if (!b) return;
+    [].forEach.call($('pd-tabs').querySelectorAll('.mini-tab'), function(x){
+      var on = x === b; x.setAttribute('aria-selected', on ? 'true' : 'false');
+      $(x.getAttribute('aria-controls')).hidden = !on;
+    });
+  });
   function renderBatches(){
     var q = $('pd-bq').value.trim().toLowerCase(), fv = $('pd-bf-variety').value, fm = $('pd-bf-month').value;
     var rows = BATCHES.filter(function(b){
@@ -287,18 +295,18 @@
       }
       return true;
     });
-    var real = BATCHES.filter(function(b){ return !b.legacy; }).length;
-    $('pd-batch-count').textContent = n(BATCHES.length) + ' รายการ';
-    $('pd-batch-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ' + (BATCHES.length > real ? ' · แถว "ข้อมูลเดิม" = ใบส่งมอบก่อนมีหน้านี้ (ถือว่ารับแล้ว ไม่มี Batch)' : '');
-    $('pd-batch-rows').innerHTML = rows.length ? rows.map(function(b){
+    $('pd-batch-tab').textContent = 'ตาราง Batch กล้าไผ่ (' + n(BATCHES.length) + ')';
+    var head = '<tr><th>รหัส Batch</th><th>วันที่รับ</th><th>ใบส่งมอบ / Lot</th><th>สายพันธุ์</th><th class="num">ขวดที่ส่ง</th>' +
+      '<th class="num">ขวดที่รับจริง</th><th class="num">เสียระหว่างรับ</th><th>ผู้รับ</th></tr>';
+    $('pd-batches-body').innerHTML = '<table class="rev-table lab-route-table"><thead>' + head + '</thead><tbody>' + (rows.length ? rows.map(function(b){
       var diff = b.sent - b.got;
-      var head = b.legacy ? '<span class="lab-note pd-legacy">ข้อมูลเดิม</span><span class="pd-sub">' + esc(b.slips[0].delivery_no) + '</span>'
-        : '<b>' + esc(b.id) + '</b>' + (b.batch.backdated ? ' <span class="adm-dirty">บันทึกย้อนหลัง</span>' : '');
+      var id = b.legacy ? 'ข้อมูลเดิม<span class="lab-note">' + esc(b.slips[0].delivery_no) + ' · ก่อนมีหน้านี้ ถือว่ารับแล้ว</span>'
+        : '<b>' + esc(b.id) + '</b>' + (b.batch.backdated ? '<span class="lab-note">บันทึกย้อนหลัง</span>' : '');
       return '<tr' + (b.legacy ? '' : ' class="lab-row" tabindex="0" data-batch="' + esc(b.id) + '" title="ดูรายละเอียด Batch"') + '>' +
-        '<td>' + head + '</td><td>' + dmy(b.received_on) + '</td><td>' + lotsText(b) + '</td><td>' + varietiesText(b) + '</td>' +
-        '<td class="num">' + n(b.sent) + '</td><td class="num"><b>' + n(b.got) + '</b>' + (diff > 0 ? '<span class="pd-sub is-fail">เสีย ' + n(diff) + '</span>' : '') + '</td>' +
-        '<td>' + esc(b.receiver || '—') + '</td></tr>';
-    }).join('') : '<tr><td colspan="7"><div class="adm-empty">' + (BATCHES.length ? 'ไม่พบ Batch ที่ตรงกับตัวกรอง' : 'ยังไม่มี Batch — เลือกใบส่งมอบด้านบนแล้วกด "รับเข้าเป็น Batch"') + '</div></td></tr>';
+        '<td>' + id + '</td><td>' + dmy(b.received_on) + '</td><td>' + lotsText(b) + '</td><td>' + varietiesText(b) + '</td>' +
+        '<td class="num big">' + n(b.sent) + '</td><td class="num big">' + n(b.got) + '</td><td class="num big">' + (diff > 0 ? '<span class="pd-sub is-fail">' + n(diff) + '</span>' : '—') + '</td>' +
+        '<td>' + esc(b.legacy ? '—' : (b.receiver || '—')) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="adm-empty">' + (BATCHES.length ? 'ไม่มีข้อมูลตามตัวกรอง' : 'ยังไม่มี Batch — เลือกใบส่งมอบด้านบนแล้วกด "รับเข้าเป็น Batch"') + '</div></td></tr>') + '</tbody></table>';
   }
   ['pd-bq', 'pd-bf-variety', 'pd-bf-month'].forEach(function(id){ $(id).addEventListener(id === 'pd-bq' ? 'input' : 'change', renderBatches); });
   function openBatchRow(ev){
@@ -306,15 +314,17 @@
     if (ev.type === 'keydown') { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); }
     location.hash = 'batch/' + encodeURIComponent(tr.getAttribute('data-batch'));
   }
-  $('pd-batch-rows').addEventListener('click', openBatchRow);
-  $('pd-batch-rows').addEventListener('keydown', openBatchRow);
+  $('pd-batches-body').addEventListener('click', openBatchRow);
+  $('pd-batches-body').addEventListener('keydown', openBatchRow);
   function renderRejects(){
-    $('pd-reject-count').textContent = n(REJ.length) + ' ใบ';
-    $('pd-reject-rows').innerHTML = REJ.length ? REJ.map(function(d){
+    $('pd-reject-tab').textContent = 'ใบที่ตีกลับ (' + n(REJ.length) + ')';
+    var head = '<tr><th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th>วันที่ตีกลับ</th>' +
+      '<th class="num">จำนวนขวด</th><th>เหตุผล</th><th>ผู้ตีกลับ</th></tr>';
+    $('pd-reject-body').innerHTML = '<table class="rev-table lab-route-table"><thead>' + head + '</thead><tbody>' + (REJ.length ? REJ.map(function(d){
       return '<tr><td><b>' + esc(d.delivery_no) + '</b></td><td>' + esc(d.lot_id) + '</td><td>' + esc(varietyName(d.lot_id)) + '</td>' +
-        '<td>' + posText(d) + '</td><td>' + dmy(d.sent_on) + '</td><td>' + dmy(d.received_on) + '</td><td class="num">' + n(d.sent_bottles) + '</td>' +
+        '<td>' + posText(d) + '</td><td>' + dmy(d.sent_on) + '</td><td>' + dmy(d.received_on) + '</td><td class="num big">' + n(d.sent_bottles) + '</td>' +
         '<td>' + esc(d.reject_reason || d.note || '—') + '</td><td>' + esc(d.receiver || '—') + '</td></tr>';
-    }).join('') : '<tr><td colspan="9"><div class="adm-empty">ยังไม่มีใบที่ตีกลับ</div></td></tr>';
+    }).join('') : '<tr><td colspan="9"><div class="adm-empty">ยังไม่มีใบที่ตีกลับ</div></td></tr>') + '</tbody></table>';
   }
 
   // ---------- รายละเอียด Batch ----------
