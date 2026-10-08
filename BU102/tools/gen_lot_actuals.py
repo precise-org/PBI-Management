@@ -14,7 +14,7 @@ Same formulas as the aggregates in actuals.js (so the unfiltered totals reproduc
             every Rooting row (stage 10B), and step 1 for lots never transferred that still have
             survivors — dead lots ("ตายหมด") and lots with no "ล่าสุด" row are left out
 Transfer/Rooting have no Type/Variety column — they join to the lot via Preparation ID."""
-import sys, json, datetime
+import sys, json, re, datetime
 import openpyxl
 
 def num(v):
@@ -28,6 +28,19 @@ def text(v):
     v = str(v).strip() if v is not None else ''
     return '' if v in ('-', 'None') else v
 
+
+def prep_id(r, H):
+    """Preparation ID of a starting-culture row. A few rows have a typo in that cell (e.g. the variety name
+    "Dendrocalamus asper" instead of the code) — then rebuild it the way the sheet builds every other ID:
+    Variety ID + start date (DDMMYY) + Lots, e.g. DA69-CN-S + 09/04/2026 + 006 -> DA69-CN-S-090426-006."""
+    pid = str(r[H['Preparation ID (PK)']] or '').strip()
+    if not pid or re.search(r'-\d{6}-\d+$', pid):
+        return pid
+    vid, d, lot = str(r[H['Variety ID (FK)']] or '').strip(), r[H['Days']], str(r[H['Lots']] or '').strip()
+    if vid and lot and isinstance(d, (datetime.date, datetime.datetime)):
+        return '%s-%s-%s' % (vid, d.strftime('%d%m%y'), lot)
+    return pid
+
 def sheet(wb, name):
     # the source file renamed some sheets over time (e.g. "การเพาะเลี้ยงเริ่มต้น(ขั้นที่1)") -> match by prefix
     if name not in wb.sheetnames:
@@ -39,7 +52,7 @@ wb = openpyxl.load_workbook(sys.argv[1], read_only=True, data_only=True)
 H, rows = sheet(wb, 'การเพาะเลี้ยงเริ่มต้น')
 lots = {}
 for r in rows:
-    pid, typ = r[H['Preparation ID (PK)']], r[H['Type']]
+    pid, typ = prep_id(r, H), r[H['Type']]
     if not pid or typ not in ('Brance', 'Seed'):
         continue
     L = lots.setdefault(pid, {'id': pid, 'v': (r[H['Variety']] or '').strip(), 'th': (r[H['Thai name']] or '').strip(),

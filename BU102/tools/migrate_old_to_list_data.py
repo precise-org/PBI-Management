@@ -57,6 +57,19 @@ def step(v):
     return str(v).strip().upper()
 
 
+
+def prep_id(r, H):
+    """Preparation ID of a starting-culture row. A few rows have a typo in that cell (e.g. the variety name
+    "Dendrocalamus asper" instead of the code) — then rebuild it the way the sheet builds every other ID:
+    Variety ID + start date (DDMMYY) + Lots, e.g. DA69-CN-S + 09/04/2026 + 006 -> DA69-CN-S-090426-006."""
+    pid = str(r[H['Preparation ID (PK)']] or '').strip()
+    if not pid or re.search(r'-\d{6}-\d+$', pid):
+        return pid
+    vid, d, lot = str(r[H['Variety ID (FK)']] or '').strip(), r[H['Days']], str(r[H['Lots']] or '').strip()
+    if vid and lot and isinstance(d, (datetime.date, datetime.datetime)):
+        return '%s-%s-%s' % (vid, d.strftime('%d%m%y'), lot)
+    return pid
+
 def sheet(wb, name):
     # the source file renamed some sheets over time (e.g. "การเพาะเลี้ยงเริ่มต้น(ขั้นที่1)") -> match by prefix
     if name not in wb.sheetnames:
@@ -80,7 +93,7 @@ H, rows = sheet(src, 'การเพาะเลี้ยงเริ่มต�
 lots = collections.OrderedDict()
 unknown_var = set()
 for r in rows:
-    pid, typ = r[H['Preparation ID (PK)']], r[H['Type']]
+    pid, typ = prep_id(r, H), r[H['Type']]
     if not pid or typ not in TYPE:
         continue
     sci = text(r[H['Variety']])
