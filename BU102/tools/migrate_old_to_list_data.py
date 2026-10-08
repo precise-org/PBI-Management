@@ -171,6 +171,27 @@ for r in sorted(rows, key=lambda r: (str(r[R['Preparation ID (PK)']] or ''), day
 
 for pid, (d, st) in dead.items():
     D7.append([pid, d, st, 'ไม่สำเร็จ - ตายทั้งหมด', 0, WHO, NOTE + ': แถวสถานะ "ตายหมด"'])
+
+# never moved past step 1 although step 1 (STEP1_DAYS days in the process chart) ran out before the last date of
+# the file -> nothing was transferred, so the lot died at step 1 (user decision 2026-10-08). The file has no death
+# date: use the step-1 due date. KNOWN_DEAD = lots exactly at the limit that the old "First generation" sheet
+# (v2 file, since deleted) marked "All Died".
+STEP1_DAYS = 45
+KNOWN_DEAD = {'DG69-CN-S-040826-010'}
+today = datetime.date.today()
+seen = [L['date'] for L in lots.values() if L['date']] + [r[2] for r in D2 + D3 if isinstance(r[2], datetime.date)]
+cutoff = max(d for d in seen if d <= today)
+for L in lots.values():
+    pid = L['id']
+    if pid in dead or moved[pid] or L['surv'] <= 0 or not L['date']:
+        continue
+    if (cutoff - L['date']).days > STEP1_DAYS or pid in KNOWN_DEAD:
+        due = min(L['date'] + datetime.timedelta(days=STEP1_DAYS), cutoff)
+        left = intish(max(L['qty'] - L['cont'], 0))
+        why = NOTE + ': ไม่มีการย้ายขั้นหลังครบกำหนดขั้นที่ 1 (%d วัน) — ถือว่าตายหมด ใช้วันครบกำหนดเป็นวันที่' % STEP1_DAYS
+        if left:
+            D3.append([pid, 'C0', due, '1', 'ตาย / สีน้ำตาล', left, None, WHO, why])
+        D7.append([pid, due, '1', 'ไม่สำเร็จ - ตายทั้งหมด', 0, WHO, why])
 for L in lots.values():
     # never moved and nothing survived step 1 -> lost at step 1
     if L['id'] not in dead and not moved[L['id']] and L['surv'] <= 0:

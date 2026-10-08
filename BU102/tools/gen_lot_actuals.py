@@ -94,10 +94,21 @@ for r in rows:
     if num(r[R['After (Bot.)']]) > 0:
         L['pos'].append(['10B', dept, num(r[R['After (Bot.)']]), d, text(r[R['Rooting Media']]), dlv])
 
+# never transferred although step 1 (STEP1_DAYS days) ran out before the last date of the file -> died at step 1
+# (user decision 2026-10-08, same rule as migrate_old_to_list_data.py; KNOWN_DEAD = "All Died" in the old
+# "First generation" sheet while exactly at the limit)
+STEP1_DAYS = 45
+KNOWN_DEAD = {'DG69-CN-S-040826-010'}
+_today = datetime.date.today().isoformat()   # dates here are ISO strings
+_seen = [L['dt'] for L in lots.values() if L['dt']] + [p[3] for L in lots.values() for p in L['pos'] if p[3]]
+CUTOFF = datetime.date.fromisoformat(max(d for d in _seen if d <= _today))
 for L in lots.values():
     # never transferred and still alive -> still at step 1 (initial culture, R&D)
     if not L['_tr'] and not L['pos'] and L['sv'] > 0:
-        L['pos'].append(['1', 'rd', L['sv'], L['dt'], L['md'], 0])
+        if L['dt'] and ((CUTOFF - datetime.date.fromisoformat(L['dt'])).days > STEP1_DAYS or L['id'] in KNOWN_DEAD):
+            L['d'] += L['sv']; L['_dead'] = 1
+        else:
+            L['pos'].append(['1', 'rd', L['sv'], L['dt'], L['md'], 0])
 
 def clean(L):
     for k in ('s', 'ic', 'h', 'tc', 'd', 'dl', 'sv'):
