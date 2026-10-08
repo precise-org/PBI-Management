@@ -494,6 +494,8 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 .btn:hover{border-color:var(--ink-soft);}
 .btn-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
 .btn-primary:hover{filter:brightness(1.1); border-color:var(--brand);}
+/* ปุ่มที่กดไม่ได้ (disabled) — ใช้ร่วมทุกหน้า */
+.btn:disabled, .btn:disabled:hover{background:var(--surface-2); border-color:var(--line); color:var(--ink-soft); cursor:not-allowed; filter:none; opacity:1;}
 .btn-ghost-danger{color:#9B2C2C; border-color:transparent; background:none;}
 .btn-ghost-danger:hover{background:#FBEAEA; border-color:transparent;}
 .doc-icon{width:12px; height:12px; flex:none;}
@@ -1876,3 +1878,5 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .pd-recv-row input{width:100%; min-width:0;}
 @media (max-width:600px){ .pd-recv-head, .pd-recv-row{grid-template-columns:minmax(0, 1fr) 48px 88px;} }
 .pd-batch-src{margin-top:18px;}
+.pd-head-actions{display:flex; align-items:center; gap:12px; flex:none;}
+@media (max-width:760px){ .rr-panel-head:has(.pd-head-actions){flex-direction:column;} .pd-head-actions{flex-wrap:wrap;} }

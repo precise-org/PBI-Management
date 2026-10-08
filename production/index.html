@@ -35,9 +35,6 @@
           <h1 class="org-page-title">ภาพรวม Production</h1>
           <p class="lab-who">ผู้บันทึก: <b id="pd-who-name"></b> <span id="pd-who-email"></span> · <button type="button" class="adm-link" id="pd-switch-btn">เปลี่ยนอีเมล</button></p>
         </div>
-        <button type="button" class="btn btn-primary lab-head-btn" id="pd-receive-btn" disabled>
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">รับเข้าเป็น Batch</span>
-        </button>
       </header>
 
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-stats"></div>
@@ -49,7 +46,12 @@
             <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D รอตรวจรับ</h2>
             <p class="rr-panel-sub">ติ๊กเลือกใบที่ตรวจแล้ว (เลือกได้หลายใบ ข้าม Lot ได้) แล้วกด "รับเข้าเป็น Batch" — ใบที่ไม่รับให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
           </div>
-          <span class="rr-panel-chip" id="pd-pending-count"></span>
+          <div class="pd-head-actions">
+            <span class="rr-panel-chip" id="pd-pending-count"></span>
+            <button type="button" class="btn btn-primary lab-head-btn pd-receive-btn" id="pd-receive-btn" disabled>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">รับเข้าเป็น Batch</span>
+        </button>
+          </div>
         </div>
         <div class="rr-panel-filters">
           <label class="lab-search">
