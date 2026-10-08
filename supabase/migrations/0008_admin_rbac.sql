@@ -309,6 +309,16 @@ revoke all on function public.admin_set_user(uuid, text, boolean, uuid[]) from p
 revoke all on function public.admin_save_role(uuid, text, jsonb) from public;
 revoke all on function public.admin_delete_role(uuid) from public;
 revoke all on function public.admin_save_lab_staff(text, text, text, text, boolean) from public;
+-- Supabase ให้สิทธิ์ execute กับ anon/authenticated อัตโนมัติ (default privileges) — revoke from public อย่างเดียวไม่พอ
+revoke all on function public.admin_log(text, text, text) from anon, authenticated;
+revoke all on function public.admin_assert_manager() from anon, authenticated;
+revoke all on function public.admin_assert_has_manager() from anon, authenticated;
+revoke all on function public.admin_perm_label(text, text) from public, anon, authenticated;
+revoke all on function public.admin_list_users() from anon;
+revoke all on function public.admin_set_user(uuid, text, boolean, uuid[]) from anon;
+revoke all on function public.admin_save_role(uuid, text, jsonb) from anon;
+revoke all on function public.admin_delete_role(uuid) from anon;
+revoke all on function public.admin_save_lab_staff(text, text, text, text, boolean) from anon;
 grant execute on function public.has_perm(text, text) to authenticated;
 grant execute on function public.my_permissions() to authenticated;
 grant execute on function public.admin_list_users() to authenticated;

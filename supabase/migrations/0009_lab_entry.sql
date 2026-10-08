@@ -28,7 +28,7 @@ returns text language sql stable security definer set search_path = '' as $$
                      where ur.user_id = u.id and rp.perm = 'lab_entry' and rp.bu in (p_bu, '*'))
       limit 1));
 $$;
-revoke all on function public.lab_resolve_email(text, text) from public;
+revoke all on function public.lab_resolve_email(text, text) from public, anon, authenticated;
 
 -- ---------- หน้า /lab/ เรียกตอนกรอกอีเมลเข้า: คืนชื่อผู้บันทึก หรือ error ----------
 create or replace function public.lab_check_email(p_email text, p_bu text default 'BU102')
