@@ -2351,7 +2351,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `.stat-tile.rr-sum-tile`, ตาราง = `.rr-panel`/`.rr-data-table`, ฟอร์ม = `.adm-field`, modal = `.modal-*`), `supabase/migrations/0009_lab_entry.sql`
   (`lab_check_email` ด่านอีเมล + `lab_create_lot` ออกรหัส `[สายพันธุ์]-[แหล่งที่มา]-[B|S]-[DDMMYY]-[ลำดับ]` ลำดับวิ่งต่อตาม สายพันธุ์+แหล่งที่มา,
   กัน race ด้วย advisory lock, เก็บ `backdated`/`created_at`, audit_log actor_kind `lab_email`; ทดสอบ local Postgres แล้ว) — **ยังไม่ได้รัน 0009**
-  (ต้องรัน 0008 ก่อน) — **ต้องปิดการดึง Excel (`rnd_sync_apply` ลบแล้วโหลดใหม่ทั้งชุด) ก่อนเปิดใช้ ไม่งั้น Lot ที่สร้างจากเว็บหาย** — สถานะ Lot
+  (ต้องรัน 0008 ก่อน) — **ปิดการดึง Excel แล้ว (2026-10-08, ผู้ใช้สั่ง; `supabase/migrations/0010_disable_rnd_excel_sync.sql` รันบน Supabase จริงแล้ว):** `rnd_sync_apply` เปลี่ยนให้ raise ทุกครั้ง + ถอนสิทธิ์ทุก role (รวม service_role), ลบ cron ของ 0007 ถ้ามี (ตรวจแล้วไม่เคยมี/Edge Function ไม่เคย deploy) — ข้อมูลเดิมไม่ถูกแตะ (98 Lot) — `0007`/`functions/rnd-excel-sync` เหลือเป็นของเก่า ห้ามรัน — สถานะ Lot
   คำนวณในเครื่อง: ขั้นปัจจุบัน = `to_step` ของการย้ายขั้นล่าสุด (ไม่มีการย้าย = ขั้นที่ 1), คงเหลือ = ขวดหลังย้ายล่าสุด − ขวดเสีย − ส่งมอบหลังวันนั้น,
   เลยกำหนด = วันในขั้น > `PSL_PROCESS_PLAN.main.steps[ขั้น].days`, "ใน LAB" = ยังไม่ปิด Lot และยังมีขวด — แถวในตารางกดไป `#lot/<id>` (หน้ารายละเอียด
   ชั่วคราว รอแบบจากผู้ใช้) — preview: https://claude.ai/artifact/La9TyrqgBppGB7z1Csyymb
