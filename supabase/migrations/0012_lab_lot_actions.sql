@@ -8,8 +8,14 @@
 --   ขวด = ขวดหลังย้ายเดิมครั้งล่าสุด (หรือขวดเริ่มต้น) − ขวดเสีย/ส่งมอบเดิมหลังวันนั้น
 --   Lot ที่สร้างจากหน้า LAB ไม่มีแถวเดิม → ยอดยกมา = ขวดเริ่มต้นที่ขั้นที่ 1, Cycle C0
 -- แถวที่บันทึกจากหน้า LAB มี created_at เสมอ (และ backdated เมื่อวันที่อ้างอิงไม่ใช่วันนี้)
+--
+-- ขั้นที่ 9 ไม่มี "ย้ายไปขั้นถัดไป" — ทางออกคือ ส่งมอบ หรือ "ทำ Sub-Culture" (เป็นต้นแม่พันธุ์ วนกลับขั้นที่ 6 ของ Cycle ถัดไป,
+--   สูงสุด C3 ตามผังกระบวนการ) — 10A (คัดแม่พันธุ์) มีเฉพาะในข้อมูลเดิม ย้ายต่อได้แบบเดียวกัน
+-- ปิด Lot: อัตโนมัติเมื่อขวดคงเหลือทั้ง Lot เป็น 0 — ผลตามรายการที่ทำให้ขวดหมด: ส่งมอบ = "สำเร็จ - ส่งมอบ/ออกนอก LAB ครบ",
+--   ขวดเสีย = "ไม่สำเร็จ - ปนเปื้อนทั้งหมด" (ถ้าครั้งนั้นปนเปื้อน ≥ ครึ่ง) หรือ "ไม่สำเร็จ - ตายทั้งหมด"
+--   — ยกเลิก Lot ที่ยังมีขวดต้องเลือกเหตุผลเอง (lab_close_lot)
 
-alter table public.rnd_moves      add column if not exists to_cycle   text;          -- null = Cycle เดียวกับต้นทาง (ต่างกันเฉพาะ 10A → 6)
+alter table public.rnd_moves      add column if not exists to_cycle   text;          -- null = Cycle เดียวกับต้นทาง (ต่างกันเฉพาะ 9/10A → 6)
 alter table public.rnd_moves      add column if not exists good_size  text;
 alter table public.rnd_moves      add column if not exists new_size   text;
 alter table public.rnd_moves      add column if not exists created_at timestamptz;
@@ -18,6 +24,8 @@ alter table public.rnd_losses     add column if not exists created_at timestampt
 alter table public.rnd_losses     add column if not exists backdated  boolean not null default false;
 alter table public.rnd_deliveries add column if not exists created_at timestamptz;
 alter table public.rnd_deliveries add column if not exists backdated  boolean not null default false;
+alter table public.rnd_closures   add column if not exists created_at timestamptz;
+alter table public.rnd_closures   add column if not exists auto       boolean not null default false;
 
 -- ---------- ยอดยกมาของทุก Lot (หน้าเว็บอ่านได้ — ตารางต้นทางเป็น public read อยู่แล้ว) ----------
 create or replace view public.lab_lot_opening with (security_invoker = true) as
@@ -69,6 +77,33 @@ returns numeric language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.lab_position_balance(text, text, text) from public, anon, authenticated;
 
+-- ขวดคงเหลือทั้ง Lot (ทุกตำแหน่งรวมกัน)
+create or replace function public.lab_lot_balance(p_lot text)
+returns numeric language sql stable security definer set search_path = '' as $$
+  select coalesce((select sum(o.bottles) from public.lab_lot_opening o where o.lot_id = p_lot), 0)
+       + coalesce((select sum(m.new_bottles) - sum(m.good_bottles) from public.rnd_moves m
+                    where m.lot_id = p_lot and m.created_at is not null), 0)
+       - coalesce((select sum(x.bottles) from public.rnd_losses x where x.lot_id = p_lot and x.created_at is not null), 0)
+       - coalesce((select sum(d.sent_bottles) from public.rnd_deliveries d
+                    where d.lot_id = p_lot and d.created_at is not null and d.status <> 'ตีกลับ'), 0);
+$$;
+revoke all on function public.lab_lot_balance(text) from public, anon, authenticated;
+
+-- เรียกท้าย lab_record_loss / lab_deliver: ขวดทั้ง Lot หมด → ปิด Lot อัตโนมัติด้วยผล p_result (คืน result หรือ null ถ้ายังไม่หมด)
+create or replace function public.lab_auto_close(p_email text, p_lot text, p_on date, p_step text, p_result text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_result text := p_result;
+begin
+  if public.lab_lot_balance(p_lot) > 0 or exists (select 1 from public.rnd_closures where lot_id = p_lot) then return null; end if;
+  insert into public.rnd_closures (lot_id, closed_on, last_step, result, remaining, approver, note, created_at, auto)
+  values (p_lot, p_on, p_step, v_result, 0, 'ระบบ (ปิดอัตโนมัติ)', 'ขวดคงเหลือทั้ง Lot เป็น 0', now(), true);
+  insert into public.audit_log (actor_email, actor_kind, category, action, target, detail)
+  values (p_email, 'lab_email', 'lab', 'ปิด Lot อัตโนมัติ', p_lot, v_result || ' · ' || to_char(p_on, 'DD/MM/YYYY'));
+  return v_result;
+end;
+$$;
+revoke all on function public.lab_auto_close(text, text, date, text, text) from public, anon, authenticated;
+
 -- ---------- ตรวจร่วมของทุก action: อีเมล, Lot, วันที่, ขวดพอ — คืนชื่อผู้บันทึก ----------
 create or replace function public.lab_assert_action(p_email text, p_bu text, p_lot text, p_cycle text, p_step text,
                                                     p_on date, p_need numeric)
@@ -100,7 +135,8 @@ $$;
 revoke all on function public.lab_assert_action(text, text, text, text, text, date, numeric) from public, anon, authenticated;
 
 -- ---------- ย้ายขั้น ----------
--- ขั้นปลายทาง: ขั้นในห้อง LAB (1–9, 10A) — ย้ายจาก 10A ไปขั้นที่ 6 = วนรอบถัดไป (Cycle +1)
+-- ปกติย้ายไปขั้นถัดไปในห้อง LAB (1–9) — จากขั้นที่ 9 (หรือ 10A ข้อมูลเดิม) ไปได้ที่เดียวคือขั้นที่ 6 ของ Cycle ถัดไป
+-- ("ทำ Sub-Culture" = เป็นต้นแม่พันธุ์วนลูป) ไม่เกิน C3
 create or replace function public.lab_move_step(
   p_email text, p_bu text, p_lot text, p_cycle text, p_from_step text, p_to_step text, p_moved_on date,
   p_good int, p_good_size text, p_new int, p_new_size text, p_medium text
@@ -108,12 +144,13 @@ create or replace function public.lab_move_step(
 declare
   v_name text; v_email text := lower(btrim(p_email)); v_to_cycle text; v_back boolean;
   v_today date := (now() at time zone 'Asia/Bangkok')::date;
-  v_order text[] := array['1','2','3','4','5','6','7','8','9','10A'];
+  v_order text[] := array['1','2','3','4','5','6','7','8','9'];
 begin
   v_name := public.lab_assert_action(v_email, p_bu, p_lot, p_cycle, p_from_step, p_moved_on, p_good);
   if p_to_step is null or not (p_to_step = any(v_order)) then raise exception 'ขั้นปลายทางไม่ถูกต้อง'; end if;
-  if p_from_step = '10A' then
-    if p_to_step <> '6' then raise exception 'จากขั้นที่ 10 ย้ายได้เฉพาะกลับไปขั้นที่ 6 (รอบถัดไป)'; end if;
+  if p_from_step in ('9', '10A') then
+    if p_to_step <> '6' then raise exception 'จากขั้นที่ % ทำได้เฉพาะ Sub-Culture กลับไปขั้นที่ 6 (Cycle ถัดไป)', p_from_step; end if;
+    if substring(p_cycle from 2)::int >= 3 then raise exception 'Cycle % เป็นรอบสุดท้ายแล้ว — วนกลับขั้นที่ 6 อีกไม่ได้', p_cycle; end if;
     v_to_cycle := 'C' || (substring(p_cycle from 2)::int + 1);
   elsif p_from_step is not null and p_from_step = any(v_order)
         and array_position(v_order, p_to_step) <= array_position(v_order, p_from_step) then
@@ -178,7 +215,9 @@ begin
           format('%s ขั้น %s · %s · รวม %s ขวด (%s)%s', p_cycle, coalesce(p_step, '?'), to_char(p_lost_on, 'DD/MM/YYYY'), v_total,
                  (select string_agg(x.type || ' ' || x.bottles, ', ') from jsonb_to_recordset(p_items) as x(type text, bottles numeric)),
                  case when v_back then ' · บันทึกย้อนหลัง' else '' end));
-  return jsonb_build_object('total', v_total, 'contamination', v_contam, 'backdated', v_back);
+  return jsonb_build_object('total', v_total, 'contamination', v_contam, 'backdated', v_back,
+                            'closed', public.lab_auto_close(v_email, p_lot, p_lost_on, p_cycle || ' ขั้น ' || coalesce(p_step, '?'),
+                              case when v_contam * 2 >= v_total then 'ไม่สำเร็จ - ปนเปื้อนทั้งหมด' else 'ไม่สำเร็จ - ตายทั้งหมด' end));
 end;
 $$;
 
@@ -207,13 +246,57 @@ begin
   values (v_email, 'lab_email', 'lab', 'ส่งมอบ', p_lot,
           format('%s · %s ขั้น %s · %s ขวด · %s%s', v_no, p_cycle, coalesce(p_step, '?'), p_bottles,
                  to_char(p_sent_on, 'DD/MM/YYYY'), case when v_back then ' · บันทึกย้อนหลัง' else '' end));
-  return jsonb_build_object('delivery_no', v_no, 'backdated', v_back);
+  return jsonb_build_object('delivery_no', v_no, 'backdated', v_back,
+                            'closed', public.lab_auto_close(v_email, p_lot, p_sent_on, p_cycle || ' ขั้น ' || coalesce(p_step, '?'),
+                              'สำเร็จ - ส่งมอบ/ออกนอก LAB ครบ'));
+end;
+$$;
+
+-- ---------- ปิด Lot (ยกเลิก Lot ที่ยังมีขวด — ต้องเลือกเหตุผล) ----------
+create or replace function public.lab_close_lot(
+  p_email text, p_bu text, p_lot text, p_closed_on date, p_result text, p_approver text, p_note text
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_name text; v_email text := lower(btrim(p_email)); v_start date; v_left numeric; v_steps text;
+  v_today date := (now() at time zone 'Asia/Bangkok')::date;
+begin
+  v_name := public.lab_resolve_email(v_email, p_bu);
+  if v_name is null then raise exception 'อีเมลนี้ไม่มีสิทธิ์กรอกข้อมูล LAB'; end if;
+  if p_bu <> 'BU102' then raise exception 'BU นี้ยังไม่มีข้อมูล LAB'; end if;
+  select start_date into v_start from public.rnd_lots where lot_id = p_lot;
+  if not found then raise exception 'ไม่พบ Lot %', coalesce(p_lot, ''); end if;
+  perform pg_advisory_xact_lock(hashtext('rnd_lot:' || p_lot));
+  if exists (select 1 from public.rnd_closures where lot_id = p_lot) then raise exception 'Lot นี้ปิดแล้ว'; end if;
+  if p_closed_on is null then raise exception 'กรุณาระบุวันที่ปิด Lot'; end if;
+  if p_closed_on > v_today then raise exception 'วันที่ต้องไม่เกินวันนี้'; end if;
+  if p_closed_on < v_start then raise exception 'วันที่ต้องไม่ก่อนวันเริ่มเพาะของ Lot (%)', to_char(v_start, 'DD/MM/YYYY'); end if;
+  if p_result is null or p_result not in ('ไม่สำเร็จ - ไม่ตรงพันธุ์', 'ยุติโดยหัวหน้างาน', 'อื่นๆ (ระบุในหมายเหตุ)') then
+    raise exception 'กรุณาเลือกเหตุผลที่ปิด Lot';
+  end if;
+  if nullif(btrim(p_approver), '') is null then raise exception 'กรุณาระบุผู้อนุมัติ'; end if;
+  if p_result like 'อื่นๆ%' and nullif(btrim(p_note), '') is null then raise exception 'กรุณาระบุเหตุผลในหมายเหตุ'; end if;
+  v_left := public.lab_lot_balance(p_lot);
+  -- ตำแหน่งที่ยังมีขวดตอนปิด เช่น "C0 ขั้น 1, C1 ขั้น 6"
+  select string_agg(k.cycle || ' ขั้น ' || coalesce(k.step, '?'), ', ' order by k.cycle, k.step) into v_steps
+    from (select o.cycle, o.step from public.lab_lot_opening o where o.lot_id = p_lot
+          union select coalesce(m.to_cycle, m.cycle), m.to_step from public.rnd_moves m where m.lot_id = p_lot and m.created_at is not null) k
+   where public.lab_position_balance(p_lot, k.cycle, k.step) > 0;
+
+  insert into public.rnd_closures (lot_id, closed_on, last_step, result, remaining, approver, note, created_at, auto)
+  values (p_lot, p_closed_on, v_steps, p_result, v_left, btrim(p_approver), nullif(btrim(p_note), ''), now(), false);
+  insert into public.audit_log (actor_email, actor_kind, category, action, target, detail)
+  values (v_email, 'lab_email', 'lab', 'ปิด Lot', p_lot,
+          format('%s · %s · คงเหลือ %s ขวด · ผู้อนุมัติ %s%s%s', p_result, to_char(p_closed_on, 'DD/MM/YYYY'), v_left, btrim(p_approver),
+                 coalesce(' · ' || nullif(btrim(p_note), ''), ''), case when p_closed_on <> v_today then ' · บันทึกย้อนหลัง' else '' end));
+  return jsonb_build_object('result', p_result, 'remaining', v_left);
 end;
 $$;
 
 revoke all on function public.lab_move_step(text, text, text, text, text, text, date, int, text, int, text, text) from public;
 revoke all on function public.lab_record_loss(text, text, text, text, text, date, jsonb) from public;
 revoke all on function public.lab_deliver(text, text, text, text, text, date, int) from public;
+revoke all on function public.lab_close_lot(text, text, text, date, text, text, text) from public;
+grant execute on function public.lab_close_lot(text, text, text, date, text, text, text) to anon, authenticated;
 grant execute on function public.lab_move_step(text, text, text, text, text, text, date, int, text, int, text, text) to anon, authenticated;
 grant execute on function public.lab_record_loss(text, text, text, text, text, date, jsonb) to anon, authenticated;
 grant execute on function public.lab_deliver(text, text, text, text, text, date, int) to anon, authenticated;

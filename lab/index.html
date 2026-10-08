@@ -256,6 +256,41 @@
   </div>
 </div>
 
+<!-- Modal: ปิด Lot (ยกเลิก Lot ที่ยังมีขวด — ตายหมด/ส่งมอบหมด ระบบปิดให้อัตโนมัติ) -->
+<div class="modal-overlay" id="lab-close-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-close-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-close-title">ปิด Lot</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-close-form" novalidate>
+      <label class="adm-field">
+        <span>วันที่ปิด Lot <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="cl-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>เหตุผลที่ปิด Lot <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="cl-result"></select>
+      </label>
+      <label class="adm-field">
+        <span>ผู้อนุมัติ <i class="lab-req">*</i></span>
+        <input type="text" id="cl-approver" placeholder="เช่น หัวหน้า R&amp;D" autocomplete="off">
+      </label>
+      <label class="adm-field">
+        <span>หมายเหตุ <i class="lab-req" id="cl-note-req" hidden>*</i></span>
+        <input type="text" id="cl-note" autocomplete="off">
+      </label>
+      <div class="lab-code-box">
+        <b id="cl-summary"></b>
+        <span>Lot ที่ขวดเสียหมดหรือส่งมอบหมด ระบบปิดให้อัตโนมัติ — ปุ่มนี้ใช้ยกเลิก Lot ที่ยังมีขวดอยู่</span>
+      </div>
+      <div class="adm-error lab-span" id="cl-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="cl-save">ปิด Lot</button></div>
+  </div>
+</div>
+
 <div class="adm-toast" id="lab-toast" role="status" aria-live="polite" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
