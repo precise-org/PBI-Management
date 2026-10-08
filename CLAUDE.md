@@ -2384,6 +2384,21 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   → `lab_close_lot` เก็บขวดคงเหลือ + ตำแหน่งที่ยังมีขวดใน `last_step` — คอลัมน์ "ย้ายหน่อ (แยกเข้าขั้น)" ถูกลบออกจากตารางเส้นทางแล้ว (ผู้ใช้: ไม่มีการย้ายหน่อ — การย้ายคือเอาทั้งขวดไปเปลี่ยนขวดใหม่เสมอ) — แท็บ Log สร้างจากแถวข้อมูลของ Lot (แถวเดิม = "ข้อมูลเดิม" ไม่มีเวลาบันทึก) — `body.lab-page`
   ยกเลิก max-width/padding ของ body ให้เต็มจอตามภาพ — preview เดิม (Version 2, ฐานข้อมูลจำลอง, อีเมลตัวอย่าง somchai.k@psl.co.th, Lot ตัวอย่าง
   DA69-TH-B-090826-001 อยู่ 5 ตำแหน่ง)
+  — **หน้า Production (`/production/`) ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch (2026-10-08, บน branch `prod-wip` — ยังไม่ขึ้นเว็บ/ยังไม่รัน 0013
+  บน Supabase จริง รอผู้ใช้สั่ง)** — ผู้ใช้เลือก: (1) ลิงก์แยก `/production/` ดีไซน์/component เดียวกับ `/lab/` เข้าด้วยอีเมลอย่างเดียว (2) ติ๊กเลือก
+  ใบส่งมอบที่ "รอ Production ยืนยันรับ" ได้หลายใบ (ข้าม Lot ได้) แล้วรับเข้าเป็น Batch เดียว — Batch จำว่ามาจากใบ/Lot ไหน (3) ใส่จำนวนรับจริงต่อใบ
+  (≤ ที่ส่ง) ส่วนต่าง = ของเสียตอนรับ ไม่คืน R&D / ตีกลับทั้งใบพร้อมเหตุผล → ขวดกลับไปตำแหน่งเดิมของ Lot เอง (ledger 0012 ไม่นับใบ 'ตีกลับ'),
+  Lot ที่ระบบปิดอัตโนมัติไปแล้ว (`rnd_closures.auto`) ถูกเปิดกลับ, Lot ที่ปิดด้วยมือยังปิด — `supabase/migrations/0013_production_receive.sql`:
+  สิทธิ์ใหม่ `prod_entry` ("กรอกข้อมูล Production", BU102 เท่านั้นใน matrix), `lab_staff.teams text[]` ('lab'/'prod', 1 คนติ๊กได้ทั้งสองทีม —
+  `lab_resolve_email` เช็ค 'lab' ด้วยแล้ว), `prod_resolve_email` (internal), `admin_save_lab_staff` เพิ่ม `p_teams` (default null = คงเดิม/ใหม่ = lab),
+  audit category ใหม่ `'production'`, ตาราง `prod_batches` (`PB-YYMM-NNN` ตามเดือนวันที่รับ, public read), `rnd_deliveries` + `batch_id`/`reviewed_at`/
+  `reject_reason`, RPC `prod_check_email`/`prod_receive(email, bu, received_on, items[{delivery_no, lot_id, received}], note)`/
+  `prod_reject(email, bu, delivery_no, lot, on, reason)` (lock `rnd_delivery_review`) — ทดสอบ local Postgres แล้ว (สิทธิ์ anon ตรวจแล้ว) — หน้าเว็บ
+  `production/index.html` + `production.js` (+ CSS `pd-*` layout เท่านั้น): การ์ด 4 ใบ (รอตรวจรับ/รับเข้าเดือนนี้/Batch ทั้งหมด/เสียระหว่างรับ),
+  ตารางใบรอรับ (checkbox + ปุ่ม "ตีกลับ"), แท็บ "ตาราง Batch กล้าไผ่" / "ใบที่ตีกลับ", หน้ารายละเอียด `#batch/<id>` — ใบส่งมอบเดิม 13 ใบ (รับแล้วแต่ไม่มี Batch)
+  แสดงเป็นแถว "ข้อมูลเดิม" ไม่สร้าง Batch ย้อนหลัง — หน้า Admin: เมนู "เจ้าหน้าที่ LAB / Production" มีคอลัมน์/ตัวกรอง/ช่องติ๊ก "ทีม", ประวัติมีประเภท
+  "ข้อมูล Production" (admin.js อ่าน `lab_staff.teams` → ต้องรัน 0013 ก่อน merge ขึ้น `pages`) — Log ของ Lot ในหน้า LAB แสดง Batch/รับจริง/เหตุผลตีกลับ
+  — preview (ฐานข้อมูลจำลอง, อีเมล prod@psl.co.th): https://claude.ai/artifact/GNqVmLhLFUvtLwka9xiYNK
 - **Report BU102 ▸ Operation ▸ แท็บ R&D แบบใหม่ขึ้นเว็บจริงแล้ว (2026-10-06):** แท็บ "ภาพรวม" (Progress) ถูกลบจาก Operation (เหลือ R&D |
   Production, R&D เป็นค่าเริ่มต้น) — Production ยังเป็นแบบเดิม (รอแบบ) — **โค้ด:** `BU102/report-rnd.js` (โหลดหลัง org-chart.js) render ทั้งแท็บ
   R&D: การ์ด 5 ใบ (Contamination/Multiplication/True-to-type/Rooting/ส่งมอบ), แท็บ ข้อมูลตามขั้นตอน/ตามสายพันธุ์ (ขั้น 1–9, 10A, 10B; ชื่อขั้นจาก

@@ -452,7 +452,10 @@
     });
     (G.deliveries[x.id] || []).forEach(function(d){
       push(d, null, d.sent_on, 'ส่งมอบ', esc(d.cycle) + ' · ' + (d.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(d.from_step)),
-        esc(d.delivery_no) + ' · ' + n(d.sent_bottles) + ' ขวด · ' + esc(d.status), d.sender);
+        esc(d.delivery_no) + ' · ' + n(d.sent_bottles) + ' ขวด · ' + esc(d.status) +
+        (d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles ? ' (รับจริง ' + n(d.received_bottles) + ' ขวด)' : '') +
+        (d.batch_id ? ' · Batch ' + esc(d.batch_id) : '') +
+        (d.status === 'ตีกลับ' ? ' ' + dmy(d.received_on) + (d.reject_reason ? ' — ' + esc(d.reject_reason) : '') + ' · ขวดกลับเข้า Lot' : ''), d.sender);
     });
     if (x.closure) push(x.closure, null, x.closure.closed_on, x.closure.auto ? 'ปิด Lot อัตโนมัติ' : 'ปิด Lot', esc(x.closure.last_step || '—'),
       esc(x.closure.result || '') + (x.closure.remaining ? ' · คงเหลือ ' + n(x.closure.remaining) + ' ขวด' : '') + (x.closure.note ? ' · ' + esc(x.closure.note) : ''), x.closure.approver);

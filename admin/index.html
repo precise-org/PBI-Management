@@ -55,7 +55,7 @@
     <nav class="app-sidebar" id="app-sidebar-nav">
       <button type="button" class="app-nav-item is-active" data-view="users">ผู้ใช้</button>
       <button type="button" class="app-nav-item" data-view="roles">Role และสิทธิ์</button>
-      <button type="button" class="app-nav-item" data-view="lab">เจ้าหน้าที่ LAB</button>
+      <button type="button" class="app-nav-item" data-view="lab">เจ้าหน้าที่ LAB / Production</button>
       <button type="button" class="app-nav-item" data-view="audit">ประวัติการแก้ไข</button>
     </nav>
     <main class="app-main">
@@ -113,19 +113,22 @@
       <!-- 3. เจ้าหน้าที่ LAB -->
       <section id="lab-view" hidden>
         <div class="org-page-head">
-          <h1 class="org-page-title">เจ้าหน้าที่ LAB</h1>
+          <h1 class="org-page-title">เจ้าหน้าที่ LAB / Production</h1>
           <button type="button" class="btn btn-primary" id="lab-new-btn">+ เพิ่มเจ้าหน้าที่</button>
         </div>
-        <p class="adm-info">อีเมลในรายชื่อนี้เข้าหน้ากรอกข้อมูล LAB ได้โดยไม่ต้องมีรหัสผ่าน (บัญชีที่ Role มีสิทธิ์ "กรอกข้อมูล LAB" เข้าได้อยู่แล้ว ไม่ต้องเพิ่มซ้ำ) — ปิดใช้งานแล้วจะบันทึกไม่ได้ทันที ประวัติเดิมยังอยู่</p>
+        <p class="adm-info">อีเมลในรายชื่อนี้เข้าหน้ากรอกข้อมูลของทีมที่ติ๊กไว้ (LAB = /lab/, Production = /production/) ได้โดยไม่ต้องมีรหัสผ่าน (บัญชีที่ Role มีสิทธิ์ "กรอกข้อมูล LAB"/"กรอกข้อมูล Production" เข้าได้อยู่แล้ว ไม่ต้องเพิ่มซ้ำ) — ปิดใช้งานแล้วจะบันทึกไม่ได้ทันที ประวัติเดิมยังอยู่</p>
         <div class="adm-toolbar">
           <input class="adm-search" type="search" id="lab-search" placeholder="ค้นหาอีเมล / ชื่อ" aria-label="ค้นหาเจ้าหน้าที่">
           <select class="dept-focus-select psl-select" id="lab-status-filter" aria-label="กรองสถานะ">
             <option value="">สถานะ: ทั้งหมด</option><option value="on">สถานะ: ใช้งาน</option><option value="off">สถานะ: ปิดใช้งาน</option>
           </select>
+          <select class="dept-focus-select psl-select" id="lab-team-filter" aria-label="กรองทีม">
+            <option value="">ทีม: ทั้งหมด</option><option value="lab">ทีม: LAB</option><option value="prod">ทีม: Production</option>
+          </select>
         </div>
         <div class="adm-card adm-table-wrap">
           <table class="rev-table">
-            <thead><tr><th>อีเมล</th><th>ชื่อ-สกุล</th><th>BU</th><th>สถานะ</th><th>บันทึกล่าสุด</th><th>จำนวนรายการ</th><th></th></tr></thead>
+            <thead><tr><th>อีเมล</th><th>ชื่อ-สกุล</th><th>BU</th><th>ทีม</th><th>สถานะ</th><th>บันทึกล่าสุด</th><th>จำนวนรายการ</th><th></th></tr></thead>
             <tbody id="lab-body"></tbody>
           </table>
         </div>
@@ -137,7 +140,7 @@
         <p class="adm-info">ทุกการบันทึก/แก้ไขข้อมูล LAB และการเปลี่ยนสิทธิ์ ถูกเก็บไว้ไม่เขียนทับ — ใช้ไล่ย้อนว่าใครทำอะไรเมื่อไร</p>
         <div class="adm-toolbar">
           <select class="dept-focus-select psl-select" id="audit-cat-filter" aria-label="ประเภท">
-            <option value="">ประเภท: ทั้งหมด</option><option value="lab">ประเภท: ข้อมูล LAB</option><option value="access">ประเภท: ผู้ใช้/Role</option>
+            <option value="">ประเภท: ทั้งหมด</option><option value="lab">ประเภท: ข้อมูล LAB</option><option value="production">ประเภท: ข้อมูล Production</option><option value="access">ประเภท: ผู้ใช้/Role</option>
           </select>
           <select class="dept-focus-select psl-select" id="audit-actor-filter" aria-label="ผู้ทำ"></select>
           <select class="dept-focus-select psl-select" id="audit-period-filter" aria-label="ช่วงเวลา">
@@ -191,13 +194,18 @@
 <!-- modal: เพิ่ม/แก้ไขเจ้าหน้าที่ LAB -->
 <div class="modal-overlay" id="lab-modal" hidden>
   <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-modal-title" style="width:min(460px,100%)">
-    <div class="modal-head"><h3 id="lab-modal-title">เพิ่มเจ้าหน้าที่ LAB</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
+    <div class="modal-head"><h3 id="lab-modal-title">เพิ่มเจ้าหน้าที่</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
     <div class="adm-form">
-      <label class="adm-field">อีเมล<input type="email" id="lab-modal-email" placeholder="name@psl.co.th"><span class="hint">ใช้อีเมลนี้เข้าหน้ากรอกข้อมูล LAB</span></label>
+      <label class="adm-field">อีเมล<input type="email" id="lab-modal-email" placeholder="name@psl.co.th"><span class="hint">ใช้อีเมลนี้เข้าหน้ากรอกข้อมูลของทีมที่เลือก</span></label>
       <label class="adm-field">ชื่อ-สกุล<input type="text" id="lab-modal-name" placeholder="ชื่อที่จะแสดงเป็นผู้บันทึก"></label>
       <label class="adm-field">BU
         <select class="dept-focus-select psl-select" id="lab-modal-bu"><option value="BU102">BU102 · Micropropagation</option></select>
       </label>
+      <div class="adm-field" role="group" aria-labelledby="lab-modal-team-label">
+        <span id="lab-modal-team-label">ทีม</span>
+        <label class="adm-switch"><input type="checkbox" id="lab-modal-team-lab" checked> LAB (หน้า /lab/)</label>
+        <label class="adm-switch"><input type="checkbox" id="lab-modal-team-prod"> Production (หน้า /production/)</label>
+      </div>
       <label class="adm-switch"><input type="checkbox" id="lab-modal-active" checked> เปิดใช้งาน</label>
       <div class="adm-error" id="lab-modal-error"></div>
     </div>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Production · ภาพรวม</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body class="lab-page">
+<!-- หน้ากรอกข้อมูล Production (BU102) — ลิงก์แยก /production/ ยืนยันตัวด้วยอีเมลอย่างเดียวแบบเดียวกับ /lab/
+     ตรวจรับใบส่งมอบจาก R&D เข้าเป็น Batch / ตีกลับทั้งใบ — เขียนผ่าน RPC prod_* ใน supabase/migrations/0013_production_receive.sql เท่านั้น
+     ใช้ component เดียวกับหน้า LAB (stat-tile/rr-panel/rr-data-table/rev-table/mini-tab/modal) -->
+<main class="lab-main">
+
+  <!-- ด่านอีเมล -->
+  <div class="adm-card adm-gate" id="pd-loading"><p>กำลังโหลด…</p></div>
+  <form class="adm-card adm-gate" id="pd-gate" hidden novalidate>
+    <h1>เข้าหน้ากรอกข้อมูล Production</h1>
+    <p>กรอกอีเมลที่ผู้ดูแลระบบเพิ่มไว้ในรายชื่อเจ้าหน้าที่ทีม Production หรืออีเมลบัญชีที่มีสิทธิ์กรอกข้อมูล Production — ทุกการบันทึกจะเก็บอีเมลนี้เป็นผู้บันทึก</p>
+    <label class="adm-field">อีเมล<input type="email" id="pd-gate-email" autocomplete="email" placeholder="name@psl.co.th" required></label>
+    <div class="adm-error" id="pd-gate-error" role="alert"></div>
+    <button type="submit" class="btn btn-primary" id="pd-gate-btn">เข้าใช้งาน</button>
+  </form>
+
+  <div id="pd-app" hidden>
+    <!-- ภาพรวม Production -->
+    <section id="pd-overview">
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">ภาพรวม Production</h1>
+          <p class="lab-who">ผู้บันทึก: <b id="pd-who-name"></b> <span id="pd-who-email"></span> · <button type="button" class="adm-link" id="pd-switch-btn">เปลี่ยนอีเมล</button></p>
+        </div>
+        <button type="button" class="btn btn-primary lab-head-btn" id="pd-receive-btn" disabled>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">รับเข้าเป็น Batch</span>
+        </button>
+      </header>
+
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-stats"></div>
+
+      <!-- ใบส่งมอบจาก R&D ที่รอตรวจรับ -->
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <div>
+            <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D รอตรวจรับ</h2>
+            <p class="rr-panel-sub">ติ๊กเลือกใบที่ตรวจแล้ว (เลือกได้หลายใบ ข้าม Lot ได้) แล้วกด "รับเข้าเป็น Batch" — ใบที่ไม่รับให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
+          </div>
+          <span class="rr-panel-chip" id="pd-pending-count"></span>
+        </div>
+        <div class="rr-panel-filters">
+          <label class="lab-search">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="search" id="pd-q" placeholder="ค้นหาเลขที่ใบส่งมอบ / รหัส Lot / สายพันธุ์" aria-label="ค้นหาใบส่งมอบ">
+          </label>
+          <select class="dept-focus-select psl-select" id="pd-f-variety" aria-label="เลือกสายพันธุ์"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-table pd-table">
+            <thead><tr>
+              <th class="pd-check"><input type="checkbox" id="pd-check-all" aria-label="เลือกทั้งหมด"></th>
+              <th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th class="num">จำนวนขวด</th><th>ผู้ส่ง</th><th></th>
+            </tr></thead>
+            <tbody id="pd-pending-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="pd-pending-shown"></span><span id="pd-selected"></span></div>
+      </section>
+
+      <!-- Batch ของ Production / ใบที่ตีกลับ -->
+      <div class="mini-tab-row rr-data-tabs" id="pd-tabs" role="tablist">
+        <button type="button" class="mini-tab" role="tab" data-tab="batches" aria-controls="pd-tab-batches" aria-selected="true" id="pd-batch-tab">ตาราง Batch กล้าไผ่</button>
+        <button type="button" class="mini-tab" role="tab" data-tab="rejects" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
+      </div>
+      <section class="rr-panel pd-tab-panel" id="pd-tab-batches">
+        <div class="rr-panel-filters">
+          <label class="lab-search">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="search" id="pd-bq" placeholder="ค้นหารหัส Batch / Lot / สายพันธุ์" aria-label="ค้นหา Batch">
+          </label>
+          <select class="dept-focus-select psl-select" id="pd-bf-variety" aria-label="เลือกสายพันธุ์"></select>
+          <select class="dept-focus-select psl-select" id="pd-bf-month" aria-label="เดือนที่รับ"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-table">
+            <thead><tr><th>รหัส Batch</th><th>วันที่รับ</th><th>ใบส่งมอบ / Lot</th><th>สายพันธุ์</th><th class="num">ขวดที่ส่ง</th><th class="num">ขวดที่รับจริง</th><th>ผู้รับ</th></tr></thead>
+            <tbody id="pd-batch-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="pd-batch-shown"></span></div>
+      </section>
+      <section class="rr-panel pd-tab-panel" id="pd-tab-rejects" hidden>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-table">
+            <thead><tr><th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th>วันที่ตีกลับ</th><th class="num">จำนวนขวด</th><th>เหตุผล</th><th>ผู้ตีกลับ</th></tr></thead>
+            <tbody id="pd-reject-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- รายละเอียด Batch -->
+    <section id="pd-batch" hidden>
+      <button type="button" class="adm-link lab-back" id="pd-back-btn">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม Production
+      </button>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="pd-batch-title"></h1>
+          <p class="lab-lot-meta" id="pd-batch-meta"></p>
+        </div>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-batch-facts"></div>
+      <div class="lab-sec-head">
+        <h2 class="rnd-dash-title">ที่มาของ Batch</h2>
+        <p class="lab-sec-sub">ใบส่งมอบจาก R&amp;D ที่รับเข้ามาเป็น Batch นี้ — ขวดที่รับจริงน้อยกว่าที่ส่ง นับเป็นของเสียตอนรับ</p>
+      </div>
+      <div class="rr-panel lab-route pd-batch-src"><div class="rr-panel-body" id="pd-batch-body"></div></div>
+    </section>
+  </div>
+</main>
+
+<!-- Modal: รับเข้าเป็น Batch -->
+<div class="modal-overlay" id="pd-recv-modal" hidden>
+  <div class="modal-panel pd-recv-panel" role="dialog" aria-modal="true" aria-labelledby="pd-recv-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="pd-recv-title">รับเข้าเป็น Batch</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="pd-recv-form" novalidate>
+      <label class="adm-field">
+        <span>รหัส Batch <i class="lab-req">*</i></span>
+        <input type="text" id="rv-no" readonly class="lab-readonly" tabindex="-1">
+        <span class="hint">ระบบออกเลขให้</span>
+      </label>
+      <label class="adm-field">
+        <span>วันที่รับ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="rv-date" required>
+        <span class="hint">เลือกวันที่รับจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <div class="adm-field lab-span" role="group" aria-labelledby="rv-items-label">
+        <span id="rv-items-label">จำนวนขวดที่รับจริง <i class="lab-req">*</i></span>
+        <div class="pd-recv-items" id="rv-items"></div>
+      </div>
+      <label class="adm-field lab-span">
+        <span>หมายเหตุ</span>
+        <input type="text" id="rv-note" autocomplete="off" placeholder="เช่น ขวดแตกระหว่างขนส่ง 2 ขวด">
+      </label>
+      <div class="lab-code-box">
+        <b id="rv-summary"></b>
+        <span>รับได้ไม่เกินจำนวนที่ส่ง — ส่วนต่างนับเป็นของเสียตอนรับ ไม่คืน R&amp;D (ถ้าไม่รับทั้งใบ ให้ปิดหน้านี้แล้วกด "ตีกลับ")</span>
+      </div>
+      <div class="adm-error lab-span" id="rv-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">รับเข้าเป็น Batch</button></div>
+  </div>
+</div>
+
+<!-- Modal: ตีกลับใบส่งมอบ -->
+<div class="modal-overlay" id="pd-rej-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="pd-rej-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="pd-rej-title">ตีกลับใบส่งมอบ</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="pd-rej-form" novalidate>
+      <label class="adm-field">
+        <span>เลขที่ใบส่งมอบ</span>
+        <input type="text" id="rj-no" readonly class="lab-readonly" tabindex="-1">
+      </label>
+      <label class="adm-field">
+        <span>วันที่ตีกลับ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="rj-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>เหตุผลที่ตีกลับ <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="rj-reason"></select>
+      </label>
+      <label class="adm-field">
+        <span>หมายเหตุ <i class="lab-req" id="rj-note-req" hidden>*</i></span>
+        <input type="text" id="rj-note" autocomplete="off">
+      </label>
+      <div class="lab-code-box">
+        <b id="rj-summary"></b>
+        <span>ตีกลับทั้งใบ — ขวดทั้งหมดกลับไปอยู่ที่ขั้นเดิมของ Lot ฝั่ง R&amp;D ให้ R&amp;D จัดการต่อ (ส่งใหม่ / บันทึกขวดเสีย)</span>
+      </div>
+      <div class="adm-error lab-span" id="rj-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rj-save">ตีกลับ</button></div>
+  </div>
+</div>
+
+<div class="adm-toast" id="pd-toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  (function(){
+    var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="production.js' + bust + '"><\/script>');
+  })();
+</script>
+</body>
+</html>

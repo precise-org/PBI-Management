@@ -9,10 +9,13 @@
     ['org_edit', 'แก้ผังองค์กร', 'ผังองค์กรระดับธุรกิจ'],
     ['process_edit', 'แก้ผังกระบวนการ', 'ผังกระบวนการ (รวมรายละเอียดกล่อง)'],
     ['lab_entry', 'กรอกข้อมูล LAB', 'บันทึก/แก้ไขข้อมูลในหน้า LAB (เข้าด้วยอีเมลของบัญชีได้)'],
-    ['lab_view', 'ดูข้อมูล LAB', 'ดูข้อมูลดิบ/ประวัติของ LAB (Report ยังเปิดให้ทุกคนดู)']
+    ['lab_view', 'ดูข้อมูล LAB', 'ดูข้อมูลดิบ/ประวัติของ LAB (Report ยังเปิดให้ทุกคนดู)'],
+    ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production (เข้าด้วยอีเมลของบัญชีได้)']
   ];
   var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้ผังกระบวนการ', lab_entry: 'กรอกข้อมูล LAB',
-                     lab_view: 'ดูข้อมูล LAB', manage_users: 'จัดการผู้ใช้' };
+                     lab_view: 'ดูข้อมูล LAB', prod_entry: 'กรอกข้อมูล Production', manage_users: 'จัดการผู้ใช้' };
+  var TEAM_LABEL = { lab: 'LAB', prod: 'Production' };
+  var CAT_LABEL = { lab: 'ข้อมูล LAB', production: 'ข้อมูล Production', access: 'ผู้ใช้/Role' };
 
   var ROLES = [], PERMS = [], USERS = [], LAB = [], AUDIT = [];
   var currentRoleId = null, draft = null;   // draft = Set ของ "perm|bu" ของ Role ที่กำลังแก้
@@ -108,7 +111,7 @@
       select(sb.from('app_roles').select('id,name').order('name')),
       select(sb.from('app_role_perms').select('role_id,perm,bu')),
       rpc('admin_list_users', {}),
-      select(sb.from('lab_staff').select('email,name,bu,is_active,created_at').order('email')),
+      select(sb.from('lab_staff').select('email,name,bu,is_active,teams,created_at').order('email')),
       select(sb.from('audit_log').select('id,at,actor_email,actor_kind,category,action,target,detail').order('at', { ascending: false }).limit(2000))
     ]).then(function(r){
       ROLES = r[0]; PERMS = r[1]; USERS = r[2] || []; LAB = r[3]; AUDIT = r[4];
@@ -208,7 +211,7 @@
     $('role-count').textContent = 'ผู้ใช้ ' + usersInRole(r.id).length + ' คน';
     var rows = PERM_DEFS.map(function(d){
       return '<tr><td><b>' + d[1] + '</b><span>' + d[2] + '</span></td>' + BUS.map(function(bu){
-        var na = (d[0] === 'lab_entry' || d[0] === 'lab_view') && LAB_BUS.indexOf(bu) === -1;
+        var na = (d[0] === 'lab_entry' || d[0] === 'lab_view' || d[0] === 'prod_entry') && LAB_BUS.indexOf(bu) === -1;
         var key = d[0] + '|' + bu;
         return '<td>' + (na ? '<span class="adm-na" title="BU นี้ยังไม่มี LAB">—</span>'
           : '<input type="checkbox" data-perm="' + key + '" aria-label="' + d[1] + ' ' + bu + '"' + (draft.has(key) ? ' checked' : '') + '>') + '</td>';
@@ -299,11 +302,12 @@
     }).catch(function(e){ toast(errMsg(e), true); });
   });
 
-  // ---------- 3. เจ้าหน้าที่ LAB ----------
+  // ---------- 3. เจ้าหน้าที่ LAB / Production (อีเมลอย่างเดียว — 1 คนติ๊กได้ทั้งสองทีม) ----------
+  function teamsOf(s){ return (s && s.teams && s.teams.length) ? s.teams : ['lab']; }
   function labStats(){
     var s = {};
     AUDIT.forEach(function(a){
-      if (a.category !== 'lab') return;
+      if (a.category !== 'lab' && a.category !== 'production') return;
       var k = (a.actor_email || '').toLowerCase();
       var o = s[k] = s[k] || { n: 0, last: null };
       o.n++; if (!o.last || a.at > o.last) o.last = a.at;
@@ -311,28 +315,33 @@
     return s;
   }
   function renderLab(){
-    var q = $('lab-search').value.trim().toLowerCase(), st = $('lab-status-filter').value, stats = labStats();
+    var q = $('lab-search').value.trim().toLowerCase(), st = $('lab-status-filter').value, tm = $('lab-team-filter').value, stats = labStats();
     var rows = LAB.filter(function(s){
       if (q && (s.email + ' ' + s.name).toLowerCase().indexOf(q) === -1) return false;
+      if (tm && teamsOf(s).indexOf(tm) === -1) return false;
       if (st === 'on') return s.is_active; if (st === 'off') return !s.is_active;
       return true;
     });
     $('lab-body').innerHTML = rows.length ? rows.map(function(s){
       var x = stats[s.email] || { n: 0, last: null };
-      return '<tr><td><b>' + esc(s.email) + '</b></td><td>' + esc(s.name) + '</td><td>' + esc(s.bu) + '</td><td>' + badge(s.is_active) +
+      return '<tr><td><b>' + esc(s.email) + '</b></td><td>' + esc(s.name) + '</td><td>' + esc(s.bu) + '</td><td>' + teamsOf(s).map(function(t){ return TEAM_LABEL[t] || t; }).join(', ') + '</td><td>' + badge(s.is_active) +
         '</td><td class="adm-muted" style="white-space:nowrap">' + (x.last ? fmtTime(x.last) : 'ยังไม่เคยบันทึก') +
         '</td><td style="text-align:right;font-variant-numeric:tabular-nums">' + x.n.toLocaleString('th-TH') +
         '</td><td style="white-space:nowrap"><button type="button" class="adm-link" data-lab-edit="' + esc(s.email) + '">แก้ไข</button>' +
         '<button type="button" class="adm-link' + (s.is_active ? ' is-danger' : '') + '" data-lab-toggle="' + esc(s.email) + '">' +
         (s.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + '</button></td></tr>';
-    }).join('') : '<tr><td colspan="7" class="adm-empty">' + (LAB.length ? 'ไม่พบเจ้าหน้าที่' : 'ยังไม่มีเจ้าหน้าที่ LAB — กด "+ เพิ่มเจ้าหน้าที่"') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="adm-empty">' + (LAB.length ? 'ไม่พบเจ้าหน้าที่' : 'ยังไม่มีเจ้าหน้าที่ — กด "+ เพิ่มเจ้าหน้าที่"') + '</td></tr>';
   }
   $('lab-search').addEventListener('input', renderLab);
   $('lab-status-filter').addEventListener('change', renderLab);
+  $('lab-team-filter').addEventListener('change', renderLab);
   function labByEmail(email){ return LAB.filter(function(s){ return s.email === email; })[0]; }
   function openLabModal(staff){
     editingLab = staff || null;
-    $('lab-modal-title').textContent = staff ? 'แก้ไขเจ้าหน้าที่ LAB' : 'เพิ่มเจ้าหน้าที่ LAB';
+    $('lab-modal-title').textContent = staff ? 'แก้ไขเจ้าหน้าที่' : 'เพิ่มเจ้าหน้าที่';
+    var tms = staff ? teamsOf(staff) : ['lab'];
+    $('lab-modal-team-lab').checked = tms.indexOf('lab') > -1;
+    $('lab-modal-team-prod').checked = tms.indexOf('prod') > -1;
     $('lab-modal-email').value = staff ? staff.email : '';
     $('lab-modal-name').value = staff ? staff.name : '';
     $('lab-modal-bu').value = staff ? staff.bu : 'BU102';
@@ -346,8 +355,8 @@
     if (ed) { openLabModal(labByEmail(ed.dataset.labEdit)); return; }
     var tg = e.target.closest('[data-lab-toggle]'); if (!tg) return;
     var s = labByEmail(tg.dataset.labToggle); if (!s) return;
-    if (s.is_active && !confirm('ปิดใช้งาน ' + s.email + '? อีเมลนี้จะบันทึกข้อมูล LAB ไม่ได้ทันที')) return;
-    rpc('admin_save_lab_staff', { p_old_email: s.email, p_email: s.email, p_name: s.name, p_bu: s.bu, p_active: !s.is_active }).then(function(){
+    if (s.is_active && !confirm('ปิดใช้งาน ' + s.email + '? อีเมลนี้จะบันทึกข้อมูลไม่ได้ทันที')) return;
+    rpc('admin_save_lab_staff', { p_old_email: s.email, p_email: s.email, p_name: s.name, p_bu: s.bu, p_active: !s.is_active, p_teams: teamsOf(s) }).then(function(){
       toast(s.is_active ? 'ปิดใช้งานแล้ว' : 'เปิดใช้งานแล้ว'); reloadAfterSave();
     }).catch(function(e){ toast(errMsg(e), true); });
   });
@@ -355,9 +364,13 @@
     var btn = this, email = $('lab-modal-email').value.trim().toLowerCase(), name = $('lab-modal-name').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('lab-modal-error').textContent = 'รูปแบบอีเมลไม่ถูกต้อง'; return; }
     if (!name) { $('lab-modal-error').textContent = 'ต้องใส่ชื่อ-สกุล'; return; }
+    var teams = [];
+    if ($('lab-modal-team-lab').checked) teams.push('lab');
+    if ($('lab-modal-team-prod').checked) teams.push('prod');
+    if (!teams.length) { $('lab-modal-error').textContent = 'เลือกทีมอย่างน้อย 1 ทีม'; return; }
     busy(btn, true);
     rpc('admin_save_lab_staff', { p_old_email: editingLab ? editingLab.email : null, p_email: email, p_name: name,
-      p_bu: $('lab-modal-bu').value, p_active: $('lab-modal-active').checked }).then(function(){
+      p_bu: $('lab-modal-bu').value, p_active: $('lab-modal-active').checked, p_teams: teams }).then(function(){
       busy(btn, false); closeModal('lab-modal'); toast('บันทึกแล้ว'); reloadAfterSave();
     }).catch(function(e){ busy(btn, false); $('lab-modal-error').textContent = errMsg(e); });
   });
@@ -392,7 +405,7 @@
     var rows = auditRows();
     var csvCell = function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [['เวลา', 'ผู้ทำ', 'วิธีเข้า', 'ประเภท', 'การกระทำ', 'รายการ', 'รายละเอียด'].join(',')].concat(rows.map(function(a){
-      return [fmtTime(a.at), a.actor_email, a.actor_kind === 'lab_email' ? 'อีเมล' : 'บัญชี', a.category === 'lab' ? 'ข้อมูล LAB' : 'ผู้ใช้/Role',
+      return [fmtTime(a.at), a.actor_email, a.actor_kind === 'lab_email' ? 'อีเมล' : 'บัญชี', CAT_LABEL[a.category] || a.category,
               a.action, a.target, a.detail].map(csvCell).join(',');
     }));
     var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
