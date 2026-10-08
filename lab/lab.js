@@ -413,7 +413,7 @@
       return p.inQty > 0 || p.bottles !== 0 || p.outs.length || p.sent;
     });
     var head = '<tr><th>Cycle</th><th>ขั้น</th><th>เข้าขั้น</th><th class="num">ขวดเข้า</th><th class="num">ปนเปื้อน</th><th class="num">เสียอื่น</th>' +
-      '<th>ย้ายขวด (จาก → ไป)</th><th>ย้ายหน่อ (แยกเข้าขั้น)</th><th class="num">ส่งมอบ</th><th>สถานะ</th></tr>';
+      '<th>ย้ายขวด (จาก → ไป)</th><th class="num">ส่งมอบ</th><th>สถานะ</th></tr>';
     $('lab-route-body').innerHTML = '<table class="rev-table lab-route-table"><thead>' + head + '</thead><tbody>' + (rows.length ? rows.map(function(p){
       var outs = p.outs.map(function(m){
         var to = (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + stepLabel(m.to_step);
@@ -422,9 +422,9 @@
       return '<tr><td>' + esc(p.cycle) + '</td><td>' + esc(p.step == null ? 'ไม่ทราบขั้น' : stepLabel(p.step) + ' ' + stepName(p.step)) +
         (p.opening && hasOld ? '<span class="lab-note">ยอดยกมาจากข้อมูลเดิม</span>' : '') + '</td>' +
         '<td>' + dmy(p.firstIn) + '</td><td class="num big">' + n(p.inQty) + '</td><td class="num big">' + dash(p.contam) + '</td>' +
-        '<td class="num big">' + dash(p.other) + '</td><td>' + (outs || '—') + '</td><td>—</td><td class="num big">' + dash(p.sent) + '</td>' +
+        '<td class="num big">' + dash(p.other) + '</td><td>' + (outs || '—') + '</td><td class="num big">' + dash(p.sent) + '</td>' +
         '<td>' + routeStatus(p, x) + '</td></tr>';
-    }).join('') : '<tr><td colspan="10"><div class="adm-empty">ไม่มีข้อมูลตามตัวกรอง</div></td></tr>') + '</tbody></table>';
+    }).join('') : '<tr><td colspan="9"><div class="adm-empty">ไม่มีข้อมูลตามตัวกรอง</div></td></tr>') + '</tbody></table>';
   }
   // Log: ทุกเหตุการณ์ของ Lot — แถวจากหน้า LAB มีเวลาที่กดบันทึก, แถวเดิมจาก Excel มีแค่วันที่อ้างอิง
   function renderLog(){
