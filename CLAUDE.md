@@ -2346,6 +2346,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ใน `#auth-btn` ของหน้าอื่น → สลับ RLS/RPC เขียนผังองค์กร/กระบวนการจาก `profiles.role` ไปใช้ `has_perm('org_edit'|'process_edit', bu)`
   (ระหว่างนี้เว็บจริงยังใช้ profiles.role เดิม การตั้งสิทธิ์ราย BU ในหน้า Admin ยังไม่มีผลกับผัง) — preview (ฐานข้อมูลจำลอง):
   https://claude.ai/artifact/Y13qm89TequKxE8LzRW8wQ
+  — **หน้า LAB (ภาพรวม LAB + Modal สร้าง Lot ใหม่) สร้างตามแบบภาพของผู้ใช้แล้ว (2026-10-08) อยู่บน branch `lab-wip` (แตกจาก
+  `admin-wip`) ไม่ได้ merge เข้า `pages`** — ไฟล์: `lab/index.html` + `lab/lab.js`, CSS `lab-*` ท้าย `style.css` (layout เท่านั้น — การ์ด =
+  `.stat-tile.rr-sum-tile`, ตาราง = `.rr-panel`/`.rr-data-table`, ฟอร์ม = `.adm-field`, modal = `.modal-*`), `supabase/migrations/0009_lab_entry.sql`
+  (`lab_check_email` ด่านอีเมล + `lab_create_lot` ออกรหัส `[สายพันธุ์]-[แหล่งที่มา]-[B|S]-[DDMMYY]-[ลำดับ]` ลำดับวิ่งต่อตาม สายพันธุ์+แหล่งที่มา,
+  กัน race ด้วย advisory lock, เก็บ `backdated`/`created_at`, audit_log actor_kind `lab_email`; ทดสอบ local Postgres แล้ว) — **ยังไม่ได้รัน 0009**
+  (ต้องรัน 0008 ก่อน) — **ต้องปิดการดึง Excel (`rnd_sync_apply` ลบแล้วโหลดใหม่ทั้งชุด) ก่อนเปิดใช้ ไม่งั้น Lot ที่สร้างจากเว็บหาย** — สถานะ Lot
+  คำนวณในเครื่อง: ขั้นปัจจุบัน = `to_step` ของการย้ายขั้นล่าสุด (ไม่มีการย้าย = ขั้นที่ 1), คงเหลือ = ขวดหลังย้ายล่าสุด − ขวดเสีย − ส่งมอบหลังวันนั้น,
+  เลยกำหนด = วันในขั้น > `PSL_PROCESS_PLAN.main.steps[ขั้น].days`, "ใน LAB" = ยังไม่ปิด Lot และยังมีขวด — แถวในตารางกดไป `#lot/<id>` (หน้ารายละเอียด
+  ชั่วคราว รอแบบจากผู้ใช้) — preview: https://claude.ai/artifact/La9TyrqgBppGB7z1Csyymb
 - **Report BU102 ▸ Operation ▸ แท็บ R&D แบบใหม่ขึ้นเว็บจริงแล้ว (2026-10-06):** แท็บ "ภาพรวม" (Progress) ถูกลบจาก Operation (เหลือ R&D |
   Production, R&D เป็นค่าเริ่มต้น) — Production ยังเป็นแบบเดิม (รอแบบ) — **โค้ด:** `BU102/report-rnd.js` (โหลดหลัง org-chart.js) render ทั้งแท็บ
   R&D: การ์ด 5 ใบ (Contamination/Multiplication/True-to-type/Rooting/ส่งมอบ), แท็บ ข้อมูลตามขั้นตอน/ตามสายพันธุ์ (ขั้น 1–9, 10A, 10B; ชื่อขั้นจาก
