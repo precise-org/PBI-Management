@@ -72,12 +72,12 @@
         <div class="rr-panel-foot"><span id="pd-pending-shown"></span><span id="pd-selected"></span></div>
       </section>
 
-      <!-- Batch ของ Production / ใบที่ตีกลับ -->
-      <div class="mini-tab-row rr-data-tabs" id="pd-tabs" role="tablist">
-        <button type="button" class="mini-tab" role="tab" data-tab="batches" aria-controls="pd-tab-batches" aria-selected="true" id="pd-batch-tab">ตาราง Batch กล้าไผ่</button>
-        <button type="button" class="mini-tab" role="tab" data-tab="rejects" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
-      </div>
-      <section class="rr-panel pd-tab-panel" id="pd-tab-batches">
+      <!-- Batch ของ Production (หัวตารางแบบเดียวกับ "ตารางทะเบียนกล้าไผ่" ของหน้า LAB) -->
+      <section class="rr-panel rr-panel-gap" id="pd-tab-batches">
+        <div class="rr-panel-head">
+          <h2 class="rr-panel-title">ตาราง Batch กล้าไผ่</h2>
+          <span class="rr-panel-chip" id="pd-batch-count"></span>
+        </div>
         <div class="rr-panel-filters">
           <label class="lab-search">
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -94,7 +94,12 @@
         </div>
         <div class="rr-panel-foot"><span id="pd-batch-shown"></span></div>
       </section>
-      <section class="rr-panel pd-tab-panel" id="pd-tab-rejects" hidden>
+      <!-- ใบที่ตีกลับ -->
+      <section class="rr-panel rr-panel-gap" id="pd-tab-rejects">
+        <div class="rr-panel-head">
+          <h2 class="rr-panel-title">ใบที่ตีกลับ</h2>
+          <span class="rr-panel-chip" id="pd-reject-count"></span>
+        </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-table">
             <thead><tr><th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th>วันที่ตีกลับ</th><th class="num">จำนวนขวด</th><th>เหตุผล</th><th>ผู้ตีกลับ</th></tr></thead>

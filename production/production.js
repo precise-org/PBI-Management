@@ -180,14 +180,16 @@
     var ym = today().slice(0, 7), mon = TH_MONTH[+ym.slice(5, 7) - 1];
     var thisMonth = BATCHES.filter(function(b){ return (b.received_on || '').slice(0, 7) === ym; });
     var monthGot = thisMonth.reduce(function(s, b){ return s + b.got; }, 0);
-    var real = BATCHES.filter(function(b){ return !b.legacy; });
-    var realGot = real.reduce(function(s, b){ return s + b.got; }, 0);
-    var sentAll = real.reduce(function(s, b){ return s + b.sent; }, 0);
-    var lost = sentAll - realGot;
+    var real = BATCHES.filter(function(b){ return !b.legacy; }), legacy = BATCHES.length - real.length;
+    var allGot = BATCHES.reduce(function(s, b){ return s + b.got; }, 0);
+    var sentAll = BATCHES.reduce(function(s, b){ return s + b.sent; }, 0);
+    var lost = sentAll - allGot;
+    var last = BATCHES.length ? BATCHES[0].received_on : null;   // เรียงวันที่รับใหม่ → เก่าแล้ว
     $('pd-stats').innerHTML =
       tile('ใบส่งมอบรอตรวจรับ', n(PEND.length) + ' ใบ', 'รวม ' + n(pendBottles) + ' ขวดที่ R&D ส่งมา', PEND.length ? 'is-pending' : 'is-plain') +
-      tile('รับเข้าเดือนนี้', n(monthGot) + ' ขวด / ' + mon, n(thisMonth.length) + ' Batch' + (thisMonth.some(function(b){ return b.legacy; }) ? ' (รวมข้อมูลเดิม)' : '')) +
-      tile('Batch ทั้งหมด', n(real.length) + ' Batch', 'รับเข้าจากหน้านี้ รวม ' + n(realGot) + ' ขวด') +
+      tile('รับเข้าเดือนนี้', n(monthGot) + ' ขวด / ' + mon, thisMonth.length ? n(thisMonth.length) + ' รายการ' + (thisMonth.some(function(b){ return b.legacy; }) ? ' (รวมข้อมูลเดิม)' : '')
+        : (last ? 'ยังไม่มีรับเข้าเดือนนี้ · รับล่าสุด ' + dmy(last) : 'ยังไม่มีการรับเข้า')) +
+      tile('รับเข้าทั้งหมด', n(allGot) + ' ขวด', n(real.length) + ' Batch' + (legacy ? ' + ข้อมูลเดิม ' + n(legacy) + ' ใบ' : '')) +
       tile('เสียระหว่างรับ', n(lost) + ' ขวด', sentAll ? 'ส่วนต่างที่ส่ง − รับจริง (' + (Math.round(lost / sentAll * 1000) / 10) + '% ของที่ส่ง)' : 'ส่วนต่างที่ส่ง − รับจริง', lost ? 'is-fail' : 'is-plain');
   }
 
@@ -263,13 +265,6 @@
   });
 
   // ---------- ตาราง: Batch / ตีกลับ ----------
-  $('pd-tabs').addEventListener('click', function(ev){
-    var b = ev.target.closest('.mini-tab'); if (!b) return;
-    [].forEach.call($('pd-tabs').querySelectorAll('.mini-tab'), function(x){
-      var on = x === b; x.setAttribute('aria-selected', on ? 'true' : 'false');
-      $(x.getAttribute('aria-controls')).hidden = !on;
-    });
-  });
   function lotsText(b){
     var lots = [];
     b.slips.forEach(function(d){ if (lots.indexOf(d.lot_id) < 0) lots.push(d.lot_id); });
@@ -293,7 +288,7 @@
       return true;
     });
     var real = BATCHES.filter(function(b){ return !b.legacy; }).length;
-    $('pd-batch-tab').textContent = 'ตาราง Batch กล้าไผ่ (' + n(real) + ')';
+    $('pd-batch-count').textContent = n(BATCHES.length) + ' รายการ';
     $('pd-batch-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ' + (BATCHES.length > real ? ' · แถว "ข้อมูลเดิม" = ใบส่งมอบก่อนมีหน้านี้ (ถือว่ารับแล้ว ไม่มี Batch)' : '');
     $('pd-batch-rows').innerHTML = rows.length ? rows.map(function(b){
       var diff = b.sent - b.got;
@@ -314,7 +309,7 @@
   $('pd-batch-rows').addEventListener('click', openBatchRow);
   $('pd-batch-rows').addEventListener('keydown', openBatchRow);
   function renderRejects(){
-    $('pd-reject-tab').textContent = 'ใบที่ตีกลับ (' + n(REJ.length) + ')';
+    $('pd-reject-count').textContent = n(REJ.length) + ' ใบ';
     $('pd-reject-rows').innerHTML = REJ.length ? REJ.map(function(d){
       return '<tr><td><b>' + esc(d.delivery_no) + '</b></td><td>' + esc(d.lot_id) + '</td><td>' + esc(varietyName(d.lot_id)) + '</td>' +
         '<td>' + posText(d) + '</td><td>' + dmy(d.sent_on) + '</td><td>' + dmy(d.received_on) + '</td><td class="num">' + n(d.sent_bottles) + '</td>' +
