@@ -287,9 +287,9 @@
     return '<div class="rr-empty"><span class="rr-empty-icon">' + EMPTY_ICON + '</span><b>' + title + '</b><p>' + l1 + '</p>' +
       (l2 ? '<p class="rr-empty-small">' + l2 + '</p>' : '') + '</div>';
   }
-  function sortHead(label, key, f){
+  function sortHead(label, key, f, attr, cls){
     var on = f.sort === key, arrow = on ? (f.dir === 'desc' ? '↓' : '↑') : '↕';
-    return '<th class="num"><button type="button" class="rr-sort' + (on ? ' is-on' : '') + '" data-sort="' + key + '">' + label + ' <span aria-hidden="true">' + arrow + '</span></button></th>';
+    return '<th' + (cls === '' ? '' : ' class="' + (cls || 'num') + '"') + ' aria-sort="' + (on ? (f.dir === 'desc' ? 'descending' : 'ascending') : 'none') + '"><button type="button" class="rr-sort' + (on ? ' is-on' : '') + '" ' + (attr || 'data-sort') + '="' + key + '">' + label + ' <span aria-hidden="true">' + arrow + '</span></button></th>';
   }
   function lotFilter(lots, f){
     var byV = lots.filter(function(l){ return f.v === 'all' || varietyKey(l) === f.v; });
@@ -398,21 +398,39 @@
   }
 
   // ส่งมอบให้ Production — current month vs the monthly target; table = every dated delivery
-  var df = {v: 'all', t: 'all', l: 'all'};
+  var df = {v: 'all', t: 'all', l: 'all', m: 'all', y: 'all', sort: 'date', dir: 'desc'};
+  var CAL_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
+  function datePick(id, label, options, value){
+    return '<label class="lab-date-pick">' + select(id, label, options, value) + CAL_ICON + '</label>';
+  }
   function deliveryPanel(){
     var today = todayIso(), withD = LOTS.filter(function(l){ return deliveries([l], today).length; });
     var o = lotFilter(withD, df), ids = {};
     o.rows.forEach(function(l){ ids[l.id] = 1; });
-    var rows = deliveries(withD, today).filter(function(d){ return ids[d.lot.id]; }).sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+    var all = deliveries(withD, today).filter(function(d){ return ids[d.lot.id]; });
+    var years = [], seenY = {};
+    all.forEach(function(d){ var y = d.date.slice(0, 4); if (!seenY[y]) { seenY[y] = 1; years.push(y); } });
+    years.sort().reverse();
+    if (df.y !== 'all' && !seenY[df.y]) df.y = 'all';
+    var monthOpts = [['all', 'ทั้งหมด']].concat(TH_MONTH.map(function(m, i){ return [String(i + 1), m]; }));
+    var yearOpts = [['all', 'ทั้งหมด']].concat(years.map(function(y){ return [y, y]; }));
+    var rows = all.filter(function(d){
+      return (df.y === 'all' || d.date.slice(0, 4) === df.y) && (df.m === 'all' || Number(d.date.slice(5, 7)) === Number(df.m));
+    }).sort(function(a, b){
+      var x = df.sort === 'bottles' ? a.bottles - b.bottles : (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      if (x === 0) x = a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+      return df.dir === 'desc' ? -x : x;
+    });
     var total = rows.reduce(function(s, d){ return s + d.bottles; }, 0);
-    var body = rows.length ? '<table class="rr-data-table"><thead><tr><th>สายพันธุ์</th><th>Lot</th><th>วันที่ส่งมอบ</th><th class="num">จำนวนส่งมอบ (ขวด)</th><th>สถานะการส่งมอบ</th></tr></thead><tbody>' +
+    var body = rows.length ? '<table class="rr-data-table"><thead><tr><th>สายพันธุ์</th><th>Lot</th>' + sortHead('วันที่ส่งมอบ', 'date', df, 'data-dsort', '') + sortHead('จำนวนส่งมอบ (ขวด)', 'bottles', df, 'data-dsort') + '<th>สถานะการส่งมอบ</th></tr></thead><tbody>' +
         rows.map(function(d){
           return '<tr><td>' + esc(varietyName(d.lot)) + '</td><td class="mono rr-lot-id">' + esc(d.lot.id) + '</td><td>' + dmy(d.date) + '</td>' +
             '<td class="num"><b>' + n(d.bottles) + '</b></td><td><span class="rr-due is-none">ไม่มีข้อมูล</span></td></tr>';
         }).join('') + '</tbody></table>'
       : emptyState('ยังไม่มีข้อมูลส่งมอบรายสายพันธุ์', 'ไม่มีการส่งมอบที่ตรงกับตัวกรองนี้', 'ลองเปลี่ยนตัวกรองด้านบน');
-    return '<section class="rr-panel rr-panel-gap" id="rr-deliv-lots"><div class="rr-panel-head"><h3 class="rr-panel-title">รายละเอียดส่งมอบตามสายพันธุ์</h3>' +
+    return '<section class="rr-panel rr-panel-gap" id="rr-deliv-lots"><div class="rr-panel-head"><div class="lab-head-title"><h3 class="rr-panel-title">รายละเอียดส่งมอบตามสายพันธุ์</h3>' +
         '<span class="rr-panel-chip">' + (rows.length ? n(rows.length) + ' รายการ' : 'ไม่มีรายการ') + '</span></div>' +
+        '<div class="lab-date-picks">' + datePick('rr-df-m', 'เดือน', monthOpts, df.m) + datePick('rr-df-y', 'ปี', yearOpts, df.y) + '</div></div>' +
       '<div class="rr-panel-filters">' + select('rr-df-v', 'เลือกสายพันธุ์', o.v, df.v) + select('rr-df-t', 'เลือกประเภทเนื้อเยื่อ', o.t, df.t) +
         select('rr-df-l', 'เลือก Lot', o.l, df.l) + select('rr-df-s', 'สถานะการส่งมอบ', [['all', 'ทั้งหมด']], 'all') + '</div>' +
       '<div class="rr-panel-body">' + body + '</div>' +
@@ -436,7 +454,7 @@
   function route(){
     var fn = ROUTES[location.hash];
     if (fn) {
-      cf.v = df.v = state.variety; cf.t = cf.l = df.t = df.l = 'all'; cf.all = false;
+      cf.v = df.v = state.variety; cf.t = cf.l = df.t = df.l = df.m = df.y = 'all'; df.sort = 'date'; df.dir = 'desc'; cf.all = false;
       if (window.showView) window.showView('report');
       var dim = document.getElementById('report-dim-select');
       if (dim && dim.value !== 'deptreport') { dim.value = 'deptreport'; if (window.showReportDim) window.showReportDim('deptreport'); }
@@ -486,6 +504,12 @@
       return;
     }
     if (e.target.closest('[data-back]')) { history.pushState('', '', location.pathname + location.search); route(); return; }
+    var ds = e.target.closest('[data-dsort]');
+    if (ds) {
+      var dk = ds.getAttribute('data-dsort');
+      if (df.sort === dk) df.dir = df.dir === 'desc' ? 'asc' : 'desc'; else { df.sort = dk; df.dir = 'desc'; }
+      document.getElementById('rr-deliv-lots').outerHTML = deliveryPanel(); return;
+    }
     var sb = e.target.closest('[data-sort]');
     if (sb) {
       var key = sb.getAttribute('data-sort');
