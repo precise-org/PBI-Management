@@ -165,12 +165,12 @@
       return pos[k];
     }
     function enter(p, d){ if (!p.firstIn || d < p.firstIn) p.firstIn = d; if (!p.since || d >= p.since) p.since = d; }
-    var o = (G.opening[lotId] || [])[0];
-    if (o) {
+    // ยอดยกมา: 1 แถวต่อตำแหน่ง (Lot หนึ่งมีขวดอยู่หลายขั้นพร้อมกันได้ — ดู 0014_lab_opening_positions.sql)
+    (G.opening[lotId] || []).forEach(function(o){
       var p0 = at(o.cycle || 'C0', o.step);
       p0.bottles += +o.bottles || 0; p0.inQty += +o.bottles || 0; p0.opening = true;
       enter(p0, o.since); p0.medium = o.medium || null; p0.size = o.size || null;
-    }
+    });
     (G.moves[lotId] || []).filter(isNew).sort(byWhen('moved_on')).forEach(function(m){
       var from = at(m.cycle, m.from_step), to = at(m.to_cycle || m.cycle, m.to_step);
       from.bottles -= +m.good_bottles || 0;
@@ -435,6 +435,11 @@
     }
     push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ 1', n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + esc(l.start_medium) : ''), l.recorder);
     (G.moves[x.id] || []).forEach(function(m){
+      if (!isNew(m) && m.from_step == null && /^ยอดยกมา/.test(m.note || '')) {   // ยอดยกมาตอนเริ่มนับใหม่ (2026-10-09)
+        push(m, null, m.moved_on, 'ยอดยกมา', esc(m.to_cycle || m.cycle) + ' · ' + (m.to_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(m.to_step)),
+          n(m.new_bottles || 0) + ' ขวด' + (m.medium ? ' · ' + esc(m.medium) : '') + ' · ' + esc(m.note), m.recorder);
+        return;
+      }
       var to = (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + 'ขั้นที่ ' + stepLabel(m.to_step);
       push(m, null, m.moved_on, 'ย้ายขั้น', esc(m.cycle) + ' · ' + (m.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(m.from_step)) + ' → ' + (m.to_step == null ? 'ไม่ทราบขั้น' : esc(to)),
         (m.good_bottles != null ? n(m.good_bottles) + ' ขวด' + (m.good_size ? ' (' + esc(m.good_size) + ')' : '') : '—') + ' → ' +
