@@ -308,7 +308,7 @@
   // Contamination — only step 1 has a per-step figure in the data (contaminated ÷ started at
   // initial culture); steps 2–9 have no per-step record, so they show "—" / an empty slot.
   // Per-step numbers are shown, not judged (user 2026-10-06): ≤5% applies to the whole 1–9 span.
-  var cf = {v: 'all', t: 'all', l: 'all', sort: 'rate', dir: 'desc', all: false};
+  var cf = {v: 'all', t: 'all', l: 'all', s: 'all', sort: 'rate', dir: 'desc', all: false};
   function stepTotals(){
     var out = {};
     ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function(k){ out[k] = null; });
@@ -346,6 +346,16 @@
     return svg + '</svg>';
   }
   // ขั้นตอนที่ Lot อยู่ตอนนี้ (จาก pos ของ lot-actuals.js): ขั้นที่ขวดอยู่ในห้อง LAB (R&D) ทุกขั้นที่มีขวด; ไม่มี → บอกว่าส่งต่อ Production / ตายหมด / ไม่ทราบ
+  // คีย์ขั้นตอนปัจจุบันของ Lot ใช้กรองตาราง (ขั้นใน LAB หลายขั้นได้ / prod / dead / unknown / none)
+  function curKeys(l){
+    var rd = (l.pos || []).filter(function(p){ return p[1] === 'rd' && STEP_KEYS.indexOf(p[0]) !== -1 && !(p[5] && p[5] >= p[2]); });
+    if (rd.length) return rd.map(function(p){ return p[0]; });
+    if ((l.pos || []).length) return ['prod'];
+    if (l.x === 'dead') return ['dead'];
+    if (l.x === 'unknown') return ['unknown'];
+    return ['none'];
+  }
+  var CUR_EXTRA = [['prod', 'ส่งต่อ Production แล้ว'], ['dead', 'ตายหมดแล้ว'], ['unknown', 'ไม่ทราบขั้นตอน'], ['none', 'ไม่มีข้อมูล']];
   function curStepHtml(l, byKey){
     var rd = (l.pos || []).filter(function(p){ return p[1] === 'rd' && STEP_KEYS.indexOf(p[0]) !== -1 && !(p[5] && p[5] >= p[2]); });
     if (rd.length) return rd.sort(function(a, b){ return STEP_KEYS.indexOf(a[0]) - STEP_KEYS.indexOf(b[0]); }).map(function(p){
@@ -360,7 +370,13 @@
   function contamLotPanel(){
     var byKey = {}; stages().forEach(function(s){ byKey[s.key] = s; });
     var o = lotFilter(LOTS, cf);
-    var rows = o.rows.filter(function(l){ return lotHandled(l) > 0; }).map(function(l){ return {l: l, rate: lotLost(l) / lotHandled(l) * 100}; });
+    var base = o.rows.filter(function(l){ return lotHandled(l) > 0; });
+    var present = {}; base.forEach(function(l){ curKeys(l).forEach(function(k){ present[k] = 1; }); });
+    var sOpts = [['all', 'ทั้งหมด']].concat(STEP_KEYS.filter(function(k){ return present[k]; }).map(function(k){
+      return [k, 'ขั้นที่ ' + stepLabel(k) + (byKey[k] ? ' · ' + byKey[k].name : '')];
+    })).concat(CUR_EXTRA.filter(function(x){ return present[x[0]]; }));
+    if (!sOpts.some(function(x){ return x[0] === cf.s; })) cf.s = 'all';
+    var rows = base.filter(function(l){ return cf.s === 'all' || curKeys(l).indexOf(cf.s) !== -1; }).map(function(l){ return {l: l, rate: lotLost(l) / lotHandled(l) * 100}; });
     rows.sort(function(a, b){ var d = cf.sort === 'lost' ? lotLost(a.l) - lotLost(b.l) : a.rate - b.rate; return cf.dir === 'desc' ? -d : d; });
     var shown = cf.all ? rows : rows.slice(0, 15);
     var body = shown.length ? '<table class="rr-data-table"><thead><tr><th>สายพันธุ์</th><th>ประเภทเนื้อเยื่อ</th><th>Lot</th><th>ขั้นตอนปัจจุบัน</th>' +
@@ -377,7 +393,7 @@
       : emptyState('ไม่มีข้อมูล Contamination รายสายพันธุ์และ Lot', 'ไม่มี Lot ที่ตรงกับตัวกรองนี้', 'ลองเปลี่ยนตัวกรองด้านบน');
     return '<section class="rr-panel rr-panel-gap" id="rr-contam-lots"><div class="rr-panel-head"><h3 class="rr-panel-title">ข้อมูล Contamination แยกตามสายพันธุ์</h3>' +
         '<span class="rr-panel-chip">' + (rows.length ? n(rows.length) + ' Lot' : 'ไม่มีรายการ') + '</span></div>' +
-      '<div class="rr-panel-filters">' + select('rr-cf-v', 'เลือกสายพันธุ์', o.v, cf.v) + select('rr-cf-t', 'เลือกประเภทเนื้อเยื่อ', o.t, cf.t) + select('rr-cf-l', 'เลือก Lot', o.l, cf.l) + '</div>' +
+      '<div class="rr-panel-filters">' + select('rr-cf-v', 'เลือกสายพันธุ์', o.v, cf.v) + select('rr-cf-t', 'เลือกประเภทเนื้อเยื่อ', o.t, cf.t) + select('rr-cf-l', 'เลือก Lot', o.l, cf.l) + select('rr-cf-s', 'เลือกขั้นตอน', sOpts, cf.s) + '</div>' +
       '<div class="rr-panel-body">' + body + '</div>' +
       '<div class="rr-panel-foot"><span>' + (rows.length ? 'แสดง ' + n(shown.length) + ' จาก ' + n(rows.length) + ' Lot · ขวดเสีย / ขวดที่ผ่านมือของ Lot นั้น (ขั้นที่ 1–9 รวมกัน)' : 'ไม่มีรายการให้แสดง') + '</span><span>หน่วย: % และขวด</span></div></section>';
   }
@@ -468,7 +484,7 @@
   function route(){
     var fn = ROUTES[location.hash];
     if (fn) {
-      cf.v = df.v = state.variety; cf.t = cf.l = df.t = df.l = df.m = df.y = 'all'; df.sort = 'date'; df.dir = 'desc'; cf.all = false;
+      cf.v = df.v = state.variety; cf.t = cf.l = cf.s = df.t = df.l = df.m = df.y = 'all'; df.sort = 'date'; df.dir = 'desc'; cf.all = false;
       if (window.showView) window.showView('report');
       var dim = document.getElementById('report-dim-select');
       if (dim && dim.value !== 'deptreport') { dim.value = 'deptreport'; if (window.showReportDim) window.showReportDim('deptreport'); }
@@ -535,7 +551,7 @@
   tab.addEventListener('change', function(e){
     var id = e.target.id, v = e.target.value;
     if (id.indexOf('rr-cf-') === 0) {
-      cf[id.slice(6)] = v; if (id === 'rr-cf-v') cf.t = cf.l = 'all'; if (id === 'rr-cf-t') cf.l = 'all';
+      cf[id.slice(6)] = v; if (id === 'rr-cf-v') cf.t = cf.l = cf.s = 'all'; if (id === 'rr-cf-t') cf.l = 'all';
       cf.all = false; document.getElementById('rr-contam-lots').outerHTML = contamLotPanel();
     } else if (id.indexOf('rr-df-') === 0 && id !== 'rr-df-s') {
       df[id.slice(6)] = v; if (id === 'rr-df-v') df.t = df.l = 'all'; if (id === 'rr-df-t') df.l = 'all';
