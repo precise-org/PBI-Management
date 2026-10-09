@@ -779,6 +779,7 @@
         link.id = 'admin-link';
         link.className = 'view-nav-btn auth-btn';
         link.href = '../admin/';
+        link.target = '_blank'; link.rel = 'noopener'; // opens in a new tab
         link.textContent = 'จัดการผู้ใช้';
         btn.parentNode.insertBefore(link, btn);
       }
@@ -797,6 +798,7 @@
         link.id = 'lab-link';
         link.className = 'view-nav-btn auth-btn';
         link.href = '../lab/';
+        link.target = '_blank'; link.rel = 'noopener'; // opens in a new tab
         link.textContent = 'หน้ากรอกข้อมูล LAB';
         // /lab/ asks for an email; hand it the signed-in account's so the gate lets them straight in
         link.addEventListener('click', function(){
