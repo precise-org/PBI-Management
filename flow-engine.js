@@ -763,7 +763,7 @@
       // open and unusable behind now-hidden controls
       if (!on && window.pslCloseInlineEditor) window.pslCloseInlineEditor();
       syncAdminLink();
-      syncLabLink();
+      syncEntryLink();
       window.pslSyncEditToolbar();
     }
 
@@ -785,25 +785,25 @@
       }
       link.hidden = false;
     }
-    // "หน้ากรอกข้อมูล LAB" link (→ /lab/) beside #auth-btn — for accounts whose Role has lab_entry (กรอกข้อมูล LAB)
-    // or lab_view (ดูข้อมูล LAB) on any BU; same look as #admin-link/#auth-btn
-    function syncLabLink(){
+    // "หน้าผู้กรอกข้อมูล" link (→ /entry/ Portal รวม LAB + Production) beside #auth-btn — for accounts whose Role has lab_entry,
+    // lab_view or prod_entry on any BU; same look as #admin-link/#auth-btn
+    function syncEntryLink(){
       var btn = document.getElementById('auth-btn');
       if (!btn || !btn.parentNode) return;
-      var link = document.getElementById('lab-link');
-      var can = window.pslCan && (window.pslCan('lab_entry') || window.pslCan('lab_view'));
+      var link = document.getElementById('entry-link');
+      var can = window.pslCan && (window.pslCan('lab_entry') || window.pslCan('lab_view') || window.pslCan('prod_entry'));
       if (!can) { if (link) link.hidden = true; return; }
       if (!link) {
         link = document.createElement('a');
-        link.id = 'lab-link';
+        link.id = 'entry-link';
         link.className = 'view-nav-btn auth-btn';
-        link.href = '../lab/';
+        link.href = '../entry/';
         link.target = '_blank'; link.rel = 'noopener'; // opens in a new tab
-        link.textContent = 'หน้ากรอกข้อมูล LAB';
-        // /lab/ asks for an email; hand it the signed-in account's so the gate lets them straight in
+        link.textContent = 'หน้าผู้กรอกข้อมูล';
+        // /entry/ asks for an email; hand it the signed-in account's so the gate lets them straight in
         link.addEventListener('click', function(){
           var em = window.pslCurrentUserEmail && window.pslCurrentUserEmail();
-          try { if (em) localStorage.setItem('psl-lab-email', em); } catch (e) {}
+          try { if (em) localStorage.setItem('psl-entry-email', em); } catch (e) {}
         });
         var anchor = document.getElementById('admin-link') || btn;
         btn.parentNode.insertBefore(link, anchor);
