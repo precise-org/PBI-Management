@@ -763,6 +763,7 @@
       // open and unusable behind now-hidden controls
       if (!on && window.pslCloseInlineEditor) window.pslCloseInlineEditor();
       syncAdminLink();
+      syncLabLink();
       window.pslSyncEditToolbar();
     }
 
@@ -780,6 +781,25 @@
         link.href = '../admin/';
         link.textContent = 'จัดการผู้ใช้';
         btn.parentNode.insertBefore(link, btn);
+      }
+      link.hidden = false;
+    }
+    // "หน้ากรอกข้อมูล LAB" link (→ /lab/) beside #auth-btn — for accounts whose Role has lab_entry (กรอกข้อมูล LAB)
+    // or lab_view (ดูข้อมูล LAB) on any BU; same look as #admin-link/#auth-btn
+    function syncLabLink(){
+      var btn = document.getElementById('auth-btn');
+      if (!btn || !btn.parentNode) return;
+      var link = document.getElementById('lab-link');
+      var can = window.pslCan && (window.pslCan('lab_entry') || window.pslCan('lab_view'));
+      if (!can) { if (link) link.hidden = true; return; }
+      if (!link) {
+        link = document.createElement('a');
+        link.id = 'lab-link';
+        link.className = 'view-nav-btn auth-btn';
+        link.href = '../lab/';
+        link.textContent = 'หน้ากรอกข้อมูล LAB';
+        var anchor = document.getElementById('admin-link') || btn;
+        btn.parentNode.insertBefore(link, anchor);
       }
       link.hidden = false;
     }
