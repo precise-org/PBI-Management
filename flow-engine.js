@@ -798,6 +798,11 @@
         link.className = 'view-nav-btn auth-btn';
         link.href = '../lab/';
         link.textContent = 'หน้ากรอกข้อมูล LAB';
+        // /lab/ asks for an email; hand it the signed-in account's so the gate lets them straight in
+        link.addEventListener('click', function(){
+          var em = window.pslCurrentUserEmail && window.pslCurrentUserEmail();
+          try { if (em) localStorage.setItem('psl-lab-email', em); } catch (e) {}
+        });
         var anchor = document.getElementById('admin-link') || btn;
         btn.parentNode.insertBefore(link, anchor);
       }

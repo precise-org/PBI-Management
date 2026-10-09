@@ -80,10 +80,12 @@
     return sb.rpc('lab_check_email', {p_email: email, p_bu: BU}).then(function(r){
       $('lab-gate-btn').disabled = false;
       if (r.error) throw r.error;
-      me = {email: r.data.email, name: r.data.name};
+      me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false};
       store(EMAIL_KEY, me.email);
       $('lab-who-name').textContent = me.name;
       $('lab-who-email').textContent = me.name !== me.email ? '(' + me.email + ')' : '';
+      $('lab-who-label').textContent = me.canWrite ? 'ผู้บันทึก:' : 'ผู้ดู (ดูอย่างเดียว):';
+      $('lab-new-btn').hidden = !me.canWrite;
       $('lab-gate').hidden = true; $('lab-loading').hidden = true; $('lab-app').hidden = false;
       return loadData();
     }).catch(function(e){
@@ -398,7 +400,7 @@
     $('lab-lot-meta').innerHTML = '<span>สายพันธุ์ ' + vname + '</span><span>ประเภท <b>' + esc(l.tissue_type) + '</b></span>' +
       '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b></span><span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
       (x.closure ? '<span>ปิด Lot <b>' + dmy(x.closure.closed_on) + '</b> · ' + esc(x.closure.result || '') + '</span>' : '');
-    $('lab-close-lot-btn').hidden = !!x.closure;
+    $('lab-close-lot-btn').hidden = !!x.closure || !me.canWrite;
 
     var lost = (G.losses[x.id] || []).reduce(function(s, r){ return s + (+r.bottles || 0); }, 0);
     var sent = (G.deliveries[x.id] || []).reduce(function(s, r){ return s + (r.status !== 'ตีกลับ' ? +r.sent_bottles || 0 : 0); }, 0);
@@ -433,14 +435,14 @@
       else bits.push(n(inStep) + ' วัน' + (p.step === '10A' ? ' (ไม่มีกำหนดเปลี่ยนขั้น)' : ''));
       if (p.medium) bits.push('สูตรอาหาร ' + esc(p.medium));
       var btns = [];
-      if (moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">ย้ายไปขั้นถัดไป</button>');
-      if (canSubculture(p)) btns.push('<button type="button" class="btn" data-act="subculture" data-pos="' + i + '">ทำ Sub-Culture</button>');
-      btns.push('<button type="button" class="btn" data-act="loss" data-pos="' + i + '">บันทึกขวดเสีย</button>');
-      if (DELIVER_STEPS.indexOf(p.step) >= 0) btns.push('<button type="button" class="btn" data-act="deliver" data-pos="' + i + '">ส่งมอบ</button>');
+      if (me.canWrite && moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">ย้ายไปขั้นถัดไป</button>');
+      if (me.canWrite && canSubculture(p)) btns.push('<button type="button" class="btn" data-act="subculture" data-pos="' + i + '">ทำ Sub-Culture</button>');
+      if (me.canWrite) btns.push('<button type="button" class="btn" data-act="loss" data-pos="' + i + '">บันทึกขวดเสีย</button>');
+      if (me.canWrite && DELIVER_STEPS.indexOf(p.step) >= 0) btns.push('<button type="button" class="btn" data-act="deliver" data-pos="' + i + '">ส่งมอบ</button>');
       return '<article class="rr-panel lab-pos-card"><div class="lab-pos-main">' +
         '<h3 class="lab-pos-title">' + esc(stepTitle(p.step)) + '</h3>' +
         '<p class="lab-pos-sub">' + bits.join(' · ') + '</p>' +
-        '<div class="lab-pos-btns">' + btns.join('') + '</div></div>' +
+        (btns.length ? '<div class="lab-pos-btns">' + btns.join('') + '</div>' : '') + '</div>' +
         '<div class="lab-pos-count"><b>' + n(p.bottles) + '</b><span>ขวด</span></div></article>';
     }).join('');
   }
