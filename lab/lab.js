@@ -237,14 +237,17 @@
     var got = D.deliveries.filter(function(d){ return d.status === 'Production รับแล้ว' && (d.received_on || '').slice(0, 7) === ym; })
       .reduce(function(s, d){ return s + (+(d.received_bottles != null ? d.received_bottles : d.sent_bottles) || 0); }, 0);
     var tgt = deliveryTarget();
-    var started = D.lots.reduce(function(s, l){ return s + (+l.start_bottles || 0); }, 0);
-    var lost = D.losses.reduce(function(s, x){ return s + (+x.bottles || 0); }, 0);
-    var waste = started ? lost / started * 100 : null;
+    // อัตราของเสีย = ขวดเสียทุกสาเหตุ ÷ ขวดที่ผ่านมือทั้งหมด — เฉพาะ Lot ที่ยังมีขวดเหลืออยู่ (ไม่นับ Lot ตายหมด/ปิดแล้ว/ส่งมอบครบ)
+    // ขวดที่ผ่านมือ = ยอดยกมา + ขวดที่ได้จากการย้ายขั้น (inQty ใน ledger) ; แยกปนเปื้อน ("ปนเปื้อน …") กับสาเหตุอื่น
+    var handled = 0, contam = 0, other = 0;
+    inLab.forEach(function(x){ x.positions.forEach(function(p){ handled += p.inQty; contam += p.contam; other += p.other; }); });
+    var lost = contam + other, waste = handled ? lost / handled * 100 : null;
     $('lab-stats').innerHTML =
-      tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมที่ส่งมอบแล้ว') +
+      tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด') +
       tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : '')) +
-      tile('Lot ที่เลยกำหนดย้ายขั้น', n(late) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมที่ส่งมอบแล้ว', late ? 'is-fail' : 'is-plain') +
-      tile('อัตราของเสีย', waste == null ? '—' : (Math.round(waste * 10) / 10) + '%', 'คิดจากขวดทั้งหมดที่มีการเริ่มเพาะพันธุ์', waste > 5 ? 'is-fail' : 'is-plain');
+      tile('Lot ที่เลยกำหนดย้ายขั้น', n(late) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด', late ? 'is-fail' : 'is-plain') +
+      tile('อัตราของเสีย', waste == null ? '—' : (Math.round(waste * 10) / 10) + '%',
+        'เสียจากปนเปื้อน ' + n(contam) + ' ขวด · เสียจากสาเหตุอื่น ' + n(other) + ' ขวด<br>จากขวดที่ผ่านมือ ' + n(handled) + ' ขวด (เฉพาะ Lot ที่ยังมีขวดเหลือ)', waste > 5 ? 'is-fail' : 'is-plain');
   }
 
   // ---------- ตาราง ----------
