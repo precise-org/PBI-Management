@@ -46,18 +46,20 @@
           <h2 class="rr-panel-title">ตารางทะเบียนกล้าไผ่</h2>
           <span class="rr-panel-chip" id="lab-count"></span>
         </div>
-        <div class="rr-panel-filters">
+        <div class="rr-panel-filters lab-filters">
           <label class="lab-search">
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <input type="search" id="lab-q" placeholder="ค้นหารหัส Lot หรือสายพันธุ์" aria-label="ค้นหารหัส Lot หรือสายพันธุ์">
           </label>
-          <select class="dept-focus-select psl-select" id="lab-f-variety" aria-label="เลือกสายพันธุ์"></select>
-          <select class="dept-focus-select psl-select" id="lab-f-step" aria-label="เลือกขั้น"></select>
+          <div class="psl-multi" id="lab-f-variety" data-label="สายพันธุ์"></div>
+          <div class="psl-multi" id="lab-f-step" data-label="ขั้น"></div>
           <select class="dept-focus-select psl-select" id="lab-f-status" aria-label="สถานะ"></select>
+          <select class="dept-focus-select psl-select" id="lab-f-year" aria-label="ปีที่เริ่ม"></select>
+          <select class="dept-focus-select psl-select" id="lab-f-month" aria-label="เดือนที่เริ่ม"></select>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-table">
-            <thead><tr><th>รหัส Lot</th><th>สายพันธุ์</th><th>จำนวนขวดที่เหลือ</th><th>วันที่เริ่ม</th><th>ขั้นตอนปัจจุบัน</th><th>สถานะ</th></tr></thead>
+            <thead><tr><th class="lab-sortable" data-sort="id" tabindex="0">รหัส Lot<span class="lab-sort-ind" aria-hidden="true"></span></th><th>สายพันธุ์</th><th class="lab-sortable" data-sort="remain" tabindex="0">จำนวนขวดที่เหลือ<span class="lab-sort-ind" aria-hidden="true"></span></th><th class="lab-sortable" data-sort="date" tabindex="0">วันที่เริ่ม<span class="lab-sort-ind" aria-hidden="true"></span></th><th>ขั้นตอนปัจจุบัน</th><th>สถานะ</th></tr></thead>
             <tbody id="lab-rows"></tbody>
           </table>
         </div>

@@ -249,27 +249,99 @@
 
   // ---------- ตาราง ----------
   function opt(v, label, sel){ return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+  // ---------- dropdown เลือกได้หลายค่า (.psl-multi — component กลาง ดู style.css) ----------
+  function multiSelect(host, onChange){
+    var label = host.getAttribute('data-label') || '', all = [], sel = [];
+    host.innerHTML = '<button type="button" class="dept-focus-select psl-select psl-multi-btn" aria-haspopup="listbox" aria-expanded="false"></button>' +
+      '<div class="psl-multi-panel" role="listbox" aria-multiselectable="true" hidden></div>';
+    var btn = host.firstChild, panel = host.lastChild;
+    function text(){
+      var names = all.filter(function(o){ return sel.indexOf(o.v) >= 0; }).map(function(o){ return o.label; });
+      btn.textContent = 'เลือก' + label + ': ' + (!names.length ? 'ทั้งหมด' : names.length <= 1 ? names[0] : names.length + ' รายการ');
+      btn.title = names.join(', ');
+    }
+    function draw(){
+      panel.innerHTML = '<div class="psl-multi-head"><span>เลือกได้หลายรายการ</span><button type="button" class="adm-link" data-clear' + (sel.length ? '' : ' disabled') + '>ล้างที่เลือก</button></div>' +
+        '<div class="psl-multi-list">' + all.map(function(o){
+          return '<label class="psl-multi-opt"><input type="checkbox" value="' + esc(o.v) + '"' + (sel.indexOf(o.v) >= 0 ? ' checked' : '') + '><span>' + esc(o.label) + '</span></label>';
+        }).join('') + '</div>';
+    }
+    function place(){
+      var r = btn.getBoundingClientRect(), room = window.innerHeight - r.bottom - 12;
+      panel.style.left = r.left + 'px'; panel.style.top = (r.bottom + 4) + 'px'; panel.style.minWidth = r.width + 'px';
+      panel.style.maxHeight = Math.max(160, Math.min(340, room)) + 'px';
+    }
+    function open(){
+      document.querySelectorAll('.psl-multi-panel:not([hidden])').forEach(function(p){ p.hidden = true; p.parentNode.firstChild.setAttribute('aria-expanded', 'false'); });
+      draw(); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); place();
+    }
+    function close(){ panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function(){ panel.hidden ? open() : close(); });
+    panel.addEventListener('change', function(ev){
+      var c = ev.target; if (c.type !== 'checkbox') return;
+      sel = [].map.call(panel.querySelectorAll('input:checked'), function(i){ return i.value; });
+      text(); panel.querySelector('[data-clear]').disabled = !sel.length; onChange();
+    });
+    panel.addEventListener('click', function(ev){
+      if (!ev.target.closest('[data-clear]')) return;
+      sel = []; text(); draw(); onChange();
+    });
+    document.addEventListener('click', function(ev){ if (!panel.hidden && !host.contains(ev.target)) close(); });
+    document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !panel.hidden) { close(); btn.focus(); } });
+    window.addEventListener('resize', function(){ if (!panel.hidden) place(); });
+    window.addEventListener('scroll', function(){ if (!panel.hidden) place(); }, true);
+    text();
+    return {
+      set: function(opts){ all = opts; sel = sel.filter(function(v){ return opts.some(function(o){ return o.v === v; }); }); text(); },
+      get: function(){ return sel.slice(); }
+    };
+  }
+  var fVariety = multiSelect($('lab-f-variety'), function(){ renderTable(); });
+  var fStep = multiSelect($('lab-f-step'), function(){ renderTable(); });
+
+  var SORT = {key: 'date', dir: 'desc'};   // ค่าตั้งต้น = วันที่เริ่มใหม่สุดก่อน
   function fillFilters(){
-    var keep = {v: $('lab-f-variety').value, s: $('lab-f-step').value, t: $('lab-f-status').value};
-    var names = {}; LOTS.forEach(function(x){ names[x.variety] = 1; });
-    $('lab-f-variety').innerHTML = opt('', 'เลือกสายพันธุ์: ทั้งหมด') + Object.keys(names).sort(function(a, b){ return a.localeCompare(b, 'th'); })
-      .map(function(v){ return opt(v, 'เลือกสายพันธุ์: ' + v, v === keep.v); }).join('');
-    $('lab-f-step').innerHTML = opt('', 'เลือกขั้น: ทั้งหมด') + STEPS.map(function(s){ return opt(s, 'เลือกขั้น: ขั้นที่ ' + s, s === keep.s); }).join('') +
-      opt('?', 'เลือกขั้น: ไม่ทราบขั้น', keep.s === '?');
+    var keep = {t: $('lab-f-status').value, y: $('lab-f-year').value, m: $('lab-f-month').value};
+    var names = {}, years = {}; LOTS.forEach(function(x){ names[x.variety] = 1; years[x.lot.start_date.slice(0, 4)] = 1; });
+    fVariety.set(Object.keys(names).sort(function(a, b){ return a.localeCompare(b, 'th'); }).map(function(v){ return {v: v, label: v}; }));
+    fStep.set(STEPS.map(function(s){ return {v: s, label: 'ขั้นที่ ' + stepLabel(s)}; }).concat([{v: '?', label: 'ไม่ทราบขั้น'}]));
     $('lab-f-status').innerHTML = [['', 'สถานะ: ทั้งหมด'], ['late', 'สถานะ: เลยกำหนด'], ['ontime', 'สถานะ: ตามกำหนด'],
       ['none', 'สถานะ: ไม่มีกำหนด / ไม่ทราบขั้น'], ['out', 'สถานะ: ออกจาก LAB แล้ว']]
       .map(function(o){ return opt(o[0], o[1], o[0] === keep.t); }).join('');
+    $('lab-f-year').innerHTML = opt('', 'ปีที่เริ่ม: ทั้งหมด') + Object.keys(years).sort().reverse()
+      .map(function(y){ return opt(y, 'ปีที่เริ่ม: ' + y, y === keep.y); }).join('');
+    $('lab-f-month').innerHTML = opt('', 'เดือนที่เริ่ม: ทั้งหมด') + TH_MONTH.map(function(m, i){
+      var v = (i < 9 ? '0' : '') + (i + 1); return opt(v, 'เดือนที่เริ่ม: ' + m, v === keep.m); }).join('');
+  }
+  function sortRows(rows){
+    var k = SORT.key, d = SORT.dir === 'asc' ? 1 : -1;
+    return rows.slice().sort(function(a, b){
+      var c = k === 'remain' ? (a.remain || 0) - (b.remain || 0)
+            : k === 'date' ? (a.lot.start_date < b.lot.start_date ? -1 : a.lot.start_date > b.lot.start_date ? 1 : 0)
+            : a.id.localeCompare(b.id, 'en', {numeric: true});
+      return c ? c * d : a.id.localeCompare(b.id, 'en', {numeric: true});
+    });
   }
   function renderTable(){
-    var q = $('lab-q').value.trim().toLowerCase(), fv = $('lab-f-variety').value, fs = $('lab-f-step').value, ft = $('lab-f-status').value;
+    var q = $('lab-q').value.trim().toLowerCase(), ft = $('lab-f-status').value, fy = $('lab-f-year').value, fm = $('lab-f-month').value;
+    var fv = fVariety.get(), fs = fStep.get();
     var inLab = LOTS.filter(function(x){ return x.inLab; }).length;
     var rows = LOTS.filter(function(x){
       if (ft === 'out' ? x.inLab : !x.inLab) return false;
       if (ft && ft !== 'out' && x.status.key !== ft) return false;
-      if (fv && x.variety !== fv) return false;
-      if (fs && x.steps.indexOf(fs === '?' ? null : fs) < 0) return false;
+      if (fv.length && fv.indexOf(x.variety) < 0) return false;
+      if (fs.length && !fs.some(function(k){ return x.steps.indexOf(k === '?' ? null : k) >= 0; })) return false;
+      if (fy && x.lot.start_date.slice(0, 4) !== fy) return false;
+      if (fm && x.lot.start_date.slice(5, 7) !== fm) return false;
       if (q && (x.id + ' ' + x.variety + ' ' + x.lot.variety_code).toLowerCase().indexOf(q) < 0) return false;
       return true;
+    });
+    rows = sortRows(rows);
+    document.querySelectorAll('.lab-table th[data-sort]').forEach(function(th){
+      var on = th.getAttribute('data-sort') === SORT.key;
+      th.setAttribute('aria-sort', on ? (SORT.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+      th.classList.toggle('is-sorted', on);
+      th.lastChild.textContent = on ? (SORT.dir === 'asc' ? '▲' : '▼') : '↕';
     });
     $('lab-count').textContent = n(inLab) + ' รายการ';
     $('lab-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ';
@@ -280,8 +352,17 @@
         '<td>' + (x.steps.length ? esc(x.steps.map(function(k){ return k == null ? '?' : k; }).join(', ')) : '—') + '</td><td><span class="rr-due ' + x.status.cls + '">' + esc(x.status.text) + '</span></td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="adm-empty">ไม่พบ Lot ที่ตรงกับตัวกรอง</div></td></tr>';
   }
-  ['lab-q', 'lab-f-variety', 'lab-f-step', 'lab-f-status'].forEach(function(id){
+  ['lab-q', 'lab-f-status', 'lab-f-year', 'lab-f-month'].forEach(function(id){
     $(id).addEventListener(id === 'lab-q' ? 'input' : 'change', renderTable);
+  });
+  function sortBy(th){
+    var k = th.getAttribute('data-sort');
+    SORT = k === SORT.key ? {key: k, dir: SORT.dir === 'asc' ? 'desc' : 'asc'} : {key: k, dir: 'asc'};
+    renderTable();
+  }
+  document.querySelectorAll('.lab-table th[data-sort]').forEach(function(th){
+    th.addEventListener('click', function(){ sortBy(th); });
+    th.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); sortBy(th); } });
   });
   $('lab-rows').addEventListener('click', function(ev){
     var tr = ev.target.closest('tr[data-lot]'); if (tr) location.hash = 'lot/' + encodeURIComponent(tr.getAttribute('data-lot'));
