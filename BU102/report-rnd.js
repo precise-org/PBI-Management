@@ -345,16 +345,30 @@
     });
     return svg + '</svg>';
   }
+  // ขั้นตอนที่ Lot อยู่ตอนนี้ (จาก pos ของ lot-actuals.js): ขั้นที่ขวดอยู่ในห้อง LAB (R&D) ทุกขั้นที่มีขวด; ไม่มี → บอกว่าส่งต่อ Production / ตายหมด / ไม่ทราบ
+  function curStepHtml(l, byKey){
+    var rd = (l.pos || []).filter(function(p){ return p[1] === 'rd' && STEP_KEYS.indexOf(p[0]) !== -1 && !(p[5] && p[5] >= p[2]); });
+    if (rd.length) return rd.sort(function(a, b){ return STEP_KEYS.indexOf(a[0]) - STEP_KEYS.indexOf(b[0]); }).map(function(p){
+      var st = byKey[p[0]];
+      return '<b>ขั้นที่ ' + esc(stepLabel(p[0])) + '</b>' + (st ? '<span class="rr-sci is-plain">' + esc(st.name) + '</span>' : '');
+    }).join('');
+    if ((l.pos || []).length) return '<span class="rr-due is-none">ส่งต่อ Production แล้ว</span>';
+    if (l.x === 'dead') return '<span class="rr-due is-none">ตายหมดแล้ว</span>';
+    if (l.x === 'unknown') return '<span class="rr-due is-none">ไม่ทราบขั้นตอน</span>';
+    return '<span class="rr-due is-none">ไม่มีข้อมูล</span>';
+  }
   function contamLotPanel(){
+    var byKey = {}; stages().forEach(function(s){ byKey[s.key] = s; });
     var o = lotFilter(LOTS, cf);
     var rows = o.rows.filter(function(l){ return lotHandled(l) > 0; }).map(function(l){ return {l: l, rate: lotLost(l) / lotHandled(l) * 100}; });
     rows.sort(function(a, b){ var d = cf.sort === 'lost' ? lotLost(a.l) - lotLost(b.l) : a.rate - b.rate; return cf.dir === 'desc' ? -d : d; });
     var shown = cf.all ? rows : rows.slice(0, 15);
-    var body = shown.length ? '<table class="rr-data-table"><thead><tr><th>สายพันธุ์</th><th>ประเภทเนื้อเยื่อ</th><th>Lot</th>' +
+    var body = shown.length ? '<table class="rr-data-table"><thead><tr><th>สายพันธุ์</th><th>ประเภทเนื้อเยื่อ</th><th>Lot</th><th>ขั้นตอนปัจจุบัน</th>' +
         sortHead('อัตราปนเปื้อน', 'rate', cf) + sortHead('ขวดเสีย (ขวด)', 'lost', cf) + '<th>สถานะเทียบเป้าหมาย</th></tr></thead><tbody>' +
         shown.map(function(r){
           var ok = r.rate <= T.contamination;
           return '<tr><td>' + esc(varietyName(r.l)) + '</td><td>' + typeLabel(r.l.t) + '</td><td class="mono rr-lot-id">' + esc(r.l.id) + '</td>' +
+            '<td class="rr-stack">' + curStepHtml(r.l, byKey) + '</td>' +
             '<td class="num rr-rate ' + (ok ? 'is-pass' : 'is-fail') + '">' + pct1(r.rate / 100) + '</td>' +
             '<td class="num">' + n(lotLost(r.l)) + ' <span class="rr-of">/ ' + n(lotHandled(r.l)) + '</span></td>' +
             '<td>' + (ok ? badge('ok', 'ผ่านเกณฑ์') : badge('off', 'ไม่ผ่านเกณฑ์')) + '</td></tr>';
