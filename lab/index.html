@@ -43,8 +43,11 @@
 
       <section class="rr-panel rr-panel-gap">
         <div class="rr-panel-head">
-          <h2 class="rr-panel-title">ตารางทะเบียนกล้าไผ่</h2>
-          <span class="rr-panel-chip" id="lab-count"></span>
+          <div class="lab-head-title"><h2 class="rr-panel-title">ตารางทะเบียนกล้าไผ่</h2><span class="rr-panel-chip" id="lab-count"></span></div>
+          <div class="lab-date-picks">
+            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-f-month" aria-label="เดือนที่เริ่ม"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-f-year" aria-label="ปีที่เริ่ม"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+          </div>
         </div>
         <div class="rr-panel-filters lab-filters">
           <label class="lab-search">
@@ -54,8 +57,6 @@
           <div class="psl-multi" id="lab-f-variety" data-label="สายพันธุ์"></div>
           <div class="psl-multi" id="lab-f-step" data-label="ขั้น"></div>
           <select class="dept-focus-select psl-select" id="lab-f-status" aria-label="สถานะ"></select>
-          <select class="dept-focus-select psl-select" id="lab-f-year" aria-label="ปีที่เริ่ม"></select>
-          <select class="dept-focus-select psl-select" id="lab-f-month" aria-label="เดือนที่เริ่ม"></select>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-table">

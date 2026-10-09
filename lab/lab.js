@@ -311,10 +311,10 @@
     $('lab-f-status').innerHTML = [['', 'สถานะ: ทั้งหมด'], ['late', 'สถานะ: เลยกำหนด'], ['ontime', 'สถานะ: ตามกำหนด'],
       ['none', 'สถานะ: ไม่มีกำหนด / ไม่ทราบขั้น'], ['out', 'สถานะ: ออกจาก LAB แล้ว']]
       .map(function(o){ return opt(o[0], o[1], o[0] === keep.t); }).join('');
-    $('lab-f-year').innerHTML = opt('', 'ปีที่เริ่ม: ทั้งหมด') + Object.keys(years).sort().reverse()
-      .map(function(y){ return opt(y, 'ปีที่เริ่ม: ' + y, y === keep.y); }).join('');
-    $('lab-f-month').innerHTML = opt('', 'เดือนที่เริ่ม: ทั้งหมด') + TH_MONTH.map(function(m, i){
-      var v = (i < 9 ? '0' : '') + (i + 1); return opt(v, 'เดือนที่เริ่ม: ' + m, v === keep.m); }).join('');
+    $('lab-f-year').innerHTML = opt('', 'ปี: ทั้งหมด') + Object.keys(years).sort().reverse()
+      .map(function(y){ return opt(y, 'ปี: ' + y, y === keep.y); }).join('');
+    $('lab-f-month').innerHTML = opt('', 'เดือน: ทั้งหมด') + TH_MONTH.map(function(m, i){
+      var v = (i < 9 ? '0' : '') + (i + 1); return opt(v, 'เดือน: ' + m, v === keep.m); }).join('');
   }
   function sortRows(rows){
     var k = SORT.key, d = SORT.dir === 'asc' ? 1 : -1;

@@ -1788,7 +1788,8 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .lab-sum-tiles{grid-template-columns:repeat(4, minmax(0, 1fr));}
 @media (max-width:1000px){ .lab-sum-tiles{grid-template-columns:repeat(2, minmax(0, 1fr));} }
 @media (max-width:560px){ .lab-sum-tiles{grid-template-columns:1fr;} }
-.lab-search{position:relative; display:flex; align-items:center; min-width:0;}
+.lab-search{position:relative; display:flex; align-items:stretch; min-width:0;}
+.lab-search svg{top:50%; margin-top:-7.5px;}
 .lab-search svg{position:absolute; left:14px; color:var(--ink-soft); pointer-events:none;}
 .lab-search input{
   width:100%; min-width:0; font:inherit; font-family:Sarabun,sans-serif; font-size:13px; color:var(--ink);
@@ -1897,8 +1898,16 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .psl-multi-opt:hover{background:var(--paper);}
 .psl-multi-opt input{margin:0; accent-color:var(--brand);}
 /* LAB list: 3x2 filter grid + sortable headers (layout only) */
-.lab-filters{grid-template-columns:repeat(3, minmax(0, 1fr)); row-gap:12px;}
-@media (max-width:760px){ .lab-filters{grid-template-columns:1fr;} }
+.lab-filters{grid-template-columns:repeat(4, minmax(0, 1fr));}
+@media (max-width:1000px){ .lab-filters{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+@media (max-width:560px){ .lab-filters{grid-template-columns:1fr;} }
+/* หัวตาราง: ชื่อ+จำนวนซ้าย, เลือกเดือน/ปีขวา (ปุ่ม = .psl-select เดิม เปลี่ยนแค่ไอคอนท้ายเป็นปฏิทิน) */
+.lab-head-title{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;}
+.lab-date-picks{display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end;}
+.lab-date-pick{position:relative; display:block;}
+.lab-date-pick .psl-select{min-width:0; width:150px; background-image:none; padding-right:40px;}
+.lab-date-pick svg{position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--ink-soft); pointer-events:none;}
+@media (max-width:560px){ .lab-date-picks{width:100%; justify-content:flex-start;} .lab-date-pick{flex:1 1 140px;} .lab-date-pick .psl-select{width:100%;} }
 .lab-sortable{cursor:pointer; user-select:none;}
 .lab-sortable:hover{color:var(--ink);}
 .lab-sortable:focus-visible{outline:2px solid var(--brand); outline-offset:-2px;}
