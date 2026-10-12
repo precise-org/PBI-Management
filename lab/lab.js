@@ -245,7 +245,8 @@
     inLab.forEach(function(x){ x.positions.forEach(function(p){ handled += p.inQty; contam += p.contam; other += p.other; }); });
     var lost = contam + other, waste = handled ? lost / handled * 100 : null;
     $('lab-stats').innerHTML =
-      tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด') +
+      tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด', null,
+        '<div><button type="button" class="rr-link-chip" data-var-summary>ดูจำนวนขวดตามสายพันธุ์</button></div>') +
       tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : ''), null,
         '<div><button type="button" class="rr-link-chip" data-deliv-history>ดูประวัติการส่งมอบ</button></div>') +
       tile('Lot ที่เลยกำหนดย้ายขั้น', n(late) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด', late ? 'is-fail' : 'is-plain') +
@@ -609,14 +610,46 @@
     }).join('') : '<tr><td colspan="8"><div class="adm-empty">' + (D.deliveries.length ? 'ไม่มีการส่งมอบในช่วงที่เลือก' : 'ยังไม่มีการส่งมอบ') + '</div></td></tr>';
   }
   ['lab-d-year', 'lab-d-month'].forEach(function(id){ $(id).addEventListener('change', renderDeliveries); });
-  $('lab-stats').addEventListener('click', function(ev){ if (ev.target.closest('[data-deliv-history]')) location.hash = 'deliveries'; });
+  $('lab-stats').addEventListener('click', function(ev){
+    if (ev.target.closest('[data-deliv-history]')) location.hash = 'deliveries';
+    else if (ev.target.closest('[data-var-summary]')) location.hash = 'varieties';
+  });
   $('lab-deliv-back').addEventListener('click', function(){ location.hash = ''; });
 
+  // ---------- จำนวนขวดตามสายพันธุ์ (#varieties) ----------
+  // ขวดคงเหลือ (remain จาก ledger) ของ Lot ที่อยู่ใน LAB รวมตามสายพันธุ์ แยกกิ่งพันธุ์/เมล็ด — เรียงขวดมาก→น้อย
+  function renderVarieties(){
+    var by = {}, total = 0, lots = 0;
+    LOTS.forEach(function(x){
+      if (!x.inLab) return;
+      var code = x.lot.variety_code, g = by[code] || (by[code] = {code: code, lots: 0, branch: 0, seed: 0, all: 0});
+      g.lots++; g.all += x.remain; total += x.remain; lots++;
+      if (x.lot.tissue_type === 'เมล็ด') g.seed += x.remain; else g.branch += x.remain;
+    });
+    var rows = Object.keys(by).map(function(k){ return by[k]; })
+      .sort(function(a, b){ return b.all - a.all || (varietyName(a.code) < varietyName(b.code) ? -1 : 1); });
+    var sumB = rows.reduce(function(s, g){ return s + g.branch; }, 0), sumS = total - sumB;
+    function cell(v){ return v ? n(v) : '<span class="lab-muted">—</span>'; }
+    $('lab-var-count').textContent = n(rows.length) + ' สายพันธุ์';
+    $('lab-var-shown').textContent = n(rows.length) + ' สายพันธุ์ · ' + n(lots) + ' Lot · รวม ' + n(total) + ' ขวด';
+    $('lab-var-rows').innerHTML = rows.length ? rows.map(function(g){
+      var v = varietyOf(g.code);
+      var name = v ? (v.th_name ? esc(v.th_name) + (v.sci_name ? ' <i class="lab-muted">' + esc(v.sci_name) + '</i>' : '') : '<i>' + esc(v.sci_name || g.code) + '</i>') : esc(g.code);
+      return '<tr><td>' + name + '</td><td class="num">' + n(g.lots) + '</td><td class="num">' + cell(g.branch) + '</td>' +
+        '<td class="num">' + cell(g.seed) + '</td><td class="num"><b>' + n(g.all) + '</b></td>' +
+        '<td class="num">' + (total ? (Math.round(g.all / total * 1000) / 10) + '%' : '—') + '</td></tr>';
+    }).join('') + '<tr class="lab-var-total"><td><b>รวม</b></td><td class="num"><b>' + n(lots) + '</b></td><td class="num"><b>' + n(sumB) +
+      '</b></td><td class="num"><b>' + n(sumS) + '</b></td><td class="num"><b>' + n(total) + '</b></td><td class="num"><b>100%</b></td></tr>'
+      : '<tr><td colspan="6"><div class="adm-empty">ยังไม่มี Lot ในห้อง LAB</div></td></tr>';
+  }
+  $('lab-var-back').addEventListener('click', function(){ location.hash = ''; });
+
   function route(keepScroll){
-    var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries';
-    $('lab-overview').hidden = !!m || dv; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv;
+    var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries', vr = location.hash === '#varieties';
+    $('lab-overview').hidden = !!m || dv || vr; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
     if (m) renderLot(decodeURIComponent(m[1]));
     else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
+    else if (vr) { CUR = null; renderVarieties(); }
     else { CUR = null; renderStats(); renderTable(); }
     if (!keepScroll) window.scrollTo(0, 0);
   }

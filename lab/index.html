@@ -134,6 +134,31 @@
         <div class="rr-panel-foot"><span id="lab-deliv-shown"></span><span>หน่วย: ขวด</span></div>
       </section>
     </section>
+
+    <!-- จำนวนขวดตามสายพันธุ์ (#varieties) — เปิดจากการ์ด "จำนวน Lot ทั้งหมดใน LAB" ในภาพรวม LAB -->
+    <section id="lab-var" hidden>
+      <button type="button" class="adm-link lab-back" id="lab-var-back">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม LAB
+      </button>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">จำนวนขวดตามสายพันธุ์</h1>
+          <p class="lab-lot-meta">ขวดคงเหลือของ Lot ที่อยู่ในห้อง LAB (ไม่รวมส่งมอบและตายหมด) แยกตามสายพันธุ์และประเภทเนื้อเยื่อ</p>
+        </div>
+      </header>
+      <section class="rr-panel">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">สายพันธุ์ใน LAB</h2><span class="rr-panel-chip" id="lab-var-count"></span></div>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-var-table">
+            <thead><tr><th>สายพันธุ์</th><th class="num">จำนวน Lot</th><th class="num">กิ่งพันธุ์</th><th class="num">เมล็ด</th><th class="num">รวมขวดคงเหลือ</th><th class="num">สัดส่วน</th></tr></thead>
+            <tbody id="lab-var-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="lab-var-shown"></span><span>หน่วย: ขวด</span></div>
+      </section>
+    </section>
   </div>
 </main>
 
