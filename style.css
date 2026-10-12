@@ -1592,6 +1592,8 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .rr-pill.is-wip{background:#FFF1D6; color:#B45309;}
 .rr-pill.is-fail{background:#FDE8E8; color:#C53030;}
 .rr-lp .rr-fine{margin-top:12px;}
+/* หน้ารายละเอียดเปิดแท็บใหม่ ไม่มี app shell — เต็มจอ + gutter แคบ ให้ตารางกว้างขึ้น (ผู้ใช้สั่ง 2026-10-12) */
+body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20px 40px;}
 
 /* ---- pass = blue across the redesign (user's Contamination page); fail stays red ---- */
 .kpi-dash-badge.is-pass, .kpi-dash-badge.is-ok{background:#E6EEFB; color:#1D4ED8;}
