@@ -228,9 +228,9 @@
   }
 
   // ---------- การ์ดสรุป ----------
-  function tile(label, value, sub, cls){
+  function tile(label, value, sub, cls, extra){
     return '<div class="stat-tile rr-sum-tile"><div class="rr-sum-tile-head"><span class="rr-sum-label">' + label + '</span></div>' +
-      '<div class="rr-sum-value ' + (cls || 'is-plain') + '">' + value + '</div><p class="stat-sub">' + sub + '</p></div>';
+      '<div class="rr-sum-value ' + (cls || 'is-plain') + '">' + value + '</div><p class="stat-sub">' + sub + '</p>' + (extra || '') + '</div>';
   }
   function renderStats(){
     var inLab = LOTS.filter(function(x){ return x.inLab; });
@@ -246,7 +246,8 @@
     var lost = contam + other, waste = handled ? lost / handled * 100 : null;
     $('lab-stats').innerHTML =
       tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด') +
-      tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : '')) +
+      tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : ''), null,
+        '<div><button type="button" class="rr-link-chip" data-deliv-history>ดูประวัติการส่งมอบ</button></div>') +
       tile('Lot ที่เลยกำหนดย้ายขั้น', n(late) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด', late ? 'is-fail' : 'is-plain') +
       tile('อัตราของเสีย', waste == null ? '—' : (Math.round(waste * 10) / 10) + '%',
         'เสียจากปนเปื้อน ' + n(contam) + ' ขวด · เสียจากสาเหตุอื่น ' + n(other) + ' ขวด<br>จากขวดที่ผ่านมือ ' + n(handled) + ' ขวด (เฉพาะ Lot ที่ยังมีขวดเหลือ)', waste > 5 ? 'is-fail' : 'is-plain');
@@ -560,10 +561,63 @@
       }).join('') + '</tbody></table>';
   }
 
+  // ---------- ประวัติการส่งมอบ (#deliveries) ----------
+  // ทุกใบส่งมอบจาก rnd_deliveries กรองตามเดือน/ปีของวันที่ส่งมอบ (sent_on) — ยอดรวมไม่นับใบที่ถูกตีกลับ (ขวดกลับเข้า Lot แล้ว)
+  var DELIV_STATUS = {'Production รับแล้ว': 'is-ok', 'รอ Production ยืนยันรับ': 'is-wip', 'ตีกลับ': 'is-fail'};
+  function fillDelivFilters(){
+    var keep = {y: $('lab-d-year').value, m: $('lab-d-month').value}, years = {};
+    D.deliveries.forEach(function(d){ if (d.sent_on) years[d.sent_on.slice(0, 4)] = 1; });
+    $('lab-d-year').innerHTML = opt('', 'ปี: ทั้งหมด') + Object.keys(years).sort().reverse()
+      .map(function(y){ return opt(y, 'ปี: ' + y, y === keep.y); }).join('');
+    $('lab-d-month').innerHTML = opt('', 'เดือน: ทั้งหมด') + TH_MONTH.map(function(m, i){
+      var v = (i < 9 ? '0' : '') + (i + 1); return opt(v, 'เดือน: ' + m, v === keep.m); }).join('');
+  }
+  function renderDeliveries(){
+    var fy = $('lab-d-year').value, fm = $('lab-d-month').value;
+    var rows = D.deliveries.filter(function(d){
+      var s = d.sent_on || '';
+      return (!fy || s.slice(0, 4) === fy) && (!fm || s.slice(5, 7) === fm);
+    }).sort(function(a, b){
+      return a.sent_on < b.sent_on ? 1 : a.sent_on > b.sent_on ? -1 : (a.delivery_no < b.delivery_no ? 1 : -1);
+    });
+    var live = rows.filter(function(d){ return d.status !== 'ตีกลับ'; });
+    var sum = function(list, f){ return list.reduce(function(s, d){ return s + (+f(d) || 0); }, 0); };
+    var sent = sum(live, function(d){ return d.sent_bottles; });
+    var rec = live.filter(function(d){ return d.status === 'Production รับแล้ว'; });
+    var wait = live.filter(function(d){ return d.status === 'รอ Production ยืนยันรับ'; });
+    var rej = rows.length - live.length;
+    var scope = fm ? 'เดือน ' + TH_MONTH[+fm - 1] + (fy ? ' ' + fy : ' (ทุกปี)') : fy ? 'ปี ' + fy : 'ทั้งหมด';
+    $('lab-deliv-stats').innerHTML =
+      tile('ส่งมอบรวม', n(sent) + ' ขวด', scope + ' · ' + n(live.length) + ' ใบส่งมอบ (ไม่นับใบที่ถูกตีกลับ)') +
+      tile('Production รับแล้ว', n(sum(rec, function(d){ return d.received_bottles != null ? d.received_bottles : d.sent_bottles; })) + ' ขวด',
+        n(rec.length) + ' ใบ · นับตามจำนวนที่รับจริง') +
+      tile('รอ Production ยืนยันรับ', n(sum(wait, function(d){ return d.sent_bottles; })) + ' ขวด', n(wait.length) + ' ใบ') +
+      tile('ตีกลับ', n(rej) + ' ใบ', 'ขวดกลับเข้า Lot เดิม ไม่นับในยอดส่งมอบ', rej ? 'is-fail' : 'is-plain');
+    $('lab-deliv-count').textContent = n(D.deliveries.length) + ' รายการ';
+    $('lab-deliv-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ · รวมส่งมอบ ' + n(sent) + ' ขวด';
+    $('lab-deliv-rows').innerHTML = rows.length ? rows.map(function(d){
+      var lot = LOTS.filter(function(x){ return x.id === d.lot_id; })[0];
+      var got = d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles
+        ? '<span class="lab-note">รับจริง ' + n(d.received_bottles) + '</span>' : '';
+      return '<tr><td>' + dmy(d.sent_on) + '</td><td>' + esc(d.delivery_no || '—') + '</td>' +
+        '<td><a class="adm-link" href="#lot/' + encodeURIComponent(d.lot_id) + '">' + esc(d.lot_id) + '</a></td>' +
+        '<td>' + esc(lot ? lot.variety : '—') + '</td>' +
+        '<td>' + esc(d.cycle || '—') + ' · ' + (d.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(d.from_step)) + '</td>' +
+        '<td class="num"><b>' + n(d.sent_bottles || 0) + '</b> ' + got + '</td>' +
+        '<td><span class="rr-pill ' + (DELIV_STATUS[d.status] || 'is-wip') + '">' + esc(d.status || '—') + '</span></td>' +
+        '<td>' + esc(d.sender || '—') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="adm-empty">' + (D.deliveries.length ? 'ไม่มีการส่งมอบในช่วงที่เลือก' : 'ยังไม่มีการส่งมอบ') + '</div></td></tr>';
+  }
+  ['lab-d-year', 'lab-d-month'].forEach(function(id){ $(id).addEventListener('change', renderDeliveries); });
+  $('lab-stats').addEventListener('click', function(ev){ if (ev.target.closest('[data-deliv-history]')) location.hash = 'deliveries'; });
+  $('lab-deliv-back').addEventListener('click', function(){ location.hash = ''; });
+
   function route(keepScroll){
-    var m = /^#lot\/(.+)$/.exec(location.hash);
-    $('lab-overview').hidden = !!m; $('lab-lot').hidden = !m;
-    if (m) renderLot(decodeURIComponent(m[1])); else { CUR = null; renderStats(); renderTable(); }
+    var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries';
+    $('lab-overview').hidden = !!m || dv; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv;
+    if (m) renderLot(decodeURIComponent(m[1]));
+    else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
+    else { CUR = null; renderStats(); renderTable(); }
     if (!keepScroll) window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
