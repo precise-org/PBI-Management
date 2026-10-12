@@ -1852,6 +1852,18 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .lab-loss-row .psl-select{width:100%; min-width:0;}
 .lab-loss-row .btn{padding:0; height:44px;}
 .lab-add-cause{align-self:flex-start; padding:4px 6px; margin-left:-6px;}
+/* การฟอกฆ่าเชื้อใน Modal สร้าง Lot — แถวละ 1 สาร: สารเคมี / ความเข้มข้น / นาที / ลบ */
+.lab-ster-row{display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap:12px; align-items:center;}
+.lab-ster-row .btn{padding:0; height:44px;}
+.lab-ster-head{font-size:12px; color:var(--ink-soft); margin-bottom:-4px;}
+@media (max-width:600px){
+  .lab-ster-head{display:none;}
+  .lab-ster-row{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 44px;}
+  .lab-ster-row [data-f="chem"]{grid-column:1 / -1;}
+  .lab-ster-row + .lab-ster-row{border-top:1px solid var(--line); padding-top:12px;}
+}
+.lab-table .lab-step-cell div + div{margin-top:2px;}
+.lab-table .lab-step-cell b{font-weight:500;}
 .adm-field input.lab-readonly{background:var(--brand-soft); border-color:var(--brand-soft);}
 @media (max-width:600px){ .lab-pos-count{order:-1; flex-direction:row; align-items:baseline; gap:6px;} }
 

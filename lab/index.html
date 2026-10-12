@@ -201,6 +201,21 @@
           <option value="CN">CN — จีน</option>
         </select>
       </label>
+      <div class="adm-field lab-span" role="group" aria-labelledby="ln-ster-label">
+        <span id="ln-ster-label">การฟอกฆ่าเชื้อ</span>
+        <div class="lab-ster-row lab-ster-head" aria-hidden="true"><span>สารเคมีที่ใช้</span><span>ความเข้มข้น</span><span>ระยะเวลา (นาที)</span><span></span></div>
+        <div class="lab-loss-rows" id="ln-ster-rows"></div>
+        <button type="button" class="adm-link lab-add-cause" id="ln-ster-add">+ เพิ่มสาร</button>
+        <span class="hint">ใส่ทีละสารตามลำดับที่ใช้ — ไม่ทราบให้เว้นว่างไว้</span>
+        <datalist id="ln-ster-chems">
+          <option value="Ethanol"></option>
+          <option value="Sodium hypochlorite (Clorox)"></option>
+          <option value="Calcium hypochlorite"></option>
+          <option value="Mercuric chloride (HgCl₂)"></option>
+          <option value="Hydrogen peroxide (H₂O₂)"></option>
+          <option value="Tween 20"></option>
+        </datalist>
+      </div>
       <div class="lab-code-box">
         <b>รหัส Lot ที่จะได้: <span id="ln-code">–</span></b>
         <span>สายพันธุ์-แหล่งที่มา-กิ่ง/เมล็ด-วันที่เริ่มเพาะ-ลำดับ · ระบบออกให้ไม่ซ้ำ</span>
