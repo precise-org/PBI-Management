@@ -140,7 +140,7 @@
 
   window.PSL_RND = {esc: esc, n: n, dmy: dmy, todayIso: todayIso, daysBetween: daysBetween, typeLabel: typeLabel,
     varietyKey: varietyKey, varietyName: varietyName, varietyCell: varietyCell, stages: stages, stepLabel: stepLabel, planText: planText,
-    positions: positions, timing: timing, dueHtml: dueHtml, inStageHtml: inStageHtml, varieties: varieties, LOTS: LOTS, META: META};
+    positions: positions, timing: timing, dueHtml: dueHtml, inStageHtml: inStageHtml, varieties: varieties, LOTS: LOTS, META: META, TH_MONTH: TH_MONTH};
 
   /* ---------- the Report page itself ---------- */
   var tab = document.getElementById('repsubtab-rnd');

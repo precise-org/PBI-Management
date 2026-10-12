@@ -21,12 +21,8 @@
       <p class="rr-detail-sub" id="lp-sub"></p>
     </div>
     <div class="rr-lp-dates">
-      <span class="rr-lp-label">ช่วงวันที่ (วันที่เข้าขั้นตอน)</span>
-      <div class="rr-lp-date-row">
-        <input type="date" id="lp-from" class="rr-input" aria-label="วันเริ่มต้น">
-        <span>ถึง</span>
-        <input type="date" id="lp-to" class="rr-input" aria-label="วันสิ้นสุด">
-      </div>
+      <span class="rr-lp-label">เดือน/ปีที่เข้าขั้นตอน</span>
+      <div class="lab-date-picks" id="lp-dates"></div>
     </div>
   </header>
 
@@ -78,7 +74,7 @@
   });
 
   var STATUS = {done: ['ok', 'สำเร็จ'], active: ['wip', 'กำลังดำเนินการ'], fail: ['fail', 'ไม่สำเร็จ']};
-  var f = {lot: 'all', second: 'all', type: 'all', due: 'all', status: 'all', from: '', to: ''};
+  var f = {lot: 'all', second: 'all', type: 'all', due: 'all', status: 'all', m: 'all', y: 'all'};
   if (mode === 'stage' && q.get('v') && q.get('v') !== 'all') f.second = q.get('v');
 
   /* header + info box */
@@ -103,7 +99,7 @@
       '<span>จำนวนขวดคงเหลือ: <b>' + (bottles ? n(bottles) : '—') + '</b></span></div>' +
       '<span class="rr-lp-muted">' + (lotCount ? 'ขวดคงเหลือ = ขวดที่ยังอยู่ในขั้นตอนของ R&amp;D ตอนนี้' : 'ไม่มีข้อมูล') + '</span></div>';
 
-  /* filters — selects apply with "ใช้ตัวกรอง"; the date range applies right away */
+  /* filters — selects apply with "ใช้ตัวกรอง"; month/year (of the date the lot entered the step) apply right away */
   function uniq(arr){ var o = {}, out = []; arr.forEach(function(x){ if (!o[x[0]]) { o[x[0]] = 1; out.push(x); } }); return out; }
   var secondOpts = mode === 'variety'
     ? ST.filter(function(s){ return ALL.some(function(r){ return r.p && r.p.key === s.key; }); }).map(function(s){ return [s.key, 'ขั้นที่ ' + R.stepLabel(s.key) + ' — ' + s.name]; })
@@ -112,6 +108,21 @@
     return '<label class="rr-lp-field"><span>' + label + '</span><select id="' + id + '" class="dept-focus-select psl-select">' +
       [['all', 'ทั้งหมด']].concat(opts).map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
       '</select></label>';
+  }
+  var CAL_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
+  function datePick(id, label, opts, val){
+    return '<label class="lab-date-pick"><select id="' + id + '" class="dept-focus-select psl-select" aria-label="' + label + '">' +
+      [['all', 'ทั้งหมด']].concat(opts).map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + label + ': ' + esc(o[1]) + '</option>'; }).join('') +
+      '</select>' + CAL_ICON + '</label>';
+  }
+  function drawDates(){
+    var years = uniq(ALL.filter(function(r){ return r.p && r.p.since; }).map(function(r){ return [r.p.since.slice(0, 4), r.p.since.slice(0, 4)]; }))
+      .sort(function(a, b){ return a[0] < b[0] ? 1 : -1; });
+    document.getElementById('lp-dates').innerHTML =
+      datePick('lp-m', 'เดือน', R.TH_MONTH.map(function(m, i){ return [String(i + 1), m]; }), f.m) + datePick('lp-y', 'ปี', years, f.y);
+    ['m', 'y'].forEach(function(k){
+      document.getElementById('lp-' + k).addEventListener('change', function(){ f[k] = this.value; drawTable(); });
+    });
   }
   function drawFilters(){
     document.getElementById('lp-filters').innerHTML =
@@ -131,9 +142,9 @@
     if (f.type !== 'all' && r.lot.t !== f.type) return false;
     if (f.due !== 'all' && dueKind(r) !== f.due) return false;
     if (f.status !== 'all' && r.status !== f.status) return false;
-    if ((f.from || f.to) && !(r.p && r.p.since)) return false;
-    if (f.from && today < f.from) return false;
-    if (f.to && r.p && r.p.since > f.to) return false;
+    if ((f.m !== 'all' || f.y !== 'all') && !(r.p && r.p.since)) return false;
+    if (f.y !== 'all' && r.p.since.slice(0, 4) !== f.y) return false;
+    if (f.m !== 'all' && Number(r.p.since.slice(5, 7)) !== Number(f.m)) return false;
     return true;
   }
   function drawTable(){
@@ -157,7 +168,7 @@
           '<td>' + due + '</td><td><span class="rr-pill is-' + st[0] + '">' + st[1] + '</span></td></tr>';
       }).join('') + '</tbody></table>'
       : '<div class="rr-empty"><b>' + (ALL.length ? 'ไม่มีรายการที่ตรงกับตัวกรอง' : 'ไม่มีข้อมูล') + '</b><p>' +
-        (ALL.length ? 'ลองล้างตัวกรองหรือเปลี่ยนช่วงวันที่' : 'ยังไม่มี Lot ใน' + (mode === 'variety' ? 'สายพันธุ์นี้' : 'ขั้นตอนนี้')) + '</p></div>';
+        (ALL.length ? 'ลองล้างตัวกรองหรือเปลี่ยนเดือน/ปี' : 'ยังไม่มี Lot ใน' + (mode === 'variety' ? 'สายพันธุ์นี้' : 'ขั้นตอนนี้')) + '</p></div>';
     document.getElementById('lp-table').innerHTML = html;
     document.getElementById('lp-count').textContent = 'แสดง ' + n(rows.length) + ' รายการ' +
       (rows.length !== ALL.length ? ' จากทั้งหมด ' + n(ALL.length) : '') + ' • 1 แถว = 1 Lot ใน 1 ขั้นตอน • ยังไม่มีข้อมูลประวัติในขั้นตอนที่ผ่านมาแล้ว';
@@ -167,14 +178,10 @@
     drawTable();
   });
   document.getElementById('lp-clear').addEventListener('click', function(){
-    f.lot = f.second = f.type = f.due = f.status = 'all'; f.from = f.to = '';
-    document.getElementById('lp-from').value = document.getElementById('lp-to').value = '';
-    drawFilters(); drawTable();
+    f.lot = f.second = f.type = f.due = f.status = f.m = f.y = 'all';
+    drawFilters(); drawDates(); drawTable();
   });
-  ['from', 'to'].forEach(function(k){
-    document.getElementById('lp-' + k).addEventListener('change', function(){ f[k] = this.value; drawTable(); });
-  });
-  drawFilters(); drawTable();
+  drawFilters(); drawDates(); drawTable();
 })();
 </script>
 </body>

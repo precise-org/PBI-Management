@@ -146,54 +146,60 @@
     </div>
 
     <div id="repsubtab-production" hidden>
-      <!-- ปุ่มดูตาราง KPI ค้างอยู่มุมขวาบนตอนเลื่อนลง (wrapper สูง 0 + sticky ตลอดความสูงของแท็บ) -->
-      <div class="kpi-table-sticky">
-        <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('production')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          ดูตาราง KPI
-        </button>
-      </div>
-      <div class="rnd-dash-header is-compact">
-        <h2 class="rnd-dash-title">Production IN-LAB</h2>
-      </div>
+      <!-- ปิดข้อมูล Report Production ไว้ก่อน (ผู้ใช้สั่ง 2026-10-12) — โชว์ "รอข้อมูล" แทน;
+           เนื้อหาเดิมอยู่ใน #prod-report-legacy (hidden) ให้ flow-engine.js ยังวาดลง host เดิมได้โดยไม่ error -->
+      <section class="rr-panel" id="prod-report-waiting"><div class="rr-panel-body"><div class="rr-empty"><span class="rr-empty-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+        <b>รอข้อมูล</b><p>Report ฝั่ง Production ยังไม่เปิดแสดง — รอเชื่อมข้อมูลจากหน้ากรอกข้อมูล Production</p></div></div></section>
+      <div id="prod-report-legacy" hidden>
+        <!-- ปุ่มดูตาราง KPI ค้างอยู่มุมขวาบนตอนเลื่อนลง (wrapper สูง 0 + sticky ตลอดความสูงของแท็บ) -->
+        <div class="kpi-table-sticky">
+          <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('production')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            ดูตาราง KPI
+          </button>
+        </div>
+        <div class="rnd-dash-header is-compact">
+          <h2 class="rnd-dash-title">Production IN-LAB</h2>
+        </div>
 
-      <div class="kpi-dash-grid" id="production-compare"></div>
+        <div class="kpi-dash-grid" id="production-compare"></div>
 
-      <div class="rnd-dash-header is-compact rnd-outlab-head">
-        <h2 class="rnd-dash-title">Production OUT-LAB</h2>
-      </div>
-      <div class="kpi-dash-grid" id="production-outlab-compare"></div>
+        <div class="rnd-dash-header is-compact rnd-outlab-head">
+          <h2 class="rnd-dash-title">Production OUT-LAB</h2>
+        </div>
+        <div class="kpi-dash-grid" id="production-outlab-compare"></div>
 
-      <div class="modal-overlay" id="kpi-table-modal-production" hidden>
-        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="kpi-table-modal-production-title">
-          <div class="modal-head">
-            <h3 id="kpi-table-modal-production-title">ตาราง KPI ควบคุมคุณภาพ — ฝั่ง Production (ขั้นที่ 5–16)</h3>
-            <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('production')" aria-label="ปิด">✕</button>
-          </div>
-          <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
-            <table class="rev-table report-table">
-              <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม (ของ Production เอง)</th></tr></thead>
-              <tbody>
-                <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 5–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด — สาย Production)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
-                <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (สาย Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
-                <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก, สาย Production)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
-                <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (สาย Production)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
-                <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (สาย Production)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
-                <tr><td class="mono">6</td><td>Potting 3&Prime; Survival</td><td>ขั้นที่ 14 (ย้ายลงถุง 3 นิ้ว)</td><td class="mono">≥95%</td><td class="mono">64.93%</td></tr>
-                <tr><td class="mono">7</td><td>Outdoor 7&Prime; Survival</td><td>ขั้นที่ 15 (เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง)</td><td class="mono">≥92%</td><td class="mono">59.74%</td></tr>
-                <tr><td class="mono">8</td><td>Commercial Product Rate</td><td>ขั้นที่ 16 (สูง 100 ซม. พร้อมส่งมอบ)</td><td class="mono">≥95%</td><td class="mono">56.75%</td></tr>
-                <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตเชิงพาณิชย์ขั้นต่ำที่ Production ควรผลิตได้ทั้งสายของตัวเอง</b> = 35,200 กล้า (ขั้นที่ 10B, สาย Production) × 56.75%</td><td class="mono"><b>≈ 19,977 กล้า</b></td></tr>
-              </tbody>
-            </table>
+        <div class="modal-overlay" id="kpi-table-modal-production" hidden>
+          <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="kpi-table-modal-production-title">
+            <div class="modal-head">
+              <h3 id="kpi-table-modal-production-title">ตาราง KPI ควบคุมคุณภาพ — ฝั่ง Production (ขั้นที่ 5–16)</h3>
+              <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('production')" aria-label="ปิด">✕</button>
+            </div>
+            <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-top:10px;">
+              <table class="rev-table report-table">
+                <thead><tr><th>ลำดับ</th><th>KPI</th><th>เกิดขึ้นที่ขั้นตอน</th><th>เป้าหมาย (อัตรารอดขั้นต่ำ)</th><th>ผลคูณสะสม (ของ Production เอง)</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">1</td><td>Contamination</td><td>ขั้นที่ 5–9 (ทุกครั้งที่เปลี่ยน/เปิดขวด — สาย Production)</td><td class="mono">≤5% เสีย → รอด ≥95%</td><td class="mono">95.00%</td></tr>
+                  <tr><td class="mono">2</td><td>True-to-type</td><td>ขั้นที่ 9 (สาย Production)</td><td class="mono">≥99%</td><td class="mono">94.05%</td></tr>
+                  <tr><td class="mono">3</td><td>Rooting</td><td>ขั้นที่ 10B (เร่งราก, สาย Production)</td><td class="mono">≥85%</td><td class="mono">79.94%</td></tr>
+                  <tr><td class="mono">4</td><td>Acclimatization Survival</td><td>ขั้นที่ 11–12 (สาย Production)</td><td class="mono">≥90%</td><td class="mono">71.95%</td></tr>
+                  <tr><td class="mono">5</td><td>Hardening Survival</td><td>ขั้นที่ 13 (สาย Production)</td><td class="mono">≥95%</td><td class="mono">68.35%</td></tr>
+                  <tr><td class="mono">6</td><td>Potting 3&Prime; Survival</td><td>ขั้นที่ 14 (ย้ายลงถุง 3 นิ้ว)</td><td class="mono">≥95%</td><td class="mono">64.93%</td></tr>
+                  <tr><td class="mono">7</td><td>Outdoor 7&Prime; Survival</td><td>ขั้นที่ 15 (เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง)</td><td class="mono">≥92%</td><td class="mono">59.74%</td></tr>
+                  <tr><td class="mono">8</td><td>Commercial Product Rate</td><td>ขั้นที่ 16 (สูง 100 ซม. พร้อมส่งมอบ)</td><td class="mono">≥95%</td><td class="mono">56.75%</td></tr>
+                  <tr class="kpi-total-row"><td></td><td colspan="3"><b>ผลผลิตเชิงพาณิชย์ขั้นต่ำที่ Production ควรผลิตได้ทั้งสายของตัวเอง</b> = 35,200 กล้า (ขั้นที่ 10B, สาย Production) × 56.75%</td><td class="mono"><b>≈ 19,977 กล้า</b></td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Stage Information — แต่ละขั้น: จำนวน Lot/ขวดที่อยู่ในขั้นนี้ตอนนี้ กดเพื่อดูรายละเอียดราย Lot -->
-      <div class="rnd-dash-header is-compact rnd-outlab-head">
-        <h2 class="rnd-dash-title">Stage Information</h2>
+        <!-- Stage Information — แต่ละขั้น: จำนวน Lot/ขวดที่อยู่ในขั้นนี้ตอนนี้ กดเพื่อดูรายละเอียดราย Lot -->
+        <div class="rnd-dash-header is-compact rnd-outlab-head">
+          <h2 class="rnd-dash-title">Stage Information</h2>
+        </div>
+        <div class="stage-info" id="production-stage-info"></div>
       </div>
-      <div class="stage-info" id="production-stage-info"></div>
     </div>
   </section>
   </div>

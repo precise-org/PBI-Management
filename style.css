@@ -1564,12 +1564,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .rr-lp-head{display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap; margin-bottom:22px;}
 .rr-lp-title{font-size:26px; font-weight:700; color:var(--ink);}
 .rr-lp-label{display:block; font-size:12px; font-weight:500; color:var(--ink); margin-bottom:6px;}
-.rr-lp-date-row{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft);}
-.rr-input{
-  font:inherit; font-size:13px; color:var(--ink); background:var(--surface); border:1px solid var(--line);
-  border-radius:8px; padding:10px 12px; min-width:0; width:230px; max-width:100%;
-}
-.rr-input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
 .rr-lp-info{
   display:grid; grid-template-columns:minmax(0,1fr) auto; gap:20px 32px; align-items:center;
   background:#EEF5FE; border:1px solid #C9DDF8; border-radius:14px; padding:22px 24px;
