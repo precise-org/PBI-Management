@@ -593,7 +593,7 @@
         n(rec.length) + ' ใบ · นับตามจำนวนที่รับจริง') +
       tile('รอ Production ยืนยันรับ', n(sum(wait, function(d){ return d.sent_bottles; })) + ' ขวด', n(wait.length) + ' ใบ') +
       tile('ตีกลับ', n(rej) + ' ใบ', 'ขวดกลับเข้า Lot เดิม ไม่นับในยอดส่งมอบ', rej ? 'is-fail' : 'is-plain');
-    $('lab-deliv-count').textContent = n(D.deliveries.length) + ' รายการ';
+    $('lab-deliv-count').textContent = n(rows.length) + ' รายการ';
     $('lab-deliv-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ · รวมส่งมอบ ' + n(sent) + ' ขวด';
     $('lab-deliv-rows').innerHTML = rows.length ? rows.map(function(d){
       var lot = LOTS.filter(function(x){ return x.id === d.lot_id; })[0];

@@ -112,7 +112,11 @@
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">ประวัติการส่งมอบ</h1>
-          <p class="lab-lot-meta">การส่งมอบจากห้อง LAB ให้ Production ทุกใบ — เลือกเดือน/ปีเพื่อดูยอดรายเดือนหรือรายปี</p>
+          <p class="lab-lot-meta">การส่งมอบจากห้อง LAB ให้ Production ทุกใบ — เดือน/ปีที่เลือกกรองทั้งการ์ดสรุปและตาราง</p>
+        </div>
+        <div class="lab-date-picks">
+          <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-d-month" aria-label="เดือนที่ส่งมอบ"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+          <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-d-year" aria-label="ปีที่ส่งมอบ"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
         </div>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-deliv-stats"></div>
@@ -120,10 +124,6 @@
       <section class="rr-panel rr-panel-gap">
         <div class="rr-panel-head">
           <div class="lab-head-title"><h2 class="rr-panel-title">รายการส่งมอบ</h2><span class="rr-panel-chip" id="lab-deliv-count"></span></div>
-          <div class="lab-date-picks">
-            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-d-month" aria-label="เดือนที่ส่งมอบ"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
-            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-d-year" aria-label="ปีที่ส่งมอบ"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
-          </div>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-deliv-table">
