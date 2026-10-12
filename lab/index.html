@@ -187,6 +187,11 @@
         <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
       </label>
       <label class="adm-field">
+        <span>ขั้นเริ่มต้น <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="ln-step" required></select>
+        <span class="hint">ขั้นที่ขวดเริ่มต้นของ Lot นี้อยู่ (Cycle C0)</span>
+      </label>
+      <label class="adm-field">
         <span>จำนวนขวดเริ่มต้น <i class="lab-req">*</i></span>
         <input type="number" id="ln-bottles" min="1" step="1" inputmode="numeric" placeholder="0" required>
       </label>

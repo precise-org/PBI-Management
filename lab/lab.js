@@ -14,9 +14,9 @@
   var EMAIL_KEY = 'psl-lab-email';
   var PLAN = (window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps) || {};
   var STEPS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A', '10B'];
-  var LAB_ORDER = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];   // "ย้ายไปขั้นถัดไป" ภายในห้อง LAB
-  // ขั้นที่ 9 ไม่มีขั้นถัดไป — ออกเป็นต้นแม่พันธุ์ = "ทำ Sub-Culture" วนกลับขั้นที่ 6 ของ Cycle ถัดไป (สูงสุด C3)
-  // 10A (คัดแม่พันธุ์) มีเฉพาะในข้อมูลเดิม ทำต่อได้แบบเดียวกัน
+  // "ย้ายไปขั้นถัดไป" = ขั้นใดก็ได้ที่อยู่ถัดไปในลำดับนี้ (รวม 10A/10B — ผู้ใช้สั่ง 2026-10-12, migration 0017)
+  var LAB_ORDER = STEPS;
+  // "ทำ Sub-Culture" = จากขั้นที่ 9 หรือ 10A วนกลับขั้นที่ 6 ของ Cycle ถัดไป (สูงสุด C3)
   var SUBCULTURE_STEPS = ['9', '10A'];
   var LAST_CYCLE = 3;
   var CLOSE_REASONS = ['ไม่สำเร็จ - ไม่ตรงพันธุ์', 'ยุติโดยหัวหน้างาน', 'อื่นๆ (ระบุในหมายเหตุ)'];
@@ -143,7 +143,7 @@
     return names;
   }
   function stepName(k){ return LAB_NAMES[k] || NAMES[k] || FALLBACK_NAMES[k] || ''; }
-  function stepLabel(k){ return k == null ? '?' : k === '10A' ? '10' : k; }
+  function stepLabel(k){ return k == null ? '?' : k; }
   function stepTitle(k){ return k == null ? 'ไม่ทราบขั้น (ข้อมูลเดิม)' : 'ขั้นที่ ' + stepLabel(k) + (stepName(k) ? ': ' + stepName(k) : ''); }
   function stepIdx(k){ var i = STEPS.indexOf(k); return k == null ? -1 : i < 0 ? 99 : i; }
   function cycleNum(c){ return +(String(c || 'C0').slice(1)) || 0; }
@@ -416,7 +416,7 @@
     $('lab-lot-title').textContent = x.id;
     var vname = v ? (v.th_name ? '<b>' + esc(v.th_name) + '</b> <i>' + esc(v.sci_name) + '</i>' : '<b><i>' + esc(v.sci_name) + '</i></b>') : '<b>' + esc(l.variety_code) + '</b>';
     $('lab-lot-meta').innerHTML = '<span>สายพันธุ์ ' + vname + '</span><span>ประเภท <b>' + esc(l.tissue_type) + '</b></span>' +
-      '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b></span><span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
+      '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b>' + (l.start_step && l.start_step !== '1' ? ' · ขั้นที่ ' + esc(stepLabel(l.start_step)) : '') + '</span><span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
       '<span>ฟอกฆ่าเชื้อ <b>' + (sterText(l) ? esc(sterText(l)) : 'ไม่มีข้อมูล') + '</b></span>' +
       (x.closure ? '<span>ปิด Lot <b>' + dmy(x.closure.closed_on) + '</b> · ' + esc(x.closure.result || '') + '</span>' : '');
     $('lab-close-lot-btn').hidden = !!x.closure || !me.canWrite;
@@ -438,7 +438,6 @@
 
   function canSubculture(p){ return SUBCULTURE_STEPS.indexOf(p.step) >= 0 && cycleNum(p.cycle) < LAST_CYCLE; }
   function moveTargets(p){
-    if (SUBCULTURE_STEPS.indexOf(p.step) >= 0) return [];
     var i = p.step == null ? -1 : LAB_ORDER.indexOf(p.step);
     if (p.step != null && i < 0) return [];
     return LAB_ORDER.slice(i + 1).map(function(k){ return {step: k, cycle: p.cycle}; });
@@ -538,7 +537,7 @@
     function push(r, when, ref, what, where, detail, who){
       E.push({ts: r.created_at || null, sort: (r.created_at || ref + 'T00:00:00'), ref: ref, what: what, where: where, detail: detail, who: who, back: !!r.backdated});
     }
-    push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ 1', n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + esc(l.start_medium) : '') +
+    push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ ' + stepLabel(l.start_step || '1'), n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + esc(l.start_medium) : '') +
       (sterText(l) ? ' · ฟอกฆ่าเชื้อ: ' + esc(sterText(l)) : ''), l.recorder);
     (G.moves[x.id] || []).forEach(function(m){
       if (!isNew(m) && m.from_step == null && /^ยอดยกมา/.test(m.note || '')) {   // ยอดยกมาตอนเริ่มนับใหม่ (2026-10-09)
@@ -872,6 +871,7 @@
     $('ln-variety').innerHTML = opt('', '— เลือก —') + D.varieties.filter(function(v){ return v.active; })
       .sort(function(a, b){ return (a.th_name || a.sci_name).localeCompare(b.th_name || b.sci_name, 'th'); })
       .map(function(v){ return opt(v.code, (v.th_name ? v.th_name + ' — ' : '') + v.sci_name + ' (' + v.code + ')'); }).join('');
+    $('ln-step').innerHTML = STEPS.map(function(k){ return opt(k, stepTitle(k), k === '1'); }).join('');
     $('ln-medium').innerHTML = opt('', '— ไม่ระบุ —') + D.media.map(function(m){ return opt(m.name, m.name); }).join('');
     $('mv-medium').innerHTML = opt('', '— ไม่ระบุ —') + D.media.map(function(m){ return opt(m.name, m.name); }).join('');
   }
@@ -918,6 +918,7 @@
     $('lab-new-form').reset(); $('ln-error').textContent = '';
     $('ln-ster-rows').innerHTML = sterRow();
     $('ln-date').value = today(); $('ln-date').max = today();
+    $('ln-step').value = '1';
     setTissue('กิ่งพันธุ์'); modal.hidden = false; $('ln-variety').focus();
   }
   function closeModal(){ modal.hidden = true; $('lab-new-btn').focus(); }
@@ -945,7 +946,8 @@
     var btn = $('ln-save'); btn.disabled = true; btn.textContent = 'กำลังสร้าง…';
     sb.rpc('lab_create_lot', {p_email: me.email, p_bu: BU, p_variety: v, p_tissue: tissue, p_start: d,
       p_bottles: +b, p_medium: $('ln-medium').value || null, p_source: $('ln-source').value,
-      p_sterilization: ster.length ? ster.map(function(it){ return {chem: it.chem, conc: it.conc, minutes: +it.minutes}; }) : null}).then(function(r){
+      p_sterilization: ster.length ? ster.map(function(it){ return {chem: it.chem, conc: it.conc, minutes: +it.minutes}; }) : null,
+      p_start_step: $('ln-step').value || '1'}).then(function(r){
       btn.disabled = false; btn.textContent = 'สร้าง Lot';
       if (r.error) throw r.error;
       modal.hidden = true;
