@@ -850,6 +850,9 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 }
 .app-nav-item:hover{background:var(--surface-2); color:var(--ink);}
 .app-nav-item.is-active{background:var(--brand-soft); color:var(--brand);}
+/* ลิงก์เมนูที่เปิดหน้าแยกในแท็บใหม่ (Management Report) — layout เท่านั้น */
+.app-nav-item.is-link{display:flex; align-items:center; justify-content:space-between; gap:8px; text-decoration:none;}
+.app-nav-item.is-link svg{flex:none; opacity:.7;}
 .app-main{flex:1; min-width:0; padding:20px clamp(16px,4vw,48px) 56px;}
 
 @media (max-width:760px){
@@ -1594,6 +1597,8 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 .rr-lp .rr-fine{margin-top:12px;}
 /* หน้ารายละเอียดเปิดแท็บใหม่ ไม่มี app shell — เต็มจอ + gutter แคบ ให้ตารางกว้างขึ้น (ผู้ใช้สั่ง 2026-10-12) */
 body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20px 40px;}
+/* Management Report (หน้าแยก ไม่มี app-header) — ปุ่ม KPI ที่ sticky ชิดขอบบนจอ */
+body.rr-mgmt{--app-header-h:0px;}
 
 /* ---- pass = blue across the redesign (user's Contamination page); fail stays red ---- */
 .kpi-dash-badge.is-pass, .kpi-dash-badge.is-ok{background:#E6EEFB; color:#1D4ED8;}

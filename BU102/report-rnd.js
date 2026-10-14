@@ -1,4 +1,4 @@
-/* BU102 Report ▸ Operation ▸ R&D (redesign 2026-10-06) — overview cards, by-stage / by-variety lot
+/* BU102 Management Report (management-report.html, เดิม Report ▸ Operation) ▸ R&D (redesign 2026-10-06) — overview cards, by-stage / by-variety lot
    lists, the "ดูข้อมูล …" detail pages (Contamination, ส่งมอบ — same tab, routed by location.hash) and
    the shared helpers lot-detail.html (the new-tab lot page) reuses.
 
@@ -485,9 +485,6 @@
     var fn = ROUTES[location.hash];
     if (fn) {
       cf.v = df.v = state.variety; cf.t = cf.l = cf.s = df.t = df.l = df.m = df.y = 'all'; df.sort = 'date'; df.dir = 'desc'; cf.all = false;
-      if (window.showView) window.showView('report');
-      var dim = document.getElementById('report-dim-select');
-      if (dim && dim.value !== 'deptreport') { dim.value = 'deptreport'; if (window.showReportDim) window.showReportDim('deptreport'); }
       if (window.showReportTab) window.showReportTab('rnd');
       fn(); home.hidden = true; host.hidden = false;
       window.scrollTo(0, 0);
