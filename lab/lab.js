@@ -408,6 +408,15 @@
     var a = Array.isArray(l && l.sterilization) ? l.sterilization : [];
     return a.map(function(it){ return [it.chem, it.conc, it.minutes != null ? n(+it.minutes) + ' นาที' : ''].filter(Boolean).join(' '); }).join(', ');
   }
+  // แสดงในหน้ารายละเอียด Lot: ทีละสารตามลำดับที่ใช้ "1) Ethanol 75% · 3 นาที"
+  function sterList(l){
+    var a = Array.isArray(l && l.sterilization) ? l.sterilization : [];
+    if (!a.length) return '<b>ไม่มีข้อมูล</b>';
+    return a.map(function(it, i){
+      return '<b>' + (a.length > 1 ? (i + 1) + ') ' : '') + esc([it.chem, it.conc].filter(Boolean).join(' ')) + '</b>' +
+        (it.minutes != null ? ' · ' + n(+it.minutes) + ' นาที' : '');
+    }).join('<span class="lab-ster-sep">→</span>');
+  }
   function renderLot(id){
     var x = LOTS.filter(function(r){ return r.id === id; })[0];
     if (!x) { location.hash = ''; return; }
@@ -416,8 +425,11 @@
     $('lab-lot-title').textContent = x.id;
     var vname = v ? (v.th_name ? '<b>' + esc(v.th_name) + '</b> <i>' + esc(v.sci_name) + '</i>' : '<b><i>' + esc(v.sci_name) + '</i></b>') : '<b>' + esc(l.variety_code) + '</b>';
     $('lab-lot-meta').innerHTML = '<span>สายพันธุ์ ' + vname + '</span><span>ประเภท <b>' + esc(l.tissue_type) + '</b></span>' +
-      '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b>' + (l.start_step && l.start_step !== '1' ? ' · ขั้นที่ ' + esc(stepLabel(l.start_step)) : '') + '</span><span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
-      '<span>ฟอกฆ่าเชื้อ <b>' + (sterText(l) ? esc(sterText(l)) : 'ไม่มีข้อมูล') + '</b></span>' +
+      '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b></span><span>ขั้นเริ่มต้น <b>ขั้นที่ ' + esc(stepLabel(l.start_step || '1')) + '</b></span>' +
+      '<span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
+      '<span>สูตรอาหารเริ่มต้น <b>' + esc(l.start_medium || 'ไม่มีข้อมูล') + '</b></span>' +
+      '<span>ผู้สร้าง Lot <b>' + esc(l.recorder || '—') + '</b>' + (l.created_at ? ' · ' + dmy(String(l.created_at).slice(0, 10)) : ' · ข้อมูลเดิม') + '</span>' +
+      '<span class="is-full">ฟอกฆ่าเชื้อ ' + sterList(l) + '</span>' +
       (x.closure ? '<span>ปิด Lot <b>' + dmy(x.closure.closed_on) + '</b> · ' + esc(x.closure.result || '') + '</span>' : '');
     $('lab-close-lot-btn').hidden = !!x.closure || !me.canWrite;
 
@@ -437,7 +449,11 @@
   }
 
   function canSubculture(p){ return SUBCULTURE_STEPS.indexOf(p.step) >= 0 && cycleNum(p.cycle) < LAST_CYCLE; }
+  // ขั้นที่ 9 ไปต่อได้ทางเดียวคือเร่งราก (10B) — ผู้ใช้สั่ง 2026-10-14; วนเป็นแม่พันธุ์ใช้ "ทำ Sub-Culture"
+  var ROOT_STEP = '10B';
+  function isRooting(p){ var t = moveTargets(p); return t.length === 1 && t[0].step === ROOT_STEP; }
   function moveTargets(p){
+    if (p.step === '9') return [{step: ROOT_STEP, cycle: p.cycle}];
     var i = p.step == null ? -1 : LAB_ORDER.indexOf(p.step);
     if (p.step != null && i < 0) return [];
     return LAB_ORDER.slice(i + 1).map(function(k){ return {step: k, cycle: p.cycle}; });
@@ -453,7 +469,7 @@
       else bits.push(n(inStep) + ' วัน' + (p.step === '10A' ? ' (ไม่มีกำหนดเปลี่ยนขั้น)' : ''));
       if (p.medium) bits.push('สูตรอาหาร ' + esc(p.medium));
       var btns = [];
-      if (me.canWrite && moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">ย้ายไปขั้นถัดไป</button>');
+      if (me.canWrite && moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">' + (isRooting(p) ? 'เร่งราก' : 'ย้ายไปขั้นถัดไป') + '</button>');
       if (me.canWrite && canSubculture(p)) btns.push('<button type="button" class="btn" data-act="subculture" data-pos="' + i + '">ทำ Sub-Culture</button>');
       if (me.canWrite) btns.push('<button type="button" class="btn" data-act="loss" data-pos="' + i + '">บันทึกขวดเสีย</button>');
       if (me.canWrite && DELIVER_STEPS.indexOf(p.step) >= 0) btns.push('<button type="button" class="btn" data-act="deliver" data-pos="' + i + '">ส่งมอบ</button>');
@@ -715,8 +731,8 @@
   function openMove(p, sub){
     mvPos = p; mvSub = !!sub;
     $('lab-move-form').reset(); $('mv-error').textContent = '';
-    $('lab-move-title').textContent = sub ? 'ทำ Sub-Culture' : 'ย้ายขั้นตอน';
-    $('mv-save').textContent = sub ? 'ทำ Sub-Culture' : 'ย้ายขั้นตอน';
+    $('lab-move-title').textContent = mvLabel();
+    $('mv-save').textContent = mvLabel();
     var targets = sub ? [{step: '6', cycle: 'C' + (cycleNum(p.cycle) + 1)}] : moveTargets(p);
     $('mv-to').innerHTML = targets.map(function(t, i){
       return opt(t.step, 'ขั้นที่ ' + stepLabel(t.step) + (stepName(t.step) ? ' — ' + stepName(t.step) : '') +
@@ -731,6 +747,7 @@
     $('mv-medium').value = p.medium && D.media.some(function(m){ return m.name === p.medium; }) ? p.medium : '';
     mvModal.hidden = false; $('mv-to').focus();
   }
+  function mvLabel(){ return mvSub ? 'ทำ Sub-Culture' : mvPos && isRooting(mvPos) ? 'เร่งราก' : 'ย้ายขั้นตอน'; }
   function syncMoveTarget(){ segSet($('mv-new-size'), planSize($('mv-to').value) || $('mv-good-size').getAttribute('data-value') || '8 oz'); }
   $('mv-to').addEventListener('change', syncMoveTarget);
   $('mv-save').addEventListener('click', function(){
@@ -743,12 +760,12 @@
     var btn = $('mv-save'); saving(btn, true);
     sb.rpc('lab_move_step', {p_email: me.email, p_bu: BU, p_lot: CUR.id, p_cycle: p.cycle, p_from_step: p.step, p_to_step: $('mv-to').value,
       p_moved_on: d, p_good: good, p_good_size: gs, p_new: nw, p_new_size: ns, p_medium: $('mv-medium').value || null}).then(function(r){
-      saving(btn, false, mvSub ? 'ทำ Sub-Culture' : 'ย้ายขั้นตอน');
+      saving(btn, false, mvLabel());
       if (r.error) throw r.error;
       mvModal.hidden = true;
       return afterSave('ย้าย ' + n(good) + ' ขวดไปขั้นที่ ' + stepLabel($('mv-to').value) + (r.data.to_cycle !== p.cycle ? ' (' + r.data.to_cycle + ')' : '') + ' แล้ว' +
         (r.data.backdated ? ' (บันทึกย้อนหลัง)' : ''));
-    }).catch(function(e){ saving(btn, false, mvSub ? 'ทำ Sub-Culture' : 'ย้ายขั้นตอน'); $('mv-error').textContent = errText(e); });
+    }).catch(function(e){ saving(btn, false, mvLabel()); $('mv-error').textContent = errText(e); });
   });
 
   // ---------- Modal: บันทึกของเสีย ----------

@@ -1822,6 +1822,8 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .lab-lot-meta{font-size:14px; color:var(--ink-soft); margin-top:6px; display:flex; flex-wrap:wrap; gap:4px 18px;}
 .lab-lot-meta b{color:var(--ink); font-weight:600;}
 .lab-lot-meta i{font-style:italic;}
+.lab-lot-meta .is-full{flex-basis:100%;}
+.lab-lot-meta .lab-ster-sep{margin:0 8px; color:var(--ink-soft);}
 .lab-sec-head{margin-top:34px;}
 .lab-sec-sub{font-size:13.5px; color:var(--ink-soft); margin:4px 0 0;}
 .lab-pos-list{display:flex; flex-direction:column; gap:18px; margin-top:20px;}
