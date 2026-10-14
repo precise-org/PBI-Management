@@ -52,7 +52,7 @@
   `views/org-view.html` + `views/process-view.html` (ต่างแค่ชื่อหัว "Business Chart/Process: 10X …"), `flow-data.js`
   (`{bu, hasProcessDb:true}`), `stage-details.js` (`{}`) — ข้อมูลผังทั้งสองอยู่ใน Supabase ตาม `bu` (เริ่มว่างสำหรับ 103/104 และ
   ผัง Process ของ 101; ผัง Organization ของ 101 มีอยู่แล้ว) — **เมนู sidebar: "ผังองค์กรระดับธุรกิจ" (เดิม "ผัง Organization", ทุก BU)
-  / "ผังกระบวนการ" / "Report" (เฉพาะ BU102)** — BU อื่นไม่มี Report และเมนู "รายงานผลเชิงตัวเลข" เดิมของ BU101 ถูกลบ (ผู้ใช้สั่ง) —
+  / "ผังกระบวนการ" / "ข้อมูลกระบวนการ" (เดิมชื่อ "Report", เปลี่ยนชื่อ 2026-10-14 — ปุ่ม `data-view="report"` id/view เดิม; หน้าในยังชื่อ "Business Report: …") + ลิงก์ "Management Report" (เฉพาะ BU102)** — BU อื่นไม่มี Report และเมนู "รายงานผลเชิงตัวเลข" เดิมของ BU101 ถูกลบ (ผู้ใช้สั่ง) —
   ส่วนที่ไม่ได้คัดไป BU อื่น: แท็บย่อย "Oprins Mapping" (ตารางอ้างอิงการเพาะเลี้ยงเนื้อเยื่อเฉพาะ BU102, เหลือแค่ผัง Process ไม่มี
   `.mini-tab-row`), โน้ต `#dept-color-note` (พูดถึง 10A/10B ของ BU102), `process-plan.js`/`actuals.js`/`lot-actuals.js` —
   **ผังว่างเริ่มได้จากหน้าเว็บ:** ผัง Organization ไม่มีกล่องเลย → โหมดแก้ไขมีปุ่ม `#org-add-root-btn` "+ เพิ่มกล่องบนสุด"
