@@ -191,6 +191,7 @@
 <script>
   (function(){
     var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../test-mode.js' + bust + '"><\/script>');
     document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
     document.write('<script src="production.js' + bust + '"><\/script>');
   })();
