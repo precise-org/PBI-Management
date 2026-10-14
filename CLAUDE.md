@@ -43,6 +43,24 @@
    ถึงชั่วโมง (ผู้ใช้เห็น dropdown เป็นพิลล์ใหญ่ของ class เก่าทั้งที่เว็บจริงแก้แล้ว) — แก้ให้ `?v=` อยู่ใน `href` แล้ว
    ถ้าผู้ใช้แจ้งว่า "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน ให้สงสัย cache ก่อน
 
+## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14)
+
+งานแยกเป็น 2 Session (แท็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
+ถ้าคำสั่งข้ามไปอีกฝั่ง ให้บอกผู้ใช้ว่าควรไปสั่งที่แท็บไหน (ไม่ต้องทำแทน) — ถ้าจำเป็นต้องแก้ไฟล์ที่ใช้ร่วม ให้ถามผู้ใช้ก่อน
+
+| Session | ขอบเขตที่แก้ได้ |
+|---|---|
+| **เว็บหลัก** (แท็บ "PSL Micropropagation Process") | `index.html` (Portal), `BU101/`–`BU104/` (รวม `BU102/views/`, `report-rnd.js`, `management-report.html`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `tools/` ของ Report), `flow-engine.js`, `org-chart.js`, SQL ของผังองค์กร/ผังกระบวนการ (`org_*`, `process_*`) |
+| **ส่วนกรอกข้อมูล** (แท็บใหม่) | `lab/`, `production/`, `entry/`, `admin/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*`/`app_*`/`audit_log`, CSS กลุ่ม `lab-*`/`pd-*`/`ent-*`/`adm-*` ท้าย `style.css` |
+| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
+
+- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายสร้าง** (เลขลำดับจะไม่ชนกัน) — ถ้าฝั่งเว็บหลักต้องมี migration
+  ให้เขียน SQL ส่งผู้ใช้ไปสั่งอีกแท็บ หรือถามผู้ใช้ก่อนว่าใช้เลขไหน
+- **ทั้ง 2 Session push เข้า `pages` เดียวกัน:** `git fetch codeberg pages` แล้ว merge ก่อน push ทุกครั้ง ห้าม force push
+- **Session ที่เปิดใหม่ (กด + ในแอป) จะ clone มาจาก GitHub ซึ่งค้างที่ 16/09/2026** (เว็บจริงอยู่ Codeberg) — ข้อความแรกต้องสั่งให้
+  `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → fetch `pages` ด้วย `$CODEBERG_TOKEN` → `git checkout -B pages codeberg/pages`
+  แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
+
 ## โครงสร้าง
 
 - `index.html` — Portal หน้าหลัก รวม 4 สายธุรกิจ
