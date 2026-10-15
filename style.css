@@ -1874,6 +1874,63 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .adm-field input.lab-readonly{background:var(--brand-soft); border-color:var(--brand-soft);}
 @media (max-width:600px){ .lab-pos-count{order:-1; flex-direction:row; align-items:baseline; gap:6px;} }
 
+/* ---------- /lab/ เมนูบนสุด + สูตรอาหาร (#media) — layout เท่านั้น; ปุ่ม/แท็บ/การ์ด/ตาราง/ป้าย reuse .mini-tab, .stat-tile,
+   .rr-panel, .rr-data-table, .rr-pill, .rr-panel-chip, .lab-seg, .lab-fieldset, .psl-select (ดู lab/media.js) ---------- */
+.lab-app-tabs{margin:0 0 26px;}
+a.mini-tab{text-decoration:none; display:inline-block;}
+.lab-med-tabs{margin-top:30px;}
+.lab-med-table{min-width:1080px;}
+.lab-med-table td{vertical-align:top;}
+.lab-med-name{font-weight:600; color:var(--ink);}
+.lab-med-sub{display:block; font-size:11.5px; color:var(--ink-soft); margin-top:3px;}
+.lab-med-muted{color:var(--ink-soft); font-weight:400;}
+.lab-med-chiplist{display:flex; flex-wrap:wrap; gap:6px;}
+.lab-med-chiplist .rr-panel-chip{background:var(--surface); color:var(--ink);}
+.rr-pill.lab-med-pill-off{background:var(--paper); color:var(--ink-soft);}
+.lab-med-fit-filters{grid-template-columns:repeat(3, minmax(0, 320px));}
+@media (max-width:760px){ .lab-med-fit-filters{grid-template-columns:1fr;} }
+/* เมทริกซ์ สูตร × ขั้น */
+.lab-med-matrix{min-width:980px;}
+.lab-med-matrix th, .lab-med-matrix td{padding:10px 8px;}
+.lab-med-matrix .lab-med-matrix-name{position:sticky; left:0; background:var(--surface); padding-left:22px; min-width:260px; text-align:left; z-index:1;}
+.lab-med-matrix thead .lab-med-matrix-name{background:inherit;}
+.lab-med-cell{text-align:center !important; font-weight:600; color:var(--ink); border-left:1px solid var(--line); min-width:52px;}
+.lab-med-cell.is-fit{background:var(--brand-soft);}
+.lab-med-cell.is-off{box-shadow:inset 0 0 0 2px #F4C46B;}
+.lab-med-legend{gap:18px; justify-content:flex-start; flex-wrap:wrap;}
+.lab-med-legend span{display:inline-flex; align-items:center; gap:6px;}
+.lab-med-key{display:inline-block; width:14px; height:14px; border-radius:3px; border:1px solid var(--line);}
+.lab-med-key.is-fit{background:var(--brand-soft); border-color:var(--brand-soft);}
+.lab-med-key.is-used{background:var(--surface); position:relative;}
+.lab-med-key.is-used::after{content:'3'; position:absolute; inset:0; font-size:10px; font-weight:700; line-height:12px; text-align:center; color:var(--ink);}
+.lab-med-key.is-off{box-shadow:inset 0 0 0 2px #F4C46B; border-color:transparent;}
+/* รายละเอียดสูตร */
+.lab-med-grid{display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:22px; margin-top:22px; align-items:start;}
+@media (max-width:900px){ .lab-med-grid{grid-template-columns:1fr;} }
+.lab-med-ing{min-width:520px;}
+.lab-med-fit{display:flex; flex-direction:column; gap:18px; padding:0 22px 22px;}
+.lab-med-fit-row{display:flex; flex-direction:column; gap:8px; font-size:13.5px;}
+.lab-med-fit-label{font-size:12px; color:var(--ink-soft); font-weight:600;}
+.lab-med-steps{display:flex; flex-wrap:wrap; gap:6px;}
+.lab-med-step{min-width:38px; text-align:center; font-size:12.5px; font-weight:600; padding:5px 8px; border-radius:6px; border:1px solid var(--line); color:var(--ink-soft); background:var(--surface);}
+.lab-med-step.is-on{background:var(--brand); border-color:var(--brand); color:#fff;}
+.lab-med-use{min-width:980px;}
+/* Modal สูตร */
+.modal-panel.lab-med-panel{width:min(880px, 100%);}
+.lab-med-nums{grid-template-columns:repeat(3, minmax(0, 1fr));}
+@media (max-width:600px){ .lab-med-nums{grid-template-columns:1fr;} }
+.lab-med-row{display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, .8fr) 44px; gap:12px; align-items:center;}
+.lab-med-row .psl-select{width:100%; min-width:0;}
+.lab-med-row .btn{padding:0; height:44px;}
+@media (max-width:600px){
+  .lab-med-row{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 44px;}
+  .lab-med-row [data-f="kind"], .lab-med-row [data-f="name"]{grid-column:1 / -1;}
+  .lab-med-row + .lab-med-row{border-top:1px solid var(--line); padding-top:12px;}
+  .lab-med-row.lab-ster-head{display:none;}
+}
+.lab-med-chips .btn{padding:7px 12px; font-size:13px;}
+.lab-med-autoname{font-size:12px; padding:0 4px; margin-left:6px;}
+
 /* ---------- หน้า Production (/production/) — ใช้ component เดียวกับหน้า LAB, ตรงนี้แค่ layout ---------- */
 .pd-table{min-width:980px;}
 .pd-table .pd-check{width:44px; padding-right:0;}

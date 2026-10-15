@@ -50,7 +50,7 @@
   function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function errText(e){
     var m = (e && (e.message || e.error_description)) || String(e || '');
-    if (/lab_check_email|lab_create_lot|lab_move_step|lab_record_loss|lab_deliver|lab_close_lot|lab_lot_opening|schema cache|does not exist/i.test(m)) return 'ระบบกรอกข้อมูล LAB ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
+    if (/lab_check_email|lab_create_lot|lab_save_medium|lab_move_step|lab_record_loss|lab_deliver|lab_close_lot|lab_lot_opening|schema cache|does not exist/i.test(m)) return 'ระบบกรอกข้อมูล LAB ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
     return m;
   }
   var toastTimer = null;
@@ -679,8 +679,14 @@
 
   function route(keepScroll){
     var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries', vr = location.hash === '#varieties';
-    $('lab-overview').hidden = !!m || dv || vr; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
-    if (m) renderLot(decodeURIComponent(m[1]));
+    var md = /^#media(\/|$)/.test(location.hash);   // สูตรอาหาร (Master Data) — lab/media.js
+    $('lab-overview').hidden = !!m || dv || vr || md; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
+    [].forEach.call(document.querySelectorAll('[data-app-tab]'), function(t){
+      t.setAttribute('aria-selected', (t.getAttribute('data-app-tab') === 'media') === md ? 'true' : 'false');
+    });
+    if (window.pslMedia) window.pslMedia.route(md ? location.hash : null);
+    if (md) CUR = null;
+    else if (m) renderLot(decodeURIComponent(m[1]));
     else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
     else if (vr) { CUR = null; renderVarieties(); }
     else { CUR = null; renderStats(); renderTable(); }
@@ -744,12 +750,12 @@
     $('mv-new').value = p.bottles;
     segSet($('mv-good-size'), p.size || planSize(p.step) || '8 oz');
     syncMoveTarget();
-    $('mv-medium').value = p.medium && D.media.some(function(m){ return m.name === p.medium; }) ? p.medium : '';
+    syncMoveMedium(p.medium && D.media.some(function(m){ return m.name === p.medium; }) ? p.medium : '');
     mvModal.hidden = false; $('mv-to').focus();
   }
   function mvLabel(){ return mvSub ? 'ทำ Sub-Culture' : mvPos && isRooting(mvPos) ? 'เร่งราก' : 'ย้ายขั้นตอน'; }
   function syncMoveTarget(){ segSet($('mv-new-size'), planSize($('mv-to').value) || $('mv-good-size').getAttribute('data-value') || '8 oz'); }
-  $('mv-to').addEventListener('change', syncMoveTarget);
+  $('mv-to').addEventListener('change', function(){ syncMoveTarget(); syncMoveMedium(); });
   $('mv-save').addEventListener('click', function(){
     var p = mvPos, d = $('mv-date').value, good = intOf($('mv-good')), nw = intOf($('mv-new'));
     var gs = $('mv-good-size').getAttribute('data-value'), ns = $('mv-new-size').getAttribute('data-value');
@@ -889,9 +895,28 @@
       .sort(function(a, b){ return (a.th_name || a.sci_name).localeCompare(b.th_name || b.sci_name, 'th'); })
       .map(function(v){ return opt(v.code, (v.th_name ? v.th_name + ' — ' : '') + v.sci_name + ' (' + v.code + ')'); }).join('');
     $('ln-step').innerHTML = STEPS.map(function(k){ return opt(k, stepTitle(k), k === '1'); }).join('');
-    $('ln-medium').innerHTML = opt('', '— ไม่ระบุ —') + D.media.map(function(m){ return opt(m.name, m.name); }).join('');
-    $('mv-medium').innerHTML = opt('', '— ไม่ระบุ —') + D.media.map(function(m){ return opt(m.name, m.name); }).join('');
+    syncNewMedium();
   }
+  // ตัวเลือกสูตรอาหาร: "แนะนำ" = สูตรที่หน้าสูตรอาหารกำหนดว่าเหมาะกับสายพันธุ์ + ขั้นนี้ ขึ้นก่อน แล้วต่อด้วยสูตรอื่นที่ใช้งานอยู่
+  // สูตรที่ปิดใช้งานไม่แสดง (ยกเว้นเป็นค่าที่เลือกอยู่เดิม)
+  function mediumFits(m, variety, step){
+    var vs = m.fit_varieties || [], ss = m.fit_steps || [];
+    return !!step && ss.indexOf(step) >= 0 && (vs.indexOf('*') >= 0 || (!!variety && vs.indexOf(variety) >= 0));
+  }
+  function mediumOptions(variety, step, keep){
+    var list = (D.media || []).filter(function(m){ return m.active !== false || m.name === keep; })
+      .sort(function(a, b){ return a.name.localeCompare(b.name, 'en', {numeric: true}); });
+    var rec = list.filter(function(m){ return mediumFits(m, variety, step); });
+    var rest = list.filter(function(m){ return rec.indexOf(m) < 0; });
+    function o(m){ return opt(m.name, m.name + (m.ph != null ? ' · pH ' + m.ph : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
+    var vName = variety ? varietyName(variety) : '';
+    return opt('', '— ไม่ระบุ —', !keep) +
+      (rec.length ? '<optgroup label="แนะนำ' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(o).join('') + '</optgroup>' +
+        '<optgroup label="สูตรอื่น">' + rest.map(o).join('') + '</optgroup>' : rest.map(o).join(''));
+  }
+  function syncNewMedium(){ var el = $('ln-medium'); el.innerHTML = mediumOptions($('ln-variety').value, $('ln-step').value, el.value); }
+  function syncMoveMedium(keep){ var el = $('mv-medium'); el.innerHTML = mediumOptions(CUR && CUR.lot.variety_code, $('mv-to').value, keep == null ? el.value : keep); }
+  ['ln-variety', 'ln-step'].forEach(function(id){ $(id).addEventListener('change', syncNewMedium); });
   function setTissue(v){
     tissue = v;
     [].forEach.call($('ln-tissue').querySelectorAll('[data-tissue]'), function(b){
@@ -935,7 +960,7 @@
     $('lab-new-form').reset(); $('ln-error').textContent = '';
     $('ln-ster-rows').innerHTML = sterRow();
     $('ln-date').value = today(); $('ln-date').max = today();
-    $('ln-step').value = '1';
+    $('ln-step').value = '1'; syncNewMedium();
     setTissue('กิ่งพันธุ์'); modal.hidden = false; $('ln-variety').focus();
   }
   function closeModal(){ modal.hidden = true; $('lab-new-btn').focus(); }
@@ -972,6 +997,13 @@
       return loadData();
     }).catch(function(e){ btn.disabled = false; btn.textContent = 'สร้าง Lot'; $('ln-error').textContent = errText(e); });
   });
+
+  // ---------- ให้ lab/media.js (หน้าสูตรอาหาร) ใช้ข้อมูล/เครื่องมือชุดเดียวกัน ----------
+  window.pslLab = {
+    data: function(){ return D; }, lots: function(){ return LOTS; }, me: function(){ return me; }, reload: function(){ return loadData(); },
+    BU: BU, STEPS: STEPS, stepName: stepName, stepLabel: stepLabel, stepTitle: stepTitle, varietyName: varietyName, varietyOf: varietyOf,
+    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumFits: mediumFits
+  };
 
   // ---------- เริ่ม ----------
   var saved = load(EMAIL_KEY);
