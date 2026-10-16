@@ -1,6 +1,6 @@
 /* ProcessCap — shared app header (logo + signed-in user menu), used by every page that has a
    <header class="app-header">: Portal, BU101–104, BU102 Management Report / สรุปกระบวนการ / lot-detail.
-   Design: user's mockup 2026-10-16 (โลโก้ + "Precise Bamboo Bioindustries" ซ้าย, ชื่อ/ตำแหน่งผู้ใช้ + ▾ ขวา).
+   Design: user's mockup 2026-10-16 ("Precise Bamboo Bioindustries" ซ้าย — ชื่ออย่างเดียว ไม่มีโลโก้, ชื่อ/ตำแหน่งผู้ใช้ + ▾ ขวา).
 
    Load AFTER supabase-client.js and BEFORE flow-engine.js (BU pages): this file owns the login dialog,
    the "เข้าสู่ระบบ" button (#auth-btn — flow-engine.js still .click()s it to ask for a login) and the user
@@ -15,8 +15,6 @@
   // URLs relative to this file's folder (the site root), so links work from / and from /BU10X/
   var me = document.currentScript && document.currentScript.src;
   function rootUrl(path){ try { return new URL(path, me || location.href).href; } catch (e) { return path; } }
-  // logo file (ผู้ใช้จะส่งไฟล์โลโก้ให้) — null = ชื่ออย่างเดียว
-  var LOGO_SRC = null;
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var ICON = {
@@ -31,8 +29,8 @@
   var brand = left.querySelector('.app-logo');
   if (!brand) { brand = document.createElement('a'); brand.className = 'app-logo'; left.appendChild(brand); }
   brand.href = rootUrl('index.html');
-  brand.innerHTML = (LOGO_SRC ? '<img class="app-logo-mark" src="' + esc(rootUrl(LOGO_SRC)) + '" alt="">' : '') +
-    '<span class="app-logo-text">Precise Bamboo Bioindustries</span>';
+  // ชื่ออย่างเดียว ไม่มีโลโก้ (ผู้ใช้สั่ง 2026-10-16)
+  brand.innerHTML = '<span class="app-logo-text">Precise Bamboo Bioindustries</span>';
 
   // ---------- right: login button / user menu ----------
   var right = header.querySelector('.app-header-right');

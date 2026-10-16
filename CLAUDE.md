@@ -363,7 +363,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     เดิม dept ผิดยังโดน reject, seed idempotent รันซ้ำได้ไม่พัง)
 - **Header + เมนูซ้ายแบบใหม่ทุกหน้า + หน้า "สรุปกระบวนการ" (2026-10-16, ผู้ใช้แนบ mockup + ตอบ 4 ข้อ: ไม่ใส่กระดิ่งแจ้งเตือน / ชื่อ-ตำแหน่งจริง /
   ผู้ใช้จะส่งไฟล์โลโก้ / ทุกหน้ารวม Portal — "เข้าระบบได้ตั้งแต่หน้า Portal"):** **`app-header.js` (root, component กลาง)** สร้างเนื้อใน `<header class="app-header">`
-  ทุกหน้า: ซ้าย = (โลโก้ `LOGO_SRC` — ยัง `null` รอไฟล์จากผู้ใช้) + "Precise Bamboo Bioindustries" ลิงก์ไป Portal; ขวา = ปุ่ม `#auth-btn` "เข้าสู่ระบบ"
+  ทุกหน้า: ซ้าย = "Precise Bamboo Bioindustries" ลิงก์ไป Portal (**ชื่ออย่างเดียว ไม่มีโลโก้** — ผู้ใช้เปลี่ยนใจ 2026-10-16); ขวา = ปุ่ม `#auth-btn` "เข้าสู่ระบบ"
   (ยังไม่เข้าระบบ) หรือชิปผู้ใช้ `#app-user` (ไอคอน + ชื่อ + ตำแหน่ง + ▾) → เมนู: ชื่อ/อีเมล, "จัดการผู้ใช้" `#admin-link` (manage_users), "หน้าผู้กรอกข้อมูล"
   `#entry-link` (lab_entry/lab_view/prod_entry, เก็บ `psl-entry-email`), "ออกจากระบบ" — ลิงก์เปิดแท็บใหม่ — **กล่องล็อกอิน `#auth-dialog` ถูกย้ายจาก markup
   ของ BU มาสร้างใน app-header.js** (หน้าไหนมี header ก็เข้าระบบได้) — โหลดหลัง supabase-client.js และ**ก่อน** flow-engine.js; flow-engine.js
@@ -379,6 +379,8 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `.is-wide` gutter แคบ; lot-detail โหลด supabase-client.js เพิ่มเพื่อเข้าระบบได้) — `html body:has(.app-shell){margin:0; padding:0}` (เดิมเหลือ margin 8px
   เหนือ header) — `body.rr-mgmt{--app-header-h:0px}` ลบแล้ว — หน้า Admin (แท็บกรอกข้อมูล) ยังใช้ markup หัวเดิม (`.app-header-sep/.app-header-bu` CSS คงไว้)
   จนกว่าแท็บนั้นจะเปลี่ยนมาใช้ app-header.js — LAB/Production/Entry มีหัวของตัวเอง (แท็บกรอกข้อมูล)
+  — **ปุ่ม "← กลับหน้า Portal"** (`a.app-back-link`, ตัวเล็กสีเทา hover น้ำเงิน) เป็นลูกตัวแรกของ `.app-main` ใน BU101–104 (อยู่เหนือหัวหน้า/แท็บของทุก view, ผู้ใช้แนบภาพ)
+  — หน้าแยกที่เปิดแท็บใหม่ (Management Report/สรุปกระบวนการ/lot-detail) ยังไม่มีปุ่มนี้
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
