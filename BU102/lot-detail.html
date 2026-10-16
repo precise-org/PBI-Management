@@ -13,6 +13,12 @@
 </script>
 </head>
 <body class="rr-lp">
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left"><a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a></div>
+    <div class="app-header-right"></div>
+  </header>
+  <main class="app-main app-main-solo is-wide">
   <!-- BU102 Report ▸ R&D — opened in a new tab from the lot tables' header icon:
        lot-detail.html?variety=<sci|th>  or  lot-detail.html?stage=<key>&v=<variety key|all> -->
   <header class="rr-lp-head">
@@ -44,8 +50,13 @@
     <div class="rr-panel-foot"><span id="lp-count"></span><span>หน่วย: ขวด</span></div>
   </section>
   <p class="rr-fine">หมายเหตุ: — หรือ "ไม่มีข้อมูล" หมายถึงยังไม่มีข้อมูล ไม่ใช่จำนวนศูนย์ • ตอนนี้มีเฉพาะขั้นตอนล่าสุดของแต่ละ Lot ยังไม่มีประวัติขั้นตอนที่ผ่านมาแล้ว</p>
+  </main>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+  document.write('<script src="' + pslAsset('../supabase-client.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('../app-header.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('lot-actuals.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('process-plan.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('report-rnd.js') + '"><\/script>');

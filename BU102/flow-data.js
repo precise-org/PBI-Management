@@ -4,5 +4,7 @@
    connections — see supabase/migrations/0002_process_flow.sql), not here any more. */
 window.FLOW_CONFIG = {
   bu: 'BU102',
-  hasProcessDb: true
+  hasProcessDb: true,
+  // ปุ่ม "สรุปกระบวนการ" ในหน้าผังกระบวนการ (เปิดแท็บใหม่) — BU ที่ไม่มีหน้านี้ไม่ต้องใส่
+  summaryPage: 'process-summary.html'
 };

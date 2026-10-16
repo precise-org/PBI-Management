@@ -1,10 +1,29 @@
-<div id="report-view" hidden>
-  <div class="stale-banner" id="stale-banner" hidden>
-    <strong>ตัวเลขในหน้านี้อาจไม่ตรงกับผัง</strong>
-    <span>ผังกระบวนการถูกแก้ไขไว้ในเครื่องนี้ แต่รายงานหน้านี้ยังเป็นตัวเลขชุดเดิมที่คำนวณจากผังต้นฉบับ — ให้ยึดผังเป็นหลักจนกว่าจะปรับรายงานให้คำนวณสดตามผัง</span>
-  </div>
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สรุปกระบวนการ — BU102</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  // same cache-busting rule as index.html (http(s) only)
+  var pslBust = (location.protocol === 'http:' || location.protocol === 'https:');
+  function pslAsset(src){ return pslBust ? src + '?v=' + Date.now() : src; }
+  document.write('<link rel="stylesheet" href="' + pslAsset('../style.css') + '">');
+</script>
+</head>
+<body>
+<!-- BU102 สรุปกระบวนการ (เดิมคือเมนู "ข้อมูลกระบวนการ" ในเมนูซ้าย — ผู้ใช้สั่ง 2026-10-16 ย้ายมาเป็นหน้าแยก เปิดในแท็บใหม่
+     จากปุ่ม "สรุปกระบวนการ" ในหน้าผังกระบวนการ). ตัวเลขทั้งหมด render โดย renderReportOverview() ใน flow-engine.js
+     จากผัง Main Process ใน Supabase + process-plan.js — หน้านี้ไม่มี #flow-grid จึงโหลดแค่ข้อมูลแล้ววาดรายงาน -->
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left"><a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a></div>
+    <div class="app-header-right"></div>
+  </header>
+  <main class="app-main app-main-solo">
   <header class="org-page-head report-page-head">
-    <h1 class="org-page-title">ข้อมูลกระบวนการ: 102 Micropropagation Plantlet</h1>
+    <h1 class="org-page-title">สรุปกระบวนการ: 102 Micropropagation Plantlet</h1>
   </header>
 
   <div id="reportdim-overview">
@@ -65,5 +84,17 @@
 
   <p class="footer-note">ตัวเลขในมิตินี้ดึงจากผังกระบวนการ (Main Process) และแผนการผลิตในไฟล์ Excel ที่ใช้กับผังเดียวกัน — เป็นตัวเลขตามแผน (เส้นทางหลักผ่านขั้นที่ 10B) ไม่ใช่ข้อมูลการผลิตจริง</p>
   </div>
-
+  </main>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  document.write('<script src="' + pslAsset('flow-data.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('stage-details.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('process-plan.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('../supabase-client.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('../app-header.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('../flow-engine.js') + '"><\/script>');
+</script>
+</body>
+</html>

@@ -810,22 +810,66 @@ body.is-editor:not(.is-process-edit) .flow-grid.is-qwp #connector-overlay{pointe
   padding:8px 4px; cursor:pointer; text-decoration:underline; margin-right:auto;
 }
 
-/* ---------- app shell: header + side menu (BU pages with a Process/Report view to switch) ---------- */
-/* the header/sidebar bars stay flush with the browser window's own edges at every width, not
-   just body's centered max-width column — only pages that use the app-shell get this; Portal/
-   BU103/BU104 keep their normal centered, max-width layout */
-body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding-block:0; }
+/* ---------- app shell: header + side menu (user's mockup 2026-10-16) ----------
+   Header = logo + "Precise Bamboo Bioindustries" left, login button / user menu right (app-header.js builds both).
+   Sidebar = white column, "NAVIGATION" label, icon + text items, active item light blue. Used by BU101–104
+   (header + sidebar) and by Portal / Management Report / สรุปกระบวนการ / lot-detail (header only, .app-main-solo).
+   The bars stay flush with the window's own edges — body's centered max-width column is dropped on these pages
+   (html body:has(...) so it also beats page-specific body rules like body.rr-lp). */
+html body:has(.app-shell){ max-width:none; margin:0; padding:0; }
+.app-shell{--app-accent:#2563EB; --app-accent-soft:#EAF1FE; --app-brand-text:#1A9AD6;}
 .app-header{
-  display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
-  padding:14px clamp(16px,4vw,48px); background:var(--surface); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  min-height:72px; padding:10px 24px; background:var(--surface); border-bottom:1px solid var(--line);
   position:sticky; top:0; z-index:30;
 }
-.app-header-left{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;}
-.app-logo{font-family:Kanit,sans-serif; font-weight:700; font-size:15px; color:var(--brand); text-decoration:none; white-space:nowrap;}
-.app-logo:hover{text-decoration:underline;}
+.app-header-left{display:flex; align-items:center; gap:12px; min-width:0;}
+.app-logo{
+  display:inline-flex; align-items:center; gap:10px; text-decoration:none; min-width:0;
+  font-family:Sarabun,'Noto Sans Thai',sans-serif; font-weight:700; font-size:21px; letter-spacing:-.01em; color:var(--app-brand-text);
+}
+.app-logo-mark{width:40px; height:40px; object-fit:contain; flex:none;}
+.app-logo-text{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+/* หน้า Admin (แท็บกรอกข้อมูล) ยังใช้หัวแบบเดิม — ชื่อ BU ต่อท้ายโลโก้ */
 .app-header-sep{color:var(--line-strong);}
 .app-header-bu{font-family:Kanit,sans-serif; font-weight:600; font-size:16px; color:var(--ink);}
-.app-header-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.app-logo:hover .app-logo-text{text-decoration:underline;}
+.app-header-right{display:flex; align-items:center; gap:12px; flex:none;}
+.app-login-btn[hidden], .app-user[hidden]{display:none;}
+
+.app-user{position:relative;}
+.app-user-btn{
+  display:flex; align-items:center; gap:10px; padding:4px 6px; border:none; background:none; cursor:pointer;
+  border-radius:10px; font:inherit; color:var(--ink); text-align:left;
+}
+.app-user-btn:hover{background:var(--surface-2);}
+.app-user-avatar{
+  width:34px; height:34px; border-radius:50%; flex:none; display:grid; place-items:center;
+  background:var(--app-accent-soft); color:var(--app-accent);
+}
+.app-user-avatar svg{width:18px; height:18px;}
+.app-user-text{display:flex; flex-direction:column; min-width:0; max-width:220px; line-height:1.3;}
+.app-user-name{font-size:13.5px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.app-user-pos{font-size:12.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.app-user-caret{display:grid; place-items:center; color:var(--ink-soft);}
+.app-user-caret svg{width:16px; height:16px;}
+.app-user-menu{
+  position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:230px;
+  display:flex; flex-direction:column; padding:6px; background:var(--surface);
+  border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 28px rgba(15,23,42,.14);
+}
+.app-user-menu[hidden]{display:none;}
+.app-user-menu-head{display:flex; flex-direction:column; gap:2px; padding:8px 10px 10px; margin-bottom:4px; border-bottom:1px solid var(--line);}
+.app-user-menu-head b{font-size:13.5px; color:var(--ink);}
+.app-user-menu-head span{font-size:12px; color:var(--ink-soft); word-break:break-all;}
+.app-user-menu > a, .app-user-menu > button{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:7px;
+  border:none; background:none; font:inherit; font-size:13.5px; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer;
+}
+.app-user-menu > a[hidden]{display:none;}
+.app-user-menu > a:hover, .app-user-menu > button:hover{background:var(--surface-2);}
+.app-user-menu > a svg{width:13px; height:13px; color:var(--ink-soft); flex:none;}
+.app-user-menu > button[data-act="logout"]{color:#B42318;}
 
 .app-hamburger{
   display:none; flex-direction:column; justify-content:center; align-items:center; gap:4px;
@@ -840,22 +884,32 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 
 .app-body{display:flex; align-items:flex-start;}
 .app-sidebar{
-  display:flex; flex-direction:column; gap:2px; width:216px; flex:none;
-  padding:16px 12px; border-right:1px solid var(--line);
+  display:flex; flex-direction:column; gap:4px; width:216px; flex:none;
+  padding:24px 16px; background:var(--surface); border-right:1px solid var(--line);
   position:sticky; top:var(--app-header-h,72px); align-self:flex-start; min-height:calc(100vh - var(--app-header-h,72px));
 }
+.app-nav-label{font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); padding:0 0 12px;}
 .app-nav-item{
-  font:inherit; font-size:13.5px; font-weight:600; text-align:left; cursor:pointer;
-  padding:10px 14px; border-radius:8px; border:none; background:none; color:var(--ink-soft);
+  display:flex; align-items:center; gap:10px;
+  font:inherit; font-size:13px; font-weight:500; text-align:left; cursor:pointer; text-decoration:none;
+  padding:11px 12px; border-radius:8px; border:none; background:none; color:var(--ink-soft);
 }
+.app-nav-item > svg{width:20px; height:20px; flex:none;}
 .app-nav-item:hover{background:var(--surface-2); color:var(--ink);}
-.app-nav-item.is-active{background:var(--brand-soft); color:var(--brand);}
-/* ลิงก์เมนูที่เปิดหน้าแยกในแท็บใหม่ (Management Report) — layout เท่านั้น */
-.app-nav-item.is-link{display:flex; align-items:center; justify-content:space-between; gap:8px; text-decoration:none;}
-.app-nav-item.is-link svg{flex:none; opacity:.7;}
+.app-nav-item.is-active{background:var(--app-accent-soft); color:var(--app-accent);}
+/* ลิงก์เมนูที่เปิดหน้าแยกในแท็บใหม่ (รายงาน = Management Report) — ไอคอนสี่เหลี่ยมน้ำเงินท้ายรายการ */
+.app-nav-item.is-link > span:not(.app-nav-ext){flex:1;}
+.app-nav-ext{display:grid; place-items:center; width:16px; height:16px; border-radius:4px; background:var(--app-accent); color:#fff; flex:none;}
+.app-nav-ext svg{width:12px; height:12px;}
 .app-main{flex:1; min-width:0; padding:20px clamp(16px,4vw,48px) 56px;}
+/* pages with the header but no sidebar (Portal, Management Report, สรุปกระบวนการ, lot-detail) */
+.app-main-solo{display:block; max-width:1376px; margin-inline:auto;}
+.app-main-solo.is-wide{max-width:none; padding-inline:clamp(12px,2vw,24px);}
 
 @media (max-width:760px){
+  .app-header{min-height:60px; padding:8px 16px;}
+  .app-logo{font-size:16px;}
+  .app-user-text{display:none;}
   .app-hamburger{display:inline-flex;}
   .app-body{flex-direction:column; position:relative;}
   .app-sidebar{
@@ -1286,6 +1340,7 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
   background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13.5px; font-weight:600;
 }
 .org-tool-btn[hidden]{display:none;}
+a.org-tool-btn{text-decoration:none;}   /* ปุ่มที่เป็นลิงก์ (สรุปกระบวนการ → แท็บใหม่) */
 .org-tool-btn svg{width:15px; height:15px; flex:none; color:var(--brand);}
 .org-tool-btn:hover{border-color:var(--brand); color:var(--brand);}
 .org-toolbar.is-v2 .org-rename-level-menu{left:auto; right:0;}
@@ -1598,7 +1653,6 @@ body:has(.app-shell){ max-width:none; margin-inline:0; padding-inline:0; padding
 /* หน้ารายละเอียดเปิดแท็บใหม่ ไม่มี app shell — เต็มจอ + gutter แคบ ให้ตารางกว้างขึ้น (ผู้ใช้สั่ง 2026-10-12) */
 body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20px 40px;}
 /* Management Report (หน้าแยก ไม่มี app-header) — ปุ่ม KPI ที่ sticky ชิดขอบบนจอ */
-body.rr-mgmt{--app-header-h:0px;}
 
 /* ---- pass = blue across the redesign (user's Contamination page); fail stays red ---- */
 .kpi-dash-badge.is-pass, .kpi-dash-badge.is-ok{background:#E6EEFB; color:#1D4ED8;}

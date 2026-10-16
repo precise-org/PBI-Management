@@ -118,6 +118,7 @@
     copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M3 10.2V4a1 1 0 011-1h6.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
     save: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 2h8.6L14 4.4V13a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm2 1.2v2.9h5V3.2zm-.2 5.9v3.7h6.4V9.1z"/></svg>',
     caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    summary: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.5 5v8.2a1 1 0 01-1 1H4a1 1 0 01-1-1v-10.4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"/><path d="M9 2v3.2h3.3M5.5 8.5h5M5.5 11h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
     download: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.2M5 6.8l3 3 3-3M3 11.5v1.5h10v-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
   };
   window.pslIcons = ICONS;
@@ -149,8 +150,11 @@
     if (want && sel.value !== want) sel.value = want;
   }
 
+  // BU102/process-summary.html ("สรุปกระบวนการ", opened in a new tab from the Process page) has no
+  // #flow-grid — only the overview report, which renderReportOverview() builds from the same data
+  var summaryOnly = !grid && !!document.getElementById('overview-stat-tiles');
   function fetchProcessState(){
-    if (!grid || !FLOW.hasProcessDb) return Promise.resolve();
+    if ((!grid && !summaryOnly) || !FLOW.hasProcessDb) return Promise.resolve();
     var bu = FLOW.bu || 'BU';
     return new Promise(function(done){
       window.pslLoadChartData(function(c){
@@ -163,7 +167,7 @@
       }, done);
     }).then(function(results){
       if (!results) {
-        if (!processDataLoaded) grid.innerHTML = '<p class="org-level-empty process-load-error" style="grid-column:1/-1; padding:24px 0;">โหลดผังกระบวนการไม่สำเร็จ — ลองรีเฟรชหน้านี้อีกครั้ง</p>';
+        if (!processDataLoaded && grid) grid.innerHTML = '<p class="org-level-empty process-load-error" style="grid-column:1/-1; padding:24px 0;">โหลดผังกระบวนการไม่สำเร็จ — ลองรีเฟรชหน้านี้อีกครั้ง</p>';
         return;
       }
       ROLES = results[0].data || [];
@@ -172,7 +176,7 @@
       CONNECTIONS = results[3].data || [];
       isDirty = false;
       processDataLoaded = true;
-      render();
+      if (grid) render(); else renderReportOverview();
     });
   }
   // a BU without hasProcessDb (e.g. BU101 — not migrated yet) keeps its static "coming soon"
@@ -181,6 +185,10 @@
   if (FLOW.hasProcessDb) {
     render(); // shows an (empty) grid immediately, before the fetch below resolves
     fetchProcessState();
+  }
+  if (summaryOnly && !FLOW.hasProcessDb) {
+    var tiles0 = document.getElementById('overview-stat-tiles');
+    tiles0.innerHTML = '<p class="org-level-empty">ยังไม่มีผังกระบวนการของ Business นี้</p>';
   }
 
   function processRowsForPublish(){
@@ -797,65 +805,14 @@
     function applyEditorState(on){
       document.body.classList.toggle('is-editor', on);
       document.querySelectorAll('[data-editor-only]').forEach(function(el){ el.hidden = !on; });
-      // the button follows "signed in", not "may edit here" — permissions are per BU now, so an
-      // account can be signed in yet have no edit rights on this particular BU's page
-      var signedIn = !!(window.pslIsSignedIn && window.pslIsSignedIn());
-      var btn = document.getElementById('auth-btn');
-      if (btn) {
-        btn.textContent = signedIn ? (window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() + ' · ออกจากระบบ') : 'ออกจากระบบ') : 'เข้าสู่ระบบ';
-        btn.classList.toggle('is-editor', signedIn);
-      }
+      // the header's login button / user menu (app-header.js) follows "signed in", not "may edit here"
+      if (window.pslHeaderSync) window.pslHeaderSync();
       // logging out mid-edit shouldn't leave an inline editor (role/zone rename, edge label)
       // open and unusable behind now-hidden controls
       if (!on && window.pslCloseInlineEditor) window.pslCloseInlineEditor();
-      syncAdminLink();
-      syncEntryLink();
       window.pslSyncEditToolbar();
     }
 
-    // "จัดการผู้ใช้" link (→ /admin/) beside #auth-btn — only for accounts whose Role has manage_users
-    // (pslIsAdmin() reads the permissions supabase-client.js loaded via my_permissions); same look as #auth-btn
-    function syncAdminLink(){
-      var btn = document.getElementById('auth-btn');
-      if (!btn || !btn.parentNode) return;
-      var link = document.getElementById('admin-link');
-      if (!(window.pslIsAdmin && window.pslIsAdmin())) { if (link) link.hidden = true; return; }
-      if (!link) {
-        link = document.createElement('a');
-        link.id = 'admin-link';
-        link.className = 'view-nav-btn auth-btn';
-        link.href = '../admin/';
-        link.target = '_blank'; link.rel = 'noopener'; // opens in a new tab
-        link.textContent = 'จัดการผู้ใช้';
-        btn.parentNode.insertBefore(link, btn);
-      }
-      link.hidden = false;
-    }
-    // "หน้าผู้กรอกข้อมูล" link (→ /entry/ Portal รวม LAB + Production) beside #auth-btn — for accounts whose Role has lab_entry,
-    // lab_view or prod_entry on any BU; same look as #admin-link/#auth-btn
-    function syncEntryLink(){
-      var btn = document.getElementById('auth-btn');
-      if (!btn || !btn.parentNode) return;
-      var link = document.getElementById('entry-link');
-      var can = window.pslCan && (window.pslCan('lab_entry') || window.pslCan('lab_view') || window.pslCan('prod_entry'));
-      if (!can) { if (link) link.hidden = true; return; }
-      if (!link) {
-        link = document.createElement('a');
-        link.id = 'entry-link';
-        link.className = 'view-nav-btn auth-btn';
-        link.href = '../entry/';
-        link.target = '_blank'; link.rel = 'noopener'; // opens in a new tab
-        link.textContent = 'หน้าผู้กรอกข้อมูล';
-        // /entry/ asks for an email; hand it the signed-in account's so the gate lets them straight in
-        link.addEventListener('click', function(){
-          var em = window.pslCurrentUserEmail && window.pslCurrentUserEmail();
-          try { if (em) localStorage.setItem('psl-entry-email', em); } catch (e) {}
-        });
-        var anchor = document.getElementById('admin-link') || btn;
-        btn.parentNode.insertBefore(link, anchor);
-      }
-      link.hidden = false;
-    }
     window.pslApplyEditorState = applyEditorState;
 
     applyEditorState(false); // safe default until the Supabase session check below resolves
@@ -879,50 +836,7 @@
     // was ready in time for the original event (a harmless redundant call if it was).
     if (window.pslAuthReady) window.pslAuthReady.then(function(){ applyEditorState(window.pslIsEditor()); });
 
-    var authBtn = document.getElementById('auth-btn');
-    var dlg = document.getElementById('auth-dialog');
-    if (!authBtn || !dlg) return;
-
-    var submitBtn = dlg.querySelector('[data-act="submit"]');
-    var status = dlg.querySelector('[data-auth-status]');
-
-    function say(msg, kind){
-      status.textContent = msg || '';
-      status.className = 'publish-status' + (kind ? ' is-' + kind : '');
-    }
-    function openDialog(){
-      dlg.querySelectorAll('input').forEach(function(i){ i.value = ''; });
-      say('');
-      dlg.hidden = false;
-      dlg.querySelector('[data-f="email"]').focus();
-    }
-
-    authBtn.addEventListener('click', function(){
-      if (window.pslIsSignedIn()) {
-        if (!confirm('ออกจากระบบ?')) return;
-        window.pslLogout().then(function(){ applyEditorState(false); });
-        return;
-      }
-      openDialog();
-    });
-    dlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ dlg.hidden = true; });
-    submitBtn.addEventListener('click', function(){
-      var email = dlg.querySelector('[data-f="email"]').value.trim();
-      var password = dlg.querySelector('[data-f="password"]').value;
-      if (!email || !password) { say('ใส่อีเมลและรหัสผ่านก่อน', 'error'); return; }
-      say('กำลังเข้าสู่ระบบ…');
-      window.pslLogin(email, password).then(function(){
-        applyEditorState(window.pslIsEditor());
-        if (!window.pslIsEditor()) {
-          say('เข้าสู่ระบบสำเร็จ แต่บัญชีนี้ยังไม่มีสิทธิ์แก้ไขของ BU นี้ — ให้ admin ตั้งสิทธิ์ในหน้าจัดการผู้ใช้', 'error');
-          return;
-        }
-        dlg.hidden = true;
-      }).catch(function(err){
-        say('เข้าสู่ระบบไม่สำเร็จ: ' + (err && err.message ? err.message : 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'), 'error');
-      });
-    });
-    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') dlg.hidden = true; });
+    // the login dialog and the user menu live in app-header.js (shared by every page with the header)
   })();
 
   function introLabel(btn, hidden){
@@ -967,26 +881,7 @@
     if (dept && window.setFocus) window.setFocus(dept);
   }
 
-  // the sidebar and the focus-bar (dept/area filter tabs) both stick below the sticky header —
-  // measured, not hardcoded, since the header's own height changes when it wraps to two lines
-  // on a narrow screen
-  (function(){
-    var header = document.querySelector('.app-header');
-    if (!header) return;
-    function sync(){
-      document.documentElement.style.setProperty('--app-header-h', header.getBoundingClientRect().height + 'px');
-    }
-    sync();
-    window.addEventListener('load', sync);
-    window.addEventListener('resize', sync);
-    // Kanit/Sarabun (Google Fonts, loaded async) can change the header's own text metrics after
-    // this first sync ran on a fallback font — e.g. the logo/header no longer wraps the same way
-    // once the real font is in, changing header height — and neither 'load' nor 'resize' fires
-    // for that. Anything sticky below the header (including org-chart.js's own level tabs) would
-    // stay pinned to the stale height until the user happened to resize their window. Re-sync
-    // once the real fonts are actually in.
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
-  })();
+  // --app-header-h (the sticky header's measured height) is kept up to date by app-header.js
 
 
     (function(){
@@ -1152,6 +1047,7 @@
 
     function setFocus(dept){
       var grid = document.getElementById('flow-grid');
+      if (!grid) return; // สรุปกระบวนการ page — no chart to filter
       // Main Process and Cycle 1–3 are equal peer processes (PROCESS_DEPTS) — data-focus is
       // always set to exactly one of them, never removed
       grid.setAttribute('data-focus', dept);
@@ -3014,6 +2910,18 @@
     exportBtn.className = 'btn org-tool-btn';
     exportBtn.innerHTML = (ICONS.download || '') + '<span>Export PDF</span>';
     right.insertBefore(exportBtn, split);
+
+    // "สรุปกระบวนการ" (user's mockup 2026-10-16) — the old sidebar page "ข้อมูลกระบวนการ" moved to its own
+    // page, opened in a new tab; only BUs whose flow-data.js names one (FLOW_CONFIG.summaryPage)
+    if (FLOW.summaryPage) {
+      var summaryLink = document.createElement('a');
+      summaryLink.id = 'process-summary-btn';
+      summaryLink.className = 'btn org-tool-btn';
+      summaryLink.href = FLOW.summaryPage;
+      summaryLink.target = '_blank'; summaryLink.rel = 'noopener';
+      summaryLink.innerHTML = (ICONS.summary || '') + '<span>สรุปกระบวนการ</span>';
+      right.insertBefore(summaryLink, split);
+    }
     exportBtn.addEventListener('click', function(){
       if (exportBtn.disabled) return;
       var label = exportBtn.querySelector('span');

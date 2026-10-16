@@ -18,18 +18,17 @@
       <button type="button" class="app-hamburger" id="app-hamburger-btn" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="app-sidebar-nav">
         <span></span><span></span><span></span>
       </button>
-      <a href="../index.html" class="app-logo">PSL Bamboo Industry</a>
-      <span class="app-header-sep">/</span>
-      <span class="app-header-bu">Business 103 · Bamboo Production Farm</span>
+      <a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a>
     </div>
     <div class="app-header-right">
-      <button type="button" class="view-nav-btn auth-btn" id="auth-btn">เข้าสู่ระบบ</button>
+      <!-- ปุ่มเข้าสู่ระบบ / เมนูผู้ใช้ — app-header.js -->
     </div>
   </header>
   <div class="app-body">
     <nav class="app-sidebar" id="app-sidebar-nav">
-      <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')">ผังองค์กรระดับธุรกิจ</button>
-      <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')">ผังกระบวนการ</button>
+      <span class="app-nav-label">Navigation</span>
+      <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.5" y="2.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="13.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="12.5" y="13.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 6.5v3.5M5 13.5V10h10v3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>ผังองค์กรระดับธุรกิจ</span></button>
+      <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="15.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 6.5v7M15 6.5c0 4-4 4.5-8.6 7.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>ผังกระบวนการ</span></button>
     </nav>
     <main class="app-main">
 
@@ -39,7 +38,7 @@
   // uncached src's since a query string isn't a real cache key there, and some browsers
   // block a file:// document from XHR-ing another local file at all.
   var pslBust = (location.protocol === 'http:' || location.protocol === 'https:');
-  // One file per menu (views/process-view.html, views/report-view.html, views/org-view.html)
+  // One file per menu (views/process-view.html, views/org-view.html)
   // instead of one long index.html — each view's markup is easy to find/edit on its own now,
   // while the single-page-app behavior (instant showView() switching, no reload, no lost
   // Supabase state/session/Realtime subscriptions) is completely unchanged, because this still
@@ -114,21 +113,6 @@
   </div>
 </div>
 
-<div id="auth-dialog" class="side-dialog" hidden>
-  <h3>เข้าสู่ระบบเพื่อแก้ไข</h3>
-  <p class="side-dialog-note">
-    ใช้บัญชีที่ admin สร้างให้ทางทีม — เข้าระบบแล้วแต่ยังแก้อะไรไม่ได้ แปลว่า admin ยังไม่ได้ตั้งสิทธิ์
-    (admin/editor) ให้ ติดต่อ admin ให้ตั้งสิทธิ์ในหน้า Supabase Dashboard
-  </p>
-  <label>อีเมล<input type="email" data-f="email" autocomplete="username" placeholder="email@precise.co.th"></label>
-  <label>รหัสผ่าน<input type="password" data-f="password" autocomplete="current-password"></label>
-  <span class="publish-status" data-auth-status></span>
-  <div class="side-dialog-actions">
-    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
-    <button type="button" class="btn btn-primary" data-act="submit">เข้าสู่ระบบ</button>
-  </div>
-</div>
-
 <div id="inline-editor" class="inline-editor" hidden>
   <span class="inline-editor-hint"></span>
   <input type="text" aria-label="ค่าที่ต้องการแก้ไข">
@@ -172,6 +156,7 @@
 <script>pslLoadScript('flow-data.js');</script>
 <script>pslLoadScript('stage-details.js');</script>
 <script>pslLoadScript('../supabase-client.js');</script>
+<script>pslLoadScript('../app-header.js');</script>
 <script>pslLoadScript('../flow-engine.js');</script>
 <script>pslLoadScript('../org-chart.js');</script>
 

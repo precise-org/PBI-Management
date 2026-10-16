@@ -13,6 +13,12 @@
 </script>
 </head>
 <body class="rr-lp rr-mgmt">
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left"><a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a></div>
+    <div class="app-header-right"></div>
+  </header>
+  <main class="app-main app-main-solo">
   <!-- BU102 Management Report (แยกจากมิติ "Operation Report" ของหน้า Report, ผู้ใช้สั่ง 2026-10-14) —
        เปิดในแท็บใหม่จากเมนูซ้ายของ BU102. R&D = BU102/report-rnd.js (ข้อมูล lot-actuals.js), ชื่อขั้นอ่านสด
        จากผัง Main Process ใน Supabase (สคริปต์ท้ายไฟล์). Production = "รอข้อมูล". -->
@@ -101,6 +107,8 @@
       <b>รอข้อมูล</b><p>Report ฝั่ง Production ยังไม่เปิดแสดง — รอเชื่อมข้อมูลจากหน้ากรอกข้อมูล Production</p></div></div></section>
   </div>
 </section>
+  </main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -108,6 +116,7 @@
   document.write('<script src="' + pslAsset('lot-actuals.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('process-plan.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('../supabase-client.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('../app-header.js') + '"><\/script>');
 </script>
 <script>
   // แท็บ R&D / Production + modal "KPI & เป้าหมาย" — หน้านี้ไม่ได้โหลด flow-engine.js จึงประกาศเองที่นี่

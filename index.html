@@ -11,6 +11,12 @@
 </script>
 </head>
 <body>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left"><a href="index.html" class="app-logo">Precise Bamboo Bioindustries</a></div>
+    <div class="app-header-right"></div>
+  </header>
+  <main class="app-main app-main-solo">
 
 <div class="portal-header">
   <span class="portal-eyebrow">PSL Bamboo Industry</span>
@@ -55,9 +61,12 @@
 
 <p class="portal-footer-note">สถานะของแต่ละ Business อัปเดตเองจากข้อมูลในระบบ — "เร็วๆ นี้" = ยังไม่มีทั้งผังองค์กรและผังกระบวนการ,
 "กำลังดำเนินการ" = มีผังอย่างใดอย่างหนึ่งแล้ว, ไม่มีป้าย = มีครบทั้งสองผัง</p>
+  </main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
+<script src="app-header.js"></script>
 <script>
   /* Card status follows the data (user's rule): no org chart and no process chart = grey +
      "เร็วๆ นี้"; either one = white + "กำลังดำเนินการ"; both = white, no tag. A box in

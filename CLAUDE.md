@@ -52,7 +52,7 @@
 |---|---|
 | **เว็บหลัก** (แท็บ "PSL Micropropagation Process") | `index.html` (Portal), `BU101/`–`BU104/` (รวม `BU102/views/`, `report-rnd.js`, `management-report.html`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `tools/` ของ Report), `flow-engine.js`, `org-chart.js`, SQL ของผังองค์กร/ผังกระบวนการ (`org_*`, `process_*`) |
 | **ส่วนกรอกข้อมูล** (แท็บใหม่) | `lab/`, `production/`, `entry/`, `admin/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*`/`app_*`/`audit_log`, CSS กลุ่ม `lab-*`/`pd-*`/`ent-*`/`adm-*` ท้าย `style.css` |
-| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
+| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
 
 - **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายสร้าง** (เลขลำดับจะไม่ชนกัน) — ถ้าฝั่งเว็บหลักต้องมี migration
   ให้เขียน SQL ส่งผู้ใช้ไปสั่งอีกแท็บ หรือถามผู้ใช้ก่อนว่าใช้เลขไหน
@@ -154,7 +154,7 @@
    พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `supabase-client.js`,
    `stage-details.js`, `flow-data.js`, `actuals.js`, `lot-actuals.js`, `process-plan.js`, และตั้งแต่แยกไฟล์ต่อเมนูแล้ว — ดูหัวข้อ
    "โครงสร้าง" ▸ `BU102/` — ต้องเพิ่ม `BU102/views/org-view.html`, `process-view.html`,
-   `report-view.html` ด้วยเสมอ) ผ่าน `files` —
+   (`report-view.html` ถูกลบแล้ว 2026-10-16 — ย้ายเป็น `process-summary.html`) และ `../app-header.js`) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../supabase-client.js` /
    `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish
    ทุกไฟล์แบบ flat — **ต้องแก้ path ใน `pslLoadView(...)` ของสำเนาด้วยเช่นกัน** (`'views/xxx-view.html'`
@@ -361,6 +361,24 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ทั้งที่ R&D/Production ยังใช้งานได้ปกติ (ทั้งสองไม่ได้แตะต้องเลยในการ migrate รอบนี้) — verify
     migration+seed ทั้งคู่แล้วด้วย local Postgres จริงก่อนส่งให้ผู้ใช้ (constraint เก่าถูก drop/แทนที่ถูก,
     เดิม dept ผิดยังโดน reject, seed idempotent รันซ้ำได้ไม่พัง)
+- **Header + เมนูซ้ายแบบใหม่ทุกหน้า + หน้า "สรุปกระบวนการ" (2026-10-16, ผู้ใช้แนบ mockup + ตอบ 4 ข้อ: ไม่ใส่กระดิ่งแจ้งเตือน / ชื่อ-ตำแหน่งจริง /
+  ผู้ใช้จะส่งไฟล์โลโก้ / ทุกหน้ารวม Portal — "เข้าระบบได้ตั้งแต่หน้า Portal"):** **`app-header.js` (root, component กลาง)** สร้างเนื้อใน `<header class="app-header">`
+  ทุกหน้า: ซ้าย = (โลโก้ `LOGO_SRC` — ยัง `null` รอไฟล์จากผู้ใช้) + "Precise Bamboo Bioindustries" ลิงก์ไป Portal; ขวา = ปุ่ม `#auth-btn` "เข้าสู่ระบบ"
+  (ยังไม่เข้าระบบ) หรือชิปผู้ใช้ `#app-user` (ไอคอน + ชื่อ + ตำแหน่ง + ▾) → เมนู: ชื่อ/อีเมล, "จัดการผู้ใช้" `#admin-link` (manage_users), "หน้าผู้กรอกข้อมูล"
+  `#entry-link` (lab_entry/lab_view/prod_entry, เก็บ `psl-entry-email`), "ออกจากระบบ" — ลิงก์เปิดแท็บใหม่ — **กล่องล็อกอิน `#auth-dialog` ถูกย้ายจาก markup
+  ของ BU มาสร้างใน app-header.js** (หน้าไหนมี header ก็เข้าระบบได้) — โหลดหลัง supabase-client.js และ**ก่อน** flow-engine.js; flow-engine.js
+  `applyEditorState()` เรียก `window.pslHeaderSync()` (โค้ดปุ่ม/ลิงก์/กล่องล็อกอินเดิมใน flow-engine.js ลบแล้ว), หน้าที่ไม่มี flow-engine ใช้ `pslOnAuthChange`
+  ที่ app-header.js ตั้งเอง + `pslAuthReady.then` — `--app-header-h` วัดใน app-header.js แล้ว (ย้ายจาก flow-engine.js) — **ชื่อ/ตำแหน่ง** อ่านจาก RPC
+  `my_profile()` (`display_name`, `position`, `roles`) — **RPC + คอลัมน์ `profiles.position` + ช่องกรอกในหน้า Admin เป็นงานของแท็บกรอกข้อมูล (ส่งให้ผู้ใช้ไปสั่งแล้ว)**;
+  ระหว่างยังไม่มี RPC ใช้ `profiles.display_name` (แถวตัวเอง) หรือชื่อหน้า @ ของอีเมล + บรรทัดล่างเป็นอีเมล — **เมนูซ้าย** (BU101–104): ป้าย "Navigation",
+  ไอคอน + ข้อความ, ใช้งานอยู่ = พื้นฟ้าอ่อน/ตัวน้ำเงิน `--app-accent:#2563EB` (ตัวแปรใน `.app-shell`), BU102 มีลิงก์ "รายงาน" (= Management Report เดิม, ไอคอนสี่เหลี่ยมน้ำเงิน
+  `.app-nav-ext`) — **เมนู "ข้อมูลกระบวนการ" ถูกลบ** — เนื้อหาย้ายไปหน้าใหม่ **`BU102/process-summary.html`** ("สรุปกระบวนการ: 102 …", `views/report-view.html`
+  ลบแล้ว) เปิดจากปุ่ม `#process-summary-btn` "สรุปกระบวนการ" (`a.btn.org-tool-btn` ข้าง Export PDF, แท็บใหม่) ที่สร้างเมื่อ `FLOW_CONFIG.summaryPage` มีค่า
+  (BU102 เท่านั้น) — หน้านี้ไม่มี `#flow-grid`: flow-engine.js `summaryOnly` โหลดข้อมูลผังแล้วเรียก `renderReportOverview()` ตรง (`setFocus` guard grid null)
+  — Portal / Management Report / สรุปกระบวนการ / lot-detail ห่อด้วย `.app-shell` + header + `<main class="app-main app-main-solo">` (ไม่มีเมนูซ้าย; lot-detail
+  `.is-wide` gutter แคบ; lot-detail โหลด supabase-client.js เพิ่มเพื่อเข้าระบบได้) — `html body:has(.app-shell){margin:0; padding:0}` (เดิมเหลือ margin 8px
+  เหนือ header) — `body.rr-mgmt{--app-header-h:0px}` ลบแล้ว — หน้า Admin (แท็บกรอกข้อมูล) ยังใช้ markup หัวเดิม (`.app-header-sep/.app-header-bu` CSS คงไว้)
+  จนกว่าแท็บนั้นจะเปลี่ยนมาใช้ app-header.js — LAB/Production/Entry มีหัวของตัวเอง (แท็บกรอกข้อมูล)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
