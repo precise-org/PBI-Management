@@ -381,6 +381,9 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   จนกว่าแท็บนั้นจะเปลี่ยนมาใช้ app-header.js — LAB/Production/Entry มีหัวของตัวเอง (แท็บกรอกข้อมูล)
   — **ปุ่ม "← กลับหน้า Portal"** (`a.app-back-link`, ตัวเล็กสีเทา hover น้ำเงิน) เป็นลูกตัวแรกของ `.app-main` ใน BU101–104 (อยู่เหนือหัวหน้า/แท็บของทุก view, ผู้ใช้แนบภาพ)
   — หน้าแยกที่เปิดแท็บใหม่ (Management Report/สรุปกระบวนการ/lot-detail) ยังไม่มีปุ่มนี้
+  — **dropdown "เลือกพื้นที่" (`#phase-focus-select`) ของผังกระบวนการถูกลบแล้ว (ผู้ใช้สั่ง 2026-10-16)** — `buildPhaseTabs()` ใน flow-engine.js
+  ซ่อน `.focus-tabs[data-group="phase"]` แล้ว `setPhase('all')` (ทุกพื้นที่สีเต็มเสมอ และล้างค่าที่จำไว้ใน localStorage `psl:<BU>:phase`) — BU ที่ไม่มี
+  `hasProcessDb` ยังเป็นปุ่มพื้นที่แบบเดิม (ตอนนี้ไม่มี BU ไหนแล้ว) — dropdown กระบวนการ (Main/Cycle) ยังอยู่
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell

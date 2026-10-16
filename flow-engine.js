@@ -1128,8 +1128,8 @@
       var zones = window.pslZoneList();
       if (!zones.length) { bar.hidden = true; return; }
       bar.hidden = false;
-      // BU102 (hasProcessDb): one dropdown ("เลือกพื้นที่: …", QWP mockup); a BU still on its
-      // static placeholder grid (BU101) keeps the original pill-tab row untouched
+      // a BU still on its static placeholder grid (no hasProcessDb) keeps the original pill-tab row;
+      // BUs with process data have no area filter any more
       if (!FLOW.hasProcessDb) {
         var th = '<span class="focus-tab-group-label">พื้นที่</span>' +
                  '<button type="button" class="focus-tab active" data-phase-focus="all" onclick="setPhase(\'all\')">ทั้งหมด</button>';
@@ -1146,15 +1146,11 @@
         setPhase(sp);
         return;
       }
-      var html = '<select id="phase-focus-select" class="dept-focus-select psl-select phase-focus-select" aria-label="เลือกพื้นที่" onchange="setPhase(this.value)">' +
-                 '<option value="all">เลือกพื้นที่: ทั้งหมด</option>';
-      zones.forEach(function(z){
-        html += '<option value="' + z.id + '">เลือกพื้นที่: ' + escZoneName(z.name) + '</option>';
-      });
-      bar.innerHTML = html + '</select>';
-      var savedPhase = 'all';
-      try{ savedPhase = localStorage.getItem(skey('phase')) || 'all'; }catch(e){}
-      setPhase(savedPhase);
+      // the "เลือกพื้นที่" dropdown was removed (user, 2026-10-16) — every area always shows at full
+      // colour; 'all' also clears a filter remembered in localStorage from before
+      bar.innerHTML = '';
+      bar.hidden = true;
+      setPhase('all');
     }
     window.pslRebuildPhaseTabs = buildPhaseTabs;
     buildPhaseTabs();
