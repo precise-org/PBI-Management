@@ -1030,6 +1030,7 @@
       function draw(){
         var grid = document.getElementById('flow-grid');
         var svg = document.getElementById('connector-overlay');
+        if (!grid || !svg) return; // e.g. the load-error message replaced the grid's contents
         var gr = grid.getBoundingClientRect();
         svg.setAttribute('width', gr.width);
         svg.setAttribute('height', gr.height);
