@@ -1023,13 +1023,22 @@
      auth check too (so the very first render already knows canEdit, instead of flashing
      read-only UI and re-rendering a moment later), then render for the first time. ---------- */
   function loadAndRender(){
-    return Promise.all([
-      window.sb.from('org_levels').select('*').eq('bu', FLOW.bu || 'BU').order('seq'),
-      window.sb.from('org_nodes').select('*').eq('bu', FLOW.bu || 'BU'),
-      window.pslAuthReady || Promise.resolve()
-    ]).then(function(results){
-      var levelsRes = results[0], nodesRes = results[1];
-      if (levelsRes.error || nodesRes.error) {
+    // pslLoadChartData (flow-engine.js) falls back to a session-less read after a few seconds
+    // if auth is stuck, so a hanging token refresh can't leave the chart on "loading…" forever
+    return new Promise(function(done){
+      var bu = FLOW.bu || 'BU';
+      var makeQueries = function(c){
+        return [
+          c.from('org_levels').select('*').eq('bu', bu).order('seq'),
+          c.from('org_nodes').select('*').eq('bu', bu)
+        ];
+      };
+      if (window.pslLoadChartData) { window.pslLoadChartData(makeQueries, done); return; }
+      Promise.all(makeQueries(window.sb).concat([window.pslAuthReady || Promise.resolve()]))
+        .then(function(all){ done(all.slice(0, 2)); }, function(){ done(null); });
+    }).then(function(results){
+      var levelsRes = results && results[0], nodesRes = results && results[1];
+      if (!results || levelsRes.error || nodesRes.error) {
         tree.innerHTML = '<p class="org-level-empty">โหลดผัง Organization ไม่สำเร็จ — ลองรีเฟรชหน้านี้อีกครั้ง</p>';
         return;
       }

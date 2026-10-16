@@ -15,6 +15,45 @@
       .replace(/\b[0-9a-f]{40,64}\b/g, '[token ถูกซ่อนไว้]');
   };
 
+  /* First-load reads for both charts. supabase-js makes every query wait for auth to finish
+     initialising, so a persisted session whose token refresh hangs (tab left open for hours,
+     flaky network) used to keep BOTH charts on "loading…" forever — not even the public data
+     arrived. pslLoadChartData(makeQueries, onData) runs the queries on window.sb as usual; if
+     they plus pslAuthReady haven't finished within FALLBACK_MS it re-runs them on a
+     session-less client (public read RLS) and renders read-only. Edit rights catch up on their
+     own once auth does finish: supabase-client.js calls pslOnAuthChange → applyEditorState →
+     pslSyncEditToolbar, which re-renders both charts. Only the first result is used.
+     makeQueries(client) returns an array of query promises; onData(results) gets their
+     results, or null if a query came back with an error. */
+  var CHART_LOAD_FALLBACK_MS = 4000;
+  var publicReadClient = null;
+  function getPublicReadClient(){
+    if (publicReadClient) return publicReadClient;
+    var sb = window.sb;
+    if (!sb || !window.supabase || !sb.supabaseUrl || !sb.supabaseKey) return null;
+    publicReadClient = window.supabase.createClient(sb.supabaseUrl, sb.supabaseKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'psl-public-read' }
+    });
+    return publicReadClient;
+  }
+  window.pslLoadChartData = function(makeQueries, onData){
+    var settled = false;
+    function finish(results){
+      if (settled) return;
+      settled = true;
+      var bad = !results || results.some(function(r){ return !r || r.error; });
+      onData(bad ? null : results);
+    }
+    Promise.all(makeQueries(window.sb).concat([window.pslAuthReady || Promise.resolve()]))
+      .then(function(all){ finish(all.slice(0, -1)); }, function(){ finish(null); });
+    setTimeout(function(){
+      if (settled) return;
+      var c = getPublicReadClient();
+      if (!c) return;
+      Promise.all(makeQueries(c)).then(finish, function(){ finish(null); });
+    }, CHART_LOAD_FALLBACK_MS);
+  };
+
   /* ---------- Process flow: data lives in Supabase (process_roles/zones/nodes/
      connections), not a static-HTML-plus-diff model. #flow-grid starts EMPTY in the
      HTML — everything inside it (dept headers, lane heads, zone bands, boxes, row
@@ -113,13 +152,20 @@
   function fetchProcessState(){
     if (!grid || !FLOW.hasProcessDb) return Promise.resolve();
     var bu = FLOW.bu || 'BU';
-    return Promise.all([
-      window.sb.from('process_roles').select('*').eq('bu', bu).order('seq'),
-      window.sb.from('process_zones').select('*').eq('bu', bu).order('seq'),
-      window.sb.from('process_nodes').select('*').eq('bu', bu).order('row_order').order('slot'),
-      window.sb.from('process_connections').select('*').eq('bu', bu),
-      window.pslAuthReady || Promise.resolve()
-    ]).then(function(results){
+    return new Promise(function(done){
+      window.pslLoadChartData(function(c){
+        return [
+          c.from('process_roles').select('*').eq('bu', bu).order('seq'),
+          c.from('process_zones').select('*').eq('bu', bu).order('seq'),
+          c.from('process_nodes').select('*').eq('bu', bu).order('row_order').order('slot'),
+          c.from('process_connections').select('*').eq('bu', bu)
+        ];
+      }, done);
+    }).then(function(results){
+      if (!results) {
+        if (!processDataLoaded) grid.innerHTML = '<p class="org-level-empty process-load-error" style="grid-column:1/-1; padding:24px 0;">โหลดผังกระบวนการไม่สำเร็จ — ลองรีเฟรชหน้านี้อีกครั้ง</p>';
+        return;
+      }
       ROLES = results[0].data || [];
       ZONES = results[1].data || [];
       NODES = results[2].data || [];

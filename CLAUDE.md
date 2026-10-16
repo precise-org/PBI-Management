@@ -289,6 +289,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     `pslAuthReady` (Promise) เป็นหลักเสมอ ไม่ใช่พึ่ง `pslOnAuthChange` (callback) เพียงอย่างเดียว** เพราะ
     callback มีโอกาสพลาด event แรกได้เสมอถ้าโค้ดที่ลงทะเบียน handler มาไม่ทันจังหวะ ส่วน Promise ไม่มีทาง
     พลาดได้โดยดีไซน์
+  - **ผังโหลดค้าง "กำลังโหลด…" เมื่อต่ออายุการเข้าระบบค้าง (แก้ 2026-10-16, ผู้ใช้แจ้ง "หน้าผังองค์กรโหลดไม่ขึ้น"):** supabase-js ให้ query
+    ทุกตัวรอ auth เริ่มต้นเสร็จก่อน — session ที่ค้างในเบราว์เซอร์แล้ว token หมดอายุ (เปิดแท็บค้างนาน/เน็ตกระตุก) ต้องต่ออายุกับ Supabase ก่อน
+    ถ้าคำขอต่ออายุค้าง ทั้ง `pslAuthReady` และการอ่าน `org_*`/`process_*` ค้างไปด้วย ผังทั้งสองจึงไม่ขึ้นเลย (จำลองได้ด้วย Playwright โดย route
+    `auth/v1/token` ให้ค้าง) — แก้ด้วย `window.pslLoadChartData(makeQueries, onData)` ใน flow-engine.js (ใช้ทั้ง `fetchProcessState()` และ
+    `loadAndRender()` ของ org-chart.js): ยิง query ผ่าน `window.sb` ตามปกติ ถ้าไม่เสร็จใน `CHART_LOAD_FALLBACK_MS` (4 วิ) ยิงซ้ำผ่าน client
+    ไม่มี session (`createClient(sb.supabaseUrl, sb.supabaseKey, {auth:{persistSession:false,…}})`, storageKey `psl-public-read`; RLS อ่านได้
+    สาธารณะ) แล้วแสดงแบบดูอย่างเดียว ใช้ผลที่มาก่อนเท่านั้น — สิทธิ์แก้ไขตามมาเองเมื่อ auth เสร็จ (`pslOnAuthChange` → `applyEditorState`
+    → `pslSyncEditToolbar` render ใหม่ทั้ง 2 ผัง) — query error = ข้อความ "โหลด…ไม่สำเร็จ — ลองรีเฟรช" (ผัง Process เดิมไม่มีข้อความนี้ ค้างกริดว่าง)
+    — ไม่ได้แตะ `supabase-client.js` (ไฟล์ใช้ร่วม)
   - `window.pslLogin(email, password)`/`window.pslLogout()` — เรียก Supabase Auth ตรงๆ
     (`signInWithPassword`/`signOut`) **ไม่มีหน้าสมัครสมาชิกในเว็บเลย** — บัญชีสร้างโดย admin ผ่าน
     Supabase Dashboard เท่านั้น (ปิด public sign-up ไว้ที่ฝั่ง Supabase ด้วย) ล็อกอินสำเร็จไม่ได้แปลว่า
