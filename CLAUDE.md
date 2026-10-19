@@ -402,10 +402,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ส่วนอื่นว่างให้ทีมกรอก — hook ใน flow-engine.js: `render()` เรียก `pslCells.refreshSteps()`, `pslSyncEditToolbar()` เรียก `pslCells.sync()`, `pslMainStages()` เพิ่ม `lane`
   — CSS กลุ่ม `cl-*` ใน style.css (ก่อนบล็อก Admin, layout เท่านั้น) — ไม่มี Realtime (เปิดหน้าใหม่ถึงเห็นที่คนอื่นบันทึก)
   — **ปรับตามภาพผู้ใช้ (2026-10-19 รอบ 2):** หัว = ชื่อหน้าซ้าย + ป้าย `#cells-updated` ขวาแถวเดียวกัน, ใต้หัวเป็น `.org-toolbar.is-v2.cl-toolbar`
-  (สวิตช์ใหญ่แบบหน้าผังองค์กร ซ้าย / ปุ่มบันทึก-แก้ไขข้อมูล Cell ขวา; ซ่อนทั้งแถบถ้าไม่มีสิทธิ์ process_edit; `.cl-toolbar` ไม่ sticky), ไอคอนเมนูเป็นกล่องลูกบาศก์,
+  (สวิตช์ใหญ่แบบหน้าผังองค์กร ซ้าย / ปุ่มบันทึก-แก้ไขข้อมูล Cell ขวา; ซ่อนทั้งแถบถ้าไม่มีสิทธิ์ process_edit; `.cl-toolbar` ไม่ sticky), ไอคอนเมนูเป็นวงกลมมี 3 จุด (ตามภาพผู้ใช้ รอบ 3; เดิมกล่องลูกบาศก์),
   Flow ใช้ลูกศร SVG (ไม่มีข้อความวนกลับต่อท้าย), "ยังไม่มีข้อมูล" ไม่เอียง, ลิงก์ "ดูรายละเอียด ›" ขีดเส้นใต้ — **หน้ารายละเอียด Cell:** ปุ่ม "← กลับภาพรวมกลุ่มการผลิต"
   (`button.app-back-link.cl-back`) แทนที่ "กลับหน้า Portal" ตำแหน่งเดียวกัน (CSS `:has()` ซ่อน `.app-main > .app-back-link` เมื่อ `#cells-detail` แสดง) —
   กระดิ่งแจ้งเตือนในภาพไม่ได้ใส่ (ผู้ใช้เคยเลือกไม่ใส่ + ยังไม่มีระบบแจ้งเตือน)
+  — **เส้นเชื่อม Cell + สีประจำ Cell (2026-10-19 รอบ 3, ผู้ใช้แนบภาพ):** `drawLinks()` ใน production-cells.js วาด SVG `#cells-links` (`.cl-links`,
+  absolute ใน `.cl-grid` ที่เป็น `position:relative`, `pointer-events:none`) ต่อ Cell ตามลำดับ Flow: แถวเดียวกัน = ลูกศรแนวนอนขอบขวา→ขอบซ้าย,
+  ขึ้นแถวใหม่ = ลงจากขอบล่างกลางการ์ด → แนวนอนกลางช่องว่าง → ลงเข้าขอบบนกลางการ์ดถัดไป (1 คอลัมน์ = เส้นดิ่ง) — สีน้ำเงิน `--app-accent`,
+  ไม่นับการ์ด "+ เพิ่ม Cell" — วาดใหม่ทุก `renderList()` + `ResizeObserver` บนกริด (ครอบคลุม resize/ฟอนต์/เปิดเมนูจากซ่อน) — gap กริด 56px 52px (มือถือ row 40px)
+  — `PALETTE` = 10 สีโทนหม่น สลับร้อน/เย็น ผูกกับลำดับใน Flow (คงที่ทุกครั้งที่เปิด ไม่สุ่มใหม่ทุกครั้ง)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell

@@ -10,7 +10,9 @@
   var FLOW = window.FLOW_CONFIG || {};
   var BU = FLOW.bu || 'BU';
 
-  var PALETTE = ['#52BA8E', '#6A8DB8', '#B8925A', '#8C7DB8', '#5E9C94', '#B87A7A', '#7A9C5E'];
+  // สีประจำ Cell: โทนหม่น ไม่แสบตา (ผู้ใช้ขอ "Random" 2026-10-19) — สลับโทนร้อน/เย็นให้ Cell ที่อยู่ติดกันต่างกันชัด
+  // ผูกกับลำดับใน Flow จึงคงที่ทุกครั้งที่เปิดหน้า
+  var PALETTE = ['#6FA8A0', '#C98B8B', '#8E9CC9', '#D1A85E', '#B48EAD', '#9DB37A', '#6E9BC2', '#C49A6C', '#7FB5A3', '#A68FC2'];
   var FLEX_KEYS = [['main', 'Main', 'Main'], ['c1', 'Cycle C1', 'C1'], ['c2', 'Cycle C2', 'C2'], ['c3', 'Cycle C3', 'C3'],
                    ['brance', 'กิ่งพันธุ์', 'กิ่งพันธุ์'], ['seed', 'เมล็ด', 'เมล็ด']];
   var EQ_KINDS = ['เครื่องจักร', 'พื้นที่/ห้อง', 'ชั้นวาง/ภาชนะ', 'อื่นๆ'];
@@ -136,8 +138,48 @@
     }).join('');
     if (canEdit()) html += '<button type="button" class="cl-addcard" id="cells-add">+ เพิ่ม Cell</button>';
     if (!html) html = '<p class="cl-loading">ยังไม่มี Cell — เข้าสู่ระบบแล้วสลับเป็น "แก้ไข" เพื่อเพิ่ม Cell</p>';
-    $('cells-grid').innerHTML = html;
+    $('cells-grid').innerHTML = '<svg class="cl-links" id="cells-links" aria-hidden="true"></svg>' + html;
+    drawLinks();
   }
+
+  // ---------- เส้นเชื่อม Cell ตามลำดับ Flow ----------
+  // แถวเดียวกัน = ลูกศรแนวนอนขอบขวา→ขอบซ้าย; ขึ้นแถวใหม่ = ลงจากขอบล่าง → แนวนอนกลางช่องว่าง → ลงเข้าขอบบน
+  function drawLinks(){
+    var grid = $('cells-grid'), svg = $('cells-links');
+    if (!grid || !svg) return;
+    var g = grid.getBoundingClientRect();
+    var cards = $$('.cl-card', grid);
+    if (!g.width || cards.length < 2){ svg.innerHTML = ''; return; }
+    var R = cards.map(function(el){
+      var r = el.getBoundingClientRect();
+      return { l: r.left - g.left, t: r.top - g.top, r: r.right - g.left, b: r.bottom - g.top };
+    });
+    var GAP = 3, AH = 7, out = '';
+    function head(x, y, dir){ // หัวลูกศร: dir = 'r' | 'd'
+      return dir === 'r' ? 'M' + (x - AH) + ' ' + (y - AH * .65) + 'L' + x + ' ' + y + 'L' + (x - AH) + ' ' + (y + AH * .65) + 'Z'
+                         : 'M' + (x - AH * .65) + ' ' + (y - AH) + 'L' + x + ' ' + y + 'L' + (x + AH * .65) + ' ' + (y - AH) + 'Z';
+    }
+    for (var i = 0; i < R.length - 1; i++){
+      var a = R[i], b = R[i + 1], d, h;
+      if (Math.abs(a.t - b.t) < 4 && b.l > a.r){
+        var y = (Math.max(a.t, b.t) + Math.min(a.b, b.b)) / 2, x2 = b.l - GAP;
+        d = 'M' + (a.r + GAP) + ' ' + y + 'H' + (x2 - AH + 1); h = head(x2, y, 'r');
+      } else if (b.t > a.b){
+        var x1 = (a.l + a.r) / 2, xb = (b.l + b.r) / 2, y2 = b.t - GAP, my = (a.b + b.t) / 2;
+        d = Math.abs(x1 - xb) < 1 ? 'M' + x1 + ' ' + (a.b + GAP) + 'V' + (y2 - AH + 1)
+                                  : 'M' + x1 + ' ' + (a.b + GAP) + 'V' + my + 'H' + xb + 'V' + (y2 - AH + 1);
+        h = head(xb, y2, 'd');
+      } else continue;
+      out += '<path class="cl-link-line" d="' + d + '"/><path class="cl-link-head" d="' + h + '"/>';
+    }
+    svg.setAttribute('width', g.width); svg.setAttribute('height', g.height);
+    svg.setAttribute('viewBox', '0 0 ' + g.width + ' ' + g.height);
+    svg.innerHTML = out;
+  }
+  // วาดใหม่เมื่อขนาดกริดเปลี่ยน — ครอบคลุม resize, ฟอนต์โหลดเสร็จ, และตอนเมนูนี้ถูกเปิด (จากซ่อน = กว้าง 0)
+  if (window.ResizeObserver) new ResizeObserver(function(){ drawLinks(); }).observe($('cells-grid'));
+  else window.addEventListener('resize', drawLinks);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLinks);
 
   // ---------- รายละเอียด ----------
   function renderDetail(){
