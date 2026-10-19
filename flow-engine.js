@@ -227,7 +227,7 @@
   };
 
   window.addEventListener('beforeunload', function(e){
-    if (!isDirty && !(window.pslOrgIsDirty && window.pslOrgIsDirty())) return;
+    if (!isDirty && !(window.pslOrgIsDirty && window.pslOrgIsDirty()) && !(window.pslCells && window.pslCells.isDirty())) return;
     e.preventDefault();
     e.returnValue = ''; // the browser shows its own generic text regardless of this value
   });
@@ -478,6 +478,7 @@
     if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
     renderReportOverview();
     if (window.pslRenderRndReport) window.pslRenderRndReport();
+    if (window.pslCells) window.pslCells.refreshSteps(); // production-cells.js — step names/lanes come from this chart
   }
   window.pslProcessRender = render;
 
@@ -800,6 +801,7 @@
     window.pslSyncEditToolbar = function(){
       if (window.pslProcessRender) window.pslProcessRender();
       if (window.pslOrg && window.pslOrg.syncToolbar) window.pslOrg.syncToolbar();
+      if (window.pslCells) window.pslCells.sync();
     };
 
     function applyEditorState(on){
@@ -1328,7 +1330,7 @@
     var keyNum = function(k){ return parseInt(k, 10) + (/B$/.test(k) ? 0.2 : /A$/.test(k) ? 0.1 : 0); };
     return NODES.filter(function(n){ return deptOfRole(n.role_id) === 'main'; }).map(function(n){
       var k = stepKeyOf(n);
-      return k ? { id: n.id, step: k, title: 'ขั้นที่ ' + k + ' — ' + normTitle(n.title), dept: 'Main Process' } : null;
+      return k ? { id: n.id, step: k, title: 'ขั้นที่ ' + k + ' — ' + normTitle(n.title), dept: 'Main Process', lane: (roleById(n.role_id) || {}).name || '' } : null;
     }).filter(Boolean).sort(function(a, b){ return keyNum(a.step) - keyNum(b.step); });
   };
   // Report ▸ "ภาพรวมทั้งกระบวนการ" — built from the live Main Process chart (step numbers, box

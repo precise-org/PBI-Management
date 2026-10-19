@@ -1,0 +1,116 @@
+<div id="cells-view" hidden>
+  <!-- กลุ่มการผลิต (Cell > Flow > Flexible) — render โดย ../production-cells.js จากตาราง process_cells/
+       process_cell_meta (migration 0019). ภาพรวม = กล่อง Cell ทุกใบ; กดกล่อง = รายละเอียดในแท็บเดิม -->
+  <div id="cells-list">
+    <header class="org-page-head">
+      <h1 class="org-page-title">กลุ่มการผลิต: 102 Micropropagation Plantlet</h1>
+      <div class="cl-head-tools">
+        <span class="org-updated" id="cells-updated" hidden><i aria-hidden="true"></i><span></span></span>
+        <div class="org-mode-toggle cl-mode" role="group" aria-label="โหมดการแสดงผล" hidden>
+          <button type="button" class="is-active" data-mode="general">ทั่วไป</button>
+          <button type="button" data-mode="edit">แก้ไข</button>
+        </div>
+        <button type="button" class="btn btn-primary cl-save" hidden>บันทึก</button>
+      </div>
+    </header>
+
+    <div class="cl-tiles" id="cells-tiles"></div>
+
+    <div class="cl-flowbar">
+      <div class="cl-flowline" id="cells-flowline" aria-label="ลำดับการไหลของงาน"></div>
+      <div class="cl-demand">
+        <label for="cells-demand">เป้าหมายส่งมอบ</label>
+        <input type="number" id="cells-demand" min="0" step="100" placeholder="—">
+        <span>ขวด / สัปดาห์</span>
+      </div>
+    </div>
+
+    <div class="cl-grid" id="cells-grid"><p class="cl-loading">กำลังโหลด…</p></div>
+  </div>
+
+  <div id="cells-detail" hidden>
+    <button type="button" class="cl-back" id="cells-back"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4 3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับภาพรวมกลุ่มการผลิต</button>
+    <header class="org-page-head">
+      <h1 class="org-page-title cl-detail-title" id="cells-d-title"></h1>
+      <div class="cl-head-tools">
+        <div class="org-mode-toggle cl-mode" role="group" aria-label="โหมดการแสดงผล" hidden>
+          <button type="button" class="is-active" data-mode="general">ทั่วไป</button>
+          <button type="button" data-mode="edit">แก้ไข</button>
+        </div>
+        <button type="button" class="btn" id="cells-d-edit" hidden>แก้ไขข้อมูล Cell</button>
+        <button type="button" class="btn btn-primary cl-save" hidden>บันทึก</button>
+      </div>
+    </header>
+    <div class="cl-tiles" id="cells-d-tiles"></div>
+    <div class="cl-detail-grid">
+      <div>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="rr-panel-title">ขั้นตอนในผังกระบวนการ</div><div class="rr-panel-sub">ขั้นตอนของ Main Process ที่ Cell นี้รับผิดชอบ · ระยะเวลาตามแผน</div></div><span class="rr-panel-chip" id="cells-d-step-count"></span></div>
+          <div class="rr-panel-body"><table class="rr-data-table"><thead><tr><th>ขั้น</th><th>ชื่อขั้นตอน</th><th class="num">ระยะเวลา (วัน)</th><th>เลน</th></tr></thead><tbody id="cells-d-steps"></tbody></table></div>
+        </section>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="rr-panel-title">อุปกรณ์ / เครื่องจักร / พื้นที่</div><div class="rr-panel-sub">ทรัพยากรที่ Cell นี้ใช้ร่วมกัน</div></div><span class="rr-panel-chip" id="cells-d-eq-count"></span></div>
+          <div class="rr-panel-body"><table class="rr-data-table"><thead><tr><th>รายการ</th><th>ประเภท</th><th class="num">จำนวน</th><th>หมายเหตุ</th></tr></thead><tbody id="cells-d-equip"></tbody></table></div>
+        </section>
+      </div>
+      <div>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="rr-panel-title">คน / ทีม</div><div class="rr-panel-sub" id="cells-d-team-name"></div></div><span class="rr-panel-chip" id="cells-d-people"></span></div>
+          <div class="rr-panel-body"><table class="rr-data-table"><thead><tr><th>ตำแหน่ง</th><th class="num">จำนวน</th><th>กะ</th></tr></thead><tbody id="cells-d-team"></tbody></table></div>
+        </section>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="rr-panel-title">Flow</div><div class="rr-panel-sub">รับงานจาก / ส่งต่อให้ Cell ไหน</div></div></div>
+          <div class="cl-flowbox" id="cells-d-flow"></div>
+        </section>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="rr-panel-title">Flexible</div><div class="rr-panel-sub" id="cells-d-change"></div></div></div>
+          <div class="cl-flexgrid" id="cells-d-flex"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ฟอร์มเพิ่ม/แก้ไข Cell -->
+  <div class="modal-overlay" id="cells-modal" hidden>
+    <div class="modal-panel cl-panel" role="dialog" aria-modal="true" aria-labelledby="cells-modal-title">
+      <div class="modal-head">
+        <h3 id="cells-modal-title">เพิ่ม Cell</h3>
+        <button type="button" class="modal-close-btn" data-cl-close aria-label="ปิด">&times;</button>
+      </div>
+      <div class="cl-form">
+        <label>ชื่อ Cell<input type="text" id="cf-name" placeholder="เช่น ขยายพันธุ์ Sub-culture"></label>
+        <label>ลำดับใน Flow<select id="cf-order"></select></label>
+        <fieldset class="cl-fs"><legend>1 · ขั้นตอนในผังกระบวนการ</legend>
+          <div class="cl-stepgrid" id="cf-steps"></div>
+          <div class="cl-sub">ขั้นที่ซีดคือถูก Cell อื่นใช้อยู่แล้ว — เลือกซ้ำไม่ได้</div>
+        </fieldset>
+        <fieldset class="cl-fs"><legend>2 · อุปกรณ์ / เครื่องจักร / พื้นที่</legend>
+          <div id="cf-equip"></div>
+          <button type="button" class="btn" id="cf-equip-add">+ เพิ่มรายการ</button>
+        </fieldset>
+        <fieldset class="cl-fs"><legend>3 · คน / ทีม</legend>
+          <label class="cl-fs-field">ชื่อทีม<input type="text" id="cf-team" placeholder="เช่น ทีม LAB เพาะเลี้ยง"></label>
+          <div id="cf-members"></div>
+          <button type="button" class="btn" id="cf-member-add">+ เพิ่มตำแหน่ง</button>
+        </fieldset>
+        <fieldset class="cl-fs"><legend>4 · กำลังการผลิต</legend>
+          <div class="cl-form">
+            <label>กำลังผลิต (ขวด / สัปดาห์)<input type="number" id="cf-cap" min="0" placeholder="ยังไม่มีข้อมูล"></label>
+            <label>เวลาปรับเปลี่ยนเมื่อสลับประเภท (นาที)<input type="number" id="cf-change" min="0" placeholder="ยังไม่มีข้อมูล"></label>
+          </div>
+          <div class="cl-sub">ระยะเวลาต่อรอบคำนวณจากระยะเวลาตามแผนของขั้นตอนที่เลือก</div>
+        </fieldset>
+        <fieldset class="cl-fs"><legend>5 · Flexible — Cell นี้รองรับ</legend>
+          <div class="cl-stepgrid" id="cf-flex"></div>
+        </fieldset>
+        <label class="cl-full">หมายเหตุ<input type="text" id="cf-note" placeholder="ไม่บังคับ"></label>
+      </div>
+      <div class="cl-foot">
+        <button type="button" class="btn btn-ghost-danger" id="cf-delete" hidden>ลบ Cell นี้</button>
+        <span class="cl-foot-gap"></span>
+        <button type="button" class="btn" data-cl-close>ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="cf-ok">ตกลง</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -153,7 +153,7 @@
 2. **Publish หน้าที่แก้เป็น Artifact ให้ผู้ใช้ดู** — ส่ง `BU102/index.html`
    พร้อม supporting files (`style.css`, `flow-engine.js`, `org-chart.js`, `supabase-client.js`,
    `stage-details.js`, `flow-data.js`, `actuals.js`, `lot-actuals.js`, `process-plan.js`, และตั้งแต่แยกไฟล์ต่อเมนูแล้ว — ดูหัวข้อ
-   "โครงสร้าง" ▸ `BU102/` — ต้องเพิ่ม `BU102/views/org-view.html`, `process-view.html`,
+   "โครงสร้าง" ▸ `BU102/` — ต้องเพิ่ม `BU102/views/org-view.html`, `process-view.html`, `cells-view.html`, `../production-cells.js`,
    (`report-view.html` ถูกลบแล้ว 2026-10-16 — ย้ายเป็น `process-summary.html`) และ `../app-header.js`) ผ่าน `files` —
    path ที่อ้างในหน้าเป็น `../flow-engine.js` / `../org-chart.js` / `../supabase-client.js` /
    `../style.css` ต้องตัด `../` ออกก่อน publish (ทำสำเนาแล้ว sed แทนที่ path) เพราะ Artifact publish
@@ -384,6 +384,23 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — **dropdown "เลือกพื้นที่" (`#phase-focus-select`) ของผังกระบวนการถูกลบแล้ว (ผู้ใช้สั่ง 2026-10-16)** — `buildPhaseTabs()` ใน flow-engine.js
   ซ่อน `.focus-tabs[data-group="phase"]` แล้ว `setPhase('all')` (ทุกพื้นที่สีเต็มเสมอ และล้างค่าที่จำไว้ใน localStorage `psl:<BU>:phase`) — BU ที่ไม่มี
   `hasProcessDb` ยังเป็นปุ่มพื้นที่แบบเดิม (ตอนนี้ไม่มี BU ไหนแล้ว) — dropdown กระบวนการ (Main/Cycle) ยังอยู่
+- **เมนู "กลุ่มการผลิต" (Cell > Flow > Flexible) ของ BU102 (2026-10-19, ผู้ใช้อนุมัติร่าง + สั่ง "ทำจริงขึ้นเว็บได้เลย" — เฉพาะ BU102 ก่อน):**
+  เมนูซ้าย `data-view="cells"` ต่อจาก "ผังกระบวนการ" → `BU102/views/cells-view.html` (`#cells-view`, โหลดด้วย `pslLoadView`) + engine
+  **`production-cells.js`** (root, โหลดหลัง org-chart.js, no-op ถ้าไม่มี `#cells-view`) — **หน้าเดียว ไม่มีแท็บ** (ผู้ใช้สั่งรวม): หัว `.org-page-head`
+  + ป้าย `#cells-updated` + สวิตช์ ทั่วไป/แก้ไข (`.org-mode-toggle.cl-mode`) + "บันทึก", การ์ด 4 ใบ (Cell ทั้งหมด / ขั้นตอนที่จัดเข้า Cell / กำลังผลิตของทั้งสาย
+  = Cell ที่ต่ำที่สุด / คอขวด), แถบ "Flow: A → B → …" + ช่อง "เป้าหมายส่งมอบ (ขวด/สัปดาห์)", แล้วกล่อง Cell (`.cl-card`, กริด 3 คอลัมน์) แสดง ขั้นตอน/
+  กำลังผลิต/ภาระงาน %/คน/ทีม/อุปกรณ์/รองรับ (Main, C1–C3, กิ่งพันธุ์, เมล็ด) — ภาระงาน = เป้าหมาย ÷ กำลังผลิต (>100% = คอขวด กรอบแดง, 85–100% ใกล้เต็ม) —
+  **กดกล่อง = หน้ารายละเอียดในแท็บเดิม** (`#cells-detail`, ปุ่มกลับ): การ์ด 4 ใบ + ตารางขั้นตอน (ชื่อขั้น/เลนจากผัง Main สด, ระยะเวลาจาก `PSL_PROCESS_PLAN.main`),
+  อุปกรณ์, คน/ทีม, Flow (Cell ก่อน/หลัง + ↺ Cell ที่มี 10A วนกลับ Cell ที่มีขั้น 6), Flexible — โหมดแก้ไข: "+ เพิ่ม Cell" + "แก้ไขข้อมูล Cell" → modal `#cells-modal`
+  (ชื่อ, ลำดับใน Flow, ขั้นตอน [ขั้นที่ Cell อื่นใช้แล้วกดไม่ได้], อุปกรณ์หลายแถว, ทีม + ตำแหน่งหลายแถว, กำลังผลิต, เวลาปรับเปลี่ยน, Flexible, หมายเหตุ, ลบ Cell) —
+  แก้แล้วเป็นร่างในเครื่องจนกด "บันทึก" (`beforeunload` เตือนด้วย `pslCells.isDirty()`) — ระยะเวลาต่อรอบคำนวณจากแผน ไม่ได้เก็บ — ค่าที่ไม่มีขึ้น "—"/"ยังไม่มีข้อมูล"
+  — **ข้อมูล:** `supabase/migrations/0019_production_cells.sql` (**Session เว็บหลักสร้างเอง ผู้ใช้อนุมัติเลข 0019 — แท็บกรอกข้อมูลใช้ 0020 ต่อ; รันบน Supabase จริงแล้ว**):
+  `process_cells` (bu,id,seq,name,steps text[],equipment jsonb [{name,kind,qty,note}],team,members jsonb [{role,count,shift}],capacity_week,flex text[],changeover_min,note)
+  + `process_cell_meta` (bu, weekly_target, updated_at) — อ่านสาธารณะ, เขียน `has_perm('process_edit', bu)` (**ใช้สิทธิ์แก้ผังกระบวนการเดิม ผู้ใช้เลือก**) —
+  RPC `publish_process_cells(p_bu, p_cells, p_target)` security invoker เขียนทับทั้งก้อน + กันขั้นซ้ำข้าม Cell, anon execute ไม่ได้ — ตั้งต้น BU102 5 Cell
+  ชื่อ+ขั้นตอนอย่างเดียว (A เพาะเลี้ยงเริ่มต้น 1–4 / B ขยายพันธุ์ Sub-culture 5–9 / C คัดแม่พันธุ์ & เร่งราก 10A–10B / D ปรับสภาพ 11–13 / E อนุบาลถุงดำ 14–16)
+  ส่วนอื่นว่างให้ทีมกรอก — hook ใน flow-engine.js: `render()` เรียก `pslCells.refreshSteps()`, `pslSyncEditToolbar()` เรียก `pslCells.sync()`, `pslMainStages()` เพิ่ม `lane`
+  — CSS กลุ่ม `cl-*` ใน style.css (ก่อนบล็อก Admin, layout เท่านั้น) — ไม่มี Realtime (เปิดหน้าใหม่ถึงเห็นที่คนอื่นบันทึก)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell
