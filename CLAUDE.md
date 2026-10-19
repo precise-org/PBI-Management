@@ -411,6 +411,12 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ขึ้นแถวใหม่ = ลงจากขอบล่างกลางการ์ด → แนวนอนกลางช่องว่าง → ลงเข้าขอบบนกลางการ์ดถัดไป (1 คอลัมน์ = เส้นดิ่ง) — สีน้ำเงิน `--app-accent`,
   ไม่นับการ์ด "+ เพิ่ม Cell" — วาดใหม่ทุก `renderList()` + `ResizeObserver` บนกริด (ครอบคลุม resize/ฟอนต์/เปิดเมนูจากซ่อน) — gap กริด 56px 52px (มือถือ row 40px)
   — `PALETTE` = 10 สีโทนหม่น สลับร้อน/เย็น ผูกกับลำดับใน Flow (คงที่ทุกครั้งที่เปิด ไม่สุ่มใหม่ทุกครั้ง)
+  — **รอบ 4 (ผู้ใช้แนบภาพโหมดทั่วไป/แก้ไข + ตอบ 3 ข้อ: ลูกศรทั้ง 2 โหมด / คงสีสุ่มโทนหม่น / ▾ = สำรอง-คืนค่า):** กริด gap 80px 88px, เส้นเชื่อม
+  สี `--brand` หัวลูกศรแบบเปิด — การ์ดเป็น `div.cl-card[role=button][tabindex=0]` (Enter/Space เปิดรายละเอียด) เพื่อใส่ปุ่มในการ์ดได้ — **โหมดแก้ไข:** มุมขวาล่างการ์ด
+  = `.cl-card-tools` ดินสอ `.qwp-icon.is-blue` (`data-cl-edit` → modal แก้ไข) + ถังขยะ `.qwp-icon.is-red` (`data-cl-del`, confirm แล้วลบเป็นร่าง) แทน "ดูรายละเอียด ›";
+  การ์ด "+ เพิ่ม Cell" เส้นประ ไอคอนวงกลมบวก ตัวเทา — **ปุ่ม "บันทึก ▾"** สร้างจาก `button.cl-save` ใน JS เป็น `.proc-save-split.org-save-split.cl-save` (component เดียวกับหน้าผังองค์กร):
+  `data-cl-save` / `data-cl-caret` → เมนู สำรองข้อมูล (ดาวน์โหลด `BU102_cells_backup_YYYY-MM-DD.json` = `{type:'psl-cells-backup', version:1, bu, savedAt, weekly_target, cells}`
+  ของข้อมูลที่บันทึกแล้วเท่านั้น) / คืนค่าจากไฟล์สำรอง (confirm → `publish_process_cells` → โหลดใหม่) — ไฟล์สำรองแยกจากไฟล์สำรองผังกระบวนการ/องค์กร
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell

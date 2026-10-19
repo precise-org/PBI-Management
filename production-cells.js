@@ -17,7 +17,7 @@
                    ['brance', 'กิ่งพันธุ์', 'กิ่งพันธุ์'], ['seed', 'เมล็ด', 'เมล็ด']];
   var EQ_KINDS = ['เครื่องจักร', 'พื้นที่/ห้อง', 'ชั้นวาง/ภาชนะ', 'อื่นๆ'];
 
-  var CELLS = [], TARGET = null, PUBLISHED = null;
+  var CELLS = [], TARGET = null, PUBLISHED = null, PUBLISHED_TARGET = null;
   var loaded = false, loadError = false, dirty = false;
   var mode = 'general', current = null, editing = null;
 
@@ -31,6 +31,7 @@
   function keyNum(k){ return parseInt(k, 10) + (/B$/.test(k) ? 0.2 : /A$/.test(k) ? 0.1 : 0); }
   function color(i){ return PALETTE[i % PALETTE.length]; }
   function markDirty(){ dirty = true; syncTools(); }
+  var ICONS = window.pslIcons || {};
   var ARROW = '<svg class="cl-flow-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -119,7 +120,7 @@
     var html = CELLS.map(function(c, i){
       var p = load(c), lp = loopTarget(c);
       var eq = (c.equipment || []).filter(function(e){ return e && e.name; });
-      return '<button type="button" class="cl-card' + (isHot(c) ? ' is-bottleneck' : '') + '" data-cell="' + i + '">' +
+      return '<div class="cl-card' + (isHot(c) ? ' is-bottleneck' : '') + '" role="button" tabindex="0" data-cell="' + i + '" aria-label="Cell ' + esc(c.id) + ' ' + esc(c.name) + '">' +
         '<div class="cl-card-top" style="background:' + color(i) + '"></div>' +
         '<div class="cl-card-body">' +
           '<div class="cl-card-head"><div><div class="cl-order">CELL ' + esc(c.id) + ' · ลำดับที่ ' + (i + 1) + '</div><h3>' + esc(c.name) + '</h3></div>' + loadPill(c) + '</div>' +
@@ -133,10 +134,14 @@
           '<div class="cl-line"><span>ทีม</span><span>' + (c.team ? esc(c.team) : '<span class="cl-empty-text">ยังไม่มีข้อมูล</span>') + '</span></div>' +
           '<div class="cl-line"><span>อุปกรณ์</span><span>' + (eq.length ? eq.slice(0, 2).map(function(e){ return esc(e.name) + (Number(e.qty) > 1 ? ' ×' + fmt(e.qty) : ''); }).join(', ') + (eq.length > 2 ? ' +' + (eq.length - 2) : '') : '<span class="cl-empty-text">ยังไม่มีข้อมูล</span>') + '</span></div>' +
           '<div class="cl-line"><span>รองรับ</span><span class="cl-chips">' + ((c.flex || []).length ? FLEX_KEYS.map(function(k){ return '<span class="cl-chip' + (c.flex.indexOf(k[0]) > -1 ? '' : ' is-off') + '">' + k[2] + '</span>'; }).join('') : '<span class="cl-empty-text">ยังไม่ระบุ</span>') + '</span></div>' +
-          '<div class="cl-card-foot">' + (lp ? '<span class="cl-loop">↺ วนกลับ Cell ' + esc(lp.id) + '</span>' : '<span></span>') + '<span class="cl-more">ดูรายละเอียด' + CHEV + '</span></div>' +
-        '</div></button>';
+          '<div class="cl-card-foot">' + (lp ? '<span class="cl-loop">↺ วนกลับ Cell ' + esc(lp.id) + '</span>' : '<span></span>') +
+            (canEdit()
+              ? '<span class="cl-card-tools"><button type="button" class="qwp-icon is-blue" data-cl-edit="' + i + '" title="แก้ไขข้อมูล Cell ' + esc(c.id) + '" aria-label="แก้ไขข้อมูล Cell ' + esc(c.id) + '">' + (ICONS.edit || '✎') + '</button>' +
+                '<button type="button" class="qwp-icon is-red" data-cl-del="' + i + '" title="ลบ Cell ' + esc(c.id) + '" aria-label="ลบ Cell ' + esc(c.id) + '">' + (ICONS.trash || '×') + '</button></span>'
+              : '<span class="cl-more">ดูรายละเอียด' + CHEV + '</span>') + '</div>' +
+        '</div></div>';
     }).join('');
-    if (canEdit()) html += '<button type="button" class="cl-addcard" id="cells-add">+ เพิ่ม Cell</button>';
+    if (canEdit()) html += '<button type="button" class="cl-addcard" id="cells-add"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 9.5v13M9.5 16h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>เพิ่ม Cell</span></button>';
     if (!html) html = '<p class="cl-loading">ยังไม่มี Cell — เข้าสู่ระบบแล้วสลับเป็น "แก้ไข" เพื่อเพิ่ม Cell</p>';
     $('cells-grid').innerHTML = '<svg class="cl-links" id="cells-links" aria-hidden="true"></svg>' + html;
     drawLinks();
@@ -154,20 +159,20 @@
       var r = el.getBoundingClientRect();
       return { l: r.left - g.left, t: r.top - g.top, r: r.right - g.left, b: r.bottom - g.top };
     });
-    var GAP = 3, AH = 7, out = '';
-    function head(x, y, dir){ // หัวลูกศร: dir = 'r' | 'd'
-      return dir === 'r' ? 'M' + (x - AH) + ' ' + (y - AH * .65) + 'L' + x + ' ' + y + 'L' + (x - AH) + ' ' + (y + AH * .65) + 'Z'
-                         : 'M' + (x - AH * .65) + ' ' + (y - AH) + 'L' + x + ' ' + y + 'L' + (x + AH * .65) + ' ' + (y - AH) + 'Z';
+    var GAP = 4, AH = 7, out = '';
+    function head(x, y, dir){ // หัวลูกศรแบบเปิด (ตามภาพ): dir = 'r' | 'd'
+      return dir === 'r' ? 'M' + (x - AH) + ' ' + (y - AH) + 'L' + x + ' ' + y + 'L' + (x - AH) + ' ' + (y + AH)
+                         : 'M' + (x - AH) + ' ' + (y - AH) + 'L' + x + ' ' + y + 'L' + (x + AH) + ' ' + (y - AH);
     }
     for (var i = 0; i < R.length - 1; i++){
       var a = R[i], b = R[i + 1], d, h;
       if (Math.abs(a.t - b.t) < 4 && b.l > a.r){
         var y = (Math.max(a.t, b.t) + Math.min(a.b, b.b)) / 2, x2 = b.l - GAP;
-        d = 'M' + (a.r + GAP) + ' ' + y + 'H' + (x2 - AH + 1); h = head(x2, y, 'r');
+        d = 'M' + (a.r + GAP) + ' ' + y + 'H' + x2; h = head(x2, y, 'r');
       } else if (b.t > a.b){
         var x1 = (a.l + a.r) / 2, xb = (b.l + b.r) / 2, y2 = b.t - GAP, my = (a.b + b.t) / 2;
-        d = Math.abs(x1 - xb) < 1 ? 'M' + x1 + ' ' + (a.b + GAP) + 'V' + (y2 - AH + 1)
-                                  : 'M' + x1 + ' ' + (a.b + GAP) + 'V' + my + 'H' + xb + 'V' + (y2 - AH + 1);
+        d = Math.abs(x1 - xb) < 1 ? 'M' + x1 + ' ' + (a.b + GAP) + 'V' + y2
+                                  : 'M' + x1 + ' ' + (a.b + GAP) + 'V' + my + 'H' + xb + 'V' + y2;
         h = head(xb, y2, 'd');
       } else continue;
       out += '<path class="cl-link-line" d="' + d + '"/><path class="cl-link-head" d="' + h + '"/>';
@@ -227,6 +232,67 @@
   }
   function emptyRow(cols, text){ return '<tr class="is-none"><td colspan="' + cols + '">' + text + '</td></tr>'; }
 
+  // ปุ่ม "บันทึก ▾" แบบเดียวกับหน้าผังองค์กร (.proc-save-split) — ▾ = สำรองข้อมูล / คืนค่า (ไฟล์ JSON ของ Cell)
+  $$('button.cl-save').forEach(function(b){
+    var split = document.createElement('div');
+    split.className = 'proc-save-split org-save-split cl-save';
+    split.hidden = true;
+    split.innerHTML =
+      '<button type="button" class="btn btn-primary proc-save-main" data-cl-save>' + (ICONS.save || '') + '<span>บันทึก</span></button>' +
+      '<button type="button" class="btn btn-primary proc-save-caret" data-cl-caret aria-haspopup="true" aria-expanded="false" aria-label="ตัวเลือกการบันทึกเพิ่มเติม">' + (ICONS.caret || '▾') + '</button>' +
+      '<div class="proc-save-menu" role="menu" hidden>' +
+        '<button type="button" role="menuitem" data-cl-backup>สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>' +
+        '<button type="button" role="menuitem" data-cl-restore>คืนค่าจากไฟล์สำรอง</button>' +
+      '</div>';
+    b.parentNode.replaceChild(split, b);
+  });
+  var restoreInput = document.createElement('input');
+  restoreInput.type = 'file'; restoreInput.accept = '.json,application/json'; restoreInput.hidden = true;
+  view.appendChild(restoreInput);
+  function closeSaveMenus(except){
+    $$('.cl-save .proc-save-menu').forEach(function(m){
+      if (m === except) return;
+      m.hidden = true;
+      var c = m.parentNode.querySelector('[data-cl-caret]'); if (c) c.setAttribute('aria-expanded', 'false');
+    });
+  }
+  function backup(){
+    var data = { type: 'psl-cells-backup', version: 1, bu: BU, savedAt: new Date().toISOString(),
+      weekly_target: PUBLISHED_TARGET, cells: JSON.parse(PUBLISHED || '[]').map(function(c, i){ return payloadRow(c, i); }) };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = BU + '_cells_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  restoreInput.addEventListener('change', function(){
+    var f = restoreInput.files && restoreInput.files[0];
+    restoreInput.value = '';
+    if (!f || !canEdit()) return;
+    f.text().then(function(txt){
+      var d;
+      try { d = JSON.parse(txt); } catch (e) { d = null; }
+      if (!d || d.type !== 'psl-cells-backup' || !Array.isArray(d.cells)) { alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลกลุ่มการผลิต'); return; }
+      var when = d.savedAt ? new Date(d.savedAt).toLocaleString('th-TH') : '-';
+      var msg = 'คืนค่าข้อมูลกลุ่มการผลิตจากไฟล์สำรอง (' + when + ', ' + d.cells.length + ' Cell)?\nข้อมูลบนเว็บตอนนี้จะถูกเขียนทับทั้งหมด';
+      if (d.bu && d.bu !== BU) msg += '\n\n⚠ ไฟล์นี้เป็นของ ' + d.bu + ' ไม่ใช่ ' + BU;
+      if (!confirm(msg)) return;
+      var SM = window.pslSaveModal;
+      if (SM) SM.saving();
+      var target = has(d.weekly_target) ? Number(d.weekly_target) : null;
+      Promise.resolve(window.sb.rpc('publish_process_cells', { p_bu: BU, p_cells: d.cells, p_target: target })).then(function(res){
+        if (res && res.error) throw res.error;
+        if (SM) SM.success();
+        dirty = false; current = null;
+        $('cells-detail').hidden = true; $('cells-list').hidden = false;
+        load_();
+      }).catch(function(err){
+        if (SM) SM.error(err && err.message ? err.message : String(err)); else alert('คืนค่าไม่สำเร็จ: ' + (err && err.message));
+      });
+    });
+  });
+
   function syncTools(){
     var ed = canEditBU();
     if (!ed && mode === 'edit') mode = 'general';
@@ -235,6 +301,7 @@
       $$('button', t).forEach(function(b){ b.classList.toggle('is-active', b.getAttribute('data-mode') === mode); });
     });
     $$('.cl-save').forEach(function(b){ b.hidden = !canEdit(); });
+    if (!canEdit()) closeSaveMenus();
     $('cells-d-edit').hidden = !canEdit();
   }
   function rerender(){ syncTools(); if (current === null) renderList(); else renderDetail(); }
@@ -267,17 +334,16 @@
       TARGET = meta && has(meta.weekly_target) ? Number(meta.weekly_target) : null;
       $('cells-demand').value = TARGET == null ? '' : TARGET;
       if (meta) showUpdated(meta.updated_at);
-      PUBLISHED = JSON.stringify(CELLS);
+      PUBLISHED = JSON.stringify(CELLS); PUBLISHED_TARGET = TARGET;
       loaded = true; dirty = false;
       rerender();
     });
   }
-  function payload(){
-    return CELLS.map(function(c, i){
-      return { id: c.id, seq: i, name: c.name, steps: c.steps, equipment: c.equipment, team: c.team || null,
-        members: c.members, capacity_week: c.capacity_week, flex: c.flex, changeover_min: c.changeover_min, note: c.note || null };
-    });
+  function payloadRow(c, i){
+    return { id: c.id, seq: i, name: c.name, steps: c.steps, equipment: c.equipment, team: c.team || null,
+      members: c.members, capacity_week: c.capacity_week, flex: c.flex, changeover_min: c.changeover_min, note: c.note || null };
   }
+  function payload(){ return CELLS.map(payloadRow); }
   function save(){
     if (!canEdit()) return;
     var SM = window.pslSaveModal;
@@ -285,7 +351,7 @@
     var d = demand();
     Promise.resolve(window.sb.rpc('publish_process_cells', { p_bu: BU, p_cells: payload(), p_target: d })).then(function(res){
       if (res && res.error) throw res.error;
-      dirty = false; TARGET = d; PUBLISHED = JSON.stringify(CELLS);
+      dirty = false; TARGET = d; PUBLISHED = JSON.stringify(CELLS); PUBLISHED_TARGET = d;
       showUpdated(res && res.data ? res.data : new Date());
       if (SM) SM.success();
       rerender();
@@ -377,7 +443,25 @@
     var t = e.target;
     var m = t.closest('.cl-mode button[data-mode]');
     if (m){ mode = m.getAttribute('data-mode') === 'edit' && canEditBU() ? 'edit' : 'general'; rerender(); return; }
-    if (t.closest('.cl-save')) return save();
+    var caret = t.closest('[data-cl-caret]');
+    if (caret){
+      var menu = caret.parentNode.querySelector('.proc-save-menu');
+      closeSaveMenus(menu);
+      menu.hidden = !menu.hidden;
+      caret.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+      return;
+    }
+    if (t.closest('[data-cl-backup]')){ closeSaveMenus(); return backup(); }
+    if (t.closest('[data-cl-restore]')){ closeSaveMenus(); if (canEdit()) restoreInput.click(); return; }
+    if (t.closest('[data-cl-save]')){ closeSaveMenus(); return save(); }
+    var ed = t.closest('[data-cl-edit]');
+    if (ed) return openModal(Number(ed.getAttribute('data-cl-edit')));
+    var del = t.closest('[data-cl-del]');
+    if (del){
+      var di = Number(del.getAttribute('data-cl-del')), dc = CELLS[di];
+      if (dc && canEdit() && confirm('ลบ Cell ' + dc.id + ' · ' + dc.name + '?\n(มีผลบนเว็บเมื่อกด "บันทึก")')){ CELLS.splice(di, 1); markDirty(); rerender(); }
+      return;
+    }
     if (t.closest('#cells-add')) return openModal(-1);
     if (t.closest('#cells-d-edit')) return openModal(current);
     if (t.closest('#cells-back')) return showList();
@@ -397,6 +481,12 @@
     if (canEdit()) markDirty();
     rerender();
   });
+  view.addEventListener('keydown', function(e){
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('cl-card')){
+      e.preventDefault(); showDetail(Number(e.target.getAttribute('data-cell')));
+    }
+  });
+  document.addEventListener('click', function(e){ if (!e.target.closest('.cl-save')) closeSaveMenus(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('cells-modal').hidden) closeModal(); });
   // เมนูซ้าย "กลุ่มการผลิต" = กลับหน้าภาพรวมเสมอ
   var navBtn = document.querySelector('.app-nav-item[data-view="cells"]');

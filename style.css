@@ -1776,10 +1776,10 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .cl-flowline b.is-hot{border-color:#C53030; color:#C53030; background:#FDE8E8;}
 .cl-demand{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft);}
 .cl-demand input{font:inherit; width:96px; padding:7px 10px; border:1px solid var(--line-strong); border-radius:8px; color:var(--ink); background:var(--surface); text-align:right;}
-.cl-grid{position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:56px 52px;}
+.cl-grid{position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:80px 88px;}
 .cl-links{position:absolute; left:0; top:0; overflow:visible; pointer-events:none;}
-.cl-link-line{fill:none; stroke:var(--app-accent,var(--brand)); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;}
-.cl-link-head{fill:var(--app-accent,var(--brand)); stroke:none;}
+.cl-link-line, .cl-link-head{fill:none; stroke:var(--brand); stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round;}
+.cl-card-tools{display:inline-flex; gap:8px; margin-left:auto;}
 .cl-card{position:relative; text-align:left; font:inherit; color:inherit; border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:0; cursor:pointer; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 1px 2px rgba(15,23,42,.04); transition:border-color .15s, box-shadow .15s;}
 .cl-card:hover{border-color:var(--brand); box-shadow:0 4px 14px rgba(27,79,138,.10);}
 .cl-card:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
@@ -1799,8 +1799,9 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .cl-more{display:inline-flex; align-items:center; gap:4px; color:var(--app-accent,var(--brand)); font-weight:600; text-decoration:underline; text-underline-offset:3px;}
 .cl-more svg{width:12px; height:12px;}
 .cl-loop{font-size:11.5px; color:var(--brand); background:var(--brand-soft); border-radius:6px; padding:3px 8px;}
-.cl-addcard{border:1.5px dashed var(--line-strong); border-radius:12px; background:transparent; font:inherit; color:var(--brand); font-weight:600; cursor:pointer; min-height:200px;}
-.cl-addcard:hover{border-color:var(--brand); background:var(--brand-soft);}
+.cl-addcard{border:1.5px dashed var(--line-strong); border-radius:12px; background:transparent; font:inherit; font-size:15px; color:var(--ink-soft); font-weight:600; cursor:pointer; min-height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;}
+.cl-addcard svg{width:32px; height:32px;}
+.cl-addcard:hover{border-color:var(--brand); color:var(--brand); background:var(--brand-soft);}
 .cl-back{border:none; background:none; font-family:inherit; cursor:pointer; padding:0;}
 .cl-detail-title{display:flex; align-items:center; gap:10px;}
 .cl-detail-grid{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; align-items:start;}
@@ -1835,7 +1836,7 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .cl-foot-gap{flex:1;}
 @media (max-width:1100px){ .cl-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .cl-detail-grid{grid-template-columns:1fr;} }
 @media (max-width:900px){ .cl-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} }
-@media (max-width:640px){ .cl-grid, .cl-form{grid-template-columns:1fr;} .cl-grid{row-gap:40px;} .cl-row, .cl-row.cl-row-3{grid-template-columns:1fr 1fr;} .cl-flexgrid{grid-template-columns:1fr 1fr;} }
+@media (max-width:640px){ .cl-grid, .cl-form{grid-template-columns:1fr;} .cl-grid{row-gap:44px;} .cl-row, .cl-row.cl-row-3{grid-template-columns:1fr 1fr;} .cl-flexgrid{grid-template-columns:1fr 1fr;} }
 
 /* ---------- Admin page (/admin/) — จัดการผู้ใช้ / Role / เจ้าหน้าที่ LAB / ประวัติ ----------
    layout-only additions; controls reuse the shared components (.app-shell, .org-page-head, .btn,
