@@ -401,6 +401,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ชื่อ+ขั้นตอนอย่างเดียว (A เพาะเลี้ยงเริ่มต้น 1–4 / B ขยายพันธุ์ Sub-culture 5–9 / C คัดแม่พันธุ์ & เร่งราก 10A–10B / D ปรับสภาพ 11–13 / E อนุบาลถุงดำ 14–16)
   ส่วนอื่นว่างให้ทีมกรอก — hook ใน flow-engine.js: `render()` เรียก `pslCells.refreshSteps()`, `pslSyncEditToolbar()` เรียก `pslCells.sync()`, `pslMainStages()` เพิ่ม `lane`
   — CSS กลุ่ม `cl-*` ใน style.css (ก่อนบล็อก Admin, layout เท่านั้น) — ไม่มี Realtime (เปิดหน้าใหม่ถึงเห็นที่คนอื่นบันทึก)
+  — **ปรับตามภาพผู้ใช้ (2026-10-19 รอบ 2):** หัว = ชื่อหน้าซ้าย + ป้าย `#cells-updated` ขวาแถวเดียวกัน, ใต้หัวเป็น `.org-toolbar.is-v2.cl-toolbar`
+  (สวิตช์ใหญ่แบบหน้าผังองค์กร ซ้าย / ปุ่มบันทึก-แก้ไขข้อมูล Cell ขวา; ซ่อนทั้งแถบถ้าไม่มีสิทธิ์ process_edit; `.cl-toolbar` ไม่ sticky), ไอคอนเมนูเป็นกล่องลูกบาศก์,
+  Flow ใช้ลูกศร SVG (ไม่มีข้อความวนกลับต่อท้าย), "ยังไม่มีข้อมูล" ไม่เอียง, ลิงก์ "ดูรายละเอียด ›" ขีดเส้นใต้ — **หน้ารายละเอียด Cell:** ปุ่ม "← กลับภาพรวมกลุ่มการผลิต"
+  (`button.app-back-link.cl-back`) แทนที่ "กลับหน้า Portal" ตำแหน่งเดียวกัน (CSS `:has()` ซ่อน `.app-main > .app-back-link` เมื่อ `#cells-detail` แสดง) —
+  กระดิ่งแจ้งเตือนในภาพไม่ได้ใส่ (ผู้ใช้เคยเลือกไม่ใส่ + ยังไม่มีระบบแจ้งเตือน)
 - **App shell (Header + Sidebar):** BU101/BU102 ใช้ `.app-shell` > `.app-header` (sticky, โลโก้ +
   auth-btn) + `.app-body` > `.app-sidebar` (เมนู Process/Report/…, sync active state ผ่าน `showView()`)
   + `<main class="app-main">` — BU103/BU104/Portal ยังใช้ `.view-nav` แบบเดิม อย่าย้ายมาใช้ app-shell

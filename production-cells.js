@@ -29,6 +29,8 @@
   function keyNum(k){ return parseInt(k, 10) + (/B$/.test(k) ? 0.2 : /A$/.test(k) ? 0.1 : 0); }
   function color(i){ return PALETTE[i % PALETTE.length]; }
   function markDirty(){ dirty = true; syncTools(); }
+  var ARROW = '<svg class="cl-flow-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // ---------- ขั้นตอนของ Main Process (สดจากผังกระบวนการ) ----------
   function liveSteps(){
@@ -108,10 +110,9 @@
       tile('กำลังผลิตของทั้งสาย', b ? fmt(b.capacity_week) : '—', b ? 'ขวด / สัปดาห์ (ตาม Cell ที่ต่ำที่สุด)' + (missing ? ' · ยังไม่มีข้อมูล ' + missing + ' Cell' : '') : 'ยังไม่มีข้อมูลกำลังผลิต') +
       tile('คอขวดตอนนี้', b ? 'Cell ' + esc(b.id) : '—', b ? esc(b.name) : 'กรอกกำลังผลิตของแต่ละ Cell ก่อน');
 
-    var lt = CELLS.filter(function(c){ return loopTarget(c); })[0];
     $('cells-flowline').innerHTML = CELLS.length ? '<span>Flow:</span>' + CELLS.map(function(c){
       return '<b class="' + (isHot(c) ? 'is-hot' : '') + '" title="' + esc(c.name) + '">' + esc(c.id) + '</b>';
-    }).join('<span>→</span>') + (lt ? '<span class="cl-flow-loop">· ↺ ' + esc(lt.id) + ' วนกลับ ' + esc(loopTarget(lt).id) + ' (Cycle C1–C3)</span>' : '') : '';
+    }).join(ARROW) : '';
 
     var html = CELLS.map(function(c, i){
       var p = load(c), lp = loopTarget(c);
@@ -130,7 +131,7 @@
           '<div class="cl-line"><span>ทีม</span><span>' + (c.team ? esc(c.team) : '<span class="cl-empty-text">ยังไม่มีข้อมูล</span>') + '</span></div>' +
           '<div class="cl-line"><span>อุปกรณ์</span><span>' + (eq.length ? eq.slice(0, 2).map(function(e){ return esc(e.name) + (Number(e.qty) > 1 ? ' ×' + fmt(e.qty) : ''); }).join(', ') + (eq.length > 2 ? ' +' + (eq.length - 2) : '') : '<span class="cl-empty-text">ยังไม่มีข้อมูล</span>') + '</span></div>' +
           '<div class="cl-line"><span>รองรับ</span><span class="cl-chips">' + ((c.flex || []).length ? FLEX_KEYS.map(function(k){ return '<span class="cl-chip' + (c.flex.indexOf(k[0]) > -1 ? '' : ' is-off') + '">' + k[2] + '</span>'; }).join('') : '<span class="cl-empty-text">ยังไม่ระบุ</span>') + '</span></div>' +
-          '<div class="cl-card-foot">' + (lp ? '<span class="cl-loop">↺ วนกลับ Cell ' + esc(lp.id) + '</span>' : '<span></span>') + '<span class="cl-more">ดูรายละเอียด ›</span></div>' +
+          '<div class="cl-card-foot">' + (lp ? '<span class="cl-loop">↺ วนกลับ Cell ' + esc(lp.id) + '</span>' : '<span></span>') + '<span class="cl-more">ดูรายละเอียด' + CHEV + '</span></div>' +
         '</div></button>';
     }).join('');
     if (canEdit()) html += '<button type="button" class="cl-addcard" id="cells-add">+ เพิ่ม Cell</button>';
@@ -171,8 +172,8 @@
 
     var prev = CELLS[current - 1], next = CELLS[current + 1], lp = loopTarget(c);
     $('cells-d-flow').innerHTML =
-      (prev ? '<span class="cl-chip">Cell ' + esc(prev.id) + ' · ' + esc(prev.name) + '</span>' : '<span class="cl-muted">เริ่มต้นสาย</span>') + '<span>→</span>' +
-      '<span class="cl-chip is-me">Cell ' + esc(c.id) + '</span><span>→</span>' +
+      (prev ? '<span class="cl-chip">Cell ' + esc(prev.id) + ' · ' + esc(prev.name) + '</span>' : '<span class="cl-muted">เริ่มต้นสาย</span>') + ARROW +
+      '<span class="cl-chip is-me">Cell ' + esc(c.id) + '</span>' + ARROW +
       (next ? '<span class="cl-chip">Cell ' + esc(next.id) + ' · ' + esc(next.name) + '</span>' : '<span class="cl-muted">ส่งมอบ</span>') +
       (lp ? '<span class="cl-loop cl-loop-row">↺ ขั้น 10A วนกลับขั้น 6 ใน Cell ' + esc(lp.id) + ' (Cycle C1–C3)</span>' : '');
 
@@ -187,8 +188,8 @@
   function syncTools(){
     var ed = canEditBU();
     if (!ed && mode === 'edit') mode = 'general';
+    $$('.cl-toolbar').forEach(function(t){ t.hidden = !ed; });
     $$('.cl-mode').forEach(function(t){
-      t.hidden = !ed;
       $$('button', t).forEach(function(b){ b.classList.toggle('is-active', b.getAttribute('data-mode') === mode); });
     });
     $$('.cl-save').forEach(function(b){ b.hidden = !canEdit(); });
