@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>LAB · ภาพรวม</title>
+<title>การเพาะพันธุ์ · LAB</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <script>
   document.write('<link rel="stylesheet" href="../style.css' +
@@ -12,9 +12,37 @@
 </script>
 </head>
 <body class="lab-page">
-<!-- หน้ากรอกข้อมูล LAB (BU102) — ลิงก์แยก /lab/ ยืนยันตัวด้วยอีเมลอย่างเดียว (ดู CLAUDE.md ข้อตกลง (5)(7))
-     อ่านตาราง rnd_* (public read) · เขียนผ่าน RPC lab_* ใน supabase/migrations/0009_lab_entry.sql เท่านั้น -->
-<main class="lab-main">
+<!-- หน้ากรอกข้อมูล LAB (BU102) — ลิงก์แยก /lab/ เข้าระบบด้วยการเลือกชื่อ + รหัสพนักงาน 6 หลัก (../entry/staff-auth.js)
+     อ่านตาราง rnd_* (public read) · เขียนผ่าน RPC lab_* เท่านั้น
+     Header + เมนูซ้ายใช้ class เดียวกับ app-header.js ของหน้าอื่น (ตามภาพผู้ใช้ 2026-10-20) แต่สร้างใน markup นี้เอง
+     เพราะผู้ใช้ของหน้านี้คือ session ของ staff-auth.js ไม่ใช่บัญชีของเว็บหลัก -->
+<div class="app-shell lab-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="lab-hamburger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="lab-sidebar" hidden><span></span><span></span><span></span></button>
+      <span class="app-logo"><span class="app-logo-text">Precise Bamboo Bioindustries</span></span>
+    </div>
+    <div class="app-header-right">
+      <div class="app-user" id="lab-user" hidden>
+        <button type="button" class="app-user-btn" id="lab-user-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="app-user-avatar"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.2 16.2c.9-2.8 3.1-4.2 5.8-4.2s4.9 1.4 5.8 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="app-user-text"><b class="app-user-name" id="lab-who-name"></b><span class="app-user-pos" id="lab-who-pos"></span></span>
+          <span class="app-user-caret"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="app-user-menu" id="lab-user-menu" role="menu" hidden>
+          <div class="app-user-menu-head"><b id="lab-menu-name"></b><span id="lab-menu-sub"></span></div>
+          <button type="button" role="menuitem" data-act="logout" id="lab-switch-btn">ออกจากระบบ</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar" id="lab-sidebar" aria-label="เมนูหน้ากรอกข้อมูล LAB" hidden>
+      <span class="app-nav-label">Navigation</span>
+      <a class="app-nav-item is-active" href="#" data-app-tab="lots" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.3 2.5v5.2L3.9 15.4A1.4 1.4 0 0 0 5.1 17.5h9.8a1.4 1.4 0 0 0 1.2-2.1L11.7 7.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 12.5h8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>การเพาะพันธุ์</span></a>
+      <a class="app-nav-item" href="#media" data-app-tab="media"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.2A1.7 1.7 0 0 1 5.7 2.5H16v12.7H5.7A1.7 1.7 0 0 0 4 16.9V4.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4 16.9a1.7 1.7 0 0 0 1.7 1.6H16v-3.3M7.5 2.5v5.8l1.8-1.3 1.8 1.3V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>สูตรอาหาร</span></a>
+    </nav>
+<main class="app-main lab-main">
 
   <!-- เข้าระบบ -->
   <div class="adm-card adm-gate" id="lab-loading"><p>กำลังโหลด…</p></div>
@@ -22,17 +50,11 @@
   <div class="adm-card adm-gate" id="lab-gate" hidden></div>
 
   <div id="lab-app" hidden>
-    <!-- เมนูของหน้ากรอกข้อมูล LAB: จัดการ Lot (ภาพรวม/รายละเอียด Lot) | สูตรอาหาร (Master Data — lab/media.js) -->
-    <nav class="mini-tab-row lab-app-tabs" role="tablist" aria-label="เมนูหน้ากรอกข้อมูล LAB">
-      <a class="mini-tab" href="#" role="tab" data-app-tab="lots" aria-selected="true">จัดการ Lot</a>
-      <a class="mini-tab" href="#media" role="tab" data-app-tab="media" aria-selected="false">สูตรอาหาร</a>
-    </nav>
-    <!-- ภาพรวม LAB -->
+    <!-- การเพาะพันธุ์ (ภาพรวม Lot ในห้อง LAB) -->
     <section id="lab-overview">
       <header class="org-page-head lab-head">
         <div>
-          <h1 class="org-page-title">ภาพรวม LAB</h1>
-          <p class="lab-who"><span id="lab-who-label">ผู้บันทึก:</span> <b id="lab-who-name"></b> <span id="lab-who-email"></span> · <button type="button" class="adm-link" id="lab-switch-btn">ออกจากระบบ</button></p>
+          <h1 class="org-page-title">การเพาะพันธุ์</h1>
         </div>
         <button type="button" class="btn btn-primary lab-head-btn" id="lab-new-btn">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>สร้าง Lot ใหม่
@@ -71,7 +93,7 @@
     <!-- รายละเอียด Lot -->
     <section id="lab-lot" hidden>
       <button type="button" class="adm-link lab-back" id="lab-back-btn">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม LAB
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเพาะพันธุ์
       </button>
       <header class="org-page-head lab-head">
         <div>
@@ -104,10 +126,10 @@
       </div>
     </section>
 
-    <!-- ประวัติการส่งมอบ (#deliveries) — เปิดจากการ์ด "ส่งมอบ" ในภาพรวม LAB -->
+    <!-- ประวัติการส่งมอบ (#deliveries) — เปิดจากการ์ด "ส่งมอบสำเร็จ" ในหน้าการเพาะพันธุ์ -->
     <section id="lab-deliv" hidden>
       <button type="button" class="adm-link lab-back" id="lab-deliv-back">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม LAB
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเพาะพันธุ์
       </button>
       <header class="org-page-head lab-head">
         <div>
@@ -135,10 +157,10 @@
       </section>
     </section>
 
-    <!-- จำนวนขวดตามสายพันธุ์ (#varieties) — เปิดจากการ์ด "จำนวน Lot ทั้งหมดใน LAB" ในภาพรวม LAB -->
+    <!-- จำนวนขวดตามสายพันธุ์ (#varieties) — เปิดจากการ์ด "จำนวน Lot ทั้งหมดใน LAB" ในหน้าการเพาะพันธุ์ -->
     <section id="lab-var" hidden>
       <button type="button" class="adm-link lab-back" id="lab-var-back">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม LAB
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเพาะพันธุ์
       </button>
       <header class="org-page-head lab-head">
         <div>
@@ -160,7 +182,7 @@
       </section>
     </section>
 
-    <!-- สูตรอาหาร (#media) — Master Data ที่หน้าจัดการ Lot ดึงไปใช้ (สร้าง Lot / ย้ายขั้น) · lab/media.js -->
+    <!-- สูตรอาหาร (#media) — Master Data ที่หน้าการเพาะพันธุ์ดึงไปใช้ (สร้าง Lot / ย้ายขั้น) · lab/media.js -->
     <section id="lab-media" hidden>
       <header class="org-page-head lab-head">
         <div>
@@ -249,6 +271,8 @@
     </section>
   </div>
 </main>
+  </div>
+</div>
 
 <!-- Modal: สร้าง Lot ใหม่ -->
 <div class="modal-overlay" id="lab-new-modal" hidden>
@@ -470,7 +494,7 @@
       <label class="adm-field lab-span">
         <span>ชื่อสูตร <i class="lab-req">*</i> <button type="button" class="adm-link lab-med-autoname" id="mf-autoname">ตั้งชื่อตามส่วนประกอบ</button></span>
         <input type="text" id="mf-name" maxlength="160" placeholder="เช่น MS + 2.0 mg/L BA + 0.2 mg/L NAA" autocomplete="off">
-        <span class="hint">ชื่อนี้คือตัวเลือกในหน้าจัดการ Lot — แก้ชื่อภายหลังได้ ระบบเปลี่ยนชื่อในประวัติ Lot ให้ตามด้วย</span>
+        <span class="hint">ชื่อนี้คือตัวเลือกในหน้าการเพาะพันธุ์ — แก้ชื่อภายหลังได้ ระบบเปลี่ยนชื่อในประวัติ Lot ให้ตามด้วย</span>
       </label>
       <label class="adm-field">
         <span>รหัสสูตร</span>

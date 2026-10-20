@@ -71,26 +71,39 @@
     });
   }
 
-  /* หน้า login — el = กล่องว่าง (.adm-card.adm-gate), opts = {title, intro, team: 'lab'|'prod'|null, bu, message, onSignedIn} */
-  var PERSON = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  /* หน้า login — el = กล่องว่าง (.adm-card.adm-gate), opts = {title, intro, team: 'lab'|'prod'|null, bu, message, onSignedIn}
+     แบบตามภาพผู้ใช้ 2026-10-20: การ์ดกว้าง, 1 แถวต่อ 1 คน (ไอคอน + ชื่อ + ตำแหน่ง), ลิงก์ "เข้าด้วยบัญชีผู้ใช้อื่น →" */
+  var USERS = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="7.5" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.6 16c.6-2.7 2.5-4.2 4.9-4.2s4.3 1.5 4.9 4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.4 4.4a2.8 2.8 0 0 1 0 5.2M14.4 11.9c1.6.5 2.6 1.9 3 4.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  var ARROW = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // ตำแหน่งที่ Admin กรอก — ไม่ได้กรอกแสดงชื่อทีมแทน
+  function posOf(s){
+    if (s.position) return s.position;
+    var t = s.teams || [];
+    if (t.indexOf('lab') > -1 && t.indexOf('prod') > -1) return 'เจ้าหน้าที่ห้องทดลอง / Production';
+    return t.indexOf('prod') > -1 ? 'เจ้าหน้าที่ Production' : 'เจ้าหน้าที่ห้องทดลอง';
+  }
+  function personHtml(s){
+    return '<span class="ent-staff-ico">' + USERS + '</span><span class="ent-staff-txt"><b>' + esc(s.name) + '</b><span>' + esc(posOf(s)) + '</span></span>';
+  }
   function mountGate(el, opts){
     var list = [];
     var picked = null;
-    function head(){ return '<h1>' + esc(opts.title) + '</h1>'; }
+    el.classList.add('ent-staff-gate');
+    function head(sub){ return '<h1>' + esc(opts.title) + '</h1>' + (sub ? '<p class="ent-staff-intro">' + sub + '</p>' : ''); }
     function err(msg){ return '<div class="adm-error" role="alert" data-g="err">' + esc(msg || '') + '</div>'; }
     function setErr(msg){ var e = el.querySelector('[data-g="err"]'); if (e) e.textContent = msg || ''; }
 
     function showList(msg){
       picked = null;
-      var h = head() + '<p>' + esc(opts.intro || 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก') + '</p>';
-      if (list === null) h += '<p>กำลังโหลดรายชื่อ…</p>';
+      var h = head(esc(opts.intro || 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก'));
+      if (list === null) h += '<p class="ent-staff-empty">กำลังโหลดรายชื่อ…</p>';
       else if (!list.length) h += '<p class="ent-staff-empty">ยังไม่มีรายชื่อเจ้าหน้าที่ — ติดต่อผู้ดูแลระบบ</p>';
-      else h += '<div class="ent-staff-grid">' + list.map(function(s, i){
-        return '<button type="button" class="btn ent-staff-btn" data-i="' + i + '">' + PERSON + '<span>' + esc(s.name) + '</span></button>';
+      else h += '<div class="ent-staff-list">' + list.map(function(s, i){
+        return '<button type="button" class="ent-staff-row" data-i="' + i + '">' + personHtml(s) + '</button>';
       }).join('') + '</div>';
-      h += err(msg) + '<button type="button" class="adm-link ent-staff-alt" data-g="acct">เข้าด้วยบัญชีผู้ใช้ (อีเมล + รหัสผ่าน)</button>';
+      h += err(msg) + '<button type="button" class="ent-staff-alt" data-g="acct">เข้าด้วยบัญชีผู้ใช้อื่น' + ARROW + '</button>';
       el.innerHTML = h;
-      Array.prototype.forEach.call(el.querySelectorAll('.ent-staff-btn'), function(b){
+      Array.prototype.forEach.call(el.querySelectorAll('.ent-staff-row'), function(b){
         b.addEventListener('click', function(){ showPin(list[+b.getAttribute('data-i')]); });
       });
       el.querySelector('[data-g="acct"]').addEventListener('click', function(){ showAccount(''); });
@@ -98,13 +111,13 @@
 
     function showPin(s, msg){
       picked = s;
-      el.innerHTML = head() +
-        '<p>สวัสดี <b>' + esc(s.name) + '</b> — ใส่รหัสพนักงาน 6 หลัก</p>' +
+      el.innerHTML = head('ใส่รหัสพนักงาน 6 หลัก') +
+        '<div class="ent-staff-row is-picked">' + personHtml(s) + '</div>' +
         '<form class="ent-staff-form" novalidate>' +
         '<label class="adm-field">รหัสพนักงาน<input type="password" class="ent-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" data-g="pin" aria-label="รหัสพนักงาน 6 หลัก"></label>' +
         err(msg) +
         '<button type="submit" class="btn btn-primary" data-g="go">เข้าใช้งาน</button>' +
-        '</form><button type="button" class="adm-link ent-staff-alt" data-g="back">← เลือกชื่ออื่น</button>';
+        '</form><button type="button" class="ent-staff-alt" data-g="back">← เลือกชื่ออื่น</button>';
       var pin = el.querySelector('[data-g="pin"]');
       var form = el.querySelector('form');
       function submit(){
@@ -123,12 +136,12 @@
     }
 
     function showAccount(msg){
-      el.innerHTML = head() + '<p>สำหรับผู้ดูแลระบบหรือผู้ที่มีบัญชีผู้ใช้ของเว็บไซต์</p>' +
+      el.innerHTML = head('สำหรับผู้ดูแลระบบหรือผู้ที่มีบัญชีผู้ใช้ของเว็บไซต์ — เข้าด้วยอีเมลและรหัสผ่าน') +
         '<form class="ent-staff-form" novalidate>' +
         '<label class="adm-field">อีเมล<input type="email" autocomplete="username" data-g="email" placeholder="email@precise.co.th"></label>' +
         '<label class="adm-field">รหัสผ่าน<input type="password" autocomplete="current-password" data-g="pw"></label>' +
         err(msg) + '<button type="submit" class="btn btn-primary" data-g="go">เข้าใช้งาน</button>' +
-        '</form><button type="button" class="adm-link ent-staff-alt" data-g="back">← กลับไปเลือกชื่อ</button>';
+        '</form><button type="button" class="ent-staff-alt" data-g="back">← กลับไปเลือกชื่อ</button>';
       el.querySelector('form').addEventListener('submit', function(ev){
         ev.preventDefault();
         var em = el.querySelector('[data-g="email"]').value.trim(), pw = el.querySelector('[data-g="pw"]').value;
@@ -162,6 +175,7 @@
     mountGate: mountGate,
     signOut: signOut,
     onSignedOut: function(fn){ outFns.push(fn); },
+    positionOf: posOf,
     reasonText: function(r){ return r === 'idle' ? 'ออกจากระบบอัตโนมัติ เพราะไม่มีการใช้งาน ' + IDLE_MIN + ' นาที' : ''; }
   };
 })();

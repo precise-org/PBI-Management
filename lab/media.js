@@ -77,7 +77,7 @@
     $('med-stats').innerHTML =
       L.tile('สูตรอาหารทั้งหมด', n(all.length) + ' สูตร', 'ใช้งาน ' + n(active.length) + ' · ปิดใช้งาน ' + n(all.length - active.length)) +
       L.tile('ข้อมูลสูตรครบ', n(complete) + ' / ' + n(all.length), 'มีค่า pH และรายการสารที่เติมแล้ว') +
-      L.tile('กำหนดความเหมาะสมแล้ว', n(mapped) + ' / ' + n(all.length), 'ระบุสายพันธุ์และขั้นที่เหมาะแล้ว — ใช้เป็นตัวเลือก "แนะนำ" ในหน้าจัดการ Lot') +
+      L.tile('กำหนดความเหมาะสมแล้ว', n(mapped) + ' / ' + n(all.length), 'ระบุสายพันธุ์และขั้นที่เหมาะแล้ว — ใช้เป็นตัวเลือก "แนะนำ" ในหน้าการเพาะพันธุ์') +
       L.tile('สูตรที่ใช้อยู่ใน LAB ตอนนี้', n(inLab) + ' สูตร', 'มีขวดของ Lot ที่ยังอยู่ในห้อง LAB ใช้สูตรนี้');
     fillListFilters();
     [].forEach.call(document.querySelectorAll('[data-med-tab]'), function(b){ b.setAttribute('aria-selected', b.getAttribute('data-med-tab') === tab ? 'true' : 'false'); });

@@ -71,21 +71,45 @@
   }
 
   // ---------- เข้าระบบ ----------
+  // header/เมนูซ้ายโชว์เฉพาะตอนเข้าระบบแล้ว (หน้า login มีแค่ชื่อบริษัท — ภาพผู้ใช้ 2026-10-20)
+  function setShell(on){
+    $('lab-user').hidden = !on; $('lab-sidebar').hidden = !on; $('lab-hamburger').hidden = !on;
+    closeUserMenu(); closeNav();
+  }
+  function closeUserMenu(){ $('lab-user-menu').hidden = true; $('lab-user-btn').setAttribute('aria-expanded', 'false'); }
+  function closeNav(){ $('lab-sidebar').classList.remove('is-open'); $('lab-hamburger').setAttribute('aria-expanded', 'false'); }
+  $('lab-user-btn').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    var open = $('lab-user-menu').hidden;
+    $('lab-user-menu').hidden = !open; $('lab-user-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('lab-hamburger').addEventListener('click', function(){
+    var open = !$('lab-sidebar').classList.contains('is-open');
+    $('lab-sidebar').classList.toggle('is-open', open); $('lab-hamburger').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('lab-sidebar').addEventListener('click', function(ev){ if (ev.target.closest('a')) closeNav(); });
+  document.addEventListener('click', function(ev){ if (!$('lab-user').contains(ev.target)) closeUserMenu(); });
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { closeUserMenu(); closeNav(); } });
+
   function showGate(msg){
     me = null;
+    setShell(false);
     $('lab-loading').hidden = true; $('lab-app').hidden = true;
-    staff.mountGate($('lab-gate'), {title: 'เข้าหน้ากรอกข้อมูล LAB', team: 'lab', bu: BU, message: msg,
-      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
+    staff.mountGate($('lab-gate'), {title: 'เข้าสู่ระบบจัดการห้องทดลอง', team: 'lab', bu: BU, message: msg,
+      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก',
       onSignedIn: function(){ enter(); }});
   }
   function enter(){
     return sb.rpc('lab_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
       me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false};
-      $('lab-who-name').textContent = me.name;
-      $('lab-who-email').textContent = '';
-      $('lab-who-label').textContent = me.canWrite ? 'ผู้บันทึก:' : 'ผู้ดู (ดูอย่างเดียว):';
+      // บรรทัดล่างของชิปผู้ใช้ = ตำแหน่งที่ Admin กรอก (ไม่กรอก = ชื่อทีม / บัญชีผู้ใช้) + "ดูอย่างเดียว" ถ้าไม่มีสิทธิ์บันทึก
+      var pos = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
+      if (!me.canWrite) pos += ' · ดูอย่างเดียว';
+      $('lab-who-name').textContent = me.name; $('lab-who-pos').textContent = pos;
+      $('lab-menu-name').textContent = me.name; $('lab-menu-sub').textContent = me.email;
       $('lab-new-btn').hidden = !me.canWrite;
+      setShell(true);
       $('lab-gate').hidden = true; $('lab-loading').hidden = true; $('lab-app').hidden = false;
       return loadData();
     }).catch(function(e){ showGate(errText(e)); });
@@ -243,7 +267,7 @@
     $('lab-stats').innerHTML =
       tile('จำนวน Lot ทั้งหมดใน LAB', n(inLab.length) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด', null,
         '<div><button type="button" class="rr-link-chip" data-var-summary>ดูจำนวนขวดตามสายพันธุ์</button></div>') +
-      tile('ส่งมอบ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : ''), null,
+      tile('ส่งมอบสำเร็จ', n(got) + ' ขวด / ' + mon, 'ส่งมอบให้ Production' + (tgt ? ' เป้าหมาย ' + tgt + ' ขวด/เดือน' : ''), null,
         '<div><button type="button" class="rr-link-chip" data-deliv-history>ดูประวัติการส่งมอบ</button></div>') +
       tile('Lot ที่เลยกำหนดย้ายขั้น', n(late) + ' Lot', 'Lot ที่อยู่ในห้อง LAB ไม่รวมส่งมอบและตายหมด', late ? 'is-fail' : 'is-plain') +
       tile('อัตราของเสีย', waste == null ? '—' : (Math.round(waste * 10) / 10) + '%',
@@ -680,7 +704,9 @@
     var md = /^#media(\/|$)/.test(location.hash);   // สูตรอาหาร (Master Data) — lab/media.js
     $('lab-overview').hidden = !!m || dv || vr || md; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
     [].forEach.call(document.querySelectorAll('[data-app-tab]'), function(t){
-      t.setAttribute('aria-selected', (t.getAttribute('data-app-tab') === 'media') === md ? 'true' : 'false');
+      var on = (t.getAttribute('data-app-tab') === 'media') === md;
+      t.classList.toggle('is-active', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     if (window.pslMedia) window.pslMedia.route(md ? location.hash : null);
     if (md) CUR = null;

@@ -111,7 +111,7 @@
       select(sb.from('app_roles').select('id,name').order('name')),
       select(sb.from('app_role_perms').select('role_id,perm,bu')),
       rpc('admin_list_users', {}),
-      select(sb.from('lab_staff').select('email,name,bu,is_active,teams,created_at').order('email')),
+      select(sb.from('lab_staff').select('email,name,position,bu,is_active,teams,created_at').order('email')),
       select(sb.from('audit_log').select('id,at,actor_email,actor_kind,category,action,target,detail').order('at', { ascending: false }).limit(2000))
     ]).then(function(r){
       ROLES = r[0]; PERMS = r[1]; USERS = r[2] || []; LAB = r[3]; AUDIT = r[4];
@@ -318,14 +318,14 @@
   function renderLab(){
     var q = $('lab-search').value.trim().toLowerCase(), st = $('lab-status-filter').value, tm = $('lab-team-filter').value, stats = labStats();
     var rows = LAB.filter(function(s){
-      if (q && (s.email + ' ' + s.name).toLowerCase().indexOf(q) === -1) return false;
+      if (q && (s.email + ' ' + s.name + ' ' + (s.position || '')).toLowerCase().indexOf(q) === -1) return false;
       if (tm && teamsOf(s).indexOf(tm) === -1) return false;
       if (st === 'on') return s.is_active; if (st === 'off') return !s.is_active;
       return true;
     });
     $('lab-body').innerHTML = rows.length ? rows.map(function(s){
       var x = stats[s.email] || { n: 0, last: null };
-      return '<tr><td><b>' + esc(s.email) + '</b></td><td>' + esc(s.name) + '</td><td>' + esc(s.bu) + '</td><td>' + teamsOf(s).map(function(t){ return TEAM_LABEL[t] || t; }).join(', ') + '</td><td>' + badge(s.is_active) +
+      return '<tr><td><b>' + esc(s.email) + '</b></td><td>' + esc(s.name) + (s.position ? '<br><span class="adm-muted">' + esc(s.position) + '</span>' : '') + '</td><td>' + esc(s.bu) + '</td><td>' + teamsOf(s).map(function(t){ return TEAM_LABEL[t] || t; }).join(', ') + '</td><td>' + badge(s.is_active) +
         '</td><td class="adm-muted" style="white-space:nowrap">' + (x.last ? fmtTime(x.last) : 'ยังไม่เคยบันทึก') +
         '</td><td style="text-align:right;font-variant-numeric:tabular-nums">' + x.n.toLocaleString('th-TH') +
         '</td><td style="white-space:nowrap"><button type="button" class="adm-link" data-lab-edit="' + esc(s.email) + '">แก้ไข</button>' +
@@ -345,6 +345,7 @@
     $('lab-modal-team-prod').checked = tms.indexOf('prod') > -1;
     $('lab-modal-email').value = staff ? staff.email : '';
     $('lab-modal-name').value = staff ? staff.name : '';
+    $('lab-modal-position').value = staff ? (staff.position || '') : '';
     $('lab-modal-bu').value = staff ? staff.bu : 'BU102';
     $('lab-modal-active').checked = staff ? staff.is_active : true;
     $('lab-modal-pin').value = '';
@@ -377,6 +378,8 @@
     rpc('admin_save_lab_staff', { p_old_email: editingLab ? editingLab.email : null, p_email: email, p_name: name,
       p_bu: $('lab-modal-bu').value, p_active: $('lab-modal-active').checked, p_teams: teams }).then(function(){
       return pin ? rpc('admin_set_staff_pin', { p_email: email, p_pin: pin }) : null;
+    }).then(function(){
+      return rpc('admin_set_staff_position', { p_email: email, p_position: $('lab-modal-position').value.trim() });
     }).then(function(){
       busy(btn, false); closeModal('lab-modal'); toast(pin ? 'บันทึกแล้ว · ตั้งรหัสพนักงานใหม่แล้ว' : 'บันทึกแล้ว'); reloadAfterSave();
     }).catch(function(e){ busy(btn, false); $('lab-modal-error').textContent = errMsg(e); });

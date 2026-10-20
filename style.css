@@ -1929,10 +1929,12 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutters in .lab-main (mockup: full width, 24px gutter) */
 .lab-main{max-width:1440px; margin:0 auto; padding:40px 24px 48px;}
 @media (max-width:600px){ .lab-main{padding:24px 16px 40px;} }
-.lab-head{align-items:flex-start; margin-bottom:22px;}
-.lab-who{font-size:12px; color:var(--ink-soft); margin-top:4px;}
-.lab-who b{color:var(--ink); font-weight:600;}
-.lab-who .adm-link{font-size:12px; padding:2px 4px;}
+.lab-head{align-items:center; margin-bottom:22px;}
+/* header + เมนูซ้าย (.app-shell ของหน้าอื่น) — ภาพผู้ใช้ 2026-10-20: เนื้อหาเต็มความกว้างข้างเมนู gutter 24px */
+.lab-shell .lab-main{max-width:none; margin:0; padding:32px 24px 48px;}
+.lab-shell .app-sidebar[hidden], .lab-shell .app-hamburger[hidden]{display:none !important;}
+.lab-shell .app-logo:hover .app-logo-text{text-decoration:none;}
+@media (max-width:760px){ .lab-shell .lab-main{padding:20px 16px 40px; align-self:stretch;} }
 .lab-head-btn{display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:10px;}
 .lab-sum-tiles{grid-template-columns:repeat(4, minmax(0, 1fr));}
 @media (max-width:1000px){ .lab-sum-tiles{grid-template-columns:repeat(2, minmax(0, 1fr));} }
@@ -2024,7 +2026,6 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 
 /* ---------- /lab/ เมนูบนสุด + สูตรอาหาร (#media) — layout เท่านั้น; ปุ่ม/แท็บ/การ์ด/ตาราง/ป้าย reuse .mini-tab, .stat-tile,
    .rr-panel, .rr-data-table, .rr-pill, .rr-panel-chip, .lab-seg, .lab-fieldset, .psl-select (ดู lab/media.js) ---------- */
-.lab-app-tabs{margin:0 0 26px;}
 a.mini-tab{text-decoration:none; display:inline-block;}
 .lab-med-tabs{margin-top:30px;}
 .lab-med-table{min-width:1080px;}
@@ -2154,10 +2155,26 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .ent-card-desc{font-size:13.5px; color:var(--ink-soft); line-height:1.55;}
 .ent-card-go{margin-top:auto; padding-top:6px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--brand);}
 /* หน้า login ของหน้ากรอกข้อมูล (entry/staff-auth.js): ปุ่มชื่อเจ้าหน้าที่ = .btn (layout เท่านั้น — สูงพอสำหรับนิ้วบนแท็บเล็ต) + ช่องรหัส 6 หลัก */
-.ent-staff-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px;}
-.ent-staff-btn{width:100%; min-height:52px; display:flex; align-items:center; justify-content:flex-start; gap:10px; text-align:left;}
-.ent-staff-btn svg{flex:none; color:var(--brand);}
+/* หน้า login ของหน้ากรอกข้อมูล (staff-auth.js) — การ์ดกว้าง 1 แถวต่อ 1 คน ตามภาพผู้ใช้ 2026-10-20 */
+.adm-gate.ent-staff-gate{max-width:840px; margin:64px auto 48px; padding:28px 24px 22px; gap:0; border-radius:14px;}
+.ent-staff-gate h1{font-family:Kanit,sans-serif; font-size:22px; font-weight:600; color:var(--ink); margin:0;}
+.ent-staff-gate .ent-staff-intro{margin:10px 0 18px; font-size:15px; color:var(--ink-soft);}
+.ent-staff-list{display:flex; flex-direction:column; gap:16px;}
+.ent-staff-row{display:flex; align-items:center; gap:16px; width:100%; min-height:90px; padding:16px; text-align:left;
+  font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:12px; cursor:pointer;
+  transition:border-color .15s, box-shadow .15s;}
+button.ent-staff-row:hover, button.ent-staff-row:focus-visible{border-color:#2563EB; box-shadow:0 0 0 3px #EAF1FE; outline:none;}
+.ent-staff-row.is-picked{cursor:default; margin-bottom:18px;}
+.ent-staff-ico{display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:8px; background:#EAF1FE; color:#2563EB;}
+.ent-staff-txt{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.ent-staff-txt b{font-size:15px; font-weight:500;}
+.ent-staff-txt span{font-size:14.5px; color:var(--ink-soft);}
 .ent-staff-form{display:flex; flex-direction:column; gap:14px;}
-.ent-staff-alt{align-self:flex-start;}
-.ent-staff-empty{padding:12px 0;}
+.ent-staff-gate .adm-error{margin-top:12px;}
+.ent-staff-form .adm-error{margin-top:0;}
+.ent-staff-alt{align-self:flex-start; display:inline-flex; align-items:center; gap:8px; margin-top:18px; padding:4px 0;
+  font:inherit; font-size:14px; font-weight:600; color:#2563EB; background:none; border:none; cursor:pointer;}
+.ent-staff-alt:hover{text-decoration:underline;}
+.ent-staff-empty{padding:12px 0; color:var(--ink-soft);}
+@media (max-width:600px){ .adm-gate.ent-staff-gate{margin:32px auto; padding:22px 16px 18px;} .ent-staff-row{min-height:72px; padding:12px;} }
 .ent-pin-input{text-align:center; letter-spacing:.5em; font-size:22px !important; padding-left:.5em;}
