@@ -39,7 +39,7 @@
         <div class="rr-panel-head">
           <div>
             <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D รอตรวจรับ</h2>
-            <p class="rr-panel-sub">ติ๊กเลือกใบที่ตรวจแล้ว (เลือกได้หลายใบ ข้าม Lot ได้) แล้วกด "รับเข้าเป็น Batch" — ใบที่ไม่รับให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
+            <p class="rr-panel-sub">ติ๊กเลือกใบที่ตรวจแล้ว (เลือกได้หลายใบ ข้าม Lot ได้) แล้วกด "รับเข้าเป็น Batch" — แบ่งรับทีละส่วนคนละวัน/คนละ Batch ได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" — ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
           </div>
           <div class="pd-head-actions">
             <span class="rr-panel-chip" id="pd-pending-count"></span>
@@ -59,7 +59,7 @@
           <table class="rr-data-table lab-table pd-table">
             <thead><tr>
               <th class="pd-check"><input type="checkbox" id="pd-check-all" aria-label="เลือกทั้งหมด"></th>
-              <th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th class="num">จำนวนขวด</th><th>ผู้ส่ง</th><th></th>
+              <th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th class="num">จำนวนขวด</th><th>สถานะ</th><th>ผู้ส่ง</th><th></th>
             </tr></thead>
             <tbody id="pd-pending-rows"></tbody>
           </table>
@@ -102,7 +102,7 @@
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-batch-facts"></div>
       <div class="lab-sec-head">
         <h2 class="rnd-dash-title">ที่มาของ Batch</h2>
-        <p class="lab-sec-sub">ใบส่งมอบจาก R&amp;D ที่รับเข้ามาเป็น Batch นี้ — ขวดที่รับจริงน้อยกว่าที่ส่ง นับเป็นของเสียตอนรับ</p>
+        <p class="lab-sec-sub">การรับแต่ละครั้งที่เข้ามาใน Batch นี้ — ใบส่งมอบ 1 ใบอาจแบ่งรับหลายครั้งหรือหลาย Batch · ส่วนที่ไม่ได้รับของใบที่ปิดแล้ว นับเป็นของเสียตอนรับ</p>
       </div>
       <div class="rr-panel lab-route pd-batch-src"><div class="rr-panel-body" id="pd-batch-body"></div></div>
     </section>
@@ -113,14 +113,14 @@
 <div class="modal-overlay" id="pd-recv-modal" hidden>
   <div class="modal-panel pd-recv-panel" role="dialog" aria-modal="true" aria-labelledby="pd-recv-title">
     <div class="modal-head lab-modal-head">
-      <h3 id="pd-recv-title">รับเข้าเป็น Batch</h3>
+      <h3 id="pd-recv-title">รับเข้า Batch</h3>
       <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
     </div>
     <form class="lab-form-grid" id="pd-recv-form" novalidate>
       <label class="adm-field">
-        <span>รหัส Batch <i class="lab-req">*</i></span>
-        <input type="text" id="rv-no" readonly class="lab-readonly" tabindex="-1">
-        <span class="hint">ระบบออกเลขให้</span>
+        <span>รับเข้า Batch <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="rv-batch"></select>
+        <span class="hint" id="rv-batch-hint"></span>
       </label>
       <label class="adm-field">
         <span>วันที่รับ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
@@ -128,7 +128,7 @@
         <span class="hint">เลือกวันที่รับจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
       </label>
       <div class="adm-field lab-span" role="group" aria-labelledby="rv-items-label">
-        <span id="rv-items-label">จำนวนขวดที่รับจริง <i class="lab-req">*</i></span>
+        <span id="rv-items-label">จำนวนขวดที่รับครั้งนี้ <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
       <label class="adm-field lab-span">
@@ -137,11 +137,41 @@
       </label>
       <div class="lab-code-box">
         <b id="rv-summary"></b>
-        <span>รับได้ไม่เกินจำนวนที่ส่ง — ส่วนต่างนับเป็นของเสียตอนรับ ไม่คืน R&amp;D (ถ้าไม่รับทั้งใบ ให้ปิดหน้านี้แล้วกด "ตีกลับ")</span>
+        <span>รับได้ไม่เกินจำนวนที่รอรับ — รับไม่ครบแล้วไม่ติ๊ก "ปิดใบ" ใบจะรอรับส่วนที่เหลือในครั้งต่อไป · ติ๊ก "ปิดใบ" = ส่วนที่เหลือนับเป็นของเสียตอนรับ ไม่คืน R&amp;D (ถ้าไม่รับทั้งใบ ให้ปิดหน้านี้แล้วกด "ตีกลับ")</span>
       </div>
       <div class="adm-error lab-span" id="rv-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">รับเข้าเป็น Batch</button></div>
+  </div>
+</div>
+
+<!-- Modal: ปิดใบที่รับไม่ครบ (ส่วนที่เหลือ = เสียตอนรับ) -->
+<div class="modal-overlay" id="pd-close-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="pd-close-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="pd-close-title">ปิดใบส่งมอบ</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="pd-close-form" novalidate>
+      <label class="adm-field">
+        <span>ใบส่งมอบ</span>
+        <input type="text" id="cs-no" readonly class="lab-readonly" tabindex="-1">
+      </label>
+      <label class="adm-field">
+        <span>วันที่ปิดใบ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="cs-date" required>
+      </label>
+      <label class="adm-field lab-span">
+        <span>หมายเหตุ</span>
+        <input type="text" id="cs-note" autocomplete="off" placeholder="เช่น ขวดที่เหลือแตก/ปนเปื้อนระหว่างขนส่ง">
+      </label>
+      <div class="lab-code-box">
+        <b id="cs-summary"></b>
+        <span>ปิดแล้วรับเพิ่มจากใบนี้ไม่ได้ — ส่วนที่ยังไม่ได้รับไม่คืน R&amp;D</span>
+      </div>
+      <div class="adm-error lab-span" id="cs-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="cs-save">ปิดใบ</button></div>
   </div>
 </div>
 

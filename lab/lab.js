@@ -98,7 +98,7 @@
 
   // ---------- ข้อมูล ----------
   function loadData(){
-    var T = ['rnd_varieties', 'rnd_media', 'rnd_kpi_targets', 'rnd_lots', 'rnd_moves', 'rnd_losses', 'rnd_deliveries', 'rnd_closures', 'lab_lot_opening'];
+    var T = ['rnd_varieties', 'rnd_media', 'rnd_kpi_targets', 'rnd_lots', 'rnd_moves', 'rnd_losses', 'rnd_deliveries', 'rnd_closures', 'lab_lot_opening', 'prod_receipts'];
     var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
     })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
@@ -228,7 +228,11 @@
     var inLab = LOTS.filter(function(x){ return x.inLab; });
     var late = inLab.filter(function(x){ return x.status.key === 'late'; }).length;
     var ym = today().slice(0, 7), mon = TH_MONTH[+ym.slice(5, 7) - 1];
-    var got = D.deliveries.filter(function(d){ return d.status === 'Production รับแล้ว' && (d.received_on || '').slice(0, 7) === ym; })
+    // Production รับเข้าเดือนนี้ = การรับแต่ละครั้ง (prod_receipts — 1 ใบแบ่งรับได้หลายครั้ง) ตามวันที่รับ + ใบเดิมที่รับแล้วแต่ไม่มีแถวการรับ
+    var rcSlip = {}; (D.prod_receipts || []).forEach(function(r){ rcSlip[r.delivery_no + '|' + r.lot_id] = 1; });
+    var got = (D.prod_receipts || []).filter(function(r){ return (r.received_on || '').slice(0, 7) === ym; })
+      .reduce(function(s, r){ return s + (+r.received || 0); }, 0) +
+      D.deliveries.filter(function(d){ return d.status === 'Production รับแล้ว' && !rcSlip[d.delivery_no + '|' + d.lot_id] && (d.received_on || '').slice(0, 7) === ym; })
       .reduce(function(s, d){ return s + (+(d.received_bottles != null ? d.received_bottles : d.sent_bottles) || 0); }, 0);
     var tgt = deliveryTarget();
     // อัตราของเสีย = ขวดเสียทุกสาเหตุ ÷ ขวดที่ผ่านมือทั้งหมด — เฉพาะ Lot ที่ยังมีขวดเหลืออยู่ (ไม่นับ Lot ตายหมด/ปิดแล้ว/ส่งมอบครบ)
@@ -569,7 +573,8 @@
     (G.deliveries[x.id] || []).forEach(function(d){
       push(d, null, d.sent_on, 'ส่งมอบ', esc(d.cycle) + ' · ' + (d.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(d.from_step)),
         esc(d.delivery_no) + ' · ' + n(d.sent_bottles) + ' ขวด · ' + esc(d.status) +
-        (d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles ? ' (รับจริง ' + n(d.received_bottles) + ' ขวด)' : '') +
+        (d.status === 'Production รับบางส่วน' ? ' (รับแล้ว ' + n(d.received_bottles || 0) + ' ขวด)' :
+         d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles ? ' (รับจริง ' + n(d.received_bottles) + ' ขวด)' : '') +
         (d.batch_id ? ' · Batch ' + esc(d.batch_id) : '') +
         (d.status === 'ตีกลับ' ? ' ' + dmy(d.received_on) + (d.reject_reason ? ' — ' + esc(d.reject_reason) : '') + ' · ขวดกลับเข้า Lot' : ''), d.sender);
     });
@@ -587,7 +592,7 @@
 
   // ---------- ประวัติการส่งมอบ (#deliveries) ----------
   // ทุกใบส่งมอบจาก rnd_deliveries กรองตามเดือน/ปีของวันที่ส่งมอบ (sent_on) — ยอดรวมไม่นับใบที่ถูกตีกลับ (ขวดกลับเข้า Lot แล้ว)
-  var DELIV_STATUS = {'Production รับแล้ว': 'is-ok', 'รอ Production ยืนยันรับ': 'is-wip', 'ตีกลับ': 'is-fail'};
+  var DELIV_STATUS = {'Production รับแล้ว': 'is-ok', 'Production รับบางส่วน': 'is-wip', 'รอ Production ยืนยันรับ': 'is-wip', 'ตีกลับ': 'is-fail'};
   function fillDelivFilters(){
     var keep = {y: $('lab-d-year').value, m: $('lab-d-month').value}, years = {};
     D.deliveries.forEach(function(d){ if (d.sent_on) years[d.sent_on.slice(0, 4)] = 1; });
@@ -607,21 +612,24 @@
     var live = rows.filter(function(d){ return d.status !== 'ตีกลับ'; });
     var sum = function(list, f){ return list.reduce(function(s, d){ return s + (+f(d) || 0); }, 0); };
     var sent = sum(live, function(d){ return d.sent_bottles; });
-    var rec = live.filter(function(d){ return d.status === 'Production รับแล้ว'; });
-    var wait = live.filter(function(d){ return d.status === 'รอ Production ยืนยันรับ'; });
+    // รับบางส่วน = นับส่วนที่รับแล้วใน "รับแล้ว" และส่วนที่เหลือใน "รอรับ"
+    var rec = live.filter(function(d){ return d.status === 'Production รับแล้ว' || d.status === 'Production รับบางส่วน'; });
+    var part = live.filter(function(d){ return d.status === 'Production รับบางส่วน'; });
+    var wait = live.filter(function(d){ return d.status === 'รอ Production ยืนยันรับ' || d.status === 'Production รับบางส่วน'; });
     var rej = rows.length - live.length;
     var scope = fm ? 'เดือน ' + TH_MONTH[+fm - 1] + (fy ? ' ' + fy : ' (ทุกปี)') : fy ? 'ปี ' + fy : 'ทั้งหมด';
     $('lab-deliv-stats').innerHTML =
       tile('ส่งมอบรวม', n(sent) + ' ขวด', scope + ' · ' + n(live.length) + ' ใบส่งมอบ (ไม่นับใบที่ถูกตีกลับ)') +
       tile('Production รับแล้ว', n(sum(rec, function(d){ return d.received_bottles != null ? d.received_bottles : d.sent_bottles; })) + ' ขวด',
-        n(rec.length) + ' ใบ · นับตามจำนวนที่รับจริง') +
-      tile('รอ Production ยืนยันรับ', n(sum(wait, function(d){ return d.sent_bottles; })) + ' ขวด', n(wait.length) + ' ใบ') +
+        n(rec.length) + ' ใบ · นับตามจำนวนที่รับจริง' + (part.length ? ' (รับบางส่วน ' + n(part.length) + ' ใบ)' : '')) +
+      tile('รอ Production ยืนยันรับ', n(sum(wait, function(d){ return (+d.sent_bottles || 0) - (d.status === 'Production รับบางส่วน' ? +d.received_bottles || 0 : 0); })) + ' ขวด', n(wait.length) + ' ใบ') +
       tile('ตีกลับ', n(rej) + ' ใบ', 'ขวดกลับเข้า Lot เดิม ไม่นับในยอดส่งมอบ', rej ? 'is-fail' : 'is-plain');
     $('lab-deliv-count').textContent = n(rows.length) + ' รายการ';
     $('lab-deliv-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ · รวมส่งมอบ ' + n(sent) + ' ขวด';
     $('lab-deliv-rows').innerHTML = rows.length ? rows.map(function(d){
       var lot = LOTS.filter(function(x){ return x.id === d.lot_id; })[0];
-      var got = d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles
+      var got = d.status === 'Production รับบางส่วน' ? '<span class="lab-note">รับแล้ว ' + n(d.received_bottles || 0) + '</span>'
+        : d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles
         ? '<span class="lab-note">รับจริง ' + n(d.received_bottles) + '</span>' : '';
       return '<tr><td>' + dmy(d.sent_on) + '</td><td>' + esc(d.delivery_no || '—') + '</td>' +
         '<td><a class="adm-link" href="#lot/' + encodeURIComponent(d.lot_id) + '">' + esc(d.lot_id) + '</a></td>' +
@@ -834,11 +842,21 @@
     dlPos = p;
     $('lab-dl-form').reset(); $('dl-error').textContent = '';
     dlDateReset(); dlPreview();
+    // ส่งได้ไม่เกินจำนวนขวดที่อยู่ในขั้นนี้ (ฐานข้อมูลตรวจซ้ำใน lab_deliver)
+    $('dl-bottles').max = p.bottles;
+    $('dl-avail').textContent = 'ส่งได้สูงสุด ' + n(p.bottles) + ' ขวด (ขวดที่อยู่ใน ' + p.cycle + ' · ขั้นที่ ' + stepLabel(p.step) + ' ตอนนี้)';
+    $('dl-save').disabled = false;
     dlModal.hidden = false; $('dl-bottles').focus();
   }
+  $('dl-bottles').addEventListener('input', function(){
+    var b = intOf($('dl-bottles')), over = !!dlPos && b > dlPos.bottles;
+    $('dl-save').disabled = over;
+    // ตั้งข้อความหลัง handler ของฟอร์ม (bindModal ล้างข้อความ error ทุกครั้งที่พิมพ์)
+    setTimeout(function(){ if (over) $('dl-error').textContent = 'เกินจำนวนขวดในขั้นนี้ — ส่งได้สูงสุด ' + n(dlPos.bottles) + ' ขวด'; }, 0);
+  });
   $('dl-save').addEventListener('click', function(){
     var p = dlPos, d = $('dl-date').value, b = intOf($('dl-bottles'));
-    var err = checkDate(d) || (!b ? 'จำนวนขวดที่ส่งต้องเป็นจำนวนเต็มมากกว่า 0' : b > p.bottles ? 'ขั้นนี้มีอยู่ ' + n(p.bottles) + ' ขวด' : '');
+    var err = checkDate(d) || (!b ? 'จำนวนขวดที่ส่งต้องเป็นจำนวนเต็มมากกว่า 0' : b > p.bottles ? 'เกินจำนวนขวดในขั้นนี้ — ส่งได้สูงสุด ' + n(p.bottles) + ' ขวด' : '');
     $('dl-error').textContent = err; if (err) return;
     var btn = $('dl-save'); saving(btn, true);
     sb.rpc('lab_deliver', {p_email: me.email, p_bu: BU, p_lot: CUR.id, p_cycle: p.cycle, p_step: p.step, p_sent_on: d, p_bottles: b}).then(function(r){
