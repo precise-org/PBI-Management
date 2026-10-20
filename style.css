@@ -2037,6 +2037,11 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .lab-med-chiplist .rr-panel-chip{background:var(--surface); color:var(--ink);}
 .rr-pill.lab-med-pill-off{background:var(--paper); color:var(--ink-soft);}
 .lab-med-fit-filters{grid-template-columns:repeat(3, minmax(0, 320px));}
+/* แท็บการเตรียมอาหาร + หน้ารายละเอียด (#prep/<เลขที่>) — layout เท่านั้น */
+.lab-prep-filters{grid-template-columns:minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));}
+@media (max-width:760px){ .lab-prep-filters{grid-template-columns:1fr;} }
+.lab-prep-table{min-width:900px;}
+.lab-head-actions{display:flex; gap:10px; flex-wrap:wrap;}
 @media (max-width:760px){ .lab-med-fit-filters{grid-template-columns:1fr;} }
 /* เมทริกซ์ สูตร × ขั้น */
 .lab-med-matrix{min-width:980px;}

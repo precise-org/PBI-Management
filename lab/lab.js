@@ -122,7 +122,7 @@
 
   // ---------- ข้อมูล ----------
   function loadData(){
-    var T = ['rnd_varieties', 'rnd_media', 'rnd_kpi_targets', 'rnd_lots', 'rnd_moves', 'rnd_losses', 'rnd_deliveries', 'rnd_closures', 'lab_lot_opening', 'prod_receipts'];
+    var T = ['rnd_varieties', 'rnd_media', 'rnd_kpi_targets', 'rnd_lots', 'rnd_moves', 'rnd_losses', 'rnd_deliveries', 'rnd_closures', 'lab_lot_opening', 'prod_receipts', 'rnd_media_preps'];
     var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
     })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
@@ -445,7 +445,7 @@
     $('lab-lot-meta').innerHTML = '<span>สายพันธุ์ ' + vname + '</span><span>ประเภท <b>' + esc(l.tissue_type) + '</b></span>' +
       '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b></span><span>ขั้นเริ่มต้น <b>ขั้นที่ ' + esc(stepLabel(l.start_step || '1')) + '</b></span>' +
       '<span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
-      '<span>สูตรอาหารเริ่มต้น <b>' + esc(l.start_medium || 'ไม่มีข้อมูล') + '</b></span>' +
+      '<span>สูตรอาหารเริ่มต้น <b>' + esc(l.start_medium || 'ไม่มีข้อมูล') + '</b>' + (l.start_prep_id ? ' (' + esc(l.start_prep_id) + ')' : '') + '</span>' +
       '<span>ผู้สร้าง Lot <b>' + esc(l.recorder || '—') + '</b>' + (l.created_at ? ' · ' + dmy(String(l.created_at).slice(0, 10)) : ' · ข้อมูลเดิม') + '</span>' +
       '<span class="is-full">ฟอกฆ่าเชื้อ ' + sterList(l) + '</span>' +
       (x.closure ? '<span>ปิด Lot <b>' + dmy(x.closure.closed_on) + '</b> · ' + esc(x.closure.result || '') + '</span>' : '');
@@ -572,6 +572,7 @@
       E.push({ts: r.created_at || null, sort: (r.created_at || ref + 'T00:00:00'), ref: ref, what: what, where: where, detail: detail, who: who, back: !!r.backdated});
     }
     push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ ' + stepLabel(l.start_step || '1'), n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + esc(l.start_medium) : '') +
+      (l.start_prep_id ? ' (' + esc(l.start_prep_id) + ')' : '') +
       (sterText(l) ? ' · ฟอกฆ่าเชื้อ: ' + esc(sterText(l)) : ''), l.recorder);
     (G.moves[x.id] || []).forEach(function(m){
       if (!isNew(m) && m.from_step == null && /^ยอดยกมา/.test(m.note || '')) {   // ยอดยกมาตอนเริ่มนับใหม่ (2026-10-09)
@@ -582,7 +583,8 @@
       var to = (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + 'ขั้นที่ ' + stepLabel(m.to_step);
       push(m, null, m.moved_on, 'ย้ายขั้น', esc(m.cycle) + ' · ' + (m.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(m.from_step)) + ' → ' + (m.to_step == null ? 'ไม่ทราบขั้น' : esc(to)),
         (m.good_bottles != null ? n(m.good_bottles) + ' ขวด' + (m.good_size ? ' (' + esc(m.good_size) + ')' : '') : '—') + ' → ' +
-        (m.new_bottles != null ? n(m.new_bottles) + ' ขวด' + (m.new_size ? ' (' + esc(m.new_size) + ')' : '') : '—') + (m.medium ? ' · ' + esc(m.medium) : ''), m.recorder);
+        (m.new_bottles != null ? n(m.new_bottles) + ' ขวด' + (m.new_size ? ' (' + esc(m.new_size) + ')' : '') : '—') + (m.medium ? ' · ' + esc(m.medium) : '') +
+        (m.prep_id ? ' (' + esc(m.prep_id) + ')' : ''), m.recorder);
     });
     var lossGroups = {};
     (G.losses[x.id] || []).forEach(function(r){
@@ -701,7 +703,7 @@
 
   function route(keepScroll){
     var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries', vr = location.hash === '#varieties';
-    var md = /^#media(\/|$)/.test(location.hash);   // สูตรอาหาร (Master Data) — lab/media.js
+    var md = /^#(media(\/|$)|prep\/)/.test(location.hash);   // สูตรอาหาร + การเตรียมอาหาร — lab/media.js
     $('lab-overview').hidden = !!m || dv || vr || md; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
     [].forEach.call(document.querySelectorAll('[data-app-tab]'), function(t){
       var on = (t.getAttribute('data-app-tab') === 'media') === md;
@@ -786,10 +788,14 @@
     var err = !$('mv-to').value ? 'กรุณาเลือกขั้นที่จะย้ายไป' : checkDate(d) ||
       (!good ? 'จำนวนขวดที่นำมาย้ายต้องเป็นจำนวนเต็มมากกว่า 0' : good > p.bottles ? 'ขั้นนี้มีอยู่ ' + n(p.bottles) + ' ขวด' :
        !nw ? 'จำนวนขวดที่ได้ต้องเป็นจำนวนเต็มมากกว่า 0' : !gs || !ns ? 'กรุณาเลือกขนาดขวด' : '');
+    var px = prepOf($('mv-prep'));
+    if (!err && px) err = ns !== px.prep.bottle_size ? 'อาหารที่เตรียม ' + px.prep.prep_id + ' เทใส่ขวด ' + px.prep.bottle_size + ' — ขนาดขวดที่ได้ต้องตรงกัน' :
+      nw > px.left ? 'อาหารที่เตรียม ' + px.prep.prep_id + ' เหลือ ' + n(px.left) + ' ขวด ไม่พอสำหรับ ' + n(nw) + ' ขวด' : '';
     $('mv-error').textContent = err; if (err) return;
     var btn = $('mv-save'); saving(btn, true);
     sb.rpc('lab_move_step', {p_email: me.email, p_bu: BU, p_lot: CUR.id, p_cycle: p.cycle, p_from_step: p.step, p_to_step: $('mv-to').value,
-      p_moved_on: d, p_good: good, p_good_size: gs, p_new: nw, p_new_size: ns, p_medium: $('mv-medium').value || null}).then(function(r){
+      p_moved_on: d, p_good: good, p_good_size: gs, p_new: nw, p_new_size: ns, p_medium: $('mv-medium').value || null,
+      p_prep: $('mv-prep').value || null}).then(function(r){
       saving(btn, false, mvLabel());
       if (r.error) throw r.error;
       mvModal.hidden = true;
@@ -931,6 +937,51 @@
     $('ln-step').innerHTML = STEPS.map(function(k){ return opt(k, stepTitle(k), k === '1'); }).join('');
     syncNewMedium();
   }
+  // ---------- อาหารที่เตรียมไว้ (rnd_media_preps, migration 0024) ----------
+  // ใช้ไป = ขวดเริ่มต้นของ Lot ที่เลือกครั้งที่เตรียมนี้ + ขวดที่ได้จากการย้ายขั้นที่เลือกครั้งที่เตรียมนี้
+  function prepInfo(){
+    var P = {};
+    (D.media_preps || []).forEach(function(r){ P[r.prep_id] = {prep: r, used: 0, uses: []}; });
+    D.lots.forEach(function(l){
+      var x = l.start_prep_id && P[l.start_prep_id]; if (!x) return;
+      x.used += +l.start_bottles || 0;
+      x.uses.push({on: l.start_date, lot: l.lot_id, what: 'สร้าง Lot', where: 'C0 · ขั้นที่ ' + stepLabel(l.start_step || '1'), n: +l.start_bottles || 0, who: l.recorder, ts: l.created_at});
+    });
+    D.moves.forEach(function(m){
+      var x = m.prep_id && P[m.prep_id]; if (!x) return;
+      x.used += +m.new_bottles || 0;
+      x.uses.push({on: m.moved_on, lot: m.lot_id, what: m.to_cycle && m.to_cycle !== m.cycle ? 'ทำ Sub-Culture' : 'ย้ายขั้น',
+        where: m.cycle + ' · ขั้นที่ ' + stepLabel(m.from_step) + ' → ' + (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + 'ขั้นที่ ' + stepLabel(m.to_step),
+        n: +m.new_bottles || 0, who: m.recorder, ts: m.created_at});
+    });
+    Object.keys(P).forEach(function(k){ var x = P[k]; x.left = (+x.prep.bottles || 0) - x.used; });
+    return P;
+  }
+  function prepLabel(r, left){
+    return r.prep_id + ' · เตรียม ' + dmy(r.prepared_on) + ' · ' + r.bottle_size + ' · เหลือ ' + n(left) + ' ขวด';
+  }
+  // select "อาหารที่เตรียมไว้": เฉพาะสูตรที่เลือก, เตรียมไม่หลังวันที่บันทึก, ยังมีขวดเหลือ — ค่าตั้งต้น = ครั้งที่เตรียมเก่าสุด
+  function syncPrep(sel, hint, medium, date, keep){
+    var P = prepInfo(), list = Object.keys(P).map(function(k){ return P[k]; }).filter(function(x){
+      return x.prep.medium === medium && (!date || x.prep.prepared_on <= date) && (x.left > 0 || x.prep.prep_id === keep);
+    }).sort(function(a, b){ return a.prep.prepared_on < b.prep.prepared_on ? -1 : a.prep.prepared_on > b.prep.prepared_on ? 1 : a.prep.prep_id < b.prep.prep_id ? -1 : 1; });
+    if (keep == null && list.length) keep = list[0].prep.prep_id;
+    sel.innerHTML = opt('', medium ? '— ไม่ระบุครั้งที่เตรียม —' : '— เลือกสูตรอาหารก่อน —', !keep) +
+      list.map(function(x){ return opt(x.prep.prep_id, prepLabel(x.prep, x.left), x.prep.prep_id === keep); }).join('');
+    sel.disabled = !medium;
+    sel._preps = P;
+    prepHint(sel, hint);
+  }
+  function prepHint(sel, hint, count){
+    var x = sel.value && sel._preps && sel._preps[sel.value];
+    if (sel.disabled) hint.textContent = 'ระบบตัดยอดขวดจากอาหารที่เตรียมไว้ — เลือกสูตรอาหารก่อน';
+    else if (!x) hint.textContent = sel.options.length > 1 ? 'ไม่ระบุ = ไม่ตัดยอดจากการเตรียมครั้งใด' :
+      'ยังไม่มีการเตรียมสูตรนี้ที่มีขวดเหลือ — บันทึกได้ที่หน้าสูตรอาหาร ▸ การเตรียมอาหาร';
+    else hint.textContent = 'ตัดยอดจาก ' + x.prep.prep_id + ' — เหลือ ' + n(x.left) + ' ขวด (' + x.prep.bottle_size + ')' +
+      (count > x.left ? ' · ไม่พอสำหรับ ' + n(count) + ' ขวด' : '');
+  }
+  function prepOf(sel){ return sel.value && sel._preps ? sel._preps[sel.value] : null; }
+
   // ตัวเลือกสูตรอาหาร: "แนะนำ" = สูตรที่หน้าสูตรอาหารกำหนดว่าเหมาะกับสายพันธุ์ + ขั้นนี้ ขึ้นก่อน แล้วต่อด้วยสูตรอื่นที่ใช้งานอยู่
   // สูตรที่ปิดใช้งานไม่แสดง (ยกเว้นเป็นค่าที่เลือกอยู่เดิม)
   function mediumFits(m, variety, step){
@@ -948,8 +999,20 @@
       (rec.length ? '<optgroup label="แนะนำ' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(o).join('') + '</optgroup>' +
         '<optgroup label="สูตรอื่น">' + rest.map(o).join('') + '</optgroup>' : rest.map(o).join(''));
   }
-  function syncNewMedium(){ var el = $('ln-medium'); el.innerHTML = mediumOptions($('ln-variety').value, $('ln-step').value, el.value); }
-  function syncMoveMedium(keep){ var el = $('mv-medium'); el.innerHTML = mediumOptions(CUR && CUR.lot.variety_code, $('mv-to').value, keep == null ? el.value : keep); }
+  function syncNewMedium(){ var el = $('ln-medium'); el.innerHTML = mediumOptions($('ln-variety').value, $('ln-step').value, el.value); syncNewPrep(); }
+  function syncMoveMedium(keep){ var el = $('mv-medium'); el.innerHTML = mediumOptions(CUR && CUR.lot.variety_code, $('mv-to').value, keep == null ? el.value : keep); syncMovePrep(); }
+  function syncNewPrep(){ syncPrep($('ln-prep'), $('ln-prep-hint'), $('ln-medium').value, $('ln-date').value); prepHint($('ln-prep'), $('ln-prep-hint'), intOf($('ln-bottles'))); }
+  function syncMovePrep(){ syncPrep($('mv-prep'), $('mv-prep-hint'), $('mv-medium').value, $('mv-date').value); movePrepSize(); }
+  // เลือกครั้งที่เตรียม → ขนาดขวดที่ได้ = ขนาดขวดที่เทอาหารไว้
+  function movePrepSize(){ var x = prepOf($('mv-prep')); if (x) segSet($('mv-new-size'), x.prep.bottle_size); prepHint($('mv-prep'), $('mv-prep-hint'), intOf($('mv-new'))); }
+  $('ln-medium').addEventListener('change', syncNewPrep);
+  $('ln-date').addEventListener('change', syncNewPrep);
+  $('ln-prep').addEventListener('change', function(){ prepHint($('ln-prep'), $('ln-prep-hint'), intOf($('ln-bottles'))); });
+  $('ln-bottles').addEventListener('input', function(){ prepHint($('ln-prep'), $('ln-prep-hint'), intOf($('ln-bottles'))); });
+  $('mv-medium').addEventListener('change', syncMovePrep);
+  $('mv-date').addEventListener('change', syncMovePrep);
+  $('mv-prep').addEventListener('change', movePrepSize);
+  $('mv-new').addEventListener('input', function(){ prepHint($('mv-prep'), $('mv-prep-hint'), intOf($('mv-new'))); });
   ['ln-variety', 'ln-step'].forEach(function(id){ $(id).addEventListener('change', syncNewMedium); });
   function setTissue(v){
     tissue = v;
@@ -1017,13 +1080,15 @@
         : !it.minutes || !(m > 0) || m > 1440 ? 'ระยะเวลาของ ' + it.chem + ' ต้องเป็นตัวเลขมากกว่า 0 (นาที)' : '';
       return !!err;
     });
+    var lx = prepOf($('ln-prep'));
+    if (!err && lx && +b > lx.left) err = 'อาหารที่เตรียม ' + lx.prep.prep_id + ' เหลือ ' + n(lx.left) + ' ขวด ไม่พอสำหรับ ' + n(+b) + ' ขวด';
     $('ln-error').textContent = err;
     if (err) return;
     var btn = $('ln-save'); btn.disabled = true; btn.textContent = 'กำลังสร้าง…';
     sb.rpc('lab_create_lot', {p_email: me.email, p_bu: BU, p_variety: v, p_tissue: tissue, p_start: d,
       p_bottles: +b, p_medium: $('ln-medium').value || null, p_source: $('ln-source').value,
       p_sterilization: ster.length ? ster.map(function(it){ return {chem: it.chem, conc: it.conc, minutes: +it.minutes}; }) : null,
-      p_start_step: $('ln-step').value || '1'}).then(function(r){
+      p_start_step: $('ln-step').value || '1', p_prep: $('ln-prep').value || null}).then(function(r){
       btn.disabled = false; btn.textContent = 'สร้าง Lot';
       if (r.error) throw r.error;
       modal.hidden = true;
@@ -1036,7 +1101,8 @@
   window.pslLab = {
     data: function(){ return D; }, lots: function(){ return LOTS; }, me: function(){ return me; }, reload: function(){ return loadData(); },
     BU: BU, STEPS: STEPS, stepName: stepName, stepLabel: stepLabel, stepTitle: stepTitle, varietyName: varietyName, varietyOf: varietyOf,
-    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumFits: mediumFits
+    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumFits: mediumFits,
+    today: today, intOf: intOf, dateField: dateField, segInit: segInit, segSet: segSet, prepInfo: prepInfo, stepLabelRaw: stepLabel
   };
 
   // ---------- เริ่ม ----------
