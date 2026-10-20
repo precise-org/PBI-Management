@@ -1,6 +1,6 @@
 /* lab.js — หน้ากรอกข้อมูล LAB (/lab/) BU102
-   - ด่านอีเมล: RPC lab_check_email (ไม่มี session/รหัสผ่าน) — จำอีเมลไว้ในเครื่อง (localStorage) เพื่อไม่ต้องกรอกทุกครั้ง
-     แต่ตรวจกับฐานข้อมูลใหม่ทุกครั้งที่เปิดหน้า และ RPC เขียนทุกตัวตรวจซ้ำเอง
+   - เข้าระบบ: เลือกชื่อเจ้าหน้าที่ + รหัสพนักงาน 6 หลัก (../entry/staff-auth.js) → RPC lab_whoami บอกชื่อ/สิทธิ์
+     RPC เขียนทุกตัวตรวจซ้ำว่าอีเมลที่ส่งไปเป็นของผู้ที่เข้าระบบอยู่จริง (migration 0021)
    - ภาพรวม: อ่าน rnd_* (public read) แล้วคำนวณสถานะของแต่ละ Lot ในเครื่อง
    - สร้าง Lot: RPC lab_create_lot (ระบบออกรหัส Lot ให้ฝั่งฐานข้อมูล)
    - รายละเอียด Lot (#lot/<id>): ขวดของ Lot อยู่ได้หลายขั้นพร้อมกัน — "ตำแหน่ง" = Cycle + ขั้น นับแบบสมุดบัญชี:
@@ -8,10 +8,10 @@
      กติกาเดียวกับ lab_position_balance ฝั่งฐานข้อมูล (migration 0012) ซึ่งตรวจซ้ำทุกครั้งก่อนบันทึก
      ย้ายขั้น / บันทึกขวดเสีย / ส่งมอบ = RPC lab_move_step / lab_record_loss / lab_deliver */
 (function(){
-  var sb = window.sb;
-  if (!sb) return;
+  var staff = window.pslStaff;
+  if (!staff) return;
+  var sb = staff.client;
   var BU = 'BU102';
-  var EMAIL_KEY = 'psl-lab-email';
   var PLAN = (window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps) || {};
   var STEPS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A', '10B'];
   // "ย้ายไปขั้นถัดไป" = ขั้นใดก็ได้ที่อยู่ถัดไปในลำดับนี้ (รวม 10A/10B — ผู้ใช้สั่ง 2026-10-12, migration 0017)
@@ -50,7 +50,7 @@
   function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function errText(e){
     var m = (e && (e.message || e.error_description)) || String(e || '');
-    if (/lab_check_email|lab_create_lot|lab_save_medium|lab_move_step|lab_record_loss|lab_deliver|lab_close_lot|lab_lot_opening|schema cache|does not exist/i.test(m)) return 'ระบบกรอกข้อมูล LAB ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
+    if (/lab_whoami|lab_check_email|lab_create_lot|lab_save_medium|lab_move_step|lab_record_loss|lab_deliver|lab_close_lot|lab_lot_opening|schema cache|does not exist/i.test(m)) return 'ระบบกรอกข้อมูล LAB ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
     return m;
   }
   var toastTimer = null;
@@ -70,40 +70,30 @@
     return page(0);
   }
 
-  // ---------- ด่านอีเมล ----------
+  // ---------- เข้าระบบ ----------
   function showGate(msg){
-    $('lab-loading').hidden = true; $('lab-app').hidden = true; $('lab-gate').hidden = false;
-    $('lab-gate-error').textContent = msg || '';
-    var saved = load(EMAIL_KEY); if (saved && !$('lab-gate-email').value) $('lab-gate-email').value = saved;
-    $('lab-gate-email').focus();
+    me = null;
+    $('lab-loading').hidden = true; $('lab-app').hidden = true;
+    staff.mountGate($('lab-gate'), {title: 'เข้าหน้ากรอกข้อมูล LAB', team: 'lab', bu: BU, message: msg,
+      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
+      onSignedIn: function(){ enter(); }});
   }
-  function enter(email, silent){
-    $('lab-gate-btn').disabled = true;
-    return sb.rpc('lab_check_email', {p_email: email, p_bu: BU}).then(function(r){
-      $('lab-gate-btn').disabled = false;
+  function enter(){
+    return sb.rpc('lab_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
       me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false};
-      store(EMAIL_KEY, me.email);
       $('lab-who-name').textContent = me.name;
-      $('lab-who-email').textContent = me.name !== me.email ? '(' + me.email + ')' : '';
+      $('lab-who-email').textContent = '';
       $('lab-who-label').textContent = me.canWrite ? 'ผู้บันทึก:' : 'ผู้ดู (ดูอย่างเดียว):';
       $('lab-new-btn').hidden = !me.canWrite;
       $('lab-gate').hidden = true; $('lab-loading').hidden = true; $('lab-app').hidden = false;
       return loadData();
-    }).catch(function(e){
-      $('lab-gate-btn').disabled = false;
-      if (silent) store(EMAIL_KEY, null);
-      showGate(silent ? '' : errText(e));
-    });
+    }).catch(function(e){ showGate(errText(e)); });
   }
-  $('lab-gate').addEventListener('submit', function(ev){
-    ev.preventDefault();
-    var v = $('lab-gate-email').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('lab-gate-error').textContent = 'กรุณากรอกอีเมลให้ถูกต้อง'; return; }
-    enter(v, false);
-  });
-  $('lab-switch-btn').addEventListener('click', function(){
-    me = null; store(EMAIL_KEY, null); $('lab-gate-email').value = ''; location.hash = ''; showGate('');
+  $('lab-switch-btn').addEventListener('click', function(){ staff.signOut('manual'); });
+  staff.onSignedOut(function(reason){
+    document.querySelectorAll('.modal-overlay').forEach(function(m){ m.hidden = true; });
+    location.hash = ''; showGate(staff.reasonText(reason));
   });
 
   // ---------- ข้อมูล ----------
@@ -1006,6 +996,6 @@
   };
 
   // ---------- เริ่ม ----------
-  var saved = load(EMAIL_KEY);
-  if (saved) enter(saved, true); else showGate('');
+  // ready() ออกจากระบบเองถ้าไม่ได้ใช้งานเกินเวลา (onSignedOut แสดงหน้า login พร้อมเหตุผลไปแล้ว)
+  staff.ready().then(function(s){ if (s) enter(); else if ($('lab-gate').hidden) showGate(''); });
 })();

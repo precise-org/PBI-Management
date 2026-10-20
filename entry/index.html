@@ -18,19 +18,14 @@
 <main class="lab-main">
 
   <div class="adm-card adm-gate" id="ent-loading"><p>กำลังโหลด…</p></div>
-  <form class="adm-card adm-gate" id="ent-gate" hidden novalidate>
-    <h1>เข้าสู่ Portal ผู้กรอกข้อมูล</h1>
-    <p>กรอกอีเมลที่ผู้ดูแลระบบเพิ่มไว้ในรายชื่อเจ้าหน้าที่ (LAB หรือ Production) หรืออีเมลบัญชีที่มีสิทธิ์ในหน้ากรอกข้อมูล — ระบบจะแสดงเฉพาะหน้าที่คุณเข้าได้</p>
-    <label class="adm-field">อีเมล<input type="email" id="ent-gate-email" autocomplete="email" placeholder="email@precise.co.th" required></label>
-    <div class="adm-error" id="ent-gate-error" role="alert"></div>
-    <button type="submit" class="btn btn-primary" id="ent-gate-btn">เข้าใช้งาน</button>
-  </form>
+  <!-- หน้า login: เลือกชื่อ + รหัสพนักงาน 6 หลัก — เนื้อหาสร้างโดย ../entry/staff-auth.js -->
+  <div class="adm-card adm-gate" id="ent-gate" hidden></div>
 
   <div id="ent-app" hidden>
     <header class="org-page-head lab-head">
       <div>
         <h1 class="org-page-title">Portal ผู้กรอกข้อมูล</h1>
-        <p class="lab-who">สวัสดี <b id="ent-who-name"></b> <span id="ent-who-email"></span> · <button type="button" class="adm-link" id="ent-switch-btn">เปลี่ยนอีเมล</button></p>
+        <p class="lab-who">สวัสดี <b id="ent-who-name"></b> <span id="ent-who-email"></span> · <button type="button" class="adm-link" id="ent-switch-btn">ออกจากระบบ</button></p>
       </div>
     </header>
     <div class="ent-grid" id="ent-cards"></div>
@@ -43,6 +38,7 @@
     var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
     document.write('<script src="../test-mode.js' + bust + '"><\/script>');
     document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="staff-auth.js' + bust + '"><\/script>');
     document.write('<script src="entry.js' + bust + '"><\/script>');
   })();
 </script>

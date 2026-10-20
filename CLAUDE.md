@@ -2604,6 +2604,19 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ทุกแถวตาม, audit_log "สร้าง/แก้ไขสูตรอาหาร" เก็บ before/after) — anon execute ได้โดยตั้งใจ (ด่านคืออีเมลเหมือน RPC lab_* อื่น) — **รันผ่าน Management API ต้องแปลงเป็น ASCII:** ข้อความไทย
   → `U&'…'` และ `raise exception U&'…'` ใช้ไม่ได้ (ต้องเป็น literal ธรรมดา) จึงเขียนเป็น `raise exception using message = format(U&'…%s…', args)` — ไฟล์ใน repo เป็นภาษาไทยปกติ (รันใน SQL Editor ได้ตรง)
   — ทดสอบ: Playwright กับฐานข้อมูลจำลอง (สร้าง/แก้ไข/เปลี่ยนชื่อ/validation/optgroup แนะนำ/มือถือ) + กับข้อมูลจริง (stub แค่ด่านอีเมล) — preview: https://claude.ai/artifact/3HfmPC7f3dHxE2Sy3pyAF6
+- **หน้ากรอกข้อมูลเข้าระบบด้วย "เลือกชื่อ + รหัสพนักงาน 6 หลัก" แทนอีเมลอย่างเดียว (2026-10-20, ผู้ใช้สั่ง — แท็บเล็ตกลางใช้ร่วมกัน, เจ้าหน้าที่ < 10 คน):**
+  `/entry/`, `/lab/`, `/production/` ใช้ **`entry/staff-auth.js`** ตัวเดียว (`window.pslStaff`): หน้า login = ปุ่มชื่อเจ้าหน้าที่ (RPC `lab_login_list`, ทีมตามหน้า; Portal = ทุกทีม)
+  → ช่องรหัส 6 หลัก (ครบ 6 ตัวส่งเอง) → `signInWithPassword` — ลิงก์ "เข้าด้วยบัญชีผู้ใช้ (อีเมล + รหัสผ่าน)" สำหรับ Admin/ผู้มีสิทธิ์ตาม Role —
+  client แยกจากเว็บหลัก (`storageKey: 'psl-staff-auth'`, ไม่แก้ supabase-client.js; อ่าน URL/key จาก `window.sb`) จึงเปิด LAB/Production จาก Portal ในแท็บใหม่ได้ไม่ต้องเข้าใหม่ —
+  **ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 5 นาที** (`IDLE_MIN`, เวลาใช้งานล่าสุดใน localStorage `psl-staff-last` นับข้ามแท็บ; ออกจากแท็บหนึ่ง = ทุกแท็บกลับหน้า login), ปุ่ม "ออกจากระบบ" แทน "เปลี่ยนอีเมล" —
+  ชื่อ/สิทธิ์มาจาก RPC `lab_whoami`/`prod_whoami` (อ่านจาก session) — **บัญชีของเจ้าหน้าที่** (`supabase/migrations/0020_staff_accounts.sql`, **รันบน Supabase จริงแล้ว**, สำรองใน scratchpad `live-auth/`):
+  `lab_staff.user_id`/`login_email` — เพิ่มแถว `lab_staff` แล้ว trigger สร้างบัญชี Auth ให้เองด้วย SQL (อีเมลล็อกอินสมมติ `staff-xxxxxxxx@labstaff.psl.invalid` ไม่เปิดอีเมลจริงให้คนนอกเห็น),
+  รหัส = bcrypt ใน auth.users, Admin ตั้งรหัสที่ช่อง "รหัสพนักงาน (6 หลัก)" ในฟอร์มเจ้าหน้าที่ (RPC `admin_set_staff_pin`, audit ไม่เก็บตัวรหัส), บัญชีเจ้าหน้าที่ไม่ขึ้นในเมนู "ผู้ใช้" ของ Admin —
+  **ช่วงทดสอบทุกคนรหัส 123456** (`DEFAULT_PIN` ใน `lab_staff_ensure_account`) — **ตอนเริ่มใช้จริง:** Admin ตั้งรหัสพนักงานรายคน แล้วเปลี่ยน `DEFAULT_PIN` เป็น null —
+  **`supabase/migrations/0021_require_login.sql` (ปิดช่องทางอีเมลอย่างเดียว) ต้องรันพร้อมกับตอน merge หน้าเว็บนี้ขึ้น `pages`** (ก่อนนั้นหน้าเว็บเดิมยังใช้อีเมลอย่างเดียวได้):
+  `lab_resolve_email`/`prod_resolve_email`/`lab_viewer_name` เพิ่มเงื่อนไข `auth.uid()` = เจ้าของอีเมล (RPC เขียนทุกตัวยังรับ `p_email` แต่ส่งอีเมลคนอื่นไม่ผ่าน), RPC `lab_*`/`prod_*` ถอนสิทธิ์ anon
+  (ยกเว้น `lab_login_list`) — ทดสอบใน transaction ที่ rollback กับฐานข้อมูลจริงแล้ว — ทดสอบหน้าเว็บด้วย Playwright กับข้อมูลจริง: รายชื่อ/รหัสผิด/รหัสถูก/แท็บใหม่/idle/ออกจากระบบ/มือถือ —
+  **SQL ที่ส่งผ่าน Management API แปลงเป็น ASCII ด้วยสคริปต์ใน scratchpad `sqlascii.py`** (ข้อความไทย → `U&'…'`, `raise exception '…'` → `raise exception using message = U&'…'`, ตัดคอมเมนต์)
 - **⚠️ ช่วงทดสอบ (Version Test) — ข้อมูลที่กรอกผ่านเว็บตอนนี้เป็นข้อมูลทดสอบ (2026-10-14, ผู้ใช้สั่ง "ขอให้ข้อมูลตอนนี้เป็น Version Test ไปก่อน จนกว่าจะเริ่มใช้งานจริง"
   + เลือก "ป้ายทดสอบ + ล้างตอนใช้จริง" และ "เก็บไว้ ล้างเฉพาะที่กรอกช่วงทดสอบ"):** หน้า `/lab/`, `/production/`, `/entry/` แสดงป้าย
   "เวอร์ชันทดสอบ — ข้อมูลนี้จะถูกล้างเมื่อเริ่มใช้งานจริง" บนสุดของ `.lab-main` (ขึ้นทั้งตอนด่านอีเมลและในแอป) — ป้ายสร้างโดย **`test-mode.js`** (root, โหลดก่อน

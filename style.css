@@ -2149,3 +2149,11 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .ent-card-title{font-family:Kanit,sans-serif; font-size:20px; font-weight:600; line-height:1.3;}
 .ent-card-desc{font-size:13.5px; color:var(--ink-soft); line-height:1.55;}
 .ent-card-go{margin-top:auto; padding-top:6px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--brand);}
+/* หน้า login ของหน้ากรอกข้อมูล (entry/staff-auth.js): ปุ่มชื่อเจ้าหน้าที่ = .btn (layout เท่านั้น — สูงพอสำหรับนิ้วบนแท็บเล็ต) + ช่องรหัส 6 หลัก */
+.ent-staff-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px;}
+.ent-staff-btn{width:100%; min-height:52px; display:flex; align-items:center; justify-content:flex-start; gap:10px; text-align:left;}
+.ent-staff-btn svg{flex:none; color:var(--brand);}
+.ent-staff-form{display:flex; flex-direction:column; gap:14px;}
+.ent-staff-alt{align-self:flex-start;}
+.ent-staff-empty{padding:12px 0;}
+.ent-pin-input{text-align:center; letter-spacing:.5em; font-size:22px !important; padding-left:.5em;}

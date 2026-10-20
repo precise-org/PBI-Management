@@ -344,7 +344,7 @@
       ingredients: items.map(function(i){ return {kind: i.kind, name: i.name, amount: +i.amount, unit: i.unit}; }),
       fit_steps: picked($('mf-steps')), fit_varieties: picked($('mf-vars'))};
     var btn = $('mf-save'); btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
-    window.sb.rpc('lab_save_medium', {p_email: L.me().email, p_bu: L.BU, p_old_name: editing ? editing.name : null, p_data: data}).then(function(r){
+    (window.pslStaff ? window.pslStaff.client : window.sb).rpc('lab_save_medium', {p_email: L.me().email, p_bu: L.BU, p_old_name: editing ? editing.name : null, p_data: data}).then(function(r){
       btn.disabled = false; btn.textContent = 'บันทึกสูตร';
       if (r.error) throw r.error;
       modal.hidden = true;

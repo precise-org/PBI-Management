@@ -1,15 +1,15 @@
 /* production.js — หน้ากรอกข้อมูล Production (/production/) BU102
-   - ด่านอีเมล: RPC prod_check_email (ไม่มี session/รหัสผ่าน) แบบเดียวกับหน้า LAB — จำอีเมลไว้ในเครื่อง แต่ตรวจกับฐานข้อมูลทุกครั้ง
+   - เข้าระบบ: เลือกชื่อเจ้าหน้าที่ทีม Production + รหัสพนักงาน 6 หลัก (../entry/staff-auth.js) → RPC prod_whoami
    - ภาพรวม: ใบส่งมอบจาก R&D ที่ "รอ Production ยืนยันรับ" + ตาราง Batch (prod_batches) + ใบที่ตีกลับ
    - รับเข้า: เลือกได้หลายใบ (ข้าม Lot ได้) → RPC prod_receive สร้าง Batch เดียว (PB-YYMM-NNN) และจำว่ามาจากใบ/Lot ไหน
      จำนวนที่รับจริง ≤ ที่ส่ง ส่วนต่าง = ของเสียตอนรับ (ไม่คืน R&D)
    - ตีกลับ: RPC prod_reject ทั้งใบพร้อมเหตุผล → ขวดกลับไปที่ขั้นเดิมของ Lot ฝั่ง R&D (ledger ของ LAB ไม่นับใบที่ 'ตีกลับ')
    - ใบส่งมอบเดิม (ก่อนมีหน้านี้) ที่ถือว่ารับแล้วแต่ไม่มี Batch แสดงในตาราง Batch เป็นแถว "ข้อมูลเดิม" แยกตามใบ */
 (function(){
-  var sb = window.sb;
-  if (!sb) return;
+  var staff = window.pslStaff;
+  if (!staff) return;
+  var sb = staff.client;
   var BU = 'BU102';
-  var EMAIL_KEY = 'psl-prod-email';
   var PENDING = 'รอ Production ยืนยันรับ', RECEIVED = 'Production รับแล้ว', REJECTED = 'ตีกลับ';
   var REJECT_REASONS = ['คุณภาพไม่ผ่าน / ขวดปนเปื้อน', 'จำนวนไม่ตรงกับใบส่งมอบ', 'ยังไม่ถึงเกณฑ์ส่งมอบ', 'อื่นๆ (ระบุในหมายเหตุ)'];
   var FALLBACK_NAMES = {'1': 'ตัดชิ้นส่วนไผ่ใส่ขวด', '2': 'เปลี่ยนอาหาร ครั้งที่ 1', '3': 'เปลี่ยนอาหาร ครั้งที่ 2',
@@ -39,7 +39,7 @@
   function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function errText(e){
     var m = (e && (e.message || e.error_description)) || String(e || '');
-    if (/prod_check_email|prod_receive|prod_reject|prod_batches|batch_id|schema cache|does not exist/i.test(m)) return 'ระบบ Production ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
+    if (/prod_whoami|prod_check_email|prod_receive|prod_reject|prod_batches|batch_id|schema cache|does not exist/i.test(m)) return 'ระบบ Production ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
     return m;
   }
   var toastTimer = null;
@@ -72,38 +72,28 @@
   }
   function tissueOf(lotId){ var l = lotOf(lotId); return l ? l.tissue_type : ''; }
 
-  // ---------- ด่านอีเมล ----------
+  // ---------- เข้าระบบ ----------
   function showGate(msg){
-    $('pd-loading').hidden = true; $('pd-app').hidden = true; $('pd-gate').hidden = false;
-    $('pd-gate-error').textContent = msg || '';
-    var saved = load(EMAIL_KEY); if (saved && !$('pd-gate-email').value) $('pd-gate-email').value = saved;
-    $('pd-gate-email').focus();
+    me = null;
+    $('pd-loading').hidden = true; $('pd-app').hidden = true;
+    staff.mountGate($('pd-gate'), {title: 'เข้าหน้ากรอกข้อมูล Production', team: 'prod', bu: BU, message: msg,
+      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
+      onSignedIn: function(){ enter(); }});
   }
-  function enter(email, silent){
-    $('pd-gate-btn').disabled = true;
-    return sb.rpc('prod_check_email', {p_email: email, p_bu: BU}).then(function(r){
-      $('pd-gate-btn').disabled = false;
+  function enter(){
+    return sb.rpc('prod_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
       me = {email: r.data.email, name: r.data.name};
-      store(EMAIL_KEY, me.email);
       $('pd-who-name').textContent = me.name;
-      $('pd-who-email').textContent = me.name !== me.email ? '(' + me.email + ')' : '';
+      $('pd-who-email').textContent = '';
       $('pd-gate').hidden = true; $('pd-loading').hidden = true; $('pd-app').hidden = false;
       return loadData();
-    }).catch(function(e){
-      $('pd-gate-btn').disabled = false;
-      if (silent) store(EMAIL_KEY, null);
-      showGate(silent ? '' : errText(e));
-    });
+    }).catch(function(e){ showGate(errText(e)); });
   }
-  $('pd-gate').addEventListener('submit', function(ev){
-    ev.preventDefault();
-    var v = $('pd-gate-email').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('pd-gate-error').textContent = 'กรุณากรอกอีเมลให้ถูกต้อง'; return; }
-    enter(v, false);
-  });
-  $('pd-switch-btn').addEventListener('click', function(){
-    me = null; store(EMAIL_KEY, null); $('pd-gate-email').value = ''; location.hash = ''; showGate('');
+  $('pd-switch-btn').addEventListener('click', function(){ staff.signOut('manual'); });
+  staff.onSignedOut(function(reason){
+    document.querySelectorAll('.modal-overlay').forEach(function(m){ m.hidden = true; });
+    location.hash = ''; showGate(staff.reasonText(reason));
   });
 
   // ---------- ข้อมูล ----------
@@ -478,6 +468,5 @@
   });
 
   // ---------- เริ่ม ----------
-  var saved = load(EMAIL_KEY);
-  if (saved) enter(saved, true); else showGate('');
+  staff.ready().then(function(s){ if (s) enter(); else if ($('pd-gate').hidden) showGate(''); });
 })();

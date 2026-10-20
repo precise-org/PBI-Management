@@ -302,7 +302,8 @@
     }).catch(function(e){ toast(errMsg(e), true); });
   });
 
-  // ---------- 3. เจ้าหน้าที่ LAB / Production (อีเมลอย่างเดียว — 1 คนติ๊กได้ทั้งสองทีม) ----------
+  // ---------- 3. เจ้าหน้าที่ LAB / Production (เข้าระบบด้วยชื่อ + รหัสพนักงาน 6 หลัก — 1 คนติ๊กได้ทั้งสองทีม) ----------
+  // เพิ่มเจ้าหน้าที่ = ฐานข้อมูลสร้างบัญชีเข้าระบบให้เอง (migration 0020) — ช่วงทดสอบรหัสตั้งต้น 123456 ถ้าไม่กรอก
   function teamsOf(s){ return (s && s.teams && s.teams.length) ? s.teams : ['lab']; }
   function labStats(){
     var s = {};
@@ -346,6 +347,8 @@
     $('lab-modal-name').value = staff ? staff.name : '';
     $('lab-modal-bu').value = staff ? staff.bu : 'BU102';
     $('lab-modal-active').checked = staff ? staff.is_active : true;
+    $('lab-modal-pin').value = '';
+    $('lab-modal-pin-hint').textContent = staff ? 'เว้นว่าง = ไม่เปลี่ยนรหัส' : 'เว้นว่าง = 123456 (รหัสตั้งต้นช่วงทดสอบ)';
     $('lab-modal-error').textContent = '';
     openModal('lab-modal'); $('lab-modal-email').focus();
   }
@@ -355,7 +358,7 @@
     if (ed) { openLabModal(labByEmail(ed.dataset.labEdit)); return; }
     var tg = e.target.closest('[data-lab-toggle]'); if (!tg) return;
     var s = labByEmail(tg.dataset.labToggle); if (!s) return;
-    if (s.is_active && !confirm('ปิดใช้งาน ' + s.email + '? อีเมลนี้จะบันทึกข้อมูลไม่ได้ทันที')) return;
+    if (s.is_active && !confirm('ปิดใช้งาน ' + s.email + '? เจ้าหน้าที่คนนี้จะเข้าระบบและบันทึกข้อมูลไม่ได้ทันที')) return;
     rpc('admin_save_lab_staff', { p_old_email: s.email, p_email: s.email, p_name: s.name, p_bu: s.bu, p_active: !s.is_active, p_teams: teamsOf(s) }).then(function(){
       toast(s.is_active ? 'ปิดใช้งานแล้ว' : 'เปิดใช้งานแล้ว'); reloadAfterSave();
     }).catch(function(e){ toast(errMsg(e), true); });
@@ -368,10 +371,14 @@
     if ($('lab-modal-team-lab').checked) teams.push('lab');
     if ($('lab-modal-team-prod').checked) teams.push('prod');
     if (!teams.length) { $('lab-modal-error').textContent = 'เลือกทีมอย่างน้อย 1 ทีม'; return; }
+    var pin = $('lab-modal-pin').value.trim();
+    if (pin && !/^[0-9]{6}$/.test(pin)) { $('lab-modal-error').textContent = 'รหัสพนักงานต้องเป็นตัวเลข 6 หลัก'; return; }
     busy(btn, true);
     rpc('admin_save_lab_staff', { p_old_email: editingLab ? editingLab.email : null, p_email: email, p_name: name,
       p_bu: $('lab-modal-bu').value, p_active: $('lab-modal-active').checked, p_teams: teams }).then(function(){
-      busy(btn, false); closeModal('lab-modal'); toast('บันทึกแล้ว'); reloadAfterSave();
+      return pin ? rpc('admin_set_staff_pin', { p_email: email, p_pin: pin }) : null;
+    }).then(function(){
+      busy(btn, false); closeModal('lab-modal'); toast(pin ? 'บันทึกแล้ว · ตั้งรหัสพนักงานใหม่แล้ว' : 'บันทึกแล้ว'); reloadAfterSave();
     }).catch(function(e){ busy(btn, false); $('lab-modal-error').textContent = errMsg(e); });
   });
 

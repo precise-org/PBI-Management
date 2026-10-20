@@ -1,42 +1,29 @@
 /* entry.js — Portal ผู้กรอกข้อมูล (/entry/) BU102
-   ถามด่านอีเมลของทั้งสองหน้าพร้อมกัน (lab_check_email = R&D/LAB, prod_check_email = Production) แล้วแสดงการ์ดเฉพาะหน้าที่เข้าได้
-   อีเมลเดียวกันถูกจำไว้ให้หน้าปลายทาง (psl-lab-email / psl-prod-email) จึงไม่ต้องกรอกซ้ำ — หน้านี้ไม่เขียนข้อมูลใดๆ */
+   เข้าระบบด้วยการเลือกชื่อ + รหัสพนักงาน 6 หลัก (staff-auth.js) แล้วถาม lab_whoami / prod_whoami พร้อมกัน
+   แสดงการ์ดเฉพาะหน้าที่บัญชีนี้เข้าได้ — หน้า LAB/Production ที่เปิดในแท็บใหม่ใช้ session เดียวกัน ไม่ต้องเข้าใหม่ — หน้านี้ไม่เขียนข้อมูลใดๆ */
 (function(){
-  var sb = window.sb;
-  if (!sb) return;
+  var staff = window.pslStaff;
+  if (!staff) return;
+  var sb = staff.client;
   var BU = 'BU102';
-  var KEY_PORTAL = 'psl-entry-email', KEY_LAB = 'psl-lab-email', KEY_PROD = 'psl-prod-email';
   function $(id){ return document.getElementById(id); }
-  function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
 
   function showGate(msg){
-    $('ent-loading').hidden = true; $('ent-app').hidden = true; $('ent-gate').hidden = false;
-    $('ent-gate-error').textContent = msg || '';
-    var saved = load(KEY_PORTAL) || load(KEY_LAB) || load(KEY_PROD);
-    if (saved && !$('ent-gate-email').value) $('ent-gate-email').value = saved;
-    $('ent-gate-email').focus();
+    $('ent-loading').hidden = true; $('ent-app').hidden = true;
+    staff.mountGate($('ent-gate'), {title: 'เข้าสู่ Portal ผู้กรอกข้อมูล', team: null, bu: BU, message: msg,
+      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ระบบจะแสดงเฉพาะหน้าที่คุณเข้าได้',
+      onSignedIn: function(){ enter(); }});
   }
-  function check(rpc, email){
-    return sb.rpc(rpc, {p_email: email, p_bu: BU}).then(function(r){ return r.error ? null : r.data; }, function(){ return null; });
+  function check(rpc){
+    return sb.rpc(rpc, {p_bu: BU}).then(function(r){ return r.error ? null : r.data; }, function(){ return null; });
   }
-  function enter(email, silent){
-    $('ent-gate-btn').disabled = true;
-    return Promise.all([check('lab_check_email', email), check('prod_check_email', email)]).then(function(res){
-      $('ent-gate-btn').disabled = false;
+  function enter(){
+    return Promise.all([check('lab_whoami'), check('prod_whoami')]).then(function(res){
       var lab = res[0], prod = res[1];
-      if (!lab && !prod) {
-        if (silent) store(KEY_PORTAL, null);
-        showGate(silent ? '' : 'อีเมลนี้ยังไม่มีสิทธิ์เข้าหน้ากรอกข้อมูล — ติดต่อผู้ดูแลระบบ');
-        return;
-      }
-      var em = (lab || prod).email, name = (lab || prod).name;
-      store(KEY_PORTAL, em);
-      if (lab) store(KEY_LAB, em);
-      if (prod) store(KEY_PROD, em);
-      $('ent-who-name').textContent = name;
-      $('ent-who-email').textContent = name !== em ? '(' + em + ')' : '';
+      if (!lab && !prod) { showGate('บัญชีนี้ยังไม่มีสิทธิ์เข้าหน้ากรอกข้อมูล — ติดต่อผู้ดูแลระบบ'); return; }
+      $('ent-who-name').textContent = (lab || prod).name;
+      $('ent-who-email').textContent = '';
       render(lab, prod);
       $('ent-gate').hidden = true; $('ent-loading').hidden = true; $('ent-app').hidden = false;
     });
@@ -59,16 +46,7 @@
       'บันทึกข้อมูลได้', true);
     $('ent-cards').innerHTML = h;
   }
-  $('ent-gate').addEventListener('submit', function(ev){
-    ev.preventDefault();
-    var v = $('ent-gate-email').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('ent-gate-error').textContent = 'กรุณากรอกอีเมลให้ถูกต้อง'; return; }
-    enter(v, false);
-  });
-  $('ent-switch-btn').addEventListener('click', function(){
-    store(KEY_PORTAL, null); store(KEY_LAB, null); store(KEY_PROD, null);
-    $('ent-gate-email').value = ''; showGate('');
-  });
-  var saved = load(KEY_PORTAL) || load(KEY_LAB) || load(KEY_PROD);
-  if (saved) enter(saved, true); else showGate('');
+  $('ent-switch-btn').addEventListener('click', function(){ staff.signOut('manual'); });
+  staff.onSignedOut(function(reason){ showGate(staff.reasonText(reason)); });
+  staff.ready().then(function(s){ if (s) enter(); else if ($('ent-gate').hidden) showGate(''); });
 })();
