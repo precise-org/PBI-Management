@@ -2613,7 +2613,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `lab_staff.user_id`/`login_email` — เพิ่มแถว `lab_staff` แล้ว trigger สร้างบัญชี Auth ให้เองด้วย SQL (อีเมลล็อกอินสมมติ `staff-xxxxxxxx@labstaff.psl.invalid` ไม่เปิดอีเมลจริงให้คนนอกเห็น),
   รหัส = bcrypt ใน auth.users, Admin ตั้งรหัสที่ช่อง "รหัสพนักงาน (6 หลัก)" ในฟอร์มเจ้าหน้าที่ (RPC `admin_set_staff_pin`, audit ไม่เก็บตัวรหัส), บัญชีเจ้าหน้าที่ไม่ขึ้นในเมนู "ผู้ใช้" ของ Admin —
   **ช่วงทดสอบทุกคนรหัส 123456** (`DEFAULT_PIN` ใน `lab_staff_ensure_account`) — **ตอนเริ่มใช้จริง:** Admin ตั้งรหัสพนักงานรายคน แล้วเปลี่ยน `DEFAULT_PIN` เป็น null —
-  **`supabase/migrations/0021_require_login.sql` (ปิดช่องทางอีเมลอย่างเดียว) ต้องรันพร้อมกับตอน merge หน้าเว็บนี้ขึ้น `pages`** (ก่อนนั้นหน้าเว็บเดิมยังใช้อีเมลอย่างเดียวได้):
+  **ขึ้นเว็บจริงแล้ว 2026-10-20 (ผู้ใช้สั่ง "ขึ้นเว็บ") + `supabase/migrations/0021_require_login.sql` (ปิดช่องทางอีเมลอย่างเดียว) รันบน Supabase จริงแล้วหลัง push** (สำรองสิทธิ์/นิยามฟังก์ชันเดิมใน scratchpad `live-auth/before_0021.json`):
   `lab_resolve_email`/`prod_resolve_email`/`lab_viewer_name` เพิ่มเงื่อนไข `auth.uid()` = เจ้าของอีเมล (RPC เขียนทุกตัวยังรับ `p_email` แต่ส่งอีเมลคนอื่นไม่ผ่าน), RPC `lab_*`/`prod_*` ถอนสิทธิ์ anon
   (ยกเว้น `lab_login_list`) — ทดสอบใน transaction ที่ rollback กับฐานข้อมูลจริงแล้ว — ทดสอบหน้าเว็บด้วย Playwright กับข้อมูลจริง: รายชื่อ/รหัสผิด/รหัสถูก/แท็บใหม่/idle/ออกจากระบบ/มือถือ —
   **SQL ที่ส่งผ่าน Management API แปลงเป็น ASCII ด้วยสคริปต์ใน scratchpad `sqlascii.py`** (ข้อความไทย → `U&'…'`, `raise exception '…'` → `raise exception using message = U&'…'`, ตัดคอมเมนต์)
