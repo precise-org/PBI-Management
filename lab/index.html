@@ -187,9 +187,8 @@
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">สูตรอาหาร</h1>
-          <p class="lab-lot-meta">บันทึกการเตรียมอาหารแต่ละครั้ง และข้อมูลหลักของสูตรอาหารที่ใช้ตอนสร้าง Lot และย้ายขั้น</p>
+          <p class="lab-lot-meta">บันทึกการเตรียมอาหารแต่ละครั้ง (สารที่ใส่จริง) — รายการสูตรรวบรวมจากการเตรียม ว่ามีสูตรไหนบ้างและใช้กับขั้นไหน</p>
         </div>
-        <button type="button" class="btn btn-primary lab-head-btn" id="med-new-btn"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>สร้างสูตรใหม่</button>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="med-stats"></div>
 
@@ -210,7 +209,7 @@
           </div>
         </div>
         <div class="rr-panel-filters lab-prep-filters">
-          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="prep-q" placeholder="ค้นหาเลขที่ สูตร หรือผู้เตรียม" aria-label="ค้นหาการเตรียมอาหาร"></label>
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="prep-q" placeholder="ค้นหาเลขที่ สูตร สาร หรือผู้เตรียม" aria-label="ค้นหาการเตรียมอาหาร"></label>
           <select class="dept-focus-select psl-select" id="prep-f-medium" aria-label="สูตรอาหาร"></select>
           <select class="dept-focus-select psl-select" id="prep-f-status" aria-label="สถานะ"></select>
         </div>
@@ -229,24 +228,24 @@
         </div>
         <div class="rr-panel-filters lab-filters">
           <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="med-q" placeholder="ค้นหาชื่อสูตร รหัส หรือสารที่ใช้" aria-label="ค้นหาสูตรอาหาร"></label>
-          <div class="psl-multi" id="med-f-step" data-label="ขั้นที่เหมาะ"></div>
-          <div class="psl-multi" id="med-f-variety" data-label="สายพันธุ์ที่เหมาะ"></div>
-          <select class="dept-focus-select psl-select" id="med-f-status" aria-label="สถานะ"></select>
+          <div class="psl-multi" id="med-f-step" data-label="ขั้นที่ใช้"></div>
+          <div class="psl-multi" id="med-f-variety" data-label="สายพันธุ์ที่ใช้"></div>
+          <select class="dept-focus-select psl-select" id="med-f-status" aria-label="การเตรียม"></select>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-med-table">
-            <thead><tr><th class="lab-sortable" data-msort="name" tabindex="0">สูตรอาหาร<span class="lab-sort-ind" aria-hidden="true"></span></th><th>สารที่เติม</th><th class="num">pH</th><th class="num">ปริมาตร/ขวด</th><th>ขั้นที่เหมาะ</th><th>สายพันธุ์ที่เหมาะ</th><th class="num lab-sortable" data-msort="used" tabindex="0">ใช้กับ Lot<span class="lab-sort-ind" aria-hidden="true"></span></th><th>สถานะ</th></tr></thead>
+            <thead><tr><th class="lab-sortable" data-msort="name" tabindex="0">สูตรอาหาร<span class="lab-sort-ind" aria-hidden="true"></span></th><th>ส่วนประกอบ (ต่อลิตร)</th><th>การเตรียม</th><th>ใช้กับขั้น</th><th>ใช้กับสายพันธุ์</th><th class="num lab-sortable" data-msort="used" tabindex="0">ใช้กับ Lot<span class="lab-sort-ind" aria-hidden="true"></span></th></tr></thead>
             <tbody id="med-rows"></tbody>
           </table>
         </div>
-        <div class="rr-panel-foot"><span id="med-shown"></span><span>ใช้กับ Lot = จำนวน Lot ที่บันทึกสูตรนี้ (ตอนสร้าง Lot หรือย้ายขั้น)</span></div>
+        <div class="rr-panel-foot"><span id="med-shown"></span><span>สูตรเกิดจากการเตรียมอาหาร (แก้ไขที่หน้านี้ไม่ได้) · ใช้กับขั้น/สายพันธุ์/Lot = จากที่บันทึกตอนสร้าง Lot หรือย้ายขั้น</span></div>
       </section>
 
       <section class="rr-panel" id="med-tab-fit" hidden>
         <div class="rr-panel-head">
           <div>
-            <h2 class="rr-panel-title">สูตรไหนเหมาะกับสายพันธุ์อะไร ช่วงขั้นตอนใด</h2>
-            <p class="rr-panel-sub">ช่องสีฟ้า = ขั้นที่กำหนดว่าเหมาะ (จากหน้าสูตร) · ตัวเลข = ผลการใช้งานจริงจาก Lot ตามค่าที่เลือก — กดชื่อสูตรเพื่อดูรายละเอียด</p>
+            <h2 class="rr-panel-title">สูตรไหนใช้กับสายพันธุ์อะไร ช่วงขั้นตอนใด</h2>
+            <p class="rr-panel-sub">ตัวเลข = ผลการใช้งานจริงจาก Lot ตามค่าที่เลือก — กดชื่อสูตรเพื่อดูรายละเอียด</p>
           </div>
         </div>
         <div class="rr-panel-filters lab-med-fit-filters">
@@ -256,9 +255,7 @@
         </div>
         <div class="rr-panel-body"><div id="med-fit-body"></div></div>
         <div class="rr-panel-foot lab-med-legend">
-          <span><i class="lab-med-key is-fit"></i>กำหนดว่าเหมาะ</span>
           <span><i class="lab-med-key is-used"></i>มีการใช้จริง</span>
-          <span><i class="lab-med-key is-off"></i>ใช้จริงนอกขั้น/สายพันธุ์ที่กำหนด</span>
         </div>
       </section>
     </section>
@@ -284,7 +281,7 @@
           <div class="rr-panel-body" id="prep-use"></div>
         </section>
         <section class="rr-panel">
-          <div class="rr-panel-head"><div><h2 class="rr-panel-title">ปริมาณสารตามสูตร</h2>
+          <div class="rr-panel-head"><div><h2 class="rr-panel-title">สารที่ใส่</h2>
             <p class="rr-panel-sub" id="prep-weigh-sub"></p></div></div>
           <div class="rr-panel-body" id="prep-weigh"></div>
         </section>
@@ -299,19 +296,26 @@
           <h1 class="org-page-title" id="med-title"></h1>
           <p class="lab-lot-meta" id="med-meta"></p>
         </div>
-        <button type="button" class="btn lab-head-btn" id="med-edit-btn">แก้ไขสูตร</button>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="med-facts"></div>
       <div class="lab-med-grid">
         <section class="rr-panel">
-          <div class="rr-panel-head"><div class="lab-head-title"><h2 class="rr-panel-title">ส่วนประกอบของสูตร</h2><span class="rr-panel-chip" id="med-ing-chip"></span></div></div>
+          <div class="rr-panel-head"><div><div class="lab-head-title"><h2 class="rr-panel-title">ส่วนประกอบของสูตร (ต่อลิตร)</h2><span class="rr-panel-chip" id="med-ing-chip"></span></div>
+            <p class="rr-panel-sub">จากการเตรียมที่สร้างสูตรนี้ — ไม่รวมน้ำตาล/วุ้น (ดูในประวัติการเตรียม)</p></div></div>
           <div class="rr-panel-body" id="med-ing"></div>
         </section>
         <section class="rr-panel">
-          <div class="rr-panel-head"><h2 class="rr-panel-title">เหมาะกับ</h2></div>
+          <div class="rr-panel-head"><h2 class="rr-panel-title">ใช้กับ</h2></div>
           <div class="lab-med-fit" id="med-fit"></div>
         </section>
       </div>
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <div><div class="lab-head-title"><h2 class="rr-panel-title">ประวัติการเตรียม</h2><span class="rr-panel-chip" id="med-preps-chip"></span></div>
+            <p class="rr-panel-sub">ทุกครั้งที่เตรียมสูตรนี้ พร้อมสารที่ใส่จริง</p></div>
+        </div>
+        <div class="rr-panel-body" id="med-preps"></div>
+      </section>
       <section class="rr-panel rr-panel-gap">
         <div class="rr-panel-head">
           <div>
@@ -557,8 +561,18 @@
       <label class="adm-field lab-span">
         <span>สูตรอาหาร <i class="lab-req">*</i></span>
         <select class="dept-focus-select psl-select" id="pf-medium"></select>
-        <span class="hint">ยังไม่มีสูตรนี้ — เลือก "+ สร้างสูตรใหม่" ท้ายรายการ แล้วกลับมาบันทึกต่อได้ทันที</span>
+        <span class="hint">เลือกสูตรที่เคยเตรียม ระบบใส่สารจากครั้งล่าสุดให้ — ถ้าส่วนผสมต่างจากสูตรเดิมต้องบันทึกเป็นสูตรใหม่</span>
       </label>
+      <div class="lab-fieldset lab-span" id="pf-new" hidden>
+        <label class="adm-field">
+          <span>ชื่อสูตรใหม่ <i class="lab-req">*</i> <button type="button" class="adm-link lab-med-autoname" id="pf-autoname">ตั้งชื่อตามส่วนผสม</button></span>
+          <input type="text" id="pf-new-name" maxlength="160" placeholder="เช่น MS + 2.0 mg/L BA + 0.2 mg/L NAA" autocomplete="off">
+        </label>
+        <label class="adm-field">
+          <span>รหัสสูตร</span>
+          <input type="text" id="pf-code" maxlength="20" placeholder="เช่น M2, M28 (ไม่บังคับ)" autocomplete="off">
+        </label>
+      </div>
       <label class="adm-field">
         <span>วันที่เตรียม <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
         <input type="date" id="pf-date" required>
@@ -568,6 +582,24 @@
         <span>ปริมาตรที่เตรียม (ลิตร) <i class="lab-req">*</i></span>
         <input type="number" id="pf-volume" min="0" step="any" inputmode="decimal" placeholder="เช่น 2">
       </label>
+      <label class="adm-field">
+        <span>สูตรพื้นฐาน</span>
+        <input type="text" id="pf-base" list="pf-bases" maxlength="40" placeholder="เช่น MS" autocomplete="off">
+        <datalist id="pf-bases"><option value="MS"></option><option value="1/2MS"></option><option value="3/4MS"></option><option value="WPM"></option><option value="B5"></option></datalist>
+      </label>
+      <div class="adm-field lab-span" role="group" aria-labelledby="pf-ing-label">
+        <span id="pf-ing-label">สารที่ใส่ (ปริมาณที่ใส่จริงในการเตรียมครั้งนี้)</span>
+        <div class="lab-med-row lab-ster-head" aria-hidden="true"><span>ประเภท</span><span>สาร</span><span>ปริมาณ</span><span>หน่วย</span><span></span></div>
+        <div class="lab-loss-rows" id="pf-ing-rows"></div>
+        <button type="button" class="adm-link lab-add-cause" id="pf-ing-add">+ เพิ่มสาร</button>
+        <span class="hint" id="pf-ing-perl"></span>
+        <datalist id="pf-chems">
+          <option value="BA"></option><option value="NAA"></option><option value="KT"></option><option value="TDZ"></option><option value="2,4-D"></option>
+          <option value="IBA"></option><option value="IAA"></option><option value="GA3"></option><option value="Sucrose"></option><option value="Agar"></option>
+          <option value="Gelrite"></option><option value="Activated charcoal (AC)"></option><option value="Myo-inositol"></option><option value="Coconut water"></option>
+        </datalist>
+      </div>
+      <div class="lab-span lab-prep-match" id="pf-match" role="status"></div>
       <div class="adm-field" role="group" aria-label="ขนาดขวด">
         <span>ขนาดขวด <i class="lab-req">*</i></span>
         <div class="lab-seg" id="pf-size" data-seg></div>
@@ -593,86 +625,9 @@
         <span>หมายเหตุ</span>
         <input type="text" id="pf-note" maxlength="500" autocomplete="off">
       </label>
-      <div class="adm-field lab-span">
-        <span>ปริมาณสารที่ต้องชั่ง</span>
-        <div id="pf-weigh"></div>
-      </div>
       <div class="adm-error lab-span" id="pf-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="pf-save">บันทึก</button></div>
-  </div>
-</div>
-
-<!-- Modal: สร้าง / แก้ไขสูตรอาหาร (RPC lab_save_medium — migration 0018) -->
-<div class="modal-overlay" id="lab-med-modal" hidden>
-  <div class="modal-panel lab-med-panel" role="dialog" aria-modal="true" aria-labelledby="lab-med-title">
-    <div class="modal-head lab-modal-head">
-      <h3 id="lab-med-title">สร้างสูตรอาหารใหม่</h3>
-      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
-    </div>
-    <form class="lab-form-grid" id="lab-med-form" novalidate>
-      <label class="adm-field lab-span">
-        <span>ชื่อสูตร <i class="lab-req">*</i> <button type="button" class="adm-link lab-med-autoname" id="mf-autoname">ตั้งชื่อตามส่วนประกอบ</button></span>
-        <input type="text" id="mf-name" maxlength="160" placeholder="เช่น MS + 2.0 mg/L BA + 0.2 mg/L NAA" autocomplete="off">
-        <span class="hint">ชื่อนี้คือตัวเลือกในหน้าการเพาะพันธุ์ — แก้ชื่อภายหลังได้ ระบบเปลี่ยนชื่อในประวัติ Lot ให้ตามด้วย</span>
-      </label>
-      <label class="adm-field">
-        <span>รหัสสูตร</span>
-        <input type="text" id="mf-code" maxlength="20" placeholder="เช่น M2, M28" autocomplete="off">
-        <span class="hint">รหัสที่ใช้ในผังกระบวนการ (ไม่บังคับ)</span>
-      </label>
-      <label class="adm-field">
-        <span>สูตรพื้นฐาน</span>
-        <input type="text" id="mf-base" list="mf-bases" maxlength="40" placeholder="เช่น MS" autocomplete="off">
-        <datalist id="mf-bases"><option value="MS"></option><option value="1/2MS"></option><option value="3/4MS"></option><option value="WPM"></option><option value="B5"></option></datalist>
-      </label>
-      <div class="lab-fieldset lab-span">
-        <label class="adm-field">
-          <span>ค่า pH</span>
-          <input type="number" id="mf-ph" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.8">
-        </label>
-        <label class="adm-field">
-          <span>ปริมาตรอาหารต่อขวด (มล.)</span>
-          <input type="number" id="mf-fill" min="0" step="any" inputmode="decimal" placeholder="เช่น 25">
-          <span class="hint">ค่าตั้งต้นตอนบันทึกการเตรียมอาหาร</span>
-        </label>
-      </div>
-      <div class="adm-field lab-span" role="group" aria-labelledby="mf-ing-label">
-        <span id="mf-ing-label">สารที่เติม</span>
-        <div class="lab-med-row lab-ster-head" aria-hidden="true"><span>ประเภท</span><span>สาร</span><span>ปริมาณ</span><span>หน่วย</span><span></span></div>
-        <div class="lab-loss-rows" id="mf-ing-rows"></div>
-        <button type="button" class="adm-link lab-add-cause" id="mf-ing-add">+ เพิ่มสาร</button>
-        <span class="hint">ใส่ความเข้มข้นต่อลิตร (mg/L, g/L, mL/L) — ตอนบันทึกการเตรียมอาหาร ระบบคำนวณปริมาณที่ต้องชั่งตามปริมาตรที่เตรียมจริงให้</span>
-        <datalist id="mf-chems">
-          <option value="BA"></option><option value="NAA"></option><option value="KT"></option><option value="TDZ"></option><option value="2,4-D"></option>
-          <option value="IBA"></option><option value="IAA"></option><option value="GA3"></option><option value="Sucrose"></option><option value="Agar"></option>
-          <option value="Gelrite"></option><option value="Activated charcoal (AC)"></option><option value="Myo-inositol"></option><option value="Coconut water"></option>
-        </datalist>
-      </div>
-      <div class="adm-field lab-span" role="group" aria-labelledby="mf-steps-label">
-        <span id="mf-steps-label">ขั้นที่เหมาะ</span>
-        <div class="lab-seg lab-med-chips" id="mf-steps"></div>
-      </div>
-      <div class="adm-field lab-span" role="group" aria-labelledby="mf-vars-label">
-        <span id="mf-vars-label">สายพันธุ์ที่เหมาะ</span>
-        <div class="lab-seg lab-med-chips" id="mf-vars"></div>
-        <span class="hint">เลือก "ทุกสายพันธุ์" ถ้าใช้ได้กับทุกสายพันธุ์ — สูตรที่ตรงสายพันธุ์+ขั้นจะขึ้นเป็น "แนะนำ" ตอนสร้าง Lot / ย้ายขั้น</span>
-      </div>
-      <label class="adm-field lab-span">
-        <span>หมายเหตุ</span>
-        <input type="text" id="mf-note" maxlength="300" placeholder="เช่น ใช้ช่วงแตกยอด, ระวังยอดฉ่ำน้ำ" autocomplete="off">
-      </label>
-      <div class="adm-field" role="group" aria-labelledby="mf-active-label">
-        <span id="mf-active-label">สถานะ</span>
-        <div class="lab-seg" id="mf-active">
-          <button type="button" class="btn btn-primary" data-active="1" aria-pressed="true">ใช้งาน</button>
-          <button type="button" class="btn" data-active="0" aria-pressed="false">ปิดใช้งาน</button>
-        </div>
-        <span class="hint">ปิดใช้งาน = ไม่ขึ้นเป็นตัวเลือกใน Lot ใหม่ แต่ประวัติเดิมยังอยู่</span>
-      </div>
-      <div class="adm-error lab-span" id="mf-error" role="alert"></div>
-    </form>
-    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="mf-save">บันทึกสูตร</button></div>
   </div>
 </div>
 

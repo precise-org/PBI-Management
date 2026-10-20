@@ -2049,15 +2049,11 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .lab-med-matrix .lab-med-matrix-name{position:sticky; left:0; background:var(--surface); padding-left:22px; min-width:260px; text-align:left; z-index:1;}
 .lab-med-matrix thead .lab-med-matrix-name{background:inherit;}
 .lab-med-cell{text-align:center !important; font-weight:600; color:var(--ink); border-left:1px solid var(--line); min-width:52px;}
-.lab-med-cell.is-fit{background:var(--brand-soft);}
-.lab-med-cell.is-off{box-shadow:inset 0 0 0 2px #F4C46B;}
 .lab-med-legend{gap:18px; justify-content:flex-start; flex-wrap:wrap;}
 .lab-med-legend span{display:inline-flex; align-items:center; gap:6px;}
 .lab-med-key{display:inline-block; width:14px; height:14px; border-radius:3px; border:1px solid var(--line);}
-.lab-med-key.is-fit{background:var(--brand-soft); border-color:var(--brand-soft);}
 .lab-med-key.is-used{background:var(--surface); position:relative;}
 .lab-med-key.is-used::after{content:'3'; position:absolute; inset:0; font-size:10px; font-weight:700; line-height:12px; text-align:center; color:var(--ink);}
-.lab-med-key.is-off{box-shadow:inset 0 0 0 2px #F4C46B; border-color:transparent;}
 /* รายละเอียดสูตร */
 .lab-med-grid{display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:22px; margin-top:22px; align-items:start;}
 @media (max-width:900px){ .lab-med-grid{grid-template-columns:1fr;} }
@@ -2069,6 +2065,9 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .lab-med-step{min-width:38px; text-align:center; font-size:12.5px; font-weight:600; padding:5px 8px; border-radius:6px; border:1px solid var(--line); color:var(--ink-soft); background:var(--surface);}
 .lab-med-step.is-on{background:var(--brand); border-color:var(--brand); color:#fff;}
 .lab-med-use{min-width:980px;}
+.lab-med-preps{min-width:860px;}
+.lab-prep-match{display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:var(--ink);}
+.lab-prep-match:empty{display:none;}
 /* Modal สูตร */
 .modal-panel.lab-med-panel{width:min(880px, 100%);}
 .lab-med-nums{grid-template-columns:repeat(3, minmax(0, 1fr));}

@@ -982,21 +982,25 @@
   }
   function prepOf(sel){ return sel.value && sel._preps ? sel._preps[sel.value] : null; }
 
-  // ตัวเลือกสูตรอาหาร: "แนะนำ" = สูตรที่หน้าสูตรอาหารกำหนดว่าเหมาะกับสายพันธุ์ + ขั้นนี้ ขึ้นก่อน แล้วต่อด้วยสูตรอื่นที่ใช้งานอยู่
-  // สูตรที่ปิดใช้งานไม่แสดง (ยกเว้นเป็นค่าที่เลือกอยู่เดิม)
-  function mediumFits(m, variety, step){
-    var vs = m.fit_varieties || [], ss = m.fit_steps || [];
-    return !!step && ss.indexOf(step) >= 0 && (vs.indexOf('*') >= 0 || (!!variety && vs.indexOf(variety) >= 0));
+  // ตัวเลือกสูตรอาหาร: "เคยใช้" = สูตรที่บันทึกกับสายพันธุ์ + ขั้นนี้มาก่อน (จากตำแหน่งขวดของทุก Lot) ขึ้นก่อน แล้วต่อด้วยสูตรอื่น
+  // ต่อท้ายจำนวนขวดอาหารที่เตรียมไว้และยังเหลือ — สูตรที่ปิดใช้งานไม่แสดง (ยกเว้นเป็นค่าที่เลือกอยู่เดิม)
+  function mediumUsedFor(name, variety, step){
+    if (!variety || !step) return false;
+    return LOTS.some(function(x){
+      return x.lot.variety_code === variety && x.positions.some(function(p){ return p.medium === name && p.step === step; });
+    });
   }
   function mediumOptions(variety, step, keep){
     var list = (D.media || []).filter(function(m){ return m.active !== false || m.name === keep; })
       .sort(function(a, b){ return a.name.localeCompare(b.name, 'en', {numeric: true}); });
-    var rec = list.filter(function(m){ return mediumFits(m, variety, step); });
+    var P = prepInfo(), stock = {};
+    Object.keys(P).forEach(function(k){ var x = P[k]; if (x.left > 0) stock[x.prep.medium] = (stock[x.prep.medium] || 0) + x.left; });
+    var rec = list.filter(function(m){ return mediumUsedFor(m.name, variety, step); });
     var rest = list.filter(function(m){ return rec.indexOf(m) < 0; });
-    function o(m){ return opt(m.name, m.name + (m.ph != null ? ' · pH ' + m.ph : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
+    function o(m){ return opt(m.name, m.name + (stock[m.name] ? ' · เตรียมไว้ ' + n(stock[m.name]) + ' ขวด' : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
     var vName = variety ? varietyName(variety) : '';
     return opt('', '— ไม่ระบุ —', !keep) +
-      (rec.length ? '<optgroup label="แนะนำ' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(o).join('') + '</optgroup>' +
+      (rec.length ? '<optgroup label="เคยใช้' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(o).join('') + '</optgroup>' +
         '<optgroup label="สูตรอื่น">' + rest.map(o).join('') + '</optgroup>' : rest.map(o).join(''));
   }
   function syncNewMedium(){ var el = $('ln-medium'); el.innerHTML = mediumOptions($('ln-variety').value, $('ln-step').value, el.value); syncNewPrep(); }
@@ -1101,7 +1105,7 @@
   window.pslLab = {
     data: function(){ return D; }, lots: function(){ return LOTS; }, me: function(){ return me; }, reload: function(){ return loadData(); },
     BU: BU, STEPS: STEPS, stepName: stepName, stepLabel: stepLabel, stepTitle: stepTitle, varietyName: varietyName, varietyOf: varietyOf,
-    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumFits: mediumFits,
+    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumUsedFor: mediumUsedFor,
     today: today, intOf: intOf, dateField: dateField, segInit: segInit, segSet: segSet, prepInfo: prepInfo, stepLabelRaw: stepLabel
   };
 
