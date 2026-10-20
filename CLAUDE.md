@@ -2665,7 +2665,9 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ลิงก์ "เข้าด้วยบัญชีผู้ใช้อื่น →"; หน้าใส่รหัสแสดงแถวของคนที่เลือก — หัวข้อของ LAB = "เข้าสู่ระบบจัดการห้องทดลอง" — **ตำแหน่ง** = คอลัมน์ใหม่ `lab_staff.position`
   (`supabase/migrations/0023_staff_position.sql`, **รันบน Supabase จริงแล้ว**: `admin_set_staff_position`, `lab_login_list` คืน name/position/teams/login_email, `lab_whoami`/`prod_whoami` คืน position/staff/teams)
   — Admin กรอกช่อง "ตำแหน่ง" ในฟอร์มเจ้าหน้าที่; ว่าง = แสดงชื่อทีม ("เจ้าหน้าที่ห้องทดลอง"/"เจ้าหน้าที่ Production", `pslStaff.positionOf`) — บัญชีผู้ใช้เว็บ = "บัญชีผู้ใช้", ผู้ดูต่อท้าย "· ดูอย่างเดียว"
-  — /production/ และ /entry/ ยังไม่มี Header/เมนูซ้าย (ได้แค่การ์ด login แบบใหม่)
+  — **/production/ มี Header + เมนูซ้ายแบบเดียวกันแล้ว (2026-10-20, ผู้ใช้สั่ง):** markup/class ชุดเดียวกับ /lab/ (`.app-shell.lab-shell`, id ขึ้นต้น `pd-`: `#pd-user`/`#pd-user-menu`/
+  `#pd-switch-btn`/`#pd-sidebar`/`#pd-hamburger`, `setShell()` ใน production.js) — เมนูซ้ายมีรายการเดียว "ภาพรวม Production" (หน้ารายละเอียด Batch ยังอยู่ใต้รายการนี้),
+  บรรทัด "ผู้บันทึก: …" ใต้หัวหน้าถูกแทนด้วยชิปผู้ใช้ (ตำแหน่งจาก `prod_whoami`) — /entry/ ยังไม่มี Header/เมนูซ้าย
 - **⚠️ ช่วงทดสอบ (Version Test) — ข้อมูลที่กรอกผ่านเว็บตอนนี้เป็นข้อมูลทดสอบ (2026-10-14, ผู้ใช้สั่ง "ขอให้ข้อมูลตอนนี้เป็น Version Test ไปก่อน จนกว่าจะเริ่มใช้งานจริง"
   + เลือก "ป้ายทดสอบ + ล้างตอนใช้จริง" และ "เก็บไว้ ล้างเฉพาะที่กรอกช่วงทดสอบ"):** หน้า `/lab/`, `/production/`, `/entry/` แสดงป้าย
   "เวอร์ชันทดสอบ — ข้อมูลนี้จะถูกล้างเมื่อเริ่มใช้งานจริง" บนสุดของ `.lab-main` (ขึ้นทั้งตอนด่านอีเมลและในแอป) — ป้ายสร้างโดย **`test-mode.js`** (root, โหลดก่อน

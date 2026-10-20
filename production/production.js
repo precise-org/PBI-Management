@@ -74,8 +74,29 @@
   function tissueOf(lotId){ var l = lotOf(lotId); return l ? l.tissue_type : ''; }
 
   // ---------- เข้าระบบ ----------
+  // header/เมนูซ้ายโชว์เฉพาะตอนเข้าระบบแล้ว (แบบเดียวกับหน้า LAB)
+  function setShell(on){
+    $('pd-user').hidden = !on; $('pd-sidebar').hidden = !on; $('pd-hamburger').hidden = !on;
+    closeUserMenu(); closeNav();
+  }
+  function closeUserMenu(){ $('pd-user-menu').hidden = true; $('pd-user-btn').setAttribute('aria-expanded', 'false'); }
+  function closeNav(){ $('pd-sidebar').classList.remove('is-open'); $('pd-hamburger').setAttribute('aria-expanded', 'false'); }
+  $('pd-user-btn').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    var open = $('pd-user-menu').hidden;
+    $('pd-user-menu').hidden = !open; $('pd-user-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('pd-hamburger').addEventListener('click', function(){
+    var open = !$('pd-sidebar').classList.contains('is-open');
+    $('pd-sidebar').classList.toggle('is-open', open); $('pd-hamburger').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('pd-sidebar').addEventListener('click', function(ev){ if (ev.target.closest('a')) closeNav(); });
+  document.addEventListener('click', function(ev){ if (!$('pd-user').contains(ev.target)) closeUserMenu(); });
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { closeUserMenu(); closeNav(); } });
+
   function showGate(msg){
     me = null;
+    setShell(false);
     $('pd-loading').hidden = true; $('pd-app').hidden = true;
     staff.mountGate($('pd-gate'), {title: 'เข้าหน้ากรอกข้อมูล Production', team: 'prod', bu: BU, message: msg,
       intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
@@ -85,8 +106,10 @@
     return sb.rpc('prod_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
       me = {email: r.data.email, name: r.data.name};
-      $('pd-who-name').textContent = me.name;
-      $('pd-who-email').textContent = '';
+      // บรรทัดล่างของชิปผู้ใช้ = ตำแหน่งที่ Admin กรอก (ไม่กรอก = ชื่อทีม / บัญชีผู้ใช้)
+      $('pd-who-name').textContent = me.name; $('pd-who-pos').textContent = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
+      $('pd-menu-name').textContent = me.name; $('pd-menu-sub').textContent = me.email;
+      setShell(true);
       $('pd-gate').hidden = true; $('pd-loading').hidden = true; $('pd-app').hidden = false;
       return loadData();
     }).catch(function(e){ showGate(errText(e)); });

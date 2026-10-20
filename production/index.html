@@ -14,8 +14,34 @@
 <body class="lab-page">
 <!-- หน้ากรอกข้อมูล Production (BU102) — ลิงก์แยก /production/ ยืนยันตัวด้วยอีเมลอย่างเดียวแบบเดียวกับ /lab/
      ตรวจรับใบส่งมอบจาก R&D เข้าเป็น Batch / ตีกลับทั้งใบ — เขียนผ่าน RPC prod_* ใน supabase/migrations/0013_production_receive.sql เท่านั้น
-     ใช้ component เดียวกับหน้า LAB (stat-tile/rr-panel/rr-data-table/rev-table/mini-tab/modal) -->
-<main class="lab-main">
+     ใช้ component เดียวกับหน้า LAB (stat-tile/rr-panel/rr-data-table/rev-table/mini-tab/modal)
+     Header + เมนูซ้ายใช้ markup/class เดียวกับ ../lab/index.html (session ของ staff-auth.js ไม่ใช่บัญชีเว็บหลัก จึงไม่ใช้ app-header.js) -->
+<div class="app-shell lab-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="pd-hamburger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="pd-sidebar" hidden><span></span><span></span><span></span></button>
+      <span class="app-logo"><span class="app-logo-text">Precise Bamboo Bioindustries</span></span>
+    </div>
+    <div class="app-header-right">
+      <div class="app-user" id="pd-user" hidden>
+        <button type="button" class="app-user-btn" id="pd-user-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="app-user-avatar"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.2 16.2c.9-2.8 3.1-4.2 5.8-4.2s4.9 1.4 5.8 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="app-user-text"><b class="app-user-name" id="pd-who-name"></b><span class="app-user-pos" id="pd-who-pos"></span></span>
+          <span class="app-user-caret"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="app-user-menu" id="pd-user-menu" role="menu" hidden>
+          <div class="app-user-menu-head"><b id="pd-menu-name"></b><span id="pd-menu-sub"></span></div>
+          <button type="button" role="menuitem" data-act="logout" id="pd-switch-btn">ออกจากระบบ</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar" id="pd-sidebar" aria-label="เมนูหน้ากรอกข้อมูล Production" hidden>
+      <span class="app-nav-label">Navigation</span>
+      <a class="app-nav-item is-active" href="#" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>ภาพรวม Production</span></a>
+    </nav>
+<main class="app-main lab-main">
 
   <!-- เข้าระบบ -->
   <div class="adm-card adm-gate" id="pd-loading"><p>กำลังโหลด…</p></div>
@@ -28,7 +54,6 @@
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">ภาพรวม Production</h1>
-          <p class="lab-who">ผู้บันทึก: <b id="pd-who-name"></b> <span id="pd-who-email"></span> · <button type="button" class="adm-link" id="pd-switch-btn">ออกจากระบบ</button></p>
         </div>
       </header>
 
@@ -108,6 +133,8 @@
     </section>
   </div>
 </main>
+  </div>
+</div>
 
 <!-- Modal: รับเข้าเป็น Batch -->
 <div class="modal-overlay" id="pd-recv-modal" hidden>
