@@ -2,15 +2,12 @@
    - หน้า login: เลือกชื่อเจ้าหน้าที่จากรายชื่อ (RPC lab_login_list) → ใส่รหัสพนักงาน 6 หลัก (Admin ตั้งให้ในหน้า Admin)
      บัญชีผู้ใช้อื่น (Admin/ผู้จัดการที่มีสิทธิ์ LAB) เข้าได้ทาง "เข้าด้วยบัญชีผู้ใช้" (อีเมล + รหัสผ่าน)
    - session ของหน้ากรอกข้อมูลแยกจากหน้าเว็บหลัก (storageKey ของตัวเอง) — เปิด LAB/Production จาก Portal ในแท็บใหม่ไม่ต้องเข้าใหม่
-   - ออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน IDLE_MIN นาที (นับข้ามแท็บ — เวลาใช้งานล่าสุดเก็บใน localStorage)
+   - อยู่ในระบบค้างไว้จนกว่าจะกด "ออกจากระบบ" เอง (ผู้ใช้สั่ง 2026-10-20 — เลิกออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน)
    ต้องโหลดหลัง supabase-client.js (ใช้ URL/anon key จาก window.sb) และก่อนสคริปต์ของหน้า
    ตัวตนฝั่งฐานข้อมูลมาจาก session เท่านั้น (migration 0020/0021) — RPC lab_whoami / prod_whoami บอกว่าเป็นใคร มีสิทธิ์อะไร */
 (function(){
   var base = window.sb;
   if (!base || !window.supabase) return;
-  var IDLE_MIN = 5;
-  var IDLE_MS = IDLE_MIN * 60 * 1000;
-  var LAST_KEY = 'psl-staff-last';
   var client = window.supabase.createClient(base.supabaseUrl, base.supabaseKey, {
     auth: {storageKey: 'psl-staff-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}
   });
@@ -19,9 +16,6 @@
   var nextReason = null;
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
-  function getLast(){ try { return +localStorage.getItem(LAST_KEY) || 0; } catch (e) { return 0; } }
-  function touch(){ try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {} }
-  function expired(){ return Date.now() - getLast() > IDLE_MS; }
 
   function signOut(reason){
     nextReason = reason || 'manual';
@@ -36,21 +30,12 @@
     }
   });
 
-  // นับการใช้งาน (กดจอ/พิมพ์/เลื่อน) — เขียนทุก 10 วินาทีพอ
-  var lastWrite = 0;
-  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function(ev){
-    document.addEventListener(ev, function(){
-      if (!session) return;
-      var t = Date.now(); if (t - lastWrite > 10000) { lastWrite = t; touch(); }
-    }, {passive: true, capture: true});
-  });
-  setInterval(function(){ if (session && expired()) signOut('idle'); }, 15000);
+  // เวลาใช้งานล่าสุดของระบบออกอัตโนมัติเดิม — ไม่ใช้แล้ว
+  try { localStorage.removeItem('psl-staff-last'); } catch (e) {}
 
   function ready(){
     return client.auth.getSession().then(function(r){
       session = (r && r.data && r.data.session) || null;
-      if (session && expired()) return signOut('idle').then(function(){ return null; });
-      if (session) touch();
       return session;
     }, function(){ return null; });
   }
@@ -66,7 +51,7 @@
   function signIn(email, secret){
     return client.auth.signInWithPassword({email: email, password: secret}).then(function(r){
       if (r.error) throw r.error;
-      session = r.data.session; touch(); lastWrite = Date.now();
+      session = r.data.session;
       return session;
     });
   }
@@ -170,12 +155,11 @@
 
   window.pslStaff = {
     client: client,
-    IDLE_MIN: IDLE_MIN,
     ready: ready,
     mountGate: mountGate,
     signOut: signOut,
     onSignedOut: function(fn){ outFns.push(fn); },
     positionOf: posOf,
-    reasonText: function(r){ return r === 'idle' ? 'ออกจากระบบอัตโนมัติ เพราะไม่มีการใช้งาน ' + IDLE_MIN + ' นาที' : ''; }
+    reasonText: function(){ return ''; }
   };
 })();

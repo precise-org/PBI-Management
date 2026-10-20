@@ -2620,7 +2620,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `/entry/`, `/lab/`, `/production/` ใช้ **`entry/staff-auth.js`** ตัวเดียว (`window.pslStaff`): หน้า login = ปุ่มชื่อเจ้าหน้าที่ (RPC `lab_login_list`, ทีมตามหน้า; Portal = ทุกทีม)
   → ช่องรหัส 6 หลัก (ครบ 6 ตัวส่งเอง) → `signInWithPassword` — ลิงก์ "เข้าด้วยบัญชีผู้ใช้ (อีเมล + รหัสผ่าน)" สำหรับ Admin/ผู้มีสิทธิ์ตาม Role —
   client แยกจากเว็บหลัก (`storageKey: 'psl-staff-auth'`, ไม่แก้ supabase-client.js; อ่าน URL/key จาก `window.sb`) จึงเปิด LAB/Production จาก Portal ในแท็บใหม่ได้ไม่ต้องเข้าใหม่ —
-  **ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 5 นาที** (`IDLE_MIN`, เวลาใช้งานล่าสุดใน localStorage `psl-staff-last` นับข้ามแท็บ; ออกจากแท็บหนึ่ง = ทุกแท็บกลับหน้า login), ปุ่ม "ออกจากระบบ" แทน "เปลี่ยนอีเมล" —
+  **อยู่ในระบบค้างไว้จนกว่าจะกด "ออกจากระบบ" เอง** (ผู้ใช้สั่ง 2026-10-20 — เดิมออกอัตโนมัติเมื่อไม่ใช้งาน 5 นาที, ลบแล้ว; ออกจากแท็บหนึ่ง = ทุกแท็บกลับหน้า login), ปุ่ม "ออกจากระบบ" แทน "เปลี่ยนอีเมล" —
   ชื่อ/สิทธิ์มาจาก RPC `lab_whoami`/`prod_whoami` (อ่านจาก session) — **บัญชีของเจ้าหน้าที่** (`supabase/migrations/0020_staff_accounts.sql`, **รันบน Supabase จริงแล้ว**, สำรองใน scratchpad `live-auth/`):
   `lab_staff.user_id`/`login_email` — เพิ่มแถว `lab_staff` แล้ว trigger สร้างบัญชี Auth ให้เองด้วย SQL (อีเมลล็อกอินสมมติ `staff-xxxxxxxx@labstaff.psl.invalid` ไม่เปิดอีเมลจริงให้คนนอกเห็น),
   รหัส = bcrypt ใน auth.users, Admin ตั้งรหัสที่ช่อง "รหัสพนักงาน (6 หลัก)" ในฟอร์มเจ้าหน้าที่ (RPC `admin_set_staff_pin`, audit ไม่เก็บตัวรหัส), บัญชีเจ้าหน้าที่ไม่ขึ้นในเมนู "ผู้ใช้" ของ Admin —
