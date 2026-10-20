@@ -296,6 +296,9 @@
           <h1 class="org-page-title" id="med-title"></h1>
           <p class="lab-lot-meta" id="med-meta"></p>
         </div>
+        <div class="lab-head-actions">
+          <button type="button" class="btn lab-head-btn" id="med-del-btn" hidden>ลบสูตร (Admin)</button>
+        </div>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="med-facts"></div>
       <div class="lab-med-grid">
@@ -547,6 +550,24 @@
       <div class="adm-error lab-span" id="cl-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="cl-save">ปิด Lot</button></div>
+  </div>
+</div>
+
+<!-- Modal: Admin ลบสูตรอาหาร (RPC admin_delete_medium — migration 0026) -->
+<div class="modal-overlay" id="lab-meddel-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-meddel-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-meddel-title">ลบสูตรอาหาร</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-meddel-form" novalidate>
+      <p class="lab-span" id="md-intro"></p>
+      <label class="adm-field lab-span"><span>เหตุผลที่ลบ <em class="req">*</em></span>
+        <textarea id="md-reason" rows="3" maxlength="500" placeholder="เช่น สร้างผิดพลาด / สูตรซ้ำซ้อน / ข้อมูลทดสอบ"></textarea></label>
+      <p class="lab-span lab-med-muted">เหตุผลและข้อมูลสูตรที่ลบจะถูกเก็บในประวัติการแก้ไข (หน้า Admin) — ลบสูตรที่มีการเตรียมอาหาร/Lot/ย้ายขั้นอ้างถึงไม่ได้</p>
+      <div class="adm-error lab-span" id="md-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="md-save">ลบสูตร</button></div>
   </div>
 </div>
 

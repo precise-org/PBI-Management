@@ -24,6 +24,7 @@
   function byName(name){ return media().filter(function(m){ return m.name === name; })[0] || null; }
   function link(name){ return '#media/' + encodeURIComponent(name); }
   function canWrite(){ var me = L.me(); return !!(me && me.canWrite); }
+  var CURM = null; // ชื่อสูตรที่กำลังเปิดหน้ารายละเอียด (ปุ่มลบสูตรของ Admin)
   function rpc(name, args){ return (window.pslStaff ? window.pslStaff.client : window.sb).rpc(name, args); }
   function ingText(i){ return esc(i.name) + ' ' + esc(num(i.amount)) + ' ' + esc(i.unit || ''); }
   function muted(t){ return '<span class="lab-med-muted">' + t + '</span>'; }
@@ -42,12 +43,18 @@
 
   // ---------- เทียบส่วนผสม (ต้องตรงกับ lab_media_norm / lab_media_same ใน migration 0025) ----------
   // ความเข้มข้นต่อลิตร → {ชื่อ|มิติ: ค่า} ไม่รวมน้ำตาล/วุ้น
+  // ชื่อสารเดียวกันที่เขียนต่างกัน (ถ่านกัมมันต์) นับเป็นตัวเดียว — ต้องตรงกับ lab_media_key ใน 0026
+  var CHARCOAL = ['ac', 'charcoal', 'activatedcharcoal', 'activatedcharcoal(ac)', 'activatedcarbon', 'ถ่านกัมมันต์', 'ผงถ่านกัมมันต์'];
+  function nameKey(s){
+    var k = String(s || '').replace(/\s+/g, '').toLowerCase();
+    return CHARCOAL.indexOf(k) >= 0 ? 'activatedcharcoal' : k;
+  }
   function normPerL(ings){
     var o = {};
     (ings || []).forEach(function(i){
       if (isSugarGel(i) || !(+i.amount >= 0) || !TO_ACTUAL[i.unit]) return;
       var dim = i.unit === 'mL/L' ? 'mL' : 'g', v = +i.amount * (i.unit === 'mg/L' ? 0.001 : i.unit === '%' ? 10 : 1);
-      var k = String(i.name || '').replace(/\s+/g, '').toLowerCase() + '|' + dim;
+      var k = nameKey(i.name) + '|' + dim;
       o[k] = (o[k] || 0) + v;
     });
     return o;
@@ -251,11 +258,13 @@
   // ---------- รายละเอียดสูตร (ดูอย่างเดียว) ----------
   function renderDetail(name){
     var m = byName(name);
+    CURM = null; $('med-del-btn').hidden = true;
     if (!m) {
       $('med-title').textContent = 'ไม่พบสูตรอาหาร'; $('med-meta').textContent = name;
       ['med-facts', 'med-ing', 'med-fit', 'med-preps', 'med-use'].forEach(function(id){ $(id).innerHTML = ''; });
       return;
     }
+    CURM = m.name; $('med-del-btn').hidden = !L.me().isAdmin;
     var list = prepsOf(m.name), P = L.prepInfo(), first = list[list.length - 1];
     var lastPh = list.filter(function(r){ return r.ph != null; })[0], lastFill = list.filter(function(r){ return r.fill_ml != null; })[0];
     var left = list.reduce(function(t, r){ return t + Math.max(0, (P[r.prep_id] || {}).left || 0); }, 0);
@@ -413,6 +422,24 @@
           '</td><td class="num">' + esc(num(i.amount / r.volume_l)) + ' ' + esc(i.unit) + '/L</td></tr>';
       }).join('') : (r.base ? '' : '<tr><td colspan="3"><div class="adm-empty">ไม่ได้บันทึกสารที่ใส่</div></td></tr>')) + '</tbody></table>';
   }
+  // ---------- Admin ลบสูตร (ต้องระบุเหตุผล เก็บใน audit_log) ----------
+  var dm = $('lab-meddel-modal');
+  L.bindModal(dm);
+  $('med-del-btn').addEventListener('click', function(){
+    if (!CURM) return;
+    $('md-intro').innerHTML = 'ลบสูตร <b>' + esc(CURM) + '</b> ออกจากรายการสูตรอาหาร';
+    $('md-reason').value = ''; $('md-error').textContent = ''; dm.hidden = false; $('md-reason').focus();
+  });
+  $('md-save').addEventListener('click', function(){
+    var reason = $('md-reason').value.trim(), btn = $('md-save');
+    if (!reason) { $('md-error').textContent = 'กรุณาระบุเหตุผลที่ลบสูตร'; $('md-reason').focus(); return; }
+    btn.disabled = true;
+    rpc('admin_delete_medium', {p_name: CURM, p_reason: reason}).then(function(r){
+      if (r.error) throw r.error;
+      dm.hidden = true; L.toast('ลบสูตรแล้ว — เก็บเหตุผลในประวัติการแก้ไข');
+      return L.reload().then(function(){ location.hash = '#media'; });
+    }).catch(function(e){ $('md-error').textContent = L.errText(e); }).then(function(){ btn.disabled = false; });
+  });
   $('prep-edit-btn').addEventListener('click', function(){ if (CURP) openPrep(CURP); });
   $('prep-del-btn').addEventListener('click', function(){
     if (!CURP || !confirm('ลบรายการเตรียมอาหาร ' + CURP.prep.prep_id + '?')) return;

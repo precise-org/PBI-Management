@@ -102,7 +102,7 @@
   function enter(){
     return sb.rpc('lab_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
-      me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false};
+      me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false, isAdmin: r.data.is_admin === true};
       // บรรทัดล่างของชิปผู้ใช้ = ตำแหน่งที่ Admin กรอก (ไม่กรอก = ชื่อทีม / บัญชีผู้ใช้) + "ดูอย่างเดียว" ถ้าไม่มีสิทธิ์บันทึก
       var pos = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
       if (!me.canWrite) pos += ' · ดูอย่างเดียว';
