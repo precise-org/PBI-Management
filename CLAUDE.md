@@ -343,6 +343,15 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
     ตรวจด้วย anon key แล้ว: Role main/c1/c2/c3 อย่างละ 2, กล่อง 21/16/16/16, เส้น 65 ไม่มีปลายลอย — environment
     `chadapa` อนุญาตโดเมน Supabase แล้ว (อ่านด้วย anon key ได้ทุก session) แต่ Playwright ใน sandbox โหลด
     `cdn.jsdelivr.net` (supabase-js) ไม่ได้ ต้อง route ไปไฟล์ local
+  - **กฎ GRANT ของ Supabase (ถาวร, ผู้ใช้สั่งใส่ 2026-10-22) — ทุก migration ที่สร้างตาราง/ฟังก์ชันใหม่ใน `public` ต้องเขียน GRANT/REVOKE ชัดเจนเองเสมอ ห้ามพึ่งค่าเริ่มต้นของ Supabase:**
+    1. **ฟังก์ชันใหม่ทุกตัว** — Supabase ให้ `execute` กับ `anon`/`authenticated` อัตโนมัติ `revoke ... from public` อย่างเดียวไม่พอ (เคยพลาดจริง: anon เรียก `admin_log` เขียน audit ปลอมได้) —
+       ต้อง `revoke all on function ... from public, anon, authenticated;` ก่อน แล้ว `grant execute ... to <role ที่ต้องการจริง>` เท่านั้น (`authenticated` สำหรับ RPC ที่ตรวจ `has_perm`/`auth.uid()` ข้างใน,
+       `anon` เฉพาะที่ตั้งใจเปิดสาธารณะจริง เช่น `lab_login_list`, `service_role` สำหรับงานเบื้องหลัง) — ฟังก์ชัน internal (`*_resolve_email`, `*_prep_take`, helper) ไม่ grant ให้ใครนอกจากเจ้าของ
+    2. **ตารางใหม่ทุกตาราง** — เปิด RLS (`enable row level security`) + policy ครบ แล้ว `grant select` ให้ `anon`/`authenticated` เองเฉพาะตารางที่อ่านสาธารณะ และ `grant insert/update/delete` ให้ `authenticated` เฉพาะที่
+       policy คุมสิทธิ์ไว้แล้ว — ตารางที่เขียนผ่าน RPC อย่างเดียวไม่ grant สิทธิ์เขียนตรงให้ role ใดเลย (เปลี่ยนค่าเริ่มต้นของ Supabase ที่อาจเปิด Data API ให้อัตโนมัติไม่ได้ จึงเขียนเองเสมอ)
+    3. **ตรวจหลังรันทุกครั้ง** (ก่อนบอกผู้ใช้ว่าเสร็จ) ด้วย `has_function_privilege('anon', 'public.fn(args)', 'execute')` / `has_table_privilege('anon', 'public.tbl', 'insert')` และเรียกด้วย anon key จริงอีกรอบ —
+       ผลต้องตรงกับที่ตั้งใจ (anon เขียน/เรียกฟังก์ชันที่ไม่ได้เปิดสาธารณะต้อง permission denied)
+    4. เขียนกฎนี้ไว้ในไฟล์ migration เองด้วย (ไม่ใช่แค่รันผ่าน API) เพื่อให้ reproducible — ไฟล์ migration ใหม่ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายสร้างเลขลำดับ (ดูหัวข้อ "การแบ่ง Session")
   - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียวสำหรับผัง Process (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** รัน
     `migrations/0002_process_flow.sql` แล้ว `seed/process_flow_seed.sql` ใน SQL Editor ของ Supabase
     project เดียวกับที่ตั้งไว้สำหรับผัง Organization/ระบบล็อกอินอยู่แล้ว (ไม่ต้องสร้าง project ใหม่ ไม่ต้อง
