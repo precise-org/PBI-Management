@@ -659,6 +659,19 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 }
 .proc-save-menu button:hover{background:var(--brand-soft); color:var(--brand);}
 
+/* chart tabs above the Process toolbar (#process-flow-tabs, replaces the old dropdown) — tabs are
+   the shared .mini-tab; edit/delete reuse .qwp-icon; layout only */
+.proc-flow-tabs{flex-wrap:wrap; align-items:center; gap:4px 18px; margin-bottom:6px;}
+.proc-flow-tab{display:inline-flex; align-items:center; gap:4px;}
+.proc-flow-tabs .mini-tab{font-size:14.5px;}
+.proc-flow-add{
+  display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600;
+  color:var(--ink-soft); background:none; border:1.5px dashed var(--line-strong); border-radius:6px;
+  padding:5px 12px; cursor:pointer;
+}
+.proc-flow-add svg{width:14px; height:14px;}
+.proc-flow-add:hover{color:var(--brand); border-color:var(--brand);}
+
 /* square icon buttons (boxes, Roles, Sections, dashed add slots) */
 .qwp-icon{
   width:20px; height:20px; flex:none; border:none; border-radius:3px; padding:0; cursor:pointer;

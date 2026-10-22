@@ -86,10 +86,31 @@
     { key:'c2', label:'Cycle 2 — วนลูปจาก 10A ของ Cycle 1', short:'Cycle 2', firstStep:6, next:'Cycle 3' },
     { key:'c3', label:'Cycle 3 — วนลูปจาก 10A ของ Cycle 2', short:'Cycle 3', firstStep:6, next:null }
   ];
-  function deptMeta(key){ return PROCESS_DEPTS.filter(function(d){ return d.key === key; })[0] || null; }
-  function deptOrder(key){ var i = PROCESS_DEPTS.map(function(d){ return d.key; }).indexOf(key); return i === -1 ? 99 : i; }
+  // the process charts ("ผัง") are user-managed now (user, 2026-10-22: tabs instead of the dropdown,
+  // "+ เพิ่มผังกระบวนการ", rename/delete a tab) — rows of process_flows (migration 0027), one per
+  // process_roles.dept key. A BU with no rows there yet falls back to the built-in list above
+  // (Main Process + every Cycle that has data); the first add/rename turns that list into real rows.
+  var FLOWS = [];
+  var NEXT_FLOW = { main: 'c1', c1: 'c2', c2: 'c3' };
+  function builtinFlow(key){ return PROCESS_DEPTS.filter(function(d){ return d.key === key; })[0] || null; }
+  function flowList(){
+    if (FLOWS.length) return FLOWS.slice().sort(function(a, b){ return a.seq - b.seq; });
+    var avail = PROCESS_DEPTS.filter(function(d){ return d.key === 'main' || ROLES.some(function(r){ return r.dept === d.key; }); });
+    return avail.map(function(d, i){
+      // "(C0)" only means something next to Cycle 1–3 — a BU without cycles just says Main Process
+      return { key: d.key, label: avail.length > 1 && d.key === 'main' ? 'Main Process (C0)' : d.short, seq: i, first_step: d.firstStep };
+    });
+  }
+  function deptMeta(key){
+    var f = flowList().filter(function(x){ return x.key === key; })[0];
+    if (!f) return null;
+    var nx = NEXT_FLOW[key] && flowList().filter(function(x){ return x.key === NEXT_FLOW[key]; })[0];
+    return { key: f.key, label: f.label, short: f.label, firstStep: f.first_step || 1, next: nx ? nx.label : null };
+  }
+  function deptOrder(key){ var i = flowList().map(function(d){ return d.key; }).indexOf(key); return i === -1 ? 99 : i; }
   function firstStepOf(key){ var m = deptMeta(key); return m ? m.firstStep : 1; }
   window.pslProcessDepts = PROCESS_DEPTS;
+  window.pslProcessFlows = flowList;
   // logging in already means "logged in to edit" — there is no separate "แก้ไขผัง" mode to turn
   // on first any more (removed per user request: every editor-gated control, from the kebab
   // menu to +เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม to Role/Section rename-delete, now depends
@@ -127,28 +148,93 @@
   }
 
   var processDataLoaded = false;
-  // #dept-focus-select lists Main Process plus every Cycle that has data — rebuilt on each
-  // render so a Cycle appears as soon as its rows exist (e.g. right after the 0005 seed runs)
-  function syncDeptSelect(){
-    var sel = document.getElementById('dept-focus-select');
+  // #process-flow-tabs — one tab per chart (flowList()); in แก้ไข mode each tab gets a pencil
+  // (ชื่อ + เลขขั้นแรก) and a bin (not Main Process), plus "+ เพิ่มผังกระบวนการ" at the end
+  function syncFlowTabs(canEdit){
     var want = grid.getAttribute('data-focus');
-    var avail = PROCESS_DEPTS.filter(function(d){
-      return d.key === 'main' || ROLES.some(function(r){ return r.dept === d.key; }) ||
-        (!processDataLoaded && d.key === want); // keep a remembered choice until data arrives
-    });
-    if (processDataLoaded && want && !avail.some(function(d){ return d.key === want; })) {
-      want = 'main';
+    var list = flowList();
+    if (processDataLoaded && !list.some(function(d){ return d.key === want; })) {
+      want = list.length ? list[0].key : 'main';
       grid.setAttribute('data-focus', want);
     }
-    if (!sel) return;
-    var sig = avail.map(function(d){ return d.key; }).join(',');
-    if (sel.getAttribute('data-sig') !== sig) {
-      // "(C0)" only means something next to Cycle 1–3 — a BU without cycles just says Main Process
-      sel.innerHTML = avail.map(function(d){ return '<option value="' + d.key + '">' + esc(avail.length > 1 ? d.label : d.short) + '</option>'; }).join('');
-      sel.setAttribute('data-sig', sig);
+    var row = document.getElementById('process-flow-tabs');
+    if (!row) return;
+    if (!processDataLoaded && !list.some(function(d){ return d.key === want; })) {
+      list = list.concat([{ key: want, label: '…', seq: 99 }]); // remembered tab until data arrives
     }
-    if (want && sel.value !== want) sel.value = want;
+    row.innerHTML = list.map(function(d){
+      var on = d.key === want;
+      return '<span class="proc-flow-tab">' +
+        '<button type="button" class="mini-tab" role="tab" aria-selected="' + on + '" data-flow="' + esc(d.key) + '">' + esc(d.label) + '</button>' +
+        (canEdit ? iconBtn('qwp-icon is-light is-blue', 'flow-rename', 'edit', 'แก้ไขชื่อผัง "' + d.label + '"', ' data-flow-key="' + esc(d.key) + '"') +
+          (d.key === 'main' ? '' : iconBtn('qwp-icon is-light is-red', 'flow-delete', 'trash', 'ลบผัง "' + d.label + '"', ' data-flow-key="' + esc(d.key) + '"')) : '') +
+        '</span>';
+    }).join('') +
+      (canEdit ? '<button type="button" class="proc-flow-add" data-act="flow-add">' + ICONS.plus + '<span>เพิ่มผังกระบวนการ</span></button>' : '');
   }
+  function materializeFlows(){
+    if (!FLOWS.length) FLOWS = flowList().map(function(d){ return { key: d.key, label: d.label, seq: d.seq, first_step: d.first_step || 1 }; });
+  }
+  function newFlowKey(){
+    var k;
+    do { k = 'f-' + Math.random().toString(36).slice(2, 8); } while (flowList().some(function(d){ return d.key === k; }));
+    return k;
+  }
+  function parseFirstStep(v, dflt){
+    var n = parseInt(v, 10);
+    return n >= 1 && n <= 99 ? n : dflt;
+  }
+  var FIRST_STEP_HINT = 'เริ่มนับเลขขั้นที่ (เช่น 1 — ผังวนลูปแม่พันธุ์ใช้ 6)';
+  (function(){
+    var row = document.getElementById('process-flow-tabs');
+    if (!row) return;
+    row.addEventListener('click', function(e){
+      var tab = e.target.closest('[data-flow]');
+      if (tab) { if (window.setFocus) window.setFocus(tab.getAttribute('data-flow')); return; }
+      var btn = e.target.closest('[data-act]');
+      if (!btn || !procCanEdit() || !window.pslOpenInlineEditor) return;
+      var act = btn.getAttribute('data-act'), r = btn.getBoundingClientRect();
+      var x = r.left + window.scrollX, y = r.bottom + window.scrollY + 6;
+      if (act === 'flow-add') {
+        window.pslOpenInlineEditor(x, y, '', 'ชื่อผังกระบวนการใหม่', function(v, st){
+          if (!v) return;
+          materializeFlows();
+          var key = newFlowKey();
+          FLOWS.push({ key: key, label: v.slice(0, 80), seq: FLOWS.reduce(function(m, f){ return Math.max(m, f.seq); }, -1) + 1,
+            first_step: parseFirstStep(st, 1) });
+          markDirty();
+          window.setFocus(key);
+        }, null, { value: '1', hint: FIRST_STEP_HINT });
+        return;
+      }
+      var key = btn.getAttribute('data-flow-key'), meta = deptMeta(key);
+      if (!meta) return;
+      if (act === 'flow-rename') {
+        window.pslOpenInlineEditor(x, y, meta.label, 'ชื่อผังกระบวนการ', function(v, st){
+          if (!v) return;
+          materializeFlows();
+          var f = FLOWS.filter(function(d){ return d.key === key; })[0];
+          if (!f) return;
+          f.label = v.slice(0, 80);
+          f.first_step = parseFirstStep(st, f.first_step || 1);
+          markDirty(); render();
+        }, null, { value: String(meta.firstStep), hint: FIRST_STEP_HINT });
+      } else if (act === 'flow-delete') {
+        var roleIds = ROLES.filter(function(rr){ return rr.dept === key; }).map(function(rr){ return rr.id; });
+        var nodeIds = NODES.filter(function(n){ return roleIds.indexOf(n.role_id) !== -1; }).map(function(n){ return n.id; });
+        if (!confirm('ลบผัง "' + meta.label + '"?\n\nบทบาท ' + roleIds.length + ' รายการ กล่อง ' + nodeIds.length +
+          ' กล่อง และเส้นเชื่อมของผังนี้จะถูกลบด้วย — มีผลบนเว็บเมื่อกด "บันทึก" (ก่อนบันทึก รีเฟรชหน้าเพื่อยกเลิกได้)')) return;
+        materializeFlows();
+        FLOWS = FLOWS.filter(function(d){ return d.key !== key; });
+        ROLES = ROLES.filter(function(rr){ return rr.dept !== key; });
+        NODES = NODES.filter(function(n){ return nodeIds.indexOf(n.id) === -1; });
+        CONNECTIONS = CONNECTIONS.filter(function(c){ return nodeIds.indexOf(c.from_node_id) === -1 && nodeIds.indexOf(c.to_node_id) === -1; });
+        markDirty();
+        if (grid.getAttribute('data-focus') === key) window.setFocus(flowList()[0].key);
+        else render();
+      }
+    });
+  })();
 
   // BU102/process-summary.html ("สรุปกระบวนการ", opened in a new tab from the Process page) has no
   // #flow-grid — only the overview report, which renderReportOverview() builds from the same data
@@ -162,7 +248,9 @@
           c.from('process_roles').select('*').eq('bu', bu).order('seq'),
           c.from('process_zones').select('*').eq('bu', bu).order('seq'),
           c.from('process_nodes').select('*').eq('bu', bu).order('row_order').order('slot'),
-          c.from('process_connections').select('*').eq('bu', bu)
+          c.from('process_connections').select('*').eq('bu', bu),
+          // optional — a project without migration 0027 just gets the built-in list
+          c.from('process_flows').select('*').eq('bu', bu).order('seq').then(function(r){ return r.error ? { data: [] } : r; })
         ];
       }, done);
     }).then(function(results){
@@ -174,6 +262,7 @@
       ZONES = results[1].data || [];
       NODES = results[2].data || [];
       CONNECTIONS = results[3].data || [];
+      FLOWS = results[4].data || [];
       isDirty = false;
       processDataLoaded = true;
       if (grid) render(); else renderReportOverview();
@@ -204,7 +293,9 @@
       p_connections: CONNECTIONS.map(function(c){
         return { id: c.id, from_node_id: c.from_node_id, to_node_id: c.to_node_id, label: c.label,
           route: c.route || null, label_dx: c.label_dx };
-      })
+      }),
+      // null = leave process_flows alone (a BU still on the built-in list)
+      p_flows: FLOWS.length ? FLOWS.map(function(f){ return { key: f.key, label: f.label, seq: f.seq, first_step: f.first_step || 1 }; }) : null
     };
   }
 
@@ -219,10 +310,11 @@
   // used by the backup/restore flow — same shape publishProcess() sends, so a restore is
   // just "replace these 4 arrays with the backup's, then publish" (see the dialog IIFE below)
   window.pslPublishedProcessState = function(){
-    return JSON.parse(JSON.stringify({ roles: ROLES, zones: ZONES, nodes: NODES, connections: CONNECTIONS }));
+    return JSON.parse(JSON.stringify({ roles: ROLES, zones: ZONES, nodes: NODES, connections: CONNECTIONS, flows: FLOWS }));
   };
   window.pslRestoreProcessFromBackup = function(data){
     ROLES = data.roles || []; ZONES = data.zones || []; NODES = data.nodes || []; CONNECTIONS = data.connections || [];
+    if (data.flows) FLOWS = data.flows; // older backups have no chart list — keep the current one
     return publishProcess();
   };
 
@@ -298,7 +390,7 @@
     syncProcessToolbar(canEdit);
     // 'main' | 'c1' | 'c2' | 'c3' — equal peer processes (PROCESS_DEPTS), always set (see
     // setFocus()); each has its own Role/box/connection data and uses this exact same render()
-    syncDeptSelect();
+    syncFlowTabs(canEdit);
     var focus = grid.getAttribute('data-focus');
 
     var rolesVisible = ROLES.filter(function(r){ return !focus || r.dept === focus; })
@@ -1053,11 +1145,6 @@
       // Main Process and Cycle 1–3 are equal peer processes (PROCESS_DEPTS) — data-focus is
       // always set to exactly one of them, never removed
       grid.setAttribute('data-focus', dept);
-      // the dept choice is a <select> inside the single "Process" tab now (Main Process/R&D/
-      // Production) — sync its value here too, not just from its own onchange, so a dept
-      // restored from localStorage on page load shows the right option immediately
-      var sel = document.getElementById('dept-focus-select');
-      if (sel && sel.value !== dept) sel.value = dept;
       try{ localStorage.setItem(skey('focus'), dept); }catch(e){}
       // this note used to explain what each dept's colored header band meant — that band is
       // gone now (per user request, no more color bar above the Role row), so it only ever
@@ -1067,7 +1154,7 @@
         var dmeta = deptMeta(dept);
         var pairNote = 'ขั้นที่ 10 วางกล่อง A (คัดแม่พันธุ์) และ B (เร่งราก) คู่กันในเลนเดียว เพราะเป็นผลผลิตชุดเดียวกันที่แบ่งสัดส่วนกัน';
         var tail = ' — ผังกว้างกว่าจอ เลื่อนดูด้านข้างได้ — รหัสเอกสารอ้างอิงในแต่ละกล่อง Process เป็นตัวอย่างที่สมมติขึ้นเพื่อแสดงรูปแบบ ยังไม่ใช่เลขที่เอกสารจริงของบริษัท';
-        var hardeningNote = dmeta && dmeta.firstStep > 1
+        var hardeningNote = dmeta && /^c\d$/.test(dept)
           ? dmeta.short + ' คือรอบวนลูปแม่พันธุ์: 10A ของรอบก่อนกลายเป็น Stage 5 จึงเริ่มทำงานที่ขั้นที่ 6 (Sub-culture #2) — ' : '';
         noteEl.textContent = hardeningNote + pairNote + tail;
       }
@@ -1159,12 +1246,13 @@
 
     (function(){
       // "Main Process" (dept 'main' — the primary, independently editable process for the whole
-      // BU) is the default view, matching #dept-focus-select's first <option> in the static HTML
+      // BU) is the default view, the first tab in #process-flow-tabs
       // — R&D/Production (their own dept-specific sub-processes) are picked from the same dropdown
       var savedDept = 'main';
       try{
         var v = localStorage.getItem(skey('focus'));
-        if (deptMeta(v)) savedDept = v; // old 'rd'/'prod'/'all' values fall back to Main
+        // any chart key (user charts load later); old 'rd'/'prod'/'all' values fall back to Main
+        if (v && /^[a-z0-9_-]{1,40}$/.test(v) && ['rd', 'prod', 'all'].indexOf(v) === -1) savedDept = v;
       }catch(e){}
       setFocus(savedDept);
     })();
@@ -1617,6 +1705,58 @@
     });
     return out;
   }
+  // default acceptance / pass criteria per step (user, 2026-10-22: "เติมเกณฑ์รับเข้าและเกณฑ์ผ่านให้แต่ละขั้น")
+  // — taken from the BU's KPI targets (Contamination ≤5% over steps 1–9, Multiplication ≥2×/round,
+  // True-to-type ≥99%, Rooting ≥85%, Acclimatization ≥90%, Hardening ≥95%, Potting ≥95%) and the
+  // per-step checks in stage-details.js. Only for the built-in LAB processes (Main/C1–C3) whose step
+  // numbers mean these steps; a box's own io rows saved from the edit form still replace them.
+  var CRIT_CLEAN_IN = 'ขวดไม่มีเชื้อรา/แบคทีเรีย เนื้อเยื่อยังเขียวมีชีวิต';
+  var CRIT_SUB_IN = 'ขวดไม่ปนเปื้อน กอมียอดสมบูรณ์พอแยกได้';
+  var CRIT_SUB_OUT = 'ไม่ปนเปื้อน · อัตราขยาย ≥2 เท่า/รอบ (ขวดที่ได้ ÷ ขวดดีที่นำมาย้าย)';
+  var CRIT_COUNT = 'ตรวจด้วยตาทุกขวด แยกขวดเสียออก · นับขวดก่อน/หลังบันทึกในระบบ LAB';
+  var WI_CRITERIA = {
+    '1': { in: 'ชิ้นส่วนไผ่สด ไม่ช้ำ/ไม่มีแผลเน่า ผ่านการฟอกฆ่าเชื้อครบตามขั้นตอน', inCheck: 'ตรวจด้วยตา + บันทึกการฟอกฆ่าเชื้อตอนสร้าง Lot',
+           out: 'ไม่ปนเปื้อน (เป้า Contamination สะสมขั้นที่ 1–9 ≤5%) เนื้อเยื่อไม่ดำ' },
+    '2': { in: CRIT_CLEAN_IN, inCheck: CRIT_COUNT, out: 'ไม่ปนเปื้อน ยอดเริ่มแตก/ยืด เนื้อเยื่อไม่ดำ' },
+    '3': { in: CRIT_CLEAN_IN, inCheck: CRIT_COUNT, out: 'ไม่ปนเปื้อน ยอดแตก/ยืดเพิ่ม เนื้อเยื่อไม่ดำ' },
+    '4': { in: CRIT_CLEAN_IN, inCheck: CRIT_COUNT, out: 'ไม่ปนเปื้อน มียอดพร้อมขยายจำนวน' },
+    '5': { in: CRIT_SUB_IN, inCheck: CRIT_COUNT, out: CRIT_SUB_OUT },
+    '6': { in: CRIT_SUB_IN, inCheck: CRIT_COUNT, out: CRIT_SUB_OUT },
+    '7': { in: CRIT_SUB_IN, inCheck: CRIT_COUNT, out: CRIT_SUB_OUT },
+    '8': { in: CRIT_SUB_IN, inCheck: CRIT_COUNT, out: CRIT_SUB_OUT },
+    '9': { in: CRIT_SUB_IN, inCheck: CRIT_COUNT, out: CRIT_SUB_OUT + ' · True-to-type ≥99% ก่อนส่งมอบ/คัดแม่พันธุ์ (สุ่มตรวจลักษณะ)' },
+    '10A': { in: 'ขวดจากขั้นที่ 9 ไม่ปนเปื้อน ผ่าน True-to-type ≥99%', inCheck: 'สุ่มตรวจลักษณะทางสัณฐานก่อนคัด',
+             out: 'แม่พันธุ์ไม่ปนเปื้อน ยอดแข็งแรง True-to-type ≥99%' },
+    '10B': { in: 'ขวดไม่ปนเปื้อน ยอดสูงพอเร่งราก', inCheck: CRIT_COUNT,
+             out: 'ออกราก ≥85% ของต้น (Rooting) ไม่ปนเปื้อน' },
+    '11': { in: 'ต้นมีรากจากขั้นที่ 10B ขวดไม่ปนเปื้อน', inCheck: 'ตรวจด้วยตาทุกขวดก่อนย้ายออกนอก LAB',
+            out: 'ต้นไม่เหี่ยว/ไม่เน่า (เป้า Acclimatization Survival ขั้นที่ 11–12 ≥90%)' },
+    '12': { in: 'ต้นผ่านการปรับอุณหภูมิ ไม่เหี่ยว', inCheck: 'ตรวจด้วยตาทุกต้น',
+            out: 'รากสะอาดไม่มีวุ้นติด แช่ยากันเชื้อราครบเวลา (เป้ารอด ขั้นที่ 11–12 ≥90%)' },
+    '13': { in: 'ต้นล้างรากแล้ว รากไม่เน่า', inCheck: 'ตรวจด้วยตาทุกต้นก่อนลงตะกร้า',
+            out: 'Hardening Survival ≥95% ต้นตั้งตัวได้ ใบไม่เหลือง' },
+    '14': { in: 'ต้นผ่าน Hardening แข็งแรง ไม่มีโรค/แมลง', inCheck: 'ตรวจด้วยตาทุกต้นก่อนย้ายถุง',
+            out: 'Potting Survival ≥95% ต้นตั้งตัวในถุง 3 นิ้ว' },
+    '15': { in: 'ต้นจากถุง 3 นิ้ว แข็งแรง ไม่มีโรค/แมลง', inCheck: 'ตรวจด้วยตาทุกต้นก่อนเปลี่ยนถุง',
+            out: 'ต้นรอด สมบูรณ์ ไม่มีโรค/แมลง พร้อมส่งมอบ' }
+  };
+  var CRIT_MEDIA = { crit: 'เตรียมตามสูตร ผ่านการนึ่งฆ่าเชื้อ ไม่มีเชื้อขึ้นก่อนใช้ ขนาดขวดตรงตามขั้น', check: 'ตรวจใบเตรียมอาหาร (เมนูสูตรอาหาร) + ตรวจขวดด้วยตา' };
+  var CRIT_SOIL = { crit: 'วัสดุปลูกตามสูตร ความชื้นพอเหมาะ ไม่มีวัชพืช/ศัตรูพืช', check: 'ตรวจด้วยตาก่อนใช้' };
+  function wiCriteriaFor(n){
+    if (DETAIL_PROFILE === 'factory' || n.shape !== 'process') return null;
+    if (['main', 'c1', 'c2', 'c3'].indexOf(deptOfRole(n.role_id)) === -1 || !window.PSL_PROCESS_PLAN) return null;
+    var key = stepKeyOf(n);
+    return key ? WI_CRITERIA[key] || null : null;
+  }
+  function wiApplyCriteria(n, rowsIn, rowsOut, mediaRow){
+    var c = wiCriteriaFor(n);
+    if (!c) return;
+    rowsIn.forEach(function(r){
+      if (r === mediaRow) { var m = /วัสดุปลูก/.test(r.item) ? CRIT_SOIL : CRIT_MEDIA; r.criteria = m.crit; r.check = m.check; }
+      else { r.criteria = c.in; r.check = c.inCheck; }
+    });
+    rowsOut.forEach(function(r){ r.criteria = c.out; });
+  }
   function wiDerivedIO(n, d){
     var plan = d.plan, rowsIn = [], rowsOut = [];
     var factory = DETAIL_PROFILE === 'factory';
@@ -1632,8 +1772,9 @@
       if (u.label) qty = (qty ? qty + ' · ' : '') + 'สัดส่วน ' + u.label;
       rowsIn.push({ item: (up.shape === 'terminator' ? '' : 'ผลผลิตจาก') + wiNodeName(up), qty: qty });
     });
+    var mediaRow = null;
     if (!factory && n.shape === 'process' && (d.formula || vesselOf(plan))) {
-      rowsIn.push({ item: d.formula && plan && plan.soil ? 'วัสดุปลูก' : 'อาหารเพาะเลี้ยง / ภาชนะใหม่',
+      rowsIn.push(mediaRow = { item: d.formula && plan && plan.soil ? 'วัสดุปลูก' : 'อาหารเพาะเลี้ยง / ภาชนะใหม่',
         qty: [d.formula, vesselOf(plan) ? 'ขวด ' + vesselOf(plan) : ''].filter(Boolean).join(' · ') });
     }
     var outItem, outQty;
@@ -1656,6 +1797,7 @@
       if (!downs.length) rowsOut = [];
       if (!wiNeighbours(n, 'in').length) rowsIn = [];
     }
+    wiApplyCriteria(n, rowsIn, rowsOut, mediaRow);
     return { inputs: rowsIn, outputs: rowsOut };
   }
   window.pslWiDerivedIO = function(nodeId){ var n = nodeById(nodeId); return n ? wiDerivedIO(n, richDetailFor(n) || {}) : null; };
@@ -1746,7 +1888,7 @@
     // ---- 1. input ----
     if (isProc || ins.length) {
       html += wiSection(++no, 'Input — สิ่งที่รับเข้าขั้นตอน',
-        io.inputs && io.inputs.length ? '' : 'รายการและจำนวนตั้งต้นดึงจากเส้นเชื่อมในผังและแผนการผลิต',
+        io.inputs && io.inputs.length ? '' : 'รายการและจำนวนตั้งต้นดึงจากเส้นเชื่อมในผังและแผนการผลิต' + (wiCriteriaFor(n) ? ' · เกณฑ์ตั้งต้นจากเป้า KPI (แก้ได้ในแก้ไขข้อมูล)' : ''),
         wiTable([['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์รับเข้า', 'ยังไม่กำหนด'], ['check', 'วิธีตรวจ / ผู้ตรวจ', 'ยังไม่กำหนด']],
           ins, 'ยังไม่มีเส้นเชื่อมเข้าขั้นนี้'));
     }
@@ -3109,7 +3251,7 @@
     right.appendChild(split);
 
     // Export PDF — visible to everyone (a viewing/sharing action like org's ดูเต็มจอ, not an
-    // edit). Exports the Process currently picked in #dept-focus-select. Reuses the org toolbar's
+    // edit). Exports the chart whose tab is selected in #process-flow-tabs. Reuses the org toolbar's
     // .org-tool-btn component (rule 7) and is wired here so every BU gets it from the engine.
     var exportBtn = document.createElement('button');
     exportBtn.type = 'button';
@@ -3169,8 +3311,8 @@
     function exportProcessPdf(){
       var wasEdit = !!(window.pslProcessCanEdit && window.pslProcessCanEdit());
       var phaseSel = document.getElementById('phase-focus-select');
-      var deptSel = document.getElementById('dept-focus-select');
-      var procLabel = deptSel && deptSel.selectedIndex > -1 ? deptSel.options[deptSel.selectedIndex].text : '';
+      var curFlow = window.pslProcessFlows ? window.pslProcessFlows().filter(function(f){ return f.key === grid.getAttribute('data-focus'); })[0] : null;
+      var procLabel = curFlow ? curFlow.label : '';
       var titleEl = document.querySelector('#process-view .org-page-title');
       var pageTitle = titleEl ? titleEl.textContent.trim() : 'Business Process';
       var updEl = document.getElementById('process-updated');
@@ -3292,8 +3434,8 @@
         });
 
         var day = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
-        // ASCII-only name (the dropdown label is long Thai text): BU102_Process_Main_2026-10-08.pdf
-        var key = deptSel ? deptSel.value : '';
+        // ASCII-only name (the tab label is Thai text): BU102_Process_Main_2026-10-08.pdf
+        var key = grid.getAttribute('data-focus') || '';
         key = key === 'main' || !key ? 'Main' : key.toUpperCase().replace(/[^A-Z0-9]+/g, '');
         pdf.save((FLOW.bu || 'BU') + '_Process_' + key + '_' + day + '.pdf');
       }

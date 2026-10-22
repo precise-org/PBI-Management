@@ -1233,6 +1233,17 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `rowsKey()`; แถวที่เก็บแล้วแทนแถวอัตโนมัติทั้งชุด, ลบทุกแถว = กลับไปอัตโนมัติ), `io.reject`, `io.record`, `io.responsible` — เก็บใน `detail_overrides.io` ไม่แก้ schema
   — ปุ่ม "แก้ไขข้อมูล" ท้าย modal เฉพาะโหมดแก้ไข — `factoryDetailHtml()`/`boxDetailSection()`/`DOC_ICON_SVG` ลบแล้ว — `#box-detail-overlay` (แผงด้านข้าง) ยังใช้กับกล่องผังองค์กร
   — CSS `wi-*` ก่อนบล็อก Admin (`.wi-body > *{flex-shrink:0}` จำเป็น ไม่งั้นหัวเอกสารที่มี overflow:hidden ถูกบีบเหลือ 0)
+- **แท็บผังกระบวนการ + "+ เพิ่มผังกระบวนการ" + เกณฑ์รับเข้า/ผ่านตั้งต้น (2026-10-22, ผู้ใช้สั่ง 3 ข้อ):** (1) `WI_CRITERIA` ใน flow-engine.js = เกณฑ์รับเข้า/
+  วิธีตรวจ/เกณฑ์ผ่านตั้งต้นรายขั้น (1–9, 10A, 10B, 11–15) จากเป้า KPI (Contamination ≤5% สะสม 1–9, ขยาย ≥2 เท่า/รอบ, True-to-type ≥99%, Rooting ≥85%,
+  Acclimatization ≥90%, Hardening ≥95%, Potting ≥95%) + แถวอาหาร/วัสดุปลูก (`CRIT_MEDIA`/`CRIT_SOIL`) — `wiApplyCriteria()` เติมลงแถวอัตโนมัติของ `wiDerivedIO`
+  เฉพาะผัง main/c1–c3 ที่มี `PSL_PROCESS_PLAN` (BU102, โปรไฟล์ LAB); แถว io ที่กรอกเองยังแทนทั้งชุดเหมือนเดิม — ไม่ได้เขียนลงฐานข้อมูล
+  (2)(3) **dropdown `#dept-focus-select` ถูกแทนด้วยแท็บ `#process-flow-tabs`** (`.mini-tab-row.proc-flow-tabs` เหนือ `.focus-bar` ใน views ทั้ง 4 BU, `syncFlowTabs()`) —
+  โหมดแก้ไข: ดินสอ (ชื่อผัง + "เริ่มนับเลขขั้นที่") / ถังขยะ (ไม่มีบน Main Process — Report/Cells/ผังองค์กรอ้าง main) / ปุ่ม "+ เพิ่มผังกระบวนการ" (key `f-xxxxxx`) —
+  ลบผัง = ลบบทบาท/กล่อง/เส้นของผังนั้นในหน่วยความจำ มีผลเมื่อกดบันทึก — **ข้อมูล: `supabase/migrations/0027_process_flows.sql` (รันบน Supabase จริงแล้ว, สำรองตาราง process_*
+  ใน scratchpad `live-0027/`)** ตาราง `process_flows (bu, key, label, seq, first_step)` (อ่านสาธารณะ, เขียน `has_perm('process_edit', bu)`, grant ชัดเจน), check ของ
+  `process_roles.dept` เปลี่ยนเป็นรูปแบบ `^[a-z0-9_-]{1,40}$`, `publish_process` พารามิเตอร์ที่ 6 `p_flows default null` (null = ไม่แตะ process_flows) — seed ผังเดิม
+  BU102 main "Main Process (C0)"/c1–c3 "Cycle N" (first_step 6), BU101 main — BU ที่ยังไม่มีแถวใช้รายการในโค้ด (`PROCESS_DEPTS`) จนกว่าจะเพิ่ม/แก้แท็บครั้งแรก —
+  `deptMeta()`/`deptOrder()`/`firstStepOf()` อ่านจาก `flowList()`; ไฟล์สำรองมี `flows` (ไฟล์เก่าไม่มี = คงรายการผังเดิม); Export PDF ใช้ชื่อแท็บ
 - **เส้นเชื่อมผัง Process คลิกง่ายขึ้นในโหมดแก้ไข (2026-10-05, ผู้ใช้: "เส้นในผังชี้ยากมาก ตอนที่จะแก้ไข"):** เส้นที่มองเห็น (`.conn-path`)
   บางแค่ ~1.3px — `draw()` วาด path โปร่งใสซ้อนทับอีกเส้น (`.conn-hit`, `stroke-width:14`, d เดียวกัน, `data-edge` เดียวกัน, มี `<title>`
   "คลิกเพื่อแก้ไข/ลบเส้นเชื่อม: A → B") รับคลิก/hover แทน — `pointer-events:stroke` เฉพาะ `body.is-process-edit` (โหมดทั่วไปไม่มีผล)
