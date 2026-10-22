@@ -1381,6 +1381,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   เลือกไว้เป็น id R&D/Production (`node-stage5`, `node-rd-10a`…) map ไปขั้น Main เลขเดียวกันด้วย title "ขั้นที่ N" ของ
   STAGE_DETAILS (`resolveStageId()`) ทั้งตอนแสดงและตอนติ๊ก; อันที่ไม่มีคู่ใน Main (ขั้นที่ 16, จุดแบ่ง 40/60) หายไปเมื่อกด
   บันทึก — แท็กสี `.is-main` (ม่วง) — BU ที่ไม่มี process data (BU101) ยังใช้ STAGE_DETAILS เดิม
+- **Oprins Mapping เป็นปุ่ม + Modal แล้ว ไม่ใช่แท็บ (2026-10-22, ผู้ใช้สั่ง "เอาแท็บ Process | Oprins Mapping ออก เปลี่ยน Oprins เป็นปุ่มเหมือนตาราง KPI ของหน้า Report"):**
+  แถว `.mini-tab-row` (`#tab-process-btn`/`#tab-oprins-btn`) ถูกลบจาก `BU102/views/process-view.html` — หัวหน้า `.proc-page-head` มี `.proc-head-actions` = ปุ่ม `#oprins-open-btn`
+  (`.btn-kpi-table` component เดียวกับ "ตาราง KPI" ของ Report) + ป้ายอัพเดตล่าสุด — ตาราง Oprins ย้ายเข้า `.modal-overlay.rr-kpi-modal#kpi-table-modal-oprins` (เปิดด้วย
+  `pslOpenKpiTableModal('oprins')`, ปิดด้วย ✕/คลิกฉากหลัง/Esc — รายการ Esc ใน flow-engine.js เพิ่ม `'oprins'`) เนื้อตารางไม่เปลี่ยน, CSS `#kpi-table-modal-oprins .oprins-compare-table{min-width:760px}`
+  ให้เลื่อนข้างบนมือถือ — `#subtab-cutting` ยังเป็น wrapper (ไม่มีอะไรซ่อนมันแล้ว), `showProcessTab()` ไม่มีผู้เรียกในหน้านี้อีก (คงไว้เฉยๆ) — BU101/103/104 ไม่เกี่ยวข้อง
 - **Sub-tab ในหน้าผังกระบวนการ (`#process-view` ของ BU102): "Process" / "Oprins Mapping"** — 2 ปุ่ม
   (`#tab-process-btn`/`#tab-oprins-btn`, `role="tab"`, สไตล์ `.mini-tab`, `showProcessTab(btn)`) — Section
   "Process" มี `<select id="dept-focus-select" class="dept-focus-select">` ใน `.focus-bar`

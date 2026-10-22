@@ -1,12 +1,11 @@
 <div id="process-view" hidden>
-<div class="mini-tab-row" role="tablist" aria-label="เลือกมุมมอง Process">
-  <button type="button" class="mini-tab" id="tab-process-btn" role="tab" aria-selected="true" data-subtab="cutting" onclick="showProcessTab(this)">Process</button>
-  <button type="button" class="mini-tab" id="tab-oprins-btn" role="tab" aria-selected="false" data-subtab="oprins" onclick="showProcessTab(this)">Oprins Mapping</button>
-</div>
 <div id="subtab-cutting">
 <header class="org-page-head proc-page-head">
   <h1 class="org-page-title">Business Process: 102 Micropropagation Plantlet</h1>
-  <span class="org-updated" id="process-updated" hidden><i aria-hidden="true"></i><span></span></span>
+  <div class="proc-head-actions">
+    <button type="button" class="btn-kpi-table" id="oprins-open-btn" onclick="pslOpenKpiTableModal('oprins')"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6h13M1.5 10h13M6 2v12M10.5 2v12" stroke="currentColor" stroke-width="1.2"/></svg>Oprins Mapping</button>
+    <span class="org-updated" id="process-updated" hidden><i aria-hidden="true"></i><span></span></span>
+  </div>
 </header>
 
 <section class="section">
@@ -44,15 +43,17 @@
 
 </div>
 
-<div id="subtab-oprins" hidden>
-<header class="report-header">
-  <span class="eyebrow">Reference Mapping</span>
-  <h1>เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h1>
-  <p class="sub">
-    Oprins Plant NV (เบลเยียม) เป็นผู้พัฒนาโพรโทคอลการเพาะเลี้ยงเนื้อเยื่อไผ่เชิงพาณิชย์ต้นแบบ (Gielis &amp; Oprins, 2002)
-    แบ่งกระบวนการเป็น 7 Stage (0–6)
-  </p>
-</header>
+<div class="modal-overlay rr-kpi-modal" id="kpi-table-modal-oprins" hidden>
+<div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="oprins-modal-title">
+<div class="rr-kpi-modal-body">
+<div class="modal-head">
+  <div>
+    <h3 id="oprins-modal-title">Oprins Mapping — เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h3>
+    <p class="rr-kpi-modal-sub">Oprins Plant NV (เบลเยียม) เป็นผู้พัฒนาโพรโทคอลการเพาะเลี้ยงเนื้อเยื่อไผ่เชิงพาณิชย์ต้นแบบ (Gielis &amp; Oprins, 2002)
+    แบ่งกระบวนการเป็น 7 Stage (0–6)</p>
+  </div>
+  <button type="button" class="modal-close-btn" onclick="pslCloseKpiTableModal('oprins')" aria-label="ปิด">✕</button>
+</div>
 <div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
   <table class="rev-table oprins-compare-table">
     <thead><tr><th>Oprins Stage</th><th>คำอธิบาย (Oprins)</th><th>ขั้นตอนจริงของ BU102</th><th>รายละเอียดขั้นตอน</th><th>KPI</th></tr></thead>
@@ -89,5 +90,7 @@
   — การจับคู่นี้เป็นการวิเคราะห์เบื้องต้นจากสูตรอาหารที่เปลี่ยน (M2 → M28 → M31 → วัสดุปลูก) และตำแหน่งทางกายภาพของกล้าไผ่ ยังไม่ใช่เอกสารที่ได้รับการยืนยันจาก Oprins โดยตรง
   คอลัมน์ "KPI" อ้างอิงเป้าหมายเดียวกันกับตาราง KPI ในหน้าภาพรวม/Report ทุกประการ (ไม่ได้กำหนดขึ้นใหม่) — <b>เซลล์ที่รวมหลายแถวเข้าด้วยกัน (Contamination ≤5% ครอบคลุมขั้นที่ 1–4, Acclimatization Survival ≥90% ครอบคลุมขั้นที่ 11–12) คือเป้าหมายเดียวที่ใช้ร่วมกันตลอดทั้งช่วงนั้น ไม่ใช่คนละเป้าหมายที่ต้องบวก/คูณสะสมต่อกันเอง</b> (เช่น Contamination <b>ไม่ใช่</b> 5%×4 ขั้นตอน = 20% แต่คือ ≤5% รวมเดียวกันทั้งช่วง ตรงกับที่ตาราง KPI หน้าภาพรวมคำนวณผลคูณสะสมไว้ที่ 95.00% เป็นค่าเดียว ไม่ใช่ (95%)⁴) — ขั้นที่ 5–9 มี Multiplication Rate กำกับเพิ่ม (เป็นอัตราเพิ่มจำนวน<b>ต่อรอบ</b> ไม่ใช่อัตรารอด จึงต้องผ่านเกณฑ์ ≥4× แยกกันในทุกรอบ ไม่รวมอยู่ในผลคูณสะสมของ KPI ตัวอื่น), ขั้นที่ 9 มี True-to-type กำกับเพิ่มก่อนแบ่งสาย R&amp;D/Production (ตรวจซ้ำอีกครั้งที่ขั้นที่ 10A ทุกรอบที่วนกลับ เพื่อรักษาความตรงสายพันธุ์ตลอดช่วงที่ทำซ้ำได้ ~3 ปี — เป็นคนละจุดตรวจกับที่ขั้นที่ 9), ขั้นที่ 14–16 เป็นเป้าหมายฝั่ง Production เอง (ดูตาราง KPI แยกตามแผนกที่หน้า Report ▸ Operation Report)
 </p>
+</div>
+</div>
 </div>
 </div>

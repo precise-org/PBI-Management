@@ -1123,6 +1123,11 @@ html body:has(.app-shell){ max-width:none; margin:0; padding:0; }
 }
 .btn-kpi-table:hover{filter:brightness(1.15);}
 .btn-kpi-table svg{flex:none;}
+/* Process page head: Oprins Mapping button (same .btn-kpi-table as Report) + updated pill, right side */
+.proc-head-actions{display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap;}
+/* Oprins modal: keep the table readable on phones (its wrapper scrolls sideways) */
+#kpi-table-modal-oprins .oprins-compare-table{min-width:760px;}
+#kpi-table-modal-oprins .rr-kpi-modal-body{overflow-x:hidden;}
 
 /* fixed 3-up (matches the mockup exactly) — auto-fit/minmax was wrong here: on a wide monitor
    it packed 5 narrow cards into row 1 + 1 alone in row 2 instead of a clean 3x2 grid, which is

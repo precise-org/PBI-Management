@@ -2884,7 +2884,7 @@
     };
     document.addEventListener('keydown', function(evt){
       if (evt.key !== 'Escape') return;
-      ['rnd', 'production'].forEach(function(w){
+      ['rnd', 'production', 'oprins'].forEach(function(w){
         var m = document.getElementById('kpi-table-modal-' + w);
         if (m && !m.hidden) m.hidden = true;
       });
