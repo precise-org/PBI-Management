@@ -1233,6 +1233,14 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `rowsKey()`; แถวที่เก็บแล้วแทนแถวอัตโนมัติทั้งชุด, ลบทุกแถว = กลับไปอัตโนมัติ), `io.reject`, `io.record`, `io.responsible` — เก็บใน `detail_overrides.io` ไม่แก้ schema
   — ปุ่ม "แก้ไขข้อมูล" ท้าย modal เฉพาะโหมดแก้ไข — `factoryDetailHtml()`/`boxDetailSection()`/`DOC_ICON_SVG` ลบแล้ว — `#box-detail-overlay` (แผงด้านข้าง) ยังใช้กับกล่องผังองค์กร
   — CSS `wi-*` ก่อนบล็อก Admin (`.wi-body > *{flex-shrink:0}` จำเป็น ไม่งั้นหัวเอกสารที่มี overflow:hidden ถูกบีบเหลือ 0)
+- **ฟอร์ม "แก้ไขข้อมูล" กล่องผังกระบวนการเรียงตามหัวข้อเอกสาร WI + Export PDF ของ WI (2026-10-22, ผู้ใช้สั่ง "อ้างอิงเป็นหัวข้อตาม Modal ดูรายละเอียด … ข้อมูลจะออกเป็นเอกสาร WI (ต้อง Export ได้)"):**
+  `LAB_EDIT_GROUPS`/`FACTORY_EDIT_GROUPS` ใน flow-engine.js มี `wi` = หัวข้อ (`WI_FORM_SECTIONS`: head หัวเอกสาร / 1 Input / 2 ขั้นตอนปฏิบัติงาน / 3 Output / 4 จุดควบคุมและการจัดการ /
+  5 ข้อมูลประกอบ) — หัวข้อใช้ markup `.wi-sec-head`/`.wi-sec-no` เดียวกับ Modal WI, กลุ่ม "แสดงบนผังกระบวนการ" (รูปแบบ/ชื่อ/ข้อมูลย่อ/แท็ก) อยู่บนสุดไม่มีเลข, แผน Excel พับไว้ (`collapsed`, `<details class="edit-fold">`)
+  ใต้หัวข้อ 5 — ฟิลด์ที่ WI ไม่แสดงถูกเอาออกจากฟอร์ม (ชื่อเต็ม `title`, `equipment.type`, `bottlesFrom/qtyTo/unit/rate`; โรงงาน: `inputs/outputs/yieldRate/byproducts` — แทนด้วยแถว Input/Output) แต่
+  **ค่าที่เคยบันทึกไว้ใน detail_overrides ยังเก็บไว้ตอนกดบันทึก** (saveEditModal คัดคีย์ที่ไม่มีช่องในฟอร์มกลับมา) — เพิ่มช่อง พารามิเตอร์ควบคุม/PPE ให้ LAB — กล่องเริ่มต้น/สิ้นสุด/ตัดสินใจยังเห็นแค่ฟิลด์ `basic` —
+  `.edit-panel` กว้าง 1000px เท่า Modal WI — **ปุ่ม "Export PDF" ใน Modal WI** (`exportWiPdf()`): คัดลอกเนื้อเอกสารไปวางนอกจอกว้าง 760px (`.wi-body.wi-print`), html-to-image + jsPDF
+  (`window.pslLoadExportLibs()` เปิดจาก toolbar IIFE ตัวเดียวกับ Export PDF ผัง), A4 แนวตั้ง ตัดหน้าเฉพาะระหว่างแถว/บล็อก, ท้ายหน้า BU · ขั้นที่ · ผัง · เวลา Export · หน้า n/N,
+  ชื่อไฟล์ `BU102_WI_Main_Step6_2026-10-22.pdf` — ทุกคนกดได้ (ไม่ต้องเข้าระบบ)
 - **แท็บผังกระบวนการ + "+ เพิ่มผังกระบวนการ" + เกณฑ์รับเข้า/ผ่านตั้งต้น (2026-10-22, ผู้ใช้สั่ง 3 ข้อ):** (1) `WI_CRITERIA` ใน flow-engine.js = เกณฑ์รับเข้า/
   วิธีตรวจ/เกณฑ์ผ่านตั้งต้นรายขั้น (1–9, 10A, 10B, 11–15) จากเป้า KPI (Contamination ≤5% สะสม 1–9, ขยาย ≥2 เท่า/รอบ, True-to-type ≥99%, Rooting ≥85%,
   Acclimatization ≥90%, Hardening ≥95%, Potting ≥95%) + แถวอาหาร/วัสดุปลูก (`CRIT_MEDIA`/`CRIT_SOIL`) — `wiApplyCriteria()` เติมลงแถวอัตโนมัติของ `wiDerivedIO`

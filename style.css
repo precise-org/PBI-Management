@@ -455,7 +455,7 @@ body.is-editor .conn-path:hover{stroke:var(--decision);}
 }
 .edit-overlay[hidden]{display:none;}
 .edit-panel{
-  width:min(720px,100%); background:var(--surface); border-radius:10px; box-shadow:0 18px 50px rgba(15,23,42,.3);
+  width:min(1000px,100%); background:var(--surface); border-radius:10px; box-shadow:0 18px 50px rgba(15,23,42,.3);
   display:flex; flex-direction:column; max-height:calc(100vh - 80px);
 }
 .edit-head{
@@ -1903,6 +1903,16 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .wi-edit-del:hover{color:#C53030; border-color:#C53030;}
 .wi-edit-add{align-self:flex-start; font:inherit; font-size:12.5px; font-weight:600; color:var(--brand); background:var(--brand-soft); border:none; border-radius:999px; padding:6px 14px; cursor:pointer;}
 @media (max-width:640px){ .wi-edit-row{grid-template-columns:1fr 1fr 30px;} .wi-edit-row.is-head{display:none;} }
+/* "แก้ไขข้อมูล" form grouped by the WI document's numbered sections (same .wi-sec-head heading) */
+.edit-group.is-wi{border:1px solid var(--line); border-radius:10px; padding:14px 16px 16px;}
+.edit-sec-head{margin-bottom:2px;}
+.edit-sub-title{font-size:12.5px; font-weight:600; color:var(--ink); margin-top:4px;}
+.edit-fold{border:1px dashed var(--line-strong); border-radius:10px; padding:10px 14px; margin-top:-8px;}
+.edit-fold > summary{cursor:pointer; font-size:12.5px; font-weight:600; color:var(--brand);}
+.edit-fold[open] > summary{margin-bottom:12px;}
+/* off-screen copy of the WI document laid out at A4 width for Export PDF */
+.wi-body.wi-print{position:fixed; left:-10000px; top:0; overflow:visible; max-height:none; background:#fff; padding:0;}
+.wi-print .wi-table{min-width:0;}
 
 /* ---------- Admin page (/admin/) — จัดการผู้ใช้ / Role / เจ้าหน้าที่ LAB / ประวัติ ----------
    layout-only additions; controls reuse the shared components (.app-shell, .org-page-head, .btn,

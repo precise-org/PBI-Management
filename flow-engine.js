@@ -1832,16 +1832,102 @@
     m.innerHTML = '<div class="modal-panel wi-panel" role="dialog" aria-modal="true" aria-labelledby="wi-title">' +
       '<div class="wi-body" id="wi-body"></div>' +
       '<div class="wi-foot"><span class="wi-foot-note" id="wi-foot-note"></span><div class="wi-foot-btns">' +
+      '<button type="button" class="btn org-tool-btn" id="wi-export-btn">Export PDF</button>' +
       '<button type="button" class="btn org-tool-btn" id="wi-edit-btn" hidden>แก้ไขข้อมูล</button>' +
       '<button type="button" class="btn btn-primary" data-wi-close>ปิด</button></div></div></div>';
     document.body.appendChild(m);
     m.addEventListener('click', function(e){
       if (e.target === m || e.target.closest('[data-wi-close]')) closeWiModal();
     });
+    m.querySelector('#wi-export-btn').addEventListener('click', function(){
+      var btn = this;
+      btn.disabled = true; btn.textContent = 'กำลังสร้าง PDF…';
+      exportWiPdf(m.dataset.nodeId).catch(function(err){
+        console.error('WI export failed', err);
+        alert('สร้าง PDF ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      }).then(function(){ btn.disabled = false; btn.textContent = 'Export PDF'; });
+    });
     m.querySelector('#wi-edit-btn').addEventListener('click', function(){
       var id = m.dataset.nodeId; closeWiModal(); openEditModal(id);
     });
     return m;
+  }
+  // Export the open WI document as an A4 PDF: the document body is re-laid out off-screen at a
+  // fixed page width, rendered to canvas (html-to-image — the same libraries as the chart's
+  // Export PDF, loaded on first use) and sliced into pages only between rows/blocks, never
+  // through a line of text. Page header/footer text is drawn on canvas, so jsPDF needs no Thai font.
+  function exportWiPdf(nodeId){
+    var n = nodeById(nodeId);
+    var src = document.getElementById('wi-body');
+    if (!n || !src || !window.pslLoadExportLibs) return Promise.reject(new Error('ยังโหลดหน้าไม่เสร็จ'));
+    var PAGE_W = 760;
+    var host = document.createElement('div');
+    host.className = 'wi-body wi-print';
+    host.style.width = PAGE_W + 'px';
+    host.innerHTML = src.innerHTML;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-wi-close]'), function(b){ b.remove(); });
+    document.body.appendChild(host);
+    function frames(){ return new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); }); }
+    return window.pslLoadExportLibs().then(frames).then(function(){
+      var hr = host.getBoundingClientRect();
+      var blocks = [];
+      host.querySelectorAll('.wi-head, .wi-sec-head, tr, li, dt, dd, p, .wi-sub-k, .wi-empty').forEach(function(el){
+        var r = el.getBoundingClientRect();
+        if (!r.height) return;
+        // a section heading never ends a page on its own
+        var extra = el.classList.contains('wi-sec-head') ? 70 : 0;
+        blocks.push({ top: r.top - hr.top, bottom: r.bottom - hr.top + extra });
+      });
+      var w = host.scrollWidth, h = host.scrollHeight;
+      // the copy sits off-screen; render it in place
+      var opts = { pixelRatio: 2, backgroundColor: '#ffffff', width: w, height: h, style: { position: 'static', left: 'auto', top: 'auto' } };
+      return window.htmlToImage.toCanvas(host, opts).catch(function(){
+        return window.htmlToImage.toCanvas(host, Object.assign({ skipFonts: true }, opts));
+      }).then(function(cv){ return { cv: cv, w: w, h: h, blocks: blocks }; });
+    }).then(function(cap){
+      host.remove();
+      var k = cap.cv.width / cap.w;
+      var margin = 24, footerH = 26;
+      var pageW = cap.w + margin * 2, pageH = pageW * 297 / 210;
+      function canCut(y){ return !cap.blocks.some(function(b){ return y > b.top + 1 && y < b.bottom - 1; }); }
+      var cuts = cap.blocks.map(function(b){ return Math.max(0, b.top - 4); }).filter(canCut);
+      cuts.push(cap.h);
+      var slices = [], start = 0;
+      while (start < cap.h - 1) {
+        var limit = start + pageH - margin * 2 - footerH, best = 0;
+        cuts.forEach(function(y){ if (y > start + 40 && y <= limit && y > best) best = y; });
+        var end = best || Math.min(limit, cap.h);
+        slices.push([start, end]);
+        start = end;
+      }
+      var p2 = function(x){ return (x < 10 ? '0' : '') + x; };
+      var now = new Date();
+      var stamp = p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
+      var key = stepKeyOf(n);
+      var flow = deptMeta(deptOfRole(n.role_id));
+      var label = 'Work Instruction' + (key ? ' · ขั้นที่ ' + key : '') + (flow ? ' · ' + flow.label : '');
+      var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      slices.forEach(function(sl, i){
+        var c = document.createElement('canvas');
+        c.width = Math.round(pageW * k); c.height = Math.round(pageH * k);
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.scale(k, k);
+        ctx.drawImage(cap.cv, 0, sl[0] * k, cap.cv.width, (sl[1] - sl[0]) * k, margin, margin, cap.w, sl[1] - sl[0]);
+        ctx.fillStyle = '#7A8896'; ctx.font = '400 10px Sarabun, Tahoma, sans-serif'; ctx.textBaseline = 'top';
+        var fy = pageH - margin - 10;
+        ctx.fillText((FLOW.bu || '') + ' · ' + label + ' · Export ' + stamp, margin, fy);
+        var pg = 'หน้า ' + (i + 1) + '/' + slices.length;
+        ctx.fillText(pg, pageW - margin - ctx.measureText(pg).width, fy);
+        if (i) pdf.addPage();
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      });
+      // ASCII-only file name: BU102_WI_Main_Step6_2026-10-22.pdf
+      var fk = deptOfRole(n.role_id) || 'main';
+      fk = fk === 'main' ? 'Main' : fk.toUpperCase().replace(/[^A-Z0-9]+/g, '');
+      var day = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
+      pdf.save((FLOW.bu || 'BU') + '_WI_' + fk + (key ? '_Step' + String(key).replace(/[^A-Za-z0-9]+/g, '') : '') + '_' + day + '.pdf');
+    }, function(err){ host.remove(); throw err; });
   }
   function closeWiModal(){
     var m = document.getElementById('wi-modal');
@@ -1978,57 +2064,55 @@
   // start/end boxes should be able to edit name + a basic description, without the full
   // battery of Process-only fields like formula/equipment/quantities that don't apply to them)
   var DETAIL_PROFILE = FLOW.detailProfile || 'lab';
-  // เอกสาร WI (openBoxDetail): Input/Output + การควบคุม — แถวที่กรอกแทนแถวอัตโนมัติ (เส้นเชื่อม + แผน) ทั้งชุด
-  var IO_EDIT_GROUP = { title:'Input / Output และการควบคุม (เอกสาร WI)', fields:[
-    { key:'io.inputs', label:'Input — สิ่งที่รับเข้าขั้นตอน', type:'rows', wide:true,
-      cols:[['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์รับเข้า'], ['check', 'วิธีตรวจ / ผู้ตรวจ']],
-      hint:'ตั้งต้นจากเส้นเชื่อมในผังและแผนการผลิต — ลบทุกแถว = กลับไปใช้ค่าอัตโนมัติ' },
-    { key:'io.outputs', label:'Output — ผลผลิตที่ส่งต่อ', type:'rows', wide:true,
-      cols:[['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์ผ่าน'], ['to', 'ส่งต่อไป']],
-      hint:'ตั้งต้นจากแผนการผลิตของขั้นนี้และเส้นเชื่อมออก — ลบทุกแถว = กลับไปใช้ค่าอัตโนมัติ' },
-    { key:'io.reject', label:'การจัดการเมื่อไม่ผ่านเกณฑ์ / ของเสีย', type:'textarea', wide:true, hint:'เช่น ขวดปนเปื้อน → นึ่งฆ่าเชื้อแล้วทิ้ง บันทึกสาเหตุในหน้า LAB' },
-    { key:'io.record', label:'แบบบันทึก / หลักฐาน', type:'text', hint:'เช่น บันทึกย้ายขั้นในหน้า LAB' },
-    { key:'io.responsible', label:'ผู้ปฏิบัติ / ผู้ตรวจ', type:'text', hint:'เช่น เจ้าหน้าที่แลป / หัวหน้าแลป' }
+  // ฟอร์ม "แก้ไขข้อมูล" เรียงตามหัวข้อของเอกสาร WI ใน "ดูรายละเอียด" (openBoxDetail) — ผู้ใช้สั่ง 2026-10-22
+  // ("ให้อ้างอิงเป็นหัวข้อตาม Modal ดูรายละเอียด … ข้อมูลจะออกเป็นเอกสาร WI"): `wi` = เลขหัวข้อ (หรือ 'head' =
+  // หัวเอกสาร), `collapsed` = พับไว้ (แผน Excel). ฟิลด์เดิมที่ WI ไม่แสดง (title ชื่อเต็ม — WI ใช้ชื่อบนกล่อง, equipment.type, bottlesFrom/qtyTo/unit/
+  // rate, วัตถุดิบ/ผลผลิตของโรงงาน) ไม่อยู่ในฟอร์มแล้ว — ค่าที่เคยบันทึกยังเก็บไว้ (saveEditModal)
+  var IO_IN_FIELD = { key:'io.inputs', label:'รายการที่รับเข้า', type:'rows', wide:true,
+    cols:[['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์รับเข้า'], ['check', 'วิธีตรวจ / ผู้ตรวจ']],
+    hint:'ตั้งต้นจากเส้นเชื่อมในผังและแผนการผลิต — ลบทุกแถว = กลับไปใช้ค่าอัตโนมัติ' };
+  var IO_OUT_FIELD = { key:'io.outputs', label:'ผลผลิตที่ส่งต่อ', type:'rows', wide:true,
+    cols:[['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์ผ่าน'], ['to', 'ส่งต่อไป']],
+    hint:'ตั้งต้นจากแผนการผลิตของขั้นนี้และเส้นเชื่อมออก — ลบทุกแถว = กลับไปใช้ค่าอัตโนมัติ' };
+  var ON_CHART_GROUP = { title:'แสดงบนผังกระบวนการ', fields:[
+    { key:'shape', label:'รูปแบบสัญลักษณ์', type:'select', options:SHAPE_OPTIONS, basic:true },
+    { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', basic:true },
+    { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz', basic:true },
+    { key:'loopTag', label:'แท็กสีม่วงบนกล่อง', type:'text', wide:true, hint:'เช่น ↺ กลับไปขั้นที่ 6 — เว้นว่าง = ไม่แสดงแท็ก', basic:true }
+  ]};
+  var NOTE_GROUP = { wi:5, title:'ข้อมูลประกอบ', fields:[
+    { key:'note', label:'หมายเหตุ', type:'textarea', wide:true, basic:true }
   ]};
   var LAB_EDIT_GROUPS = [
-    { title:'รูปแบบสัญลักษณ์', fields:[
-      { key:'shape', label:'รูปแบบสัญลักษณ์', type:'select', options:SHAPE_OPTIONS, basic:true }
-    ]},
-    { title:'แสดงบนผังกระบวนการ', fields:[
-      { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true, basic:true },
-      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 45 วัน · M2 · 4oz', basic:true },
-      { key:'loopTag', label:'แท็กสีม่วงบนกล่อง', type:'text', wide:true, hint:'เช่น ↺ กลับไปขั้นที่ 6 — เว้นว่าง = ไม่แสดงแท็ก', basic:true }
-    ]},
-    { title:'ข้อมูลทั่วไป', fields:[
-      { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
-      { key:'dept', label:'หน่วยงานที่รับผิดชอบ', type:'text' },
-      { key:'doc', label:'เอกสารอ้างอิง', type:'text' }
-    ]},
-    { title:'ระยะเวลา', fields:[
+    ON_CHART_GROUP,
+    { wi:'head', title:'หัวเอกสาร', fields:[
+      { key:'doc', label:'เลขที่เอกสาร', type:'text', hint:'เช่น WI-102-06' },
+      { key:'dept', label:'หน่วยงาน', type:'text' },
+      { key:'io.responsible', label:'ผู้รับผิดชอบ', type:'text', hint:'เช่น เจ้าหน้าที่แลป / หัวหน้าแลป' },
+      { key:'duration', label:'ระยะเวลา (วัน)', type:'number' },
       { key:'dayStart', label:'เริ่มวันที่ (ของกระบวนการ)', type:'number' },
-      { key:'duration', label:'ใช้เวลา (วัน)', type:'number' }
+      { key:'formula', label:'สูตรอาหาร / สูตรดิน', type:'text' }
     ]},
-    { title:'การดำเนินงาน', fields:[
-      { key:'formula', label:'สูตรอาหาร/สูตรดิน', type:'text', wide:true },
-      { key:'steps', label:'รายละเอียดขั้นตอน', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอนย่อย' }
+    { wi:1, title:'Input — สิ่งที่รับเข้าขั้นตอน', fields:[IO_IN_FIELD] },
+    { wi:2, title:'ขั้นตอนปฏิบัติงาน', fields:[
+      { key:'steps', label:'ขั้นตอนย่อย', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอน (เรียงตามลำดับที่ทำ)' },
+      { key:'equipment.name', label:'อุปกรณ์', type:'text' },
+      { key:'equipment.size', label:'ขนาดภาชนะ/อุปกรณ์', type:'text' },
+      { key:'layout', label:'การจัดวาง / พื้นที่', type:'text', wide:true },
+      { key:'params', label:'พารามิเตอร์ควบคุม', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ค่า เช่น อุณหภูมิห้อง 25±2°C' },
+      { key:'safety', label:'ความปลอดภัย / PPE', type:'text', wide:true }
     ]},
-    IO_EDIT_GROUP,
-    { title:'อุปกรณ์และการจัดวาง', fields:[
-      { key:'equipment.name', label:'ชื่ออุปกรณ์', type:'text' },
-      { key:'equipment.type', label:'ประเภท', type:'text' },
-      { key:'equipment.size', label:'ขนาด', type:'text' },
-      { key:'layout', label:'การจัดวาง/พื้นที่จัดเก็บ', type:'text', wide:true }
+    { wi:3, title:'Output — ผลผลิตที่ส่งต่อ', fields:[IO_OUT_FIELD] },
+    { wi:4, title:'จุดควบคุมและการจัดการ', fields:[
+      { key:'control', label:'Control Item / KPI', type:'textarea', wide:true },
+      { key:'io.reject', label:'ไม่ผ่านเกณฑ์ / ของเสีย', type:'textarea', wide:true, hint:'เช่น ขวดปนเปื้อน → นึ่งฆ่าเชื้อแล้วทิ้ง บันทึกสาเหตุในหน้า LAB' },
+      { key:'io.record', label:'แบบบันทึก / หลักฐาน', type:'text', wide:true, hint:'เช่น บันทึกย้ายขั้นในหน้า LAB' }
     ]},
-    { title:'ปริมาณและอัตราการขยาย', fields:[
-      { key:'bottlesFrom', label:'จำนวนตั้งต้น (ขวด)', type:'number' },
-      { key:'qtyTo', label:'ผลผลิตที่ได้', type:'number' },
-      { key:'unit', label:'หน่วยของผลผลิต', type:'text' },
-      { key:'rate', label:'อัตราการขยาย', type:'text' }
-    ]},
+    NOTE_GROUP,
     // Excel plan figures (process-plan.js) — editable here; only the values that differ from
     // the sheet are stored in detail_overrides (see saveEditModal), so untouched ones keep
     // following the Excel file when it's regenerated
-    { title:'ข้อมูลตามแผนการผลิต (Excel)', plan:true, fields:[
+    { wi:5, title:'ข้อมูลตามแผนการผลิต (Excel)', plan:true, collapsed:true, fields:[
       { key:'plan.containers', label:'จำนวนภาชนะ', type:'number' },
       { key:'plan.container', label:'หน่วยภาชนะ', type:'text' },
       { key:'plan.batch', label:'จำนวน batch', type:'number' },
@@ -2047,7 +2131,7 @@
       { key:'plan.note', label:'หมายเหตุ (Excel)', type:'textarea', wide:true }
     ]},
     // the round totals (สรุป16-ตอน) shown on each process's start box only
-    { title:'สรุปผลของรอบ (Excel)', summary:true, fields:[
+    { wi:5, title:'สรุปผลของรอบ (Excel)', summary:true, fields:[
       { key:'summary.inputBatch', label:'Input (Batch)', type:'number', basic:true },
       { key:'summary.inputQty', label:'Input (Explant)', type:'number', basic:true },
       { key:'summary.stockQty', label:'Output — Stock (Explant)', type:'number', basic:true },
@@ -2056,60 +2140,52 @@
       { key:'summary.days', label:'ระยะเวลา (วัน)', type:'number', basic:true },
       { key:'summary.months', label:'ระยะเวลา (เดือน)', type:'number', basic:true },
       { key:'summary.years', label:'ระยะเวลา (ปี)', type:'number', basic:true }
-    ]},
-    { title:'อื่นๆ', fields:[
-      { key:'note', label:'หมายเหตุ', type:'textarea', wide:true, basic:true },
-      { key:'control', label:'Control Item', type:'textarea', wide:true }
     ]}
   ];
-  // BU101 — pulp/fibre mill + packaging (FLOW_CONFIG.detailProfile = 'factory'): same shape
-  // and on-box fields as the lab, but no bottles/varieties/media/Excel plan — throughput,
-  // materials, machine settings and quality instead
+  // BU101 — pulp/fibre mill + packaging (FLOW_CONFIG.detailProfile = 'factory'): same WI
+  // sections, but no bottles/varieties/media/Excel plan — throughput, machines, quality instead
   var FACTORY_EDIT_GROUPS = [
-    LAB_EDIT_GROUPS[0],
-    { title:'แสดงบนผังกระบวนการ', fields:[
-      { key:'boxLabel', label:'ชื่อบนกล่อง', type:'text', wide:true, basic:true },
-      { key:'boxMeta', label:'ข้อมูลย่อบนกล่อง (หรือข้อความแบ่งสัดส่วน ถ้าเป็นจุดตัดสินใจ)', type:'text', wide:true, hint:'เช่น 4 ชม./batch · 20 ตัน/วัน', basic:true },
-      { key:'loopTag', label:'แท็กสีม่วงบนกล่อง', type:'text', wide:true, hint:'เช่น ↺ ส่งกลับไปขั้นที่ 3 — เว้นว่าง = ไม่แสดงแท็ก', basic:true }
+    { title:'แสดงบนผังกระบวนการ', fields:ON_CHART_GROUP.fields.map(function(f){
+      if (f.key === 'boxMeta') return Object.assign({}, f, { hint:'เช่น 4 ชม./batch · 20 ตัน/วัน' });
+      if (f.key === 'loopTag') return Object.assign({}, f, { hint:'เช่น ↺ ส่งกลับไปขั้นที่ 3 — เว้นว่าง = ไม่แสดงแท็ก' });
+      return f;
+    })},
+    { wi:'head', title:'หัวเอกสาร', fields:[
+      { key:'doc', label:'เลขที่เอกสาร (WI/SOP)', type:'text' },
+      { key:'dept', label:'หน่วยงาน', type:'text' },
+      { key:'io.responsible', label:'ผู้รับผิดชอบ', type:'text', hint:'เช่น หัวหน้ากะ / ช่างประจำเครื่อง' },
+      { key:'cycleTime', label:'ระยะเวลา (Cycle time)', type:'text', hint:'เช่น 4 ชม./batch' },
+      { key:'capacity', label:'กำลังการผลิต', type:'text', hint:'เช่น 20 ตัน/วัน' }
     ]},
-    { title:'ข้อมูลทั่วไป', fields:[
-      { key:'title', label:'ชื่อเต็มของขั้นตอน', type:'text', wide:true },
-      { key:'dept', label:'หน่วยงานที่รับผิดชอบ', type:'text' },
-      { key:'doc', label:'เอกสารอ้างอิง (WI/SOP)', type:'text' }
+    { wi:1, title:'Input — สิ่งที่รับเข้าขั้นตอน', fields:[IO_IN_FIELD] },
+    { wi:2, title:'ขั้นตอนปฏิบัติงาน', fields:[
+      { key:'steps', label:'ขั้นตอนย่อย', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอน (เรียงตามลำดับที่ทำ)' },
+      { key:'equipment.name', label:'เครื่องจักร / อุปกรณ์', type:'text' },
+      { key:'equipment.size', label:'ขนาด / กำลังเครื่อง', type:'text' },
+      { key:'layout', label:'ไลน์ผลิต / พื้นที่', type:'text' },
+      { key:'shift', label:'กะทำงาน', type:'text', hint:'เช่น 2 กะ × 12 ชม.' },
+      { key:'params', label:'พารามิเตอร์ควบคุม', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ค่า เช่น อุณหภูมิ 160–170°C' },
+      { key:'safety', label:'ความปลอดภัย / PPE', type:'text', wide:true }
     ]},
-    { title:'เวลาและกำลังการผลิต', fields:[
-      { key:'cycleTime', label:'รอบเวลา (Cycle time)', type:'text', hint:'เช่น 4 ชม./batch' },
-      { key:'capacity', label:'กำลังการผลิต', type:'text', hint:'เช่น 20 ตัน/วัน' },
-      { key:'shift', label:'กะทำงาน', type:'text', hint:'เช่น 2 กะ × 12 ชม.' }
-    ]},
-    { title:'วัตถุดิบและผลผลิต', fields:[
-      { key:'inputs', label:'วัตถุดิบ/สารเคมีที่ใช้', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 รายการ เช่น ชิ้นไม้ไผ่สับ 10 ตัน/batch' },
-      { key:'outputs', label:'ผลผลิตที่ได้', type:'text', hint:'เช่น เยื่อไผ่ไม่ฟอก' },
-      { key:'yieldRate', label:'อัตราผลผลิต (Yield)', type:'text', hint:'เช่น 45% ของน้ำหนักแห้ง' },
-      { key:'byproducts', label:'ของเสีย/ผลพลอยได้', type:'text', wide:true, hint:'เช่น น้ำดำ ส่งไปหม้อเผา' }
-    ]},
-    { title:'การดำเนินงาน', fields:[
-      { key:'steps', label:'รายละเอียดขั้นตอน', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอนย่อย' },
-      { key:'params', label:'พารามิเตอร์ควบคุม', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ค่า เช่น อุณหภูมิ 160–170°C' }
-    ]},
-    IO_EDIT_GROUP,
-    { title:'เครื่องจักรและพื้นที่', fields:[
-      { key:'equipment.name', label:'เครื่องจักร/อุปกรณ์', type:'text' },
-      { key:'equipment.size', label:'ขนาด/กำลังเครื่อง', type:'text' },
-      { key:'layout', label:'ไลน์ผลิต/พื้นที่', type:'text', wide:true }
-    ]},
-    { title:'คุณภาพ', fields:[
+    { wi:3, title:'Output — ผลผลิตที่ส่งต่อ', fields:[IO_OUT_FIELD] },
+    { wi:4, title:'จุดควบคุมและการจัดการ', fields:[
+      { key:'control', label:'Control Item / KPI', type:'textarea', wide:true },
       { key:'qcSpec', label:'เกณฑ์คุณภาพ (Spec)', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 เกณฑ์ เช่น ความชื้น ≤ 10%' },
-      { key:'control', label:'จุดตรวจคุณภาพ (Control Item)', type:'textarea', wide:true }
+      { key:'io.reject', label:'ไม่ผ่านเกณฑ์ / ของเสีย', type:'textarea', wide:true, hint:'เช่น น้ำดำ ส่งไปหม้อเผา' },
+      { key:'io.record', label:'แบบบันทึก / หลักฐาน', type:'text' },
+      { key:'utilities', label:'สาธารณูปโภค (น้ำ ไฟ ไอน้ำ)', type:'text' }
     ]},
-    { title:'ความปลอดภัยและสาธารณูปโภค', fields:[
-      { key:'safety', label:'ข้อควรระวัง/PPE', type:'textarea', wide:true },
-      { key:'utilities', label:'การใช้น้ำ ไฟ ไอน้ำ', type:'text', wide:true }
-    ]},
-    { title:'อื่นๆ', fields:[
-      { key:'note', label:'หมายเหตุ', type:'textarea', wide:true, basic:true }
-    ]}
+    NOTE_GROUP
   ];
+  // headings of the WI document sections (openBoxDetail) — the edit form uses the same ones
+  var WI_FORM_SECTIONS = {
+    head: ['หัวเอกสาร', 'ข้อมูลที่แสดงในตารางหัวเอกสาร WI'],
+    1: ['Input — สิ่งที่รับเข้าขั้นตอน', 'เกณฑ์รับเข้าและวิธีตรวจของแต่ละรายการ'],
+    2: ['ขั้นตอนปฏิบัติงาน', ''],
+    3: ['Output — ผลผลิตที่ส่งต่อ', 'เกณฑ์ผ่านและปลายทางของแต่ละรายการ'],
+    4: ['จุดควบคุมและการจัดการ', ''],
+    5: ['ข้อมูลประกอบ', '']
+  };
   var EDIT_GROUPS = DETAIL_PROFILE === 'factory' ? FACTORY_EDIT_GROUPS : LAB_EDIT_GROUPS;
 
   function getPath(obj, path){
@@ -2250,16 +2326,12 @@
       if (group.summary && !d.summary) return null;
       var fields = isBasicShape ? group.fields.filter(function(f){ return f.basic; }) : group.fields;
       if (!fields.length) return null;
-      // the lone remaining field in "อื่นๆ" once Process-only "Control Item" is hidden is the
-      // free-text "หมายเหตุ" description — rename the group heading to say so plainly
-      var title = (isBasicShape && group.title === 'อื่นๆ') ? 'รายละเอียดเบื้องต้น' : group.title;
-      return { title: title, fields: fields };
+      return Object.assign({}, group, { fields: fields });
     }).filter(Boolean);
 
     var body = document.getElementById('edit-body');
     var autoIO = wiDerivedIO(n, d);
-    body.innerHTML = groupsToShow.map(function(group){
-      var fields = group.fields.map(function(f){
+    function fieldHtml(f){
         var raw = getPath(d, f.key);
         if (f.type === 'rows') {
           var rows = (Array.isArray(raw) && raw.length) ? raw : (autoIO[f.key.split('.')[1]] || []);
@@ -2287,9 +2359,28 @@
         return '<div class="edit-field' + (f.wide ? ' is-wide' : '') + '">' +
           '<label for="' + id + '">' + f.label + '</label>' + control +
           (f.hint ? '<span class="hint">' + f.hint + '</span>' : '') + '</div>';
-      }).join('');
-      return '<div class="edit-group"><div class="edit-group-title">' + group.title + '</div>' +
-        '<div class="edit-row">' + fields + '</div></div>';
+    }
+    // same numbered headings as the WI document (wiSection); groups sharing a number (5 =
+    // note + Excel plan + round summary) sit under one heading, the Excel plan folded away
+    var prevWi = null;
+    body.innerHTML = groupsToShow.map(function(group){
+      var rowHtml = '<div class="edit-row">' + group.fields.map(fieldHtml).join('') + '</div>';
+      var head = '';
+      if (isBasicShape && group.wi) {
+        // start/end/decision boxes: no WI sections, just a plain description block
+        if (group.wi !== prevWi) head = '<div class="edit-group-title">รายละเอียดเบื้องต้น</div>';
+      } else if (group.wi && group.wi !== prevWi) {
+        var sec = WI_FORM_SECTIONS[group.wi];
+        head = '<header class="wi-sec-head edit-sec-head"><span class="wi-sec-no">' + (group.wi === 'head' ? 'WI' : group.wi) + '</span>' +
+          '<div><h4>' + sec[0] + '</h4>' + (sec[1] ? '<p>' + sec[1] + '</p>' : '') + '</div></header>';
+      } else if (!group.wi) head = '<div class="edit-group-title">' + group.title + '</div>';
+      var firstOfSec = group.wi !== prevWi;
+      prevWi = group.wi;
+      if (group.collapsed) {
+        return head + '<details class="edit-group edit-fold"><summary>' + group.title + '</summary>' + rowHtml + '</details>';
+      }
+      var sub = (!firstOfSec && group.wi) ? '<div class="edit-sub-title">' + group.title + '</div>' : '';
+      return '<div class="edit-group' + (group.wi && !isBasicShape ? ' is-wi' : '') + '">' + head + sub + rowHtml + '</div>';
     }).join('');
 
     document.getElementById('edit-overlay').hidden = false;
@@ -2383,6 +2474,25 @@
     if (rich.loopTag == null) {
       if (base.loopTag) rich.loopTag = ''; else delete rich.loopTag;
     }
+    // keep saved values of fields this form doesn't show (fields dropped when the form was
+    // reorganised around the WI sections, or the Process-only ones on a start/end box) —
+    // otherwise opening and saving would silently wipe them
+    var prevOv = n.detail_overrides || {};
+    var shown = EDIT_GROUPS.reduce(function(a, g){ return a.concat(g.fields); }, [])
+      .filter(function(f){ return document.getElementById(fieldInputId(f.key)); })
+      .map(function(f){ return f.key; });
+    Object.keys(prevOv).forEach(function(k){
+      var sub = shown.filter(function(x){ return x.indexOf(k + '.') === 0; });
+      if (shown.indexOf(k) >= 0) return;
+      if (!sub.length) { if (!(k in rich) || rich[k] == null) rich[k] = prevOv[k]; return; }
+      var pv = prevOv[k];
+      if (!pv || typeof pv !== 'object' || Array.isArray(pv)) return;
+      Object.keys(pv).forEach(function(f){
+        if (sub.indexOf(k + '.' + f) >= 0 || pv[f] == null) return;
+        if (!rich[k] || typeof rich[k] !== 'object') rich[k] = {};
+        if (rich[k][f] == null) rich[k][f] = pv[f];
+      });
+    });
     n.detail_overrides = rich;
     markDirty();
     closeEditModal();
@@ -3303,6 +3413,10 @@
         document.head.appendChild(s);
       });
     }
+    // also used by the WI document's Export PDF (exportWiPdf)
+    window.pslLoadExportLibs = function(){
+      return Promise.all(EXPORT_LIBS.map(function(l){ return loadExportLib(l[0], l[1]); }));
+    };
     function nextFrames(){
       return new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); });
     }
