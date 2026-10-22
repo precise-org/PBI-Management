@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Management Report — BU102</title>
+<title>Management Overview — BU102</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <script>
   // same cache-busting rule as index.html (http(s) only)
@@ -12,139 +12,71 @@
   document.write('<link rel="stylesheet" href="' + pslAsset('../style.css') + '">');
 </script>
 </head>
-<body class="rr-lp rr-mgmt">
+<body class="mg-page">
 <div class="app-shell">
   <header class="app-header">
-    <div class="app-header-left"><a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a></div>
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="app-hamburger-btn" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="app-sidebar-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a>
+    </div>
     <div class="app-header-right"></div>
   </header>
-  <main class="app-main app-main-solo">
-  <!-- BU102 Management Report (แยกจากมิติ "Operation Report" ของหน้า Report, ผู้ใช้สั่ง 2026-10-14) —
-       เปิดในแท็บใหม่จากเมนูซ้ายของ BU102. R&D = BU102/report-rnd.js (ข้อมูล lot-actuals.js), ชื่อขั้นอ่านสด
-       จากผัง Main Process ใน Supabase (สคริปต์ท้ายไฟล์). Production = "รอข้อมูล". -->
-  <header class="org-page-head report-page-head">
-    <h1 class="org-page-title">Management Report: 102 Micropropagation Plantlet</h1>
-  </header>
-
-<section class="section">
-  <div class="mini-tab-row" role="tablist" aria-label="เลือกรายงานตามแผนก">
-    <button type="button" class="mini-tab" id="tab-rnd-btn" role="tab" aria-selected="true" onclick="showReportTab('rnd')">R&amp;D</button>
-    <button type="button" class="mini-tab" id="tab-production-btn" role="tab" aria-selected="false" onclick="showReportTab('production')">Production</button>
+  <div class="app-body">
+    <!-- Management Overview (ผู้ใช้แนบ mockup 2026-10-20) — เมนูซ้าย 4 เมนู, เนื้อหาทั้งหมด render โดย mgmt-report.js
+         (route ด้วย location.hash: #dashboard #lots #survival #delivery #schedule #kpi #tasks #staff #staff-<id> #chemicals).
+         ข้อมูลทั้งหน้าเป็น "ข้อมูลตัวอย่าง" ตามข้อตกลง Report redesign — โครงขั้นตอนอ่านจากผังกระบวนการสด -->
+    <nav class="app-sidebar" id="app-sidebar-nav">
+      <span class="app-nav-label">Navigation</span>
+      <button type="button" class="app-nav-item is-active" data-route="dashboard"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Dashboard</span></button>
+      <button type="button" class="app-nav-item" data-route="tasks"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2h6.6a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>งานทั้งหมด</span></button>
+      <button type="button" class="app-nav-item" data-route="staff"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.2 16.5c.9-2.9 3.1-4.4 5.8-4.4s4.9 1.5 5.8 4.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>เจ้าหน้าที่</span></button>
+      <button type="button" class="app-nav-item" data-route="chemicals"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.5 2.5v11.2a1.5 1.5 0 0 0 3 0V2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 9h3" stroke="currentColor" stroke-width="1.5"/></svg><span>สารเคมี</span></button>
+    </nav>
+    <main class="app-main mg-main">
+      <div id="mg-root"></div>
+    </main>
   </div>
+</div>
 
-  <div id="repsubtab-rnd">
-    <!-- R&D (redesign 2026-10-06) — rendered by BU102/report-rnd.js from window.BU102_LOTS (lot-actuals.js)
-         + the live Main Process chart for step names. The overview (#rr-rnd-home) and the
-         "ดูข้อมูล …" detail pages (#rr-rnd-detail, routed by location.hash) share this tab. -->
-    <div id="rr-rnd-home">
-      <div class="kpi-table-sticky">
-        <button type="button" class="btn-kpi-table" onclick="window.pslOpenKpiTableModal('rnd')">
-          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6h13M1.5 10h13M6 2v12M10.5 2v12" stroke="currentColor" stroke-width="1.2"/></svg>
-          KPI &amp; เป้าหมาย
-        </button>
-      </div>
-      <div class="rnd-dash-header is-compact">
-        <div class="rr-title-row">
-          <h2 class="rnd-dash-title">R&amp;D IN-LAB</h2>
-          <span class="org-updated" id="rr-updated" hidden><i aria-hidden="true"></i><span></span></span>
+<div class="modal-overlay rr-kpi-modal" id="mg-kpi-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="mg-kpi-modal-title">
+    <div class="rr-kpi-modal-body">
+      <div class="modal-head">
+        <div>
+          <h3 id="mg-kpi-modal-title">ตาราง KPI</h3>
+          <p class="rr-kpi-modal-sub">เกณฑ์ ขอบเขตขั้นตอน และผลล่าสุด — Management Overview: 102 Micropropagation Plantlet (ข้อมูลตัวอย่าง)</p>
         </div>
+        <button type="button" class="modal-close-btn" data-close-kpi aria-label="ปิด">✕</button>
       </div>
-      <div class="rnd-filter-row">
-        <select id="rr-variety" class="dept-focus-select psl-select" aria-label="เลือกสายพันธุ์"><option value="all">เลือกสายพันธุ์: ทั้งหมด</option></select>
-      </div>
-
-      <div class="kpi-dash-grid" id="rr-cards"></div>
-
-      <div class="mini-tab-row rr-data-tabs" id="rr-data-tabs" role="tablist">
-        <button type="button" class="mini-tab" role="tab" data-tab="stage" aria-controls="rr-by-stage" aria-selected="true">ข้อมูลตามขั้นตอน</button>
-        <button type="button" class="mini-tab" role="tab" data-tab="variety" aria-controls="rr-by-variety" aria-selected="false">ข้อมูลตามสายพันธุ์</button>
-      </div>
-      <div id="rr-by-stage" role="tabpanel" class="rr-list">
-        <div class="rr-list-head"><span>Stage</span><span>ชื่อขั้นตอน</span><span class="num">Lot</span><span class="num">จำนวนขวด</span><span></span></div>
-        <div id="rr-stage-list"></div>
-      </div>
-      <div id="rr-by-variety" role="tabpanel" class="rr-list" hidden>
-        <div class="rr-list-head"><span>No.</span><span>สายพันธุ์ / ชื่อภาษาไทย</span><span class="num">Lot</span><span class="num">จำนวนขวด</span><span></span></div>
-        <div id="rr-variety-list"></div>
+      <div class="rr-kpi-table-wrap">
+        <table class="rr-kpi-table mg-kpi-modal-table">
+          <thead><tr><th scope="col">ตัวชี้วัด (KPI)</th><th scope="col">ขอบเขตขั้นตอน</th><th scope="col">เป้าหมาย</th><th scope="col">ผลล่าสุด</th></tr></thead>
+          <tbody id="mg-kpi-modal-body"></tbody>
+        </table>
       </div>
     </div>
-    <div id="rr-rnd-detail" hidden></div>
-
-    <div class="modal-overlay rr-kpi-modal" id="kpi-table-modal-rnd" hidden>
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="kpi-table-modal-rnd-title">
-        <div class="rr-kpi-modal-body">
-          <div class="modal-head">
-            <div>
-              <h3 id="kpi-table-modal-rnd-title">KPI &amp; เป้าหมาย</h3>
-              <p class="rr-kpi-modal-sub">เกณฑ์อ้างอิงและขอบเขตขั้นตอนสำหรับ Management Report: 102 Micropropagation Plantlet</p>
-            </div>
-            <button type="button" class="modal-close-btn" onclick="window.pslCloseKpiTableModal('rnd')" aria-label="ปิด">✕</button>
-          </div>
-          <div class="rr-kpi-table-wrap">
-            <table class="rr-kpi-table">
-              <thead><tr><th scope="col">ตัวชี้วัด (KPI)</th><th scope="col">ขอบเขตขั้นตอน</th><th scope="col">เป้าหมาย</th></tr></thead>
-              <tbody>
-            <tr><th scope="row">Contamination</th><td class="rr-kpi-scope"><b>ตั้งแต่ขั้นที่ 1–9</b><span>เพาะพันธุ์ในห้อง LAB</span></td><td class="rr-kpi-target"><b>≤ 5%</b></td></tr>
-            <tr><th scope="row">Multiplication Rate</th><td class="rr-kpi-scope"><b>แต่ละขั้นที่ 5–9</b><span>Sub-Culture</span></td><td class="rr-kpi-target"><b>≥ 2 เท่า</b></td></tr>
-            <tr><th scope="row">True-to-type</th><td class="rr-kpi-scope"><b>ขั้นตอนที่ 9</b><span>ก่อนส่งมอบและคัดแม่พันธุ์</span></td><td class="rr-kpi-target"><b>≥ 99%</b></td></tr>
-            <tr><th scope="row">ส่งมอบให้ Production</th><td class="rr-kpi-scope"><b>หลังขั้นที่ 9</b><span>ส่ง 90% · เก็บไว้ 10%</span></td><td class="rr-kpi-target"><b>264 ขวด/เดือน</b></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="rr-kpi-modal-foot">
-          <span>ทั้งหมด 7 ตัวชี้วัด</span>
-          <button type="button" class="btn-kpi-table rr-modal-close" onclick="window.pslCloseKpiTableModal('rnd')">ปิด</button>
-        </div>
-      </div>
+    <div class="rr-kpi-modal-foot">
+      <span id="mg-kpi-modal-count"></span>
+      <button type="button" class="btn-kpi-table rr-modal-close" data-close-kpi>ปิด</button>
     </div>
   </div>
-
-  <div id="repsubtab-production" hidden>
-    <!-- ปิดข้อมูล Report Production ไว้ก่อน (ผู้ใช้สั่ง 2026-10-12) — โชว์ "รอข้อมูล" แทน
-         (แบบเดิม Production IN-LAB/OUT-LAB/Stage Information อยู่ใน git history ของ views/report-view.html) -->
-    <section class="rr-panel" id="prod-report-waiting"><div class="rr-panel-body"><div class="rr-empty"><span class="rr-empty-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-      <b>รอข้อมูล</b><p>Report ฝั่ง Production ยังไม่เปิดแสดง — รอเชื่อมข้อมูลจากหน้ากรอกข้อมูล Production</p></div></div></section>
-  </div>
-</section>
-  </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
   document.write('<script src="' + pslAsset('flow-data.js') + '"><\/script>');
-  document.write('<script src="' + pslAsset('lot-actuals.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('process-plan.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('../supabase-client.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('../app-header.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('mgmt-report.js') + '"><\/script>');
 </script>
-<script>
-  // แท็บ R&D / Production + modal "KPI & เป้าหมาย" — หน้านี้ไม่ได้โหลด flow-engine.js จึงประกาศเองที่นี่
-  function showReportTab(name){
-    document.querySelectorAll('[id^="repsubtab-"]').forEach(function(p){
-      var on = p.id === 'repsubtab-' + name;
-      p.hidden = !on;
-      var btn = document.getElementById('tab-' + p.id.slice('repsubtab-'.length) + '-btn');
-      if (btn) btn.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-  }
-  window.showReportTab = showReportTab;
-  window.pslOpenKpiTableModal = function(w){ var m = document.getElementById('kpi-table-modal-' + w); if (m) m.hidden = false; };
-  window.pslCloseKpiTableModal = function(w){ var m = document.getElementById('kpi-table-modal-' + w); if (m) m.hidden = true; };
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') document.querySelectorAll('[id^="kpi-table-modal-"]').forEach(function(m){ m.hidden = true; });
-  });
-  document.addEventListener('click', function(e){
-    var t = e.target;
-    if (t.classList && t.classList.contains('modal-overlay') && /^kpi-table-modal-/.test(t.id || '')) t.hidden = true;
-  });
-</script>
-<script>document.write('<script src="' + pslAsset('report-rnd.js') + '"><\/script>');</script>
 <script>
   // ชื่อขั้นตามผัง Main Process สด (นับแบบเดียวกับ render() ของผัง: แถวที่มีกล่อง process = 1 ขั้น,
-  // ขั้นที่ 10 แยก 10A/10B ตาม slot — ชุดเดียวกับ stageNamesFrom ใน lab/lab.js) แล้วให้ report-rnd.js วาดใหม่
+  // ขั้นที่ 10 แยก 10A/10B ตาม slot — ชุดเดียวกับ stageNamesFrom ใน lab/lab.js) แล้วให้ mgmt-report.js วาดใหม่
   (function(){
-    if (!window.sb || !window.pslRenderRndReport) return;
+    if (!window.sb) return;
     var bu = (window.FLOW_CONFIG && window.FLOW_CONFIG.bu) || 'BU102';
     Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return window.sb.from(t).select('*').eq('bu', bu).then(function(r){ if (r.error) throw r.error; return r.data || []; });
@@ -168,8 +100,8 @@
       });
       if (!list.length) return;
       window.pslMainStages = function(){ return list; };
-      window.pslRenderRndReport();
-    }).catch(function(){ /* ใช้ชื่อขั้นที่จำไว้/ชื่อตั้งต้นของ report-rnd.js */ });
+      if (window.pslRenderMgmt) window.pslRenderMgmt();
+    }).catch(function(){ /* ใช้ชื่อขั้นตั้งต้นของ mgmt-report.js */ });
   })();
 </script>
 </body>
