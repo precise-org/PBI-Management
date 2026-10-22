@@ -1665,6 +1665,7 @@ a.org-tool-btn{text-decoration:none;}   /* ปุ่มที่เป็นล�
 .rr-pill.is-ok{background:#E3F6EC; color:#15803D;}
 .rr-pill.is-wip{background:#FFF1D6; color:#B45309;}
 .rr-pill.is-fail{background:#FDE8E8; color:#C53030;}
+.rr-pill.is-none{background:var(--paper); color:var(--ink-soft);}
 .rr-lp .rr-fine{margin-top:12px;}
 /* หน้ารายละเอียดเปิดแท็บใหม่ ไม่มี app shell — เต็มจอ + gutter แคบ ให้ตารางกว้างขึ้น (ผู้ใช้สั่ง 2026-10-12) */
 body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20px 40px;}
@@ -1926,7 +1927,6 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .mg-head{margin-bottom:14px;}
 .mg-head-title{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;}
 .mg-caps{letter-spacing:.02em;}
-.mg-sample{font-size:11px; font-weight:600; color:#8A5A00; background:#FFF4D6; border:1px solid #F3D99A; border-radius:999px; padding:3px 10px; white-space:nowrap;}
 .mg-tabs{margin-bottom:18px;}
 .mg-tabs .mini-tab{font-size:15px;}
 .mg-label{font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 10px;}
@@ -1948,6 +1948,7 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .mg-chip.is-soon{background:var(--mg-warn-soft); color:#C2410C;}
 .mg-chip.is-late{background:var(--mg-bad-soft); color:#C53030;}
 .mg-chip.is-target{background:var(--app-accent-soft); color:var(--app-accent);}
+.mg-chip.is-none{background:var(--paper); color:var(--ink-soft);}
 
 /* dashboard panels: กระบวนการ (left, 2 rows) | กำหนดเปลี่ยนขวด + ปริมาณงาน (right); สารเคมี | KPI */
 .mg-dash-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"proc due" "proc work" "chem kpi"; gap:20px; margin-top:20px;}
@@ -2006,6 +2007,7 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .mg-due-st.is-soon, .mg-due-text.is-soon{color:#C2410C;}
 .mg-due-st.is-ok, .mg-due-text.is-ok{color:var(--mg-ok);}
 .mg-due-text{font-weight:600; white-space:nowrap;}
+.mg-due-st.is-none, .mg-due-text.is-none, .mg-kpi-val .is-none, .mg-kpi-actual.is-none{color:var(--ink-soft);}
 .mg-due-st.is-inline{min-width:120px;}
 .mg-avatar{width:36px; height:36px; border-radius:50%; background:var(--app-accent-soft); color:var(--app-accent); display:grid; place-items:center; font-size:12.5px; font-weight:700; flex:none;}
 .mg-avatar.is-sm{width:26px; height:26px; font-size:10.5px;}
@@ -2061,7 +2063,7 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .mg-bar-pass{fill:var(--app-accent);} .mg-bar-warn{fill:#F5B262;} .mg-bar-cur{fill:#F5B262; fill-opacity:.55; stroke:#EA8C00; stroke-dasharray:3 2;}
 .mg-target-line{stroke:var(--mg-ok); stroke-width:1.5; stroke-dasharray:5 4;}
 .mg-target-text{font-size:11px; font-weight:600; fill:var(--mg-ok); font-family:Sarabun,sans-serif;}
-.mg-sw-pass{background:var(--app-accent);} .mg-sw-warn{background:#F5B262;} .mg-sw-cur{background:#FBD9AF; outline:1px dashed #EA8C00;}
+.mg-sw-none{border:1px dashed var(--line-strong);} .mg-sw-pass{background:var(--app-accent);} .mg-sw-warn{background:#F5B262;} .mg-sw-cur{background:#FBD9AF; outline:1px dashed #EA8C00;}
 .mg-person-card{display:flex; align-items:center; gap:16px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:18px 22px;}
 .mg-person-card > div{display:flex; flex-direction:column; gap:2px;}
 .mg-person-card > div b{font-family:Kanit,sans-serif; font-size:18px;}

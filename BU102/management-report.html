@@ -26,7 +26,7 @@
   <div class="app-body">
     <!-- Management Overview (ผู้ใช้แนบ mockup 2026-10-20) — เมนูซ้าย 4 เมนู, เนื้อหาทั้งหมด render โดย mgmt-report.js
          (route ด้วย location.hash: #dashboard #lots #survival #delivery #schedule #kpi #tasks #staff #staff-<id> #chemicals).
-         ข้อมูลทั้งหน้าเป็น "ข้อมูลตัวอย่าง" ตามข้อตกลง Report redesign — โครงขั้นตอนอ่านจากผังกระบวนการสด -->
+         ข้อมูล R&D จาก lot-actuals.js (ไฟล์ Excel ของห้อง LAB) ยังไม่เชื่อมหน้ากรอกข้อมูล — โครงขั้นตอนอ่านจากผังกระบวนการสด -->
     <nav class="app-sidebar" id="app-sidebar-nav">
       <span class="app-nav-label">Navigation</span>
       <button type="button" class="app-nav-item is-active" data-route="dashboard"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Dashboard</span></button>
@@ -46,7 +46,7 @@
       <div class="modal-head">
         <div>
           <h3 id="mg-kpi-modal-title">ตาราง KPI</h3>
-          <p class="rr-kpi-modal-sub">เกณฑ์ ขอบเขตขั้นตอน และผลล่าสุด — Management Overview: 102 Micropropagation Plantlet (ข้อมูลตัวอย่าง)</p>
+          <p class="rr-kpi-modal-sub">เกณฑ์ ขอบเขตขั้นตอน และผลล่าสุด — Management Overview: 102 Micropropagation Plantlet</p>
         </div>
         <button type="button" class="modal-close-btn" data-close-kpi aria-label="ปิด">✕</button>
       </div>
@@ -68,6 +68,7 @@
 <script>
   document.write('<script src="' + pslAsset('flow-data.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('process-plan.js') + '"><\/script>');
+  document.write('<script src="' + pslAsset('lot-actuals.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('../supabase-client.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('../app-header.js') + '"><\/script>');
   document.write('<script src="' + pslAsset('mgmt-report.js') + '"><\/script>');

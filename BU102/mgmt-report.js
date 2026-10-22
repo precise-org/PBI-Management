@@ -4,10 +4,9 @@
    opens a detail page in the same tab (routed by a bare location.hash token: #lots #survival #delivery
    #schedule #kpi, menus #tasks #staff #staff-<id> #chemicals).
 
-   DATA: everything here is SAMPLE data (Report redesign agreement — design from the output first, label
-   "ข้อมูลตัวอย่าง"), generated deterministically below so the dashboard and its detail pages agree.
-   Only the structure is real: stage names come from the live Main Process chart (window.pslMainStages,
-   set by the loader in management-report.html), days / container size from PSL_PROCESS_PLAN.main. */
+   DATA: real but static — R&D from lot-actuals.js (lab Excel), stage names from the live Main Process chart
+   (window.pslMainStages), days / container size from PSL_PROCESS_PLAN.main. Not linked to the entry pages
+   (/lab/, /production/) yet; anything the file lacks shows "ไม่มีข้อมูล" / Production "รอข้อมูล". */
 (function(){
   var root = document.getElementById('mg-root');
   if (!root) return;
@@ -22,11 +21,6 @@
   function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
   function dmy(d){ return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
   function ddmmyy(d){ return ('0' + d.getDate()).slice(-2) + ('0' + (d.getMonth() + 1)).slice(-2) + String(d.getFullYear()).slice(-2); }
-  // seeded PRNG (mulberry32) — the same sample every load
-  function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function pick(r, arr){ return arr[Math.floor(r() * arr.length)]; }
-  function between(r, a, b){ return a + Math.floor(r() * (b - a + 1)); }
-  function shuffle(r, arr){ for (var i = arr.length - 1; i > 0; i--){ var j = Math.floor(r() * (i + 1)), t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
 
   var ICON = {
     back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -63,200 +57,101 @@
     return m ? m[1] + ' ' + m[2] : '';
   }
 
-  // ---------------------------------------------------------------- sample data
-  var VARIETIES = [
-    { code: 'DS62', sci: 'Dendrocalamus sericeus Munro 62', th: 'ไผ่ซางหม่น 62', w: 8 },
-    { code: 'DA69', sci: 'Dendrocalamus asper', th: 'ไผ่ตง', w: 4 },
-    { code: 'DG69', sci: 'Dendrocalamus giganteus', th: 'ไผ่ยักษ์ปักกิ่ง', w: 3 },
-    { code: 'DY69', sci: 'Dendrocalamus yingjiangensis', th: 'ไผ่ยักษ์จีน', w: 3 },
-    { code: 'BS69', sci: 'Bambusa soldier', th: 'ไผ่ทหาร', w: 3 },
-    { code: 'DP69', sci: 'Dendrocalamus sericeus cl. Phamon', th: 'ไผ่ฟ้าหม่น', w: 2 },
-    { code: 'BM', sci: 'Bambusa multiplex (Lour.) Raeusch.', th: 'ไผ่เลี้ยงลำ', w: 1 },
-    { code: 'BO69', sci: 'Bambusa oliveriana Gamble', th: 'ไผ่หางช้าง', w: 1 }
-  ];
-  function weighted(r){
-    var tot = 0; VARIETIES.forEach(function(v){ tot += v.w; });
-    var x = r() * tot;
-    for (var i = 0; i < VARIETIES.length; i++){ x -= VARIETIES[i].w; if (x < 0) return VARIETIES[i]; }
-    return VARIETIES[0];
-  }
-  var MEDIA = ['MS + 1.0 mg/L BA', 'MS + 2.0 mg/L BA + 0.5 mg/L KT', 'MS + 3.0 mg/L BA', 'MS + 2.0 mg/L NAA + 0.5 mg/L KT', '½MS + 1.0 mg/L IBA + ถ่าน 2 g/L'];
+  // ---------------------------------------------------------------- data (real, static)
+  // User 2026-10-22: "ใช้ข้อมูลที่มีอยู่โดยยังไม่เชื่อมกับหน้ากรอกข้อมูล" — R&D reads lot-actuals.js (generated from the
+  // lab Excel, the same file the old R&D report used); nothing comes from the /lab/ /production/ entry tables
+  // (rnd_* / prod_*) until the user says to connect them. What the file does not hold (staff, chemicals, True-to-type,
+  // per-step survival after step 1, Production) is shown as "ไม่มีข้อมูล", never invented.
+  var LOTS = window.BU102_LOTS || [], META = window.BU102_LOTS_META || {};
+  var R_STAGES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A'];
+  var TARGET = { contamination: 5, multiplication: 2, trueToType: 99, survival: 80, delivery: 264 };
+  function stepLabel(k){ return k === '10A' ? '10' : String(k); }
+  function parseIso(s){ if (!s) return null; var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function hasTh(l){ return l.th && l.th !== '-'; }
+  var TYPE_TH = { Brance: 'กิ่งพันธุ์', Seed: 'เมล็ด' };
+  var VMAP = {}, VARIETIES = [];
+  LOTS.forEach(function(l){
+    var k = l.v + '|' + (l.th || '');
+    if (!VMAP[k]) { VMAP[k] = { code: k, th: hasTh(l) ? l.th : l.v, sci: hasTh(l) ? l.v : '' }; VARIETIES.push(VMAP[k]); }
+  });
+  VARIETIES.sort(function(a, b){ return a.th.localeCompare(b.th, 'th'); });
+  function varietyOf(l){ return VMAP[l.v + '|' + (l.th || '')]; }
 
-  function initials(name){ return name.split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase(); }
-
-  function makeDept(cfg){
-    var r = rng(cfg.seed);
-    var staff = cfg.staff.map(function(s, i){ return { id: s[0], name: s[1], role: s[2], team: cfg.label, cap: 40, load: s[3], ini: initials(s[1]) }; });
-    // lots: status split fixed by construction (mockup: 40 / 10 / 3)
-    var statuses = [];
-    cfg.split.forEach(function(n, i){ for (var k = 0; k < n; k++) statuses.push(['ok', 'soon', 'late'][i]); });
-    shuffle(r, statuses);
-    var lots = statuses.map(function(st, i){
-      var stage = pick(r, cfg.stageWeights);
-      var days = stageDays(stage);
-      var remain = st === 'late' ? -between(r, 1, 6) : st === 'soon' ? between(r, 1, 7) : between(r, 8, Math.max(9, days - 2));
-      var daysIn = Math.max(0, days - remain);
-      var since = addDays(TODAY, -daysIn);
-      var start = addDays(since, -((PLAN[stage] && PLAN[stage].dayStart) || 0) - between(r, 0, 20));
-      var v = weighted(r);
-      var lot = {
-        id: cfg.idOf(v, start, i, r), variety: v, type: r() < 0.6 ? 'กิ่งพันธุ์' : 'เมล็ด', stage: stage,
-        qty: between(r, cfg.qty[0], cfg.qty[1]), since: since, start: start, days: days, daysIn: daysIn, remain: remain,
-        status: st, medium: pick(r, MEDIA), owner: staff[i % staff.length]
-      };
-      return lot;
+  function buildRnd(){
+    var lots = [];
+    LOTS.forEach(function(l){
+      (l.pos || []).forEach(function(p){
+        if (p[1] !== 'rd' || R_STAGES.indexOf(p[0]) < 0) return;
+        if (p[5] && p[5] >= p[2]) return; // fully delivered
+        var since = parseIso(p[3]), days = p[0] === '10A' ? null : ((PLAN[p[0]] && PLAN[p[0]].days) || null);
+        var daysIn = since && since <= TODAY ? Math.round((TODAY - since) / 864e5) : null;
+        var remain = daysIn != null && days != null ? days - daysIn : null;
+        var status = remain == null ? 'none' : remain < 0 ? 'late' : remain <= 7 ? 'soon' : 'ok';
+        lots.push({ id: l.id, variety: varietyOf(l), type: TYPE_TH[l.t] || l.t || '—', stage: p[0], qty: p[2] - (p[5] || 0),
+          since: since, start: parseIso(l.dt), days: days, daysIn: daysIn, remain: remain, status: status,
+          medium: p[4] || l.md || '—', owner: null });
+      });
     });
-    // scale bottle counts to the mockup's total
-    var sum = lots.reduce(function(a, l){ return a + l.qty; }, 0), acc = 0;
-    lots.forEach(function(l, i){ l.qty = i === lots.length - 1 ? cfg.total - acc : Math.max(5, Math.round(l.qty * cfg.total / sum)); acc += l.qty; });
-
-    // survival by stage (handled → survived)
-    var byStage = cfg.stages.map(function(k, i){
-      var handled = cfg.handled[i], survived = Math.round(handled * cfg.rates[i]);
-      return { key: k, handled: handled, survived: survived };
+    // survival = bottles not lost (contaminated at step 1 + during transfers + rounds marked ตายหมด) ÷ bottles handled
+    var handled = 0, lost = 0, s1 = 0, ic = 0, tc = 0, dead = 0, byV = {};
+    LOTS.forEach(function(l){
+      var h = l.s + l.h, x = l.ic + l.tc + l.d;
+      handled += h; lost += x; s1 += l.s; ic += l.ic; tc += l.tc; dead += l.d;
+      var v = varietyOf(l); byV[v.code] = byV[v.code] || { v: v, handled: 0, survived: 0 };
+      byV[v.code].handled += h; byV[v.code].survived += h - x;
     });
-    var handled = byStage.reduce(function(a, s){ return a + s.handled; }, 0);
-    var survived = byStage.reduce(function(a, s){ return a + s.survived; }, 0);
-    var lost = handled - survived;
-    var reasons = cfg.reasons.map(function(x, i, arr){ return { name: x[0], n: i === arr.length - 1 ? 0 : Math.round(lost * x[1]) }; });
-    reasons[reasons.length - 1].n = lost - reasons.slice(0, -1).reduce(function(a, x){ return a + x.n; }, 0);
-    var byVariety = VARIETIES.map(function(v, i){
-      var h = Math.round(handled * v.w / 25), rate = Math.min(0.95, Math.max(0.5, cfg.survivalBase + (r() - 0.5) * 0.24));
-      return { v: v, handled: h, survived: Math.round(h * rate) };
-    });
+    // per-step: only step 1 has its own record (started vs contaminated at initial culture)
+    var byStage = R_STAGES.map(function(k){ return k === '1' && s1 ? { key: k, handled: s1, survived: s1 - ic } : { key: k, handled: 0, survived: 0, none: true }; });
+    var reasons = [{ name: 'ปนเปื้อนตอนเพาะเลี้ยงเริ่มต้น (ขั้นที่ 1)', n: ic }, { name: 'ปนเปื้อนระหว่างเปลี่ยนอาหาร / ย้ายขั้น', n: tc }, { name: 'ตายหมดทั้งรอบ', n: dead }];
 
-    // deliveries: last 8 months, current month = month to date
+    // deliveries to Production (Rooting sheet), dated; last 8 months up to this month
+    var items = [];
+    LOTS.forEach(function(l){ (l.dv || []).forEach(function(d){
+      var dt = parseIso(d[0]); if (!dt || dt > TODAY) return;
+      items.push({ no: '—', date: dt, lot: l.id, variety: varietyOf(l), qty: d[1], status: 'ok', by: '—' });
+    }); });
+    items.sort(function(a, b){ return b.date - a.date; });
     var months = [];
     for (var m = 7; m >= 0; m--){
-      var d = new Date(TODAY.getFullYear(), TODAY.getMonth() - m, 1);
-      months.push({ y: d.getFullYear(), m: d.getMonth(), v: m === 0 ? cfg.deliveredNow : cfg.deliveredPast[7 - m] });
+      var md = new Date(TODAY.getFullYear(), TODAY.getMonth() - m, 1);
+      months.push({ y: md.getFullYear(), m: md.getMonth(), v: items.filter(function(x){ return x.date.getFullYear() === md.getFullYear() && x.date.getMonth() === md.getMonth(); })
+        .reduce(function(a, x){ return a + x.qty; }, 0) });
     }
-    var deliveries = [], seq = 1;
-    months.forEach(function(mo){
-      var left = mo.v, day = 3;
-      while (left > 0){
-        var n = Math.min(left, between(r, cfg.deliverChunk[0], cfg.deliverChunk[1]));
-        var dt = new Date(mo.y, mo.m, day);
-        if (dt > TODAY) dt = TODAY;
-        var lot = lots[between(r, 0, lots.length - 1)];
-        deliveries.push({
-          no: cfg.delivPrefix + String(mo.y).slice(-2) + ('0' + (mo.m + 1)).slice(-2) + '-' + ('00' + (seq++)).slice(-3),
-          date: dt, lot: lot.id, variety: lot.variety, qty: n,
-          status: r() < 0.06 ? 'reject' : 'ok',
-          by: lot.owner.name
-        });
-        left -= n; day += between(r, 2, 5); if (day > 27) day = 27;
-      }
-    });
-    deliveries.sort(function(a, b){ return b.date - a.date; });
-    deliveries.forEach(function(x, i){ x.status = i < 2 ? 'wait' : x.status === 'wait' ? 'ok' : x.status; });
 
-    // tasks: one per lot due within 14 days (bottle change) + routine prep work
-    var tasks = [];
-    lots.forEach(function(l){
-      if (l.remain > 14) return;
-      tasks.push({ due: addDays(TODAY, l.remain), kind: cfg.moveTask, ref: l.id, stage: l.stage, qty: l.qty, owner: l.owner,
-        state: l.remain < 0 ? 'late' : 'todo' });
-    });
-    cfg.routine.forEach(function(t, i){
-      var due = addDays(TODAY, t[1]);
-      tasks.push({ due: due, kind: t[0], ref: t[2], stage: '', qty: t[3], owner: staff[t[4] % staff.length], state: t[1] < 0 ? 'done' : 'todo' });
-    });
-    tasks.sort(function(a, b){ return a.due - b.due; });
+    // bottle-change work = lots due within 14 days (no owners in the data)
+    var tasks = lots.filter(function(l){ return l.remain != null && l.remain <= 14; }).map(function(l){
+      return { due: addDays(TODAY, l.remain), kind: 'เปลี่ยนขวด / ย้ายขั้น', ref: l.id, stage: l.stage, qty: l.qty, owner: null, state: l.remain < 0 ? 'late' : 'todo' };
+    }).sort(function(a, b){ return a.due - b.due; });
 
-    var chems = cfg.chems.map(function(c){
-      var weeks = c.use ? c.left / c.use : 99;
-      return { name: c.n, cat: c.c, left: c.left, unit: c.u, min: c.min, use: c.use, exp: addDays(TODAY, c.exp),
-        days: c.use ? Math.floor(weeks * 7) : null,
-        status: c.left <= 0 ? 'out' : c.left <= c.min ? 'low' : c.exp <= 45 ? 'exp' : 'ok' };
-    });
-
+    var c = handled ? lost / handled * 100 : null;
+    var rb = 0, ra = 0; LOTS.forEach(function(l){ (l.r || []).forEach(function(r){ rb += r[1]; ra += r[2]; }); });
+    var mr = rb ? ra / rb : null;
     return {
-      key: cfg.key, label: cfg.label, unit: cfg.unit, lotWord: cfg.lotWord, lotUnit: cfg.lotUnit, stages: cfg.stages,
-      lots: lots, staff: staff, tasks: tasks, chems: chems, kpis: cfg.kpis, scheduleTitle: cfg.scheduleTitle,
-      scheduleSub: cfg.scheduleSub, moveTask: cfg.moveTask,
-      survival: { target: cfg.survivalTarget, handled: handled, survived: survived, byStage: byStage, byVariety: byVariety, reasons: reasons },
-      delivery: { target: cfg.deliveryTarget, to: cfg.deliverTo, unit: cfg.deliverUnit, months: months, items: deliveries },
-      workTitle: cfg.workTitle
+      key: 'rnd', label: 'R&D', unit: 'ขวด', lotWord: 'ล็อต', lotUnit: 'Lots', stages: R_STAGES,
+      lots: lots, staff: [], tasks: tasks, chems: [],
+      scheduleTitle: 'กำหนดเปลี่ยนขวด', scheduleSub: 'ล็อตที่ใกล้/ถึงกำหนดเปลี่ยนขวด', moveTask: 'เปลี่ยนขวด', workTitle: 'ปริมาณงานของพนักงานในแลป',
+      survival: { target: TARGET.survival, handled: handled, survived: handled - lost, byStage: byStage, byVariety: Object.keys(byV).map(function(k){ return byV[k]; }), reasons: reasons },
+      delivery: { target: TARGET.delivery, to: 'Production', unit: 'ขวด', months: months, items: items },
+      kpis: [
+        { name: 'Contamination', scope: 'ขั้นที่ 1–9 (ในห้อง LAB)', target: '≤ ' + TARGET.contamination + '%', actual: c == null ? null : c.toFixed(1) + '%', pass: c == null ? 'none' : c <= TARGET.contamination },
+        { name: 'Multiplication Rate', scope: 'Sub-Culture (ขั้นที่ 5–9)', target: '≥ ' + TARGET.multiplication + ' เท่า', actual: mr == null ? null : mr.toFixed(2) + '×', pass: mr == null ? 'none' : mr >= TARGET.multiplication },
+        { name: 'อัตราการรอด', scope: 'ทุกขั้นในห้อง LAB', target: TARGET.survival + '%', actual: null, pass: null, fromSurvival: true },
+        { name: 'True-to-type', scope: 'ขั้นตอนที่ 9', target: '≥ ' + TARGET.trueToType + '%', actual: null, pass: 'none' },
+        { name: 'ส่งมอบให้ Production', scope: 'หลังขั้นที่ 9', target: fmt(TARGET.delivery) + ' ขวด/เดือน', actual: null, pass: null, unit: 'ขวด', fromDelivery: true }
+      ]
     };
   }
-
   var DEPTS = {
-    rnd: makeDept({
-      key: 'rnd', label: 'R&D', seed: 102, unit: 'ขวด', lotWord: 'ล็อต', lotUnit: 'Lots', total: 6163, split: [40, 10, 3], qty: [20, 260],
-      stages: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10B'],
-      stageWeights: ['1', '1', '2', '3', '4', '5', '5', '6', '6', '6', '7', '7', '8', '9', '9', '10B'],
-      handled: [1820, 1460, 1380, 1290, 1680, 1910, 2040, 1720, 1530, 980],
-      rates: [0.58, 0.66, 0.70, 0.72, 0.71, 0.73, 0.72, 0.74, 0.75, 0.70],
-      survivalTarget: 80, survivalBase: 0.7,
-      reasons: [['ปนเปื้อน - เชื้อรา', 0.46], ['ปนเปื้อน - แบคทีเรีย', 0.27], ['เนื้อเยื่อตาย / ไม่เจริญ', 0.2], ['อื่นๆ', 0]],
-      deliveredPast: [420, 510, 380, 640, 590, 610, 450], deliveredNow: 200, deliveryTarget: 600, deliverTo: 'Production', deliverUnit: 'ขวด',
-      deliverChunk: [30, 120], delivPrefix: 'DL-',
-      idOf: function(v, start, i, r){ return v.code + '-' + (r() < 0.7 ? 'TH' : 'CN') + '-' + (r() < 0.6 ? 'B' : 'S') + '-' + ddmmyy(start) + '-' + ('00' + (i + 1)).slice(-3); },
-      staff: [['sk', 'Somchai K.', 'เจ้าหน้าที่เตรียมอาหาร', 110], ['ap', 'Ananda P.', 'เจ้าหน้าที่แลป', 70], ['ks', 'Kanokwan S.', 'เจ้าหน้าที่แลป', 95],
-        ['pr', 'Pimchanok R.', 'เจ้าหน้าที่แลป', 85], ['wt', 'Wichai T.', 'เจ้าหน้าที่ฟอกฆ่าเชื้อ', 60], ['nb', 'Nattaya B.', 'หัวหน้าแลป', 120]],
-      scheduleTitle: 'กำหนดเปลี่ยนขวด', scheduleSub: 'ล็อตที่ใกล้/ถึงกำหนดเปลี่ยนขวด', moveTask: 'เปลี่ยนขวด',
-      workTitle: 'ปริมาณงานของพนักงานในแลป',
-      routine: [['เตรียมอาหาร MS', 0, 'MS + 1.0 mg/L BA · 20 ลิตร', 400, 0], ['เตรียมอาหาร MS', 2, 'MS + 2.0 mg/L BA + 0.5 mg/L KT · 15 ลิตร', 300, 0],
-        ['ฟอกฆ่าเชื้อชิ้นส่วน', 1, 'ชิ้นส่วนไผ่ซางหม่น 62', 120, 4], ['ล้าง / นึ่งขวด', 3, 'ขวด 8 oz', 500, 4], ['ตรวจนับ Stock สารเคมี', 4, 'ห้องเตรียมอาหาร', 0, 5],
-        ['เตรียมอาหาร MS', -2, 'MS + 3.0 mg/L BA · 10 ลิตร', 200, 0], ['ส่งมอบให้ Production', -1, 'DL รอบสัปดาห์', 80, 5]],
-      chems: [
-        { n: 'MS (Murashige & Skoog)', c: 'สารอาหาร', left: 1.2, u: 'kg', min: 2, use: 0.6, exp: 300 },
-        { n: 'Alcohol 70%', c: 'สารฟอกฆ่าเชื้อ', left: 4, u: 'L', min: 10, use: 3, exp: 400 },
-        { n: 'Sodium hypochlorite (NaOCl)', c: 'สารฟอกฆ่าเชื้อ', left: 18, u: 'L', min: 8, use: 2.5, exp: 210 },
-        { n: 'BA (6-Benzylaminopurine)', c: 'ฮอร์โมนพืช', left: 42, u: 'g', min: 10, use: 1.5, exp: 380 },
-        { n: 'NAA (Naphthaleneacetic acid)', c: 'ฮอร์โมนพืช', left: 18, u: 'g', min: 5, use: 0.6, exp: 30 },
-        { n: 'Kinetin (KT)', c: 'ฮอร์โมนพืช', left: 9, u: 'g', min: 5, use: 0.4, exp: 260 },
-        { n: 'IBA (Indole-3-butyric acid)', c: 'ฮอร์โมนพืช', left: 0, u: 'g', min: 5, use: 0.5, exp: 200 },
-        { n: 'Agar', c: 'วุ้น / น้ำตาล', left: 6.5, u: 'kg', min: 3, use: 0.9, exp: 500 },
-        { n: 'Sucrose', c: 'วุ้น / น้ำตาล', left: 24, u: 'kg', min: 10, use: 3.2, exp: 600 },
-        { n: 'Activated charcoal', c: 'อื่นๆ', left: 2.4, u: 'kg', min: 1, use: 0.2, exp: 700 }
-      ],
-      kpis: [
-        { name: 'Contamination', scope: 'เริ่มต้น - เร่งราก', target: 'น้อยกว่า 10%', actual: '30%', pass: false, trend: [34, 31, 33, 29, 32, 30], unit: '%' },
-        { name: 'Multiple rate', scope: 'Sub-Culture', target: '2 เท่า', actual: '2.3', pass: true, trend: [1.8, 2.0, 2.1, 2.4, 2.2, 2.3], unit: '×' },
-        { name: 'อัตราการรอด', scope: 'ทุกขั้นในห้อง LAB', target: '80%', actual: null, pass: null, trend: [66, 68, 69, 71, 70, 70], unit: '%', fromSurvival: true },
-        { name: 'True-to-type', scope: 'ขั้นตอนที่ 9', target: '99%', actual: '99.4%', pass: true, trend: [99.1, 99.3, 99.0, 99.5, 99.2, 99.4], unit: '%' },
-        { name: 'ส่งมอบให้ Production', scope: 'หลังขั้นที่ 9', target: '600 ขวด/เดือน', actual: null, pass: null, trend: null, unit: 'ขวด', fromDelivery: true }
-      ]
-    }),
-    prod: makeDept({
-      key: 'prod', label: 'Production', seed: 205, unit: 'ต้น', lotWord: 'Batch', lotUnit: 'Batch', total: 24860, split: [14, 4, 2], qty: [400, 2400],
-      stages: ['10B', '11', '12', '13', '14', '15'],
-      stageWeights: ['10B', '11', '11', '12', '13', '13', '14', '14', '15'],
-      handled: [5200, 6100, 5600, 5100, 4300, 3200],
-      rates: [0.8, 0.83, 0.87, 0.9, 0.93, 0.95],
-      survivalTarget: 90, survivalBase: 0.88,
-      reasons: [['ตายระหว่างปรับสภาพ', 0.48], ['เชื้อราที่ราก/โคน', 0.22], ['ต้นแคระ / คัดทิ้ง', 0.2], ['อื่นๆ', 0]],
-      deliveredPast: [6200, 7400, 5800, 8200, 8600, 7900, 7100], deliveredNow: 3200, deliveryTarget: 8000, deliverTo: 'ลูกค้า / เกษตรกร', deliverUnit: 'ต้น',
-      deliverChunk: [400, 1600], delivPrefix: 'SO-',
-      idOf: function(v, start, i){ return 'PB-' + String(start.getFullYear()).slice(-2) + ('0' + (start.getMonth() + 1)).slice(-2) + '-' + ('00' + (i + 1)).slice(-3); },
-      staff: [['ws', 'Wanchai S.', 'หัวหน้าโรงเรือน', 90], ['ry', 'Rattana Y.', 'เจ้าหน้าที่โรงเรือน', 115], ['tc', 'Thanakorn C.', 'เจ้าหน้าที่โรงเรือน', 80], ['ml', 'Malee L.', 'เจ้าหน้าที่ย้ายถุง', 65]],
-      scheduleTitle: 'กำหนดย้ายภาชนะ', scheduleSub: 'Batch ที่ใกล้/ถึงกำหนดย้ายขั้น', moveTask: 'ย้ายขั้น / เปลี่ยนภาชนะ',
-      workTitle: 'ปริมาณงานของพนักงานโรงเรือน',
-      routine: [['ผสมวัสดุปลูก', 0, 'ดิน : แกลบ : ขุยมะพร้าว 2:1:1', 1200, 3], ['ฉีดพ่นปุ๋ยทางใบ', 1, 'Greenhouse 1–2', 0, 1], ['ตรวจโรค / แมลง', 2, 'Greenhouse ทั้งหมด', 0, 0], ['ส่งมอบให้ลูกค้า', -1, 'SO รอบสัปดาห์', 900, 0]],
-      chems: [
-        { n: 'ปุ๋ยสูตร 15-15-15', c: 'ปุ๋ย', left: 18, u: 'kg', min: 25, use: 6, exp: 500 },
-        { n: 'ปุ๋ยละลายช้า (Osmocote)', c: 'ปุ๋ย', left: 40, u: 'kg', min: 15, use: 4, exp: 600 },
-        { n: 'Captan (ป้องกันเชื้อรา)', c: 'สารป้องกันโรค', left: 1.5, u: 'kg', min: 2, use: 0.4, exp: 240 },
-        { n: 'IBA (ฮอร์โมนเร่งราก)', c: 'ฮอร์โมนพืช', left: 22, u: 'g', min: 5, use: 1, exp: 40 },
-        { n: 'ขุยมะพร้าว', c: 'วัสดุปลูก', left: 60, u: 'กระสอบ', min: 20, use: 8, exp: 900 },
-        { n: 'ถุงดำ 3 นิ้ว', c: 'วัสดุปลูก', left: 12000, u: 'ใบ', min: 5000, use: 2600, exp: 999 }
-      ],
-      kpis: [
-        { name: 'Acclimatization Survival', scope: 'ขั้นที่ 11–12', target: '90%', actual: '86%', pass: false, trend: [83, 85, 84, 87, 85, 86], unit: '%' },
-        { name: 'Hardening Survival', scope: 'ขั้นที่ 13', target: '95%', actual: '96%', pass: true, trend: [94, 95, 96, 95, 97, 96], unit: '%' },
-        { name: 'Potting Survival', scope: 'ขั้นที่ 14–15', target: '95%', actual: '93%', pass: false, trend: [92, 94, 93, 92, 94, 93], unit: '%' },
-        { name: 'อัตราการรอด', scope: 'ขั้นที่ 10B–15', target: '90%', actual: null, pass: null, trend: [86, 87, 88, 89, 88, 89], unit: '%', fromSurvival: true },
-        { name: 'ส่งมอบให้ลูกค้า', scope: 'ขั้นที่ 15', target: '8,000 ต้น/เดือน', actual: null, pass: null, trend: null, unit: 'ต้น', fromDelivery: true }
-      ]
-    })
+    rnd: buildRnd(),
+    // no Production data outside the entry pages yet → every Production page shows "รอข้อมูล"
+    prod: { key: 'prod', label: 'Production', noData: true, unit: 'ต้น', lotWord: 'Batch', lotUnit: 'Batch', stages: [], lots: [], staff: [], tasks: [], chems: [], kpis: [],
+      survival: { target: 90, handled: 0, survived: 0, byStage: [], byVariety: [], reasons: [] }, delivery: { target: 0, months: [], items: [] } }
   };
   // derived KPI rows (survival / delivery) read the same numbers as the cards
   Object.keys(DEPTS).forEach(function(k){
     var D = DEPTS[k];
     D.kpis.forEach(function(x){
-      if (x.fromSurvival){ var s = survivalPct(D); x.actual = Math.round(s) + '%'; x.pass = s >= D.survival.target; }
+      if (x.fromSurvival){ if (!D.survival.handled){ x.pass = 'none'; return; } var s = survivalPct(D); x.actual = s.toFixed(1) + '%'; x.pass = s >= D.survival.target; }
       if (x.fromDelivery){ var n = monthNow(D).v; x.actual = fmt(n) + ' ' + D.delivery.unit; x.pass = n >= D.delivery.target ? true : 'pending'; }
     });
   });
@@ -283,11 +178,19 @@
   function D(){ return DEPTS[state.dept]; }
 
   // ---------------------------------------------------------------- shared bits
-  function statusOf(l){ return l.status === 'late' ? { cls: 'is-late', label: 'เกินกำหนด', text: 'เกินกำหนด: ' + (-l.remain) + ' วัน' }
+  function statusOf(l){ if (l.status === 'none') return { cls: 'is-none', label: 'ไม่มีกำหนด', text: l.stage === '10A' ? 'ไม่มีกำหนด (วนกลับขั้นที่ 6)' : 'ไม่มีข้อมูลวันที่' };
+    return l.status === 'late' ? { cls: 'is-late', label: 'เกินกำหนด', text: 'เกินกำหนด: ' + (-l.remain) + ' วัน' }
     : l.status === 'soon' ? { cls: 'is-soon', label: 'ใกล้กำหนด', text: 'ใกล้กำหนด: ' + l.remain + ' วัน' }
     : { cls: 'is-ok', label: 'ในกำหนด', text: 'อีก ' + l.remain + ' วัน' }; }
+  function byDue(a, b){ var x = a.remain == null ? Infinity : a.remain, y = b.remain == null ? Infinity : b.remain; return x - y; }
   function dot(cls, text){ return '<span class="mg-chip ' + cls + '"><i aria-hidden="true"></i>' + text + '</span>'; }
-  function stageBadge(k){ return '<span class="mg-stage' + (String(k).length > 2 ? ' is-wide' : '') + '">' + esc(k) + '</span>'; }
+  function stageBadge(k){ var t = stepLabel(k); return '<span class="mg-stage' + (t.length > 2 ? ' is-wide' : '') + '">' + esc(t) + '</span>'; }
+  function progress(l){ return l.days && l.daysIn != null ? Math.min(100, l.daysIn / l.days * 100) : 0; }
+  function ownerName(o){ return o ? esc(o.name) : '—'; }
+  function noDataPanel(title, l1, l2){
+    return panel({ title: title, body: '<div class="rr-empty"><span class="rr-empty-icon">' + ICON.table + '</span><b>ไม่มีข้อมูล</b><p>' + l1 + '</p>' +
+      (l2 ? '<p class="rr-empty-small">' + l2 + '</p>' : '') + '</div>' });
+  }
   function varietyCell(v){ return '<span class="mg-var"><b>' + esc(v.th) + '</b><i>' + esc(v.sci) + '</i></span>'; }
   function select(id, label, opts, val){
     return '<select id="' + id + '" class="dept-focus-select psl-select" aria-label="' + esc(label) + '">' +
@@ -332,7 +235,7 @@
       (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="mg-empty-row">ไม่มีรายการตามตัวกรอง</td></tr>') + '</tbody></table></div>';
   }
   function pill(cls, text){ return '<span class="rr-pill ' + cls + '">' + esc(text) + '</span>'; }
-  function lotPill(l){ var s = statusOf(l); return pill(l.status === 'late' ? 'is-fail' : l.status === 'soon' ? 'is-wip' : 'is-ok', s.label); }
+  function lotPill(l){ var s = statusOf(l); return pill(l.status === 'late' ? 'is-fail' : l.status === 'soon' ? 'is-wip' : l.status === 'none' ? 'is-none' : 'is-ok', s.label); }
   function bar(p, cls){ return '<span class="mg-bar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></span>'; }
   function workCls(load){ return load > 100 ? 'is-late' : load >= 90 ? 'is-soon' : 'is-ok'; }
 
@@ -346,7 +249,7 @@
         return '<span aria-hidden="true">/</span>' + (c[1] && i < crumb.length - 1 ? '<a href="#' + c[1] + '">' + esc(c[0]) + '</a>' : '<b>' + esc(c[0]) + '</b>');
       }).join('') + '</nav>' +
       '<header class="org-page-head mg-head"><div class="mg-head-title"><h1 class="org-page-title' + (isDash ? ' mg-caps' : '') + '">' + esc(title) + '</h1>' +
-      '<span class="mg-sample" title="ตัวเลขในหน้านี้เป็นข้อมูลตัวอย่างสำหรับออกแบบ ยังไม่ได้เชื่อมข้อมูลจริง">ข้อมูลตัวอย่าง</span></div>' +
+      (META.latestRecord && !D().noData ? '<span class="org-updated" title="ข้อมูลจากไฟล์ Excel ของห้อง LAB ยังไม่ได้เชื่อมกับหน้ากรอกข้อมูล"><i aria-hidden="true"></i><span>ข้อมูลถึง ' + dmy(parseIso(META.latestRecord)) + '</span></span>' : '') + '</div>' +
       (opts.right || '') + '</header>' +
       (opts.noTabs ? '' : '<div class="mini-tab-row mg-tabs" role="tablist" aria-label="เลือกแผนก">' + ['rnd', 'prod'].map(function(k){
         return '<button type="button" class="mini-tab" role="tab" data-dept="' + k + '" aria-selected="' + (state.dept === k) + '">' + esc(DEPTS[k].label) + '</button>';
@@ -357,12 +260,12 @@
   // ---------------------------------------------------------------- dashboard
   function renderDashboard(){
     var d = D(), L = d.lots, s = survivalPct(d), now = monthNow(d);
-    var cnt = { ok: 0, soon: 0, late: 0 }, qty = 0;
+    var cnt = { ok: 0, soon: 0, late: 0, none: 0 }, qty = 0;
     L.forEach(function(l){ cnt[l.status]++; qty += l.qty; });
     var sOk = s >= d.survival.target, dOk = now.v >= d.delivery.target;
     var cards = '<p class="mg-label">KPI Summary Cards</p><div class="mg-cards">' +
       card(d.lotWord === 'ล็อต' ? 'ล็อตทั้งหมด' : 'Batch ทั้งหมด', 'lots', fmt(L.length), d.lotUnit + ' ' + fmt(qty) + ' ' + d.unit, '',
-        dot('is-ok', cnt.ok + ' ในกำหนด') + dot('is-soon', cnt.soon + ' ใกล้กำหนด') + dot('is-late', cnt.late + ' เกินกำหนด')) +
+        dot('is-ok', cnt.ok + ' ในกำหนด') + dot('is-soon', cnt.soon + ' ใกล้กำหนด') + dot('is-late', cnt.late + ' เกินกำหนด') + (cnt.none ? dot('is-none', cnt.none + ' ไม่มีกำหนด') : '')) +
       card('อัตราการรอด', 'survival', Math.round(s) + '%', 'ของจำนวน' + d.unit + 'ทั้งหมดที่เคยทำมา', sOk ? 'is-pass' : 'is-warn', dot('is-target', 'เป้าหมาย ' + d.survival.target + '%')) +
       card('การส่งมอบ', 'delivery', fmt(now.v), d.delivery.unit + ' / ' + TH_MON[now.m], dOk ? 'is-pass' : 'is-warn', dot('is-target', 'เป้าหมาย ' + fmt(d.delivery.target) + ' ' + d.delivery.unit + 'ต่อเดือน')) +
       '</div>';
@@ -374,8 +277,8 @@
     var procRows = d.stages.map(function(k){
       var n = inV.filter(function(l){ return l.stage === k; }).reduce(function(a, l){ return a + l.qty; }, 0);
       var p = tot ? Math.round(n / tot * 100) : 0, vs = stageVessel(k);
-      return '<button type="button" class="mg-proc-row" data-stage="' + esc(k) + '" title="ดู' + d.lotWord + 'ในขั้นที่ ' + esc(k) + '">' + stageBadge(k) +
-        '<span class="mg-proc-name"><b>' + esc(stageName(k)) + '</b><i>' + stageDays(k) + ' วัน' + (vs ? ' · ' + esc(vs) : '') + '</i></span>' +
+      return '<button type="button" class="mg-proc-row" data-stage="' + esc(k) + '" title="ดู' + d.lotWord + 'ในขั้นที่ ' + esc(stepLabel(k)) + '">' + stageBadge(k) +
+        '<span class="mg-proc-name"><b>' + esc(stageName(k)) + '</b><i>' + (k === '10A' ? 'วนกลับขั้นที่ 6' : stageDays(k) + ' วัน') + (vs ? ' · ' + esc(vs) : '') + '</i></span>' +
         '<span class="mg-proc-share"><i>อยู่ในขั้นนี้ ' + p + '%</i>' + bar(p, 'is-blue') + '</span>' +
         '<span class="mg-proc-qty">' + fmt(n) + ' ' + d.unit + '</span></button>';
     }).join('');
@@ -385,12 +288,12 @@
       body: '<div class="mg-proc-head"><span>Stage</span><span>ชื่อขั้นตอน</span></div><div class="mg-proc-list">' + procRows + '</div>' });
 
     // กำหนดเปลี่ยนขวด
-    var due = L.filter(function(l){ return l.status !== 'ok'; }).sort(function(a, b){ return a.remain - b.remain; });
+    var due = L.filter(function(l){ return l.status === 'late' || l.status === 'soon'; }).sort(function(a, b){ return a.remain - b.remain; });
     var dueRows = page('dash-due', due, 3).map(function(l){
       var st = statusOf(l);
       return '<div class="mg-due-row"><div class="mg-due-main"><b class="mg-mono">' + esc(l.id) + '</b>' + varietyCell(l.variety) + '</div>' +
-        '<div class="mg-due-qty"><b>' + fmt(l.qty) + ' ' + d.unit + '</b><span>ขั้นตอนที่ ' + esc(l.stage) + '</span></div>' +
-        '<div class="mg-due-st ' + st.cls + '"><span>' + esc(st.text) + '</span>' + bar(Math.min(100, l.daysIn / l.days * 100), st.cls) + '</div></div>';
+        '<div class="mg-due-qty"><b>' + fmt(l.qty) + ' ' + d.unit + '</b><span>ขั้นตอนที่ ' + esc(stepLabel(l.stage)) + '</span></div>' +
+        '<div class="mg-due-st ' + st.cls + '"><span>' + esc(st.text) + '</span>' + bar(progress(l), st.cls) + '</div></div>';
     }).join('');
     var sched = panel({ cls: 'mg-a-due', icon: ICON.clock, title: d.scheduleTitle, sub: d.scheduleSub, right: moreLink('schedule'),
       body: '<div class="mg-rows">' + (dueRows || '<p class="mg-none">ไม่มี' + d.lotWord + 'ที่ใกล้/ถึงกำหนด</p>') + '</div>' + pager('dash-due', due.length, 3) });
@@ -403,7 +306,7 @@
         '<span class="mg-work-load ' + workCls(p.load) + '"><span>Workload ' + p.load + '%' + (p.load > 100 ? ' · Overload' : '') + '</span>' + bar(p.load, workCls(p.load)) + '</span></a>';
     }).join('');
     var work = panel({ cls: 'mg-a-work', icon: ICON.people, title: 'ปริมาณงาน', sub: d.workTitle, right: moreLink('staff'),
-      body: '<div class="mg-rows">' + workRows + '</div>' + pager('dash-work', staff.length, 3) });
+      body: '<div class="mg-rows">' + (workRows || '<p class="mg-none">ไม่มีข้อมูล — ยังไม่มีข้อมูลเจ้าหน้าที่และงานที่ได้รับ</p>') + '</div>' + pager('dash-work', staff.length, 3) });
 
     // สารเคมี (เหลือน้อย / หมด / ใกล้หมดอายุ)
     var alerts = d.chems.filter(function(c){ return c.status !== 'ok'; });
@@ -411,7 +314,7 @@
       return '<div class="mg-chem-row"><span class="mg-chem-name"><b>' + esc(c.name) + '</b><i>' + esc(c.cat) + '</i></span>' + chemChip(c) + '</div>';
     }).join('');
     var chem = panel({ cls: 'mg-a-chem', icon: ICON.flask, title: 'สารเคมี', sub: 'Stock สารเคมีใน' + (d.key === 'rnd' ? 'ห้องทดลอง' : 'โรงเรือน'), right: moreLink('chemicals', 'ดูทั้งหมด'),
-      body: '<div class="mg-rows">' + (chemRows || '<p class="mg-none">Stock ปกติทุกรายการ</p>') + '</div>' + pager('dash-chem', alerts.length, 3) });
+      body: '<div class="mg-rows">' + (chemRows || '<p class="mg-none">' + (d.chems.length ? 'Stock ปกติทุกรายการ' : 'ไม่มีข้อมูล — ยังไม่มีข้อมูล Stock สารเคมี') + '</p>') + '</div>' + pager('dash-chem', alerts.length, 3) });
 
     // KPI
     var kRows = page('dash-kpi', d.kpis, 3).map(kpiRow).join('');
@@ -431,22 +334,23 @@
   function chemChip(c){
     return c.status === 'out' ? dot('is-late', 'หมด') : c.status === 'low' ? dot('is-soon', 'เหลือน้อย') : c.status === 'exp' ? dot('is-soon', 'ใกล้หมดอายุ') : dot('is-ok', 'ปกติ');
   }
+  function kpiState(k){ return k.pass === 'none' ? ['is-none', 'ไม่มีข้อมูล', 'is-none'] : k.pass === true ? ['is-pass', 'ผ่านเกณฑ์', 'is-ok'] : k.pass === 'pending' ? ['is-warn', 'ยังไม่ถึงเป้า', 'is-wip'] : ['is-fail', 'ไม่ผ่านเกณฑ์', 'is-fail']; }
   function kpiRow(k){
-    var cls = k.pass === true ? 'is-pass' : k.pass === 'pending' ? 'is-warn' : 'is-fail';
-    var txt = k.pass === true ? 'ผ่านเกณฑ์' : k.pass === 'pending' ? 'ยังไม่ถึงเป้า' : 'ไม่ผ่านเกณฑ์';
+    var ks = kpiState(k), cls = ks[0], txt = ks[1];
     return '<div class="mg-kpi-row"><span class="mg-kpi-name"><b>' + esc(k.name) + '</b><i>' + esc(k.scope) + '</i></span>' +
       '<span class="mg-kpi-val"><b class="is-target">' + esc(k.target) + '</b><i>เป้าหมาย</i></span>' +
-      '<span class="mg-kpi-val"><b class="' + cls + '">' + esc(k.actual) + '</b><i class="' + cls + '">' + txt + '</i></span></div>';
+      '<span class="mg-kpi-val"><b class="' + cls + '">' + esc(k.actual == null ? '—' : k.actual) + '</b><i class="' + cls + '">' + txt + '</i></span></div>';
   }
 
   // ---------------------------------------------------------------- #lots
   function renderLots(){
     var d = D(), f = state.f.lots || (state.f.lots = { v: 'all', s: 'all', st: 'all', m: 'all', y: 'all' });
     var L = d.lots.filter(function(l){
-      return (f.v === 'all' || l.variety.code === f.v) && (f.s === 'all' || l.stage === f.s) && (f.st === 'all' || l.status === f.st) && inMonthYear(l.start, f);
-    }).sort(function(a, b){ return a.remain - b.remain; });
+      return (f.v === 'all' || l.variety.code === f.v) && (f.s === 'all' || l.stage === f.s) && (f.st === 'all' || l.status === f.st) && (l.start ? inMonthYear(l.start, f) : f.m === 'all' && f.y === 'all');
+    }).sort(byDue);
     var qty = L.reduce(function(a, l){ return a + l.qty; }, 0);
-    var c = { ok: 0, soon: 0, late: 0 }; L.forEach(function(l){ c[l.status]++; });
+    var c = { ok: 0, soon: 0, late: 0, none: 0 }; L.forEach(function(l){ c[l.status]++; });
+    var hasOwner = d.staff.length > 0;
     var word = d.lotWord === 'ล็อต' ? 'ล็อต' : 'Batch';
     var head = tiles([
       tile(word + 'ทั้งหมด', fmt(L.length) + ' <small>' + d.lotUnit + '</small>', fmt(qty) + ' ' + d.unit),
@@ -456,18 +360,18 @@
     ]);
     var filters = '<div class="mg-filters">' +
       select('mg-lf-v', 'สายพันธุ์', [['all', 'ทั้งหมด']].concat(VARIETIES.map(function(v){ return [v.code, v.th]; })), f.v) +
-      select('mg-lf-s', 'ขั้นตอน', [['all', 'ทั้งหมด']].concat(d.stages.map(function(k){ return [k, 'ขั้นที่ ' + k + ' ' + stageName(k)]; })), f.s) +
-      select('mg-lf-st', 'สถานะ', [['all', 'ทั้งหมด'], ['ok', 'ในกำหนด'], ['soon', 'ใกล้กำหนด'], ['late', 'เกินกำหนด']], f.st) + '</div>';
+      select('mg-lf-s', 'ขั้นตอน', [['all', 'ทั้งหมด']].concat(d.stages.map(function(k){ return [k, 'ขั้นที่ ' + stepLabel(k) + ' ' + stageName(k)]; })), f.s) +
+      select('mg-lf-st', 'สถานะ', [['all', 'ทั้งหมด'], ['ok', 'ในกำหนด'], ['soon', 'ใกล้กำหนด'], ['late', 'เกินกำหนด'], ['none', 'ไม่มีกำหนด']], f.st) + '</div>';
     var rows = L.map(function(l){
       var st = statusOf(l);
       return '<tr><td class="mg-mono">' + esc(l.id) + '</td><td>' + varietyCell(l.variety) + '</td><td>' + esc(l.type) + '</td>' +
         '<td><span class="mg-stage-cell">' + stageBadge(l.stage) + esc(stageName(l.stage)) + '</span></td>' +
-        '<td class="num">' + fmt(l.qty) + '</td><td class="num">' + l.daysIn + ' / ' + l.days + '</td>' +
-        '<td><span class="mg-due-text ' + st.cls + '">' + esc(st.text) + '</span></td><td>' + lotPill(l) + '</td><td>' + esc(l.owner.name) + '</td></tr>';
+        '<td class="num">' + fmt(l.qty) + '</td><td class="num">' + (l.daysIn == null ? '—' : l.daysIn) + ' / ' + (l.days == null ? '—' : l.days) + '</td>' +
+        '<td><span class="mg-due-text ' + st.cls + '">' + esc(st.text) + '</span></td><td>' + lotPill(l) + '</td>' + (hasOwner ? '<td>' + ownerName(l.owner) + '</td>' : '') + '</tr>';
     });
     return frame([['Dashboard', 'dashboard'], [DASH_PAGES.lots]], word + 'ทั้งหมด', { back: ['dashboard', 'กลับ Dashboard'] }) + head +
-      panel({ title: 'ทะเบียน' + word, sub: 'เรียงจากใกล้/เกินกำหนดก่อน · วันที่เริ่มกรองด้วยเดือน/ปี', right: datePicks('mg-lf', d.lots.map(function(l){ return l.start; }), f),
-        body: filters + (function(pr){ return table(['รหัส ' + word, 'สายพันธุ์', 'ประเภท', 'ขั้นตอนปัจจุบัน', { t: 'จำนวน (' + d.unit + ')', num: true }, { t: 'วันในขั้น / แผน', num: true }, 'กำหนดย้ายขั้น', 'สถานะ', 'ผู้รับผิดชอบ'], pr.rows) + pr.pager; })(paged('lots', rows)) });
+      panel({ title: 'ทะเบียน' + word, sub: '1 แถว = 1 ' + word + ' ใน 1 ขั้น · เรียงจากใกล้/เกินกำหนดก่อน · วันที่เริ่มกรองด้วยเดือน/ปี', right: datePicks('mg-lf', d.lots.map(function(l){ return l.start; }).filter(Boolean), f),
+        body: filters + (function(pr){ return table(['รหัส ' + word, 'สายพันธุ์', 'ประเภท', 'ขั้นตอนปัจจุบัน', { t: 'จำนวน (' + d.unit + ')', num: true }, { t: 'วันในขั้น / แผน', num: true }, 'กำหนดย้ายขั้น', 'สถานะ'].concat(hasOwner ? ['ผู้รับผิดชอบ'] : []), pr.rows) + pr.pager; })(paged('lots', rows)) });
   }
 
   // ---------------------------------------------------------------- #survival
@@ -485,13 +389,19 @@
     var svg = '<svg class="rr-chart" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="อัตราการรอดแยกตามขั้นตอน">';
     [0, 25, 50, 75, 100].forEach(function(t){ svg += '<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + y(t) + '" y2="' + y(t) + '" class="mg-grid-line"/><text x="' + (padL - 6) + '" y="' + (y(t) + 4) + '" class="mg-axis" text-anchor="end">' + t + '%</text>'; });
     S.byStage.forEach(function(st, i){
-      var p = st.handled ? st.survived / st.handled * 100 : 0, x = padL + i * bw + bw * 0.2, bh = y(0) - y(p);
-      svg += '<rect x="' + x + '" y="' + y(p) + '" width="' + (bw * 0.6) + '" height="' + bh + '" rx="3" class="' + (p >= S.target ? 'mg-bar-pass' : 'mg-bar-warn') + '"><title>ขั้นที่ ' + st.key + ': ' + p.toFixed(1) + '% (' + fmt(st.survived) + '/' + fmt(st.handled) + ')</title></rect>' +
+      var x = padL + i * bw + bw * 0.2;
+      if (st.none){
+        svg += '<rect x="' + x + '" y="' + (y(0) - 6) + '" width="' + (bw * 0.6) + '" height="6" rx="2" class="mini-chart-bar-empty"><title>ขั้นที่ ' + stepLabel(st.key) + ': ไม่มีข้อมูล</title></rect>' +
+          '<text x="' + (x + bw * 0.3) + '" y="' + (h - padB + 16) + '" class="mg-axis" text-anchor="middle">ขั้นที่ ' + stepLabel(st.key) + '</text>';
+        return;
+      }
+      var p = st.handled ? st.survived / st.handled * 100 : 0, bh = y(0) - y(p);
+      svg += '<rect x="' + x + '" y="' + y(p) + '" width="' + (bw * 0.6) + '" height="' + bh + '" rx="3" class="' + (p >= S.target ? 'mg-bar-pass' : 'mg-bar-warn') + '"><title>ขั้นที่ ' + stepLabel(st.key) + ': ' + p.toFixed(1) + '% (' + fmt(st.survived) + '/' + fmt(st.handled) + ')</title></rect>' +
         '<text x="' + (x + bw * 0.3) + '" y="' + (y(p) - 5) + '" class="mg-val" text-anchor="middle">' + Math.round(p) + '%</text>' +
-        '<text x="' + (x + bw * 0.3) + '" y="' + (h - padB + 16) + '" class="mg-axis" text-anchor="middle">ขั้นที่ ' + st.key + '</text>';
+        '<text x="' + (x + bw * 0.3) + '" y="' + (h - padB + 16) + '" class="mg-axis" text-anchor="middle">ขั้นที่ ' + stepLabel(st.key) + '</text>';
     });
     svg += '<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + y(S.target) + '" y2="' + y(S.target) + '" class="mg-target-line"/><text x="' + (w - padR) + '" y="' + (y(S.target) - 5) + '" class="mg-target-text" text-anchor="end">เป้าหมาย ' + S.target + '%</text></svg>';
-    var legend = '<span class="rr-legend"><i class="mg-sw-pass"></i>ถึงเป้า<i class="mg-sw-warn"></i>ต่ำกว่าเป้า</span>';
+    var legend = '<span class="rr-legend"><i class="mg-sw-pass"></i>ถึงเป้า<i class="mg-sw-warn"></i>ต่ำกว่าเป้า<i class="mg-sw-none"></i>ไม่มีข้อมูล</span>';
     var lost = S.handled - S.survived;
     var reasons = S.reasons.map(function(x){ var p = lost ? x.n / lost * 100 : 0;
       return '<div class="mg-reason"><span>' + esc(x.name) + '</span>' + bar(p, 'is-late') + '<b>' + fmt(x.n) + '</b><i>' + p.toFixed(0) + '%</i></div>'; }).join('');
@@ -502,7 +412,7 @@
     });
     return frame([['Dashboard', 'dashboard'], [DASH_PAGES.survival]], 'อัตราการรอด', { back: ['dashboard', 'กลับ Dashboard'] }) + head +
       '<div class="rr-two-col">' +
-      panel({ title: 'อัตราการรอดแยกตามขั้นตอน', sub: d.unit + 'ที่รอด ÷ ' + d.unit + 'ที่เข้าขั้นนั้น', right: legend, body: '<div class="rr-chart-wrap">' + svg + '</div>' }) +
+      panel({ title: 'อัตราการรอดแยกตามขั้นตอน', sub: d.unit + 'ที่รอด ÷ ' + d.unit + 'ที่เข้าขั้นนั้น · ข้อมูลรายขั้นมีเฉพาะขั้นที่ 1', right: legend, body: '<div class="rr-chart-wrap">' + svg + '</div>' }) +
       panel({ title: 'สาเหตุที่เสีย', sub: 'รวม ' + fmt(lost) + ' ' + d.unit, body: '<div class="mg-reasons">' + reasons + '</div>' }) + '</div>' +
       '<div class="rr-panel-gap">' + panel({ title: 'อัตราการรอดตามสายพันธุ์', sub: 'เรียงจากต่ำไปสูง', body: table(['สายพันธุ์', { t: 'ทำทั้งหมด', num: true }, { t: 'รอด', num: true }, { t: 'เสีย', num: true }, { t: 'อัตราการรอด', num: true }, 'เทียบเป้า'], vrows) }) + '</div>';
   }
@@ -551,10 +461,10 @@
   function renderSchedule(){
     var d = D(), f = state.f.sched || (state.f.sched = { st: 'due', s: 'all' });
     var L = d.lots.filter(function(l){
-      return (f.st === 'all' || (f.st === 'due' ? l.status !== 'ok' : l.status === f.st)) && (f.s === 'all' || l.stage === f.s);
-    }).sort(function(a, b){ return a.remain - b.remain; });
+      return (f.st === 'all' || (f.st === 'due' ? (l.status === 'late' || l.status === 'soon') : l.status === f.st)) && (f.s === 'all' || l.stage === f.s);
+    }).sort(byDue);
     var late = d.lots.filter(function(l){ return l.status === 'late'; }), soon = d.lots.filter(function(l){ return l.status === 'soon'; });
-    var next14 = d.lots.filter(function(l){ return l.remain >= 0 && l.remain <= 14; });
+    var next14 = d.lots.filter(function(l){ return l.remain != null && l.remain >= 0 && l.remain <= 14; });
     var sumQ = function(a){ return fmt(a.reduce(function(s, l){ return s + l.qty; }, 0)) + ' ' + d.unit; };
     var head = tiles([
       tile('เกินกำหนด', fmt(late.length) + ' <small>' + d.lotUnit + '</small>', sumQ(late), 'is-fail'),
@@ -565,37 +475,39 @@
     var rows = L.map(function(l){
       var st = statusOf(l);
       return '<tr><td class="mg-mono">' + esc(l.id) + '</td><td>' + varietyCell(l.variety) + '</td><td><span class="mg-stage-cell">' + stageBadge(l.stage) + esc(stageName(l.stage)) + '</span></td>' +
-        '<td class="num">' + fmt(l.qty) + '</td><td>' + dmy(l.since) + '</td><td>' + dmy(addDays(l.since, l.days)) + '</td>' +
-        '<td><span class="mg-due-st ' + st.cls + ' is-inline"><span>' + esc(st.text) + '</span>' + bar(Math.min(100, l.daysIn / l.days * 100), st.cls) + '</span></td>' +
-        '<td>' + esc(l.medium) + '</td><td>' + esc(l.owner.name) + '</td></tr>';
+        '<td class="num">' + fmt(l.qty) + '</td><td>' + (l.since ? dmy(l.since) : '—') + '</td><td>' + (l.since && l.days ? dmy(addDays(l.since, l.days)) : '—') + '</td>' +
+        '<td><span class="mg-due-st ' + st.cls + ' is-inline"><span>' + esc(st.text) + '</span>' + bar(progress(l), st.cls) + '</span></td>' +
+        '<td>' + esc(l.medium) + '</td>' + (d.staff.length ? '<td>' + ownerName(l.owner) + '</td>' : '') + '</tr>';
     });
     return frame([['Dashboard', 'dashboard'], [d.scheduleTitle]], d.scheduleTitle, { back: ['dashboard', 'กลับ Dashboard'] }) + head +
       '<div class="rr-panel-gap">' + panel({ title: d.scheduleSub, sub: 'กำหนดย้ายขั้น = วันที่เข้าขั้น + ระยะเวลาตามแผนของขั้นนั้น',
-        body: '<div class="mg-filters">' + select('mg-sf-st', 'สถานะ', [['due', 'ใกล้/เกินกำหนด'], ['late', 'เกินกำหนด'], ['soon', 'ใกล้กำหนด'], ['ok', 'ในกำหนด'], ['all', 'ทั้งหมด']], f.st) +
-          select('mg-sf-s', 'ขั้นตอน', [['all', 'ทั้งหมด']].concat(d.stages.map(function(k){ return [k, 'ขั้นที่ ' + k + ' ' + stageName(k)]; })), f.s) + '</div>' +
-          table(['รหัส ' + d.lotWord, 'สายพันธุ์', 'ขั้นตอน', { t: 'จำนวน (' + d.unit + ')', num: true }, 'เข้าขั้นเมื่อ', 'กำหนดย้ายขั้น', 'สถานะ', 'สูตรอาหารปัจจุบัน', 'ผู้รับผิดชอบ'], rows) }) + '</div>';
+        body: '<div class="mg-filters">' + select('mg-sf-st', 'สถานะ', [['due', 'ใกล้/เกินกำหนด'], ['late', 'เกินกำหนด'], ['soon', 'ใกล้กำหนด'], ['ok', 'ในกำหนด'], ['none', 'ไม่มีกำหนด'], ['all', 'ทั้งหมด']], f.st) +
+          select('mg-sf-s', 'ขั้นตอน', [['all', 'ทั้งหมด']].concat(d.stages.map(function(k){ return [k, 'ขั้นที่ ' + stepLabel(k) + ' ' + stageName(k)]; })), f.s) + '</div>' +
+          table(['รหัส ' + d.lotWord, 'สายพันธุ์', 'ขั้นตอน', { t: 'จำนวน (' + d.unit + ')', num: true }, 'เข้าขั้นเมื่อ', 'กำหนดย้ายขั้น', 'สถานะ', 'สูตรอาหารปัจจุบัน'].concat(d.staff.length ? ['ผู้รับผิดชอบ'] : []), rows) }) + '</div>';
   }
 
   // ---------------------------------------------------------------- #kpi
   function renderKpi(){
     var d = D();
     var months = d.delivery.months.slice(-6);
-    var pass = d.kpis.filter(function(k){ return k.pass === true; }).length;
+    var pass = d.kpis.filter(function(k){ return k.pass === true; }).length, none = d.kpis.filter(function(k){ return k.pass === 'none'; }).length;
     var head = tiles([
       tile('ตัวชี้วัดทั้งหมด', fmt(d.kpis.length), 'ของ ' + d.label),
       tile('ผ่านเกณฑ์', fmt(pass), 'ผลล่าสุดถึงเป้าหมาย', 'is-pass'),
-      tile('ไม่ผ่าน / ยังไม่ถึงเป้า', fmt(d.kpis.length - pass), 'ต้องติดตาม', 'is-fail')
+      tile('ไม่ผ่าน / ยังไม่ถึงเป้า', fmt(d.kpis.length - pass - none), 'ต้องติดตาม', 'is-fail'),
+      tile('ไม่มีข้อมูล', fmt(none), 'ยังไม่มีการเก็บข้อมูล')
     ]);
     var rows = d.kpis.map(function(k){
-      var cls = k.pass === true ? 'is-pass' : k.pass === 'pending' ? 'is-pending' : 'is-fail';
-      var trend = k.trend ? k.trend : months.map(function(m){ return m.v; });
+      var ks = kpiState(k);
+      // only the delivery KPI has a monthly series in the data; the rest show their overall value in the last column
+      var trend = k.fromDelivery ? months.map(function(m){ return fmt(m.v); }) : months.map(function(m, i){ return i === months.length - 1 && k.actual != null ? esc(k.actual) : '—'; });
       return '<tr><td><b class="mg-kpi-cell">' + esc(k.name) + '</b></td><td>' + esc(k.scope) + '</td><td class="num"><b>' + esc(k.target) + '</b></td>' +
-        trend.map(function(v, i){ return '<td class="num' + (i === trend.length - 1 ? ' mg-cur-col' : '') + '">' + (k.unit === '×' ? v.toFixed(1) : fmt(v)) + '</td>'; }).join('') +
-        '<td>' + pill(k.pass === true ? 'is-ok' : k.pass === 'pending' ? 'is-wip' : 'is-fail', k.pass === true ? 'ผ่านเกณฑ์' : k.pass === 'pending' ? 'ยังไม่ถึงเป้า' : 'ไม่ผ่านเกณฑ์') + '</td></tr>';
+        trend.map(function(v, i){ return '<td class="num' + (i === trend.length - 1 ? ' mg-cur-col' : '') + '">' + v + '</td>'; }).join('') +
+        '<td>' + pill(ks[2], ks[1]) + '</td></tr>';
     });
     var mh = months.map(function(m, i){ return { t: TH_MON[m.m] + (i === months.length - 1 ? '*' : ''), num: true }; });
     return frame([['Dashboard', 'dashboard'], [DASH_PAGES.kpi]], 'KPI — ' + d.label, { back: ['dashboard', 'กลับ Dashboard'], right: kpiBtn() }) + head +
-      '<div class="rr-panel-gap">' + panel({ title: 'ผลตัวชี้วัดย้อนหลัง 6 เดือน', sub: '* = เดือนปัจจุบันนับถึงวันนี้ · หน่วยตามเป้าหมายของแต่ละตัว',
+      '<div class="rr-panel-gap">' + panel({ title: 'ผลตัวชี้วัดย้อนหลัง 6 เดือน', sub: '* = เดือนปัจจุบันนับถึงวันนี้ · รายเดือนมีเฉพาะการส่งมอบ ตัวอื่นแสดงผลรวมทั้งหมดในคอลัมน์ล่าสุด',
         body: table(['ตัวชี้วัด', 'ขอบเขต', { t: 'เป้าหมาย', num: true }].concat(mh).concat(['ผลล่าสุด']), rows, 'mg-kpi-table') }) + '</div>';
   }
 
@@ -605,7 +517,7 @@
     var d = D(), f = state.f.tasks || (state.f.tasks = { k: 'all', o: 'all', st: 'open' });
     var kinds = []; d.tasks.forEach(function(t){ if (kinds.indexOf(t.kind) < 0) kinds.push(t.kind); });
     var T = d.tasks.filter(function(t){
-      return (f.k === 'all' || t.kind === f.k) && (f.o === 'all' || t.owner.id === f.o) && (f.st === 'all' || (f.st === 'open' ? t.state !== 'done' : t.state === f.st));
+      return (f.k === 'all' || t.kind === f.k) && (f.o === 'all' || (t.owner && t.owner.id === f.o)) && (f.st === 'all' || (f.st === 'open' ? t.state !== 'done' : t.state === f.st));
     });
     var today = d.tasks.filter(function(t){ return t.state !== 'done' && t.due.getTime() === TODAY.getTime(); });
     var week = d.tasks.filter(function(t){ return t.state !== 'done' && t.due >= TODAY && t.due <= addDays(TODAY, 7); });
@@ -615,21 +527,21 @@
       tile('งานวันนี้', fmt(today.length), dmy(TODAY)),
       tile('งาน 7 วันข้างหน้า', fmt(week.length), 'ถึง ' + dmy(addDays(TODAY, 7))),
       tile('งานเกินกำหนด', fmt(late.length), 'ต้องเร่งดำเนินการ', 'is-fail'),
-      tile('เสร็จแล้ว (สัปดาห์นี้)', fmt(done.length), 'บันทึกจากหน้ากรอกข้อมูล', 'is-pass')
+      tile('ใกล้กำหนด (14 วัน)', fmt(d.tasks.filter(function(t){ return t.state === 'todo'; }).length), 'ล็อตที่ต้องเปลี่ยนขวด/ย้ายขั้น')
     ]);
     var rows = T.map(function(t){
       var dd = Math.round((t.due - TODAY) / 864e5);
       return '<tr><td>' + dmy(t.due) + '<span class="mg-sub">' + (dd === 0 ? 'วันนี้' : dd > 0 ? 'อีก ' + dd + ' วัน' : (t.state === 'done' ? '' : 'เกิน ' + (-dd) + ' วัน')) + '</span></td>' +
         '<td><b>' + esc(t.kind) + '</b></td><td' + (/^[A-Z]{2}/.test(t.ref) ? ' class="mg-mono"' : '') + '>' + esc(t.ref) + '</td><td>' + (t.stage ? stageBadge(t.stage) : '<span class="rr-lp-dash">—</span>') + '</td>' +
-        '<td class="num">' + (t.qty ? fmt(t.qty) : '—') + '</td><td><a class="mg-person" href="#staff-' + t.owner.id + '"><span class="mg-avatar is-sm">' + esc(t.owner.ini) + '</span>' + esc(t.owner.name) + '</a></td>' +
+        '<td class="num">' + (t.qty ? fmt(t.qty) : '—') + '</td>' + (d.staff.length ? '<td>' + (t.owner ? '<a class="mg-person" href="#staff-' + t.owner.id + '"><span class="mg-avatar is-sm">' + esc(t.owner.ini) + '</span>' + esc(t.owner.name) + '</a>' : '—') + '</td>' : '') +
         '<td>' + pill(TASK_ST[t.state][0], TASK_ST[t.state][1]) + '</td></tr>';
     });
     return frame([[MENU_PAGES.tasks]], 'งานทั้งหมด') + head +
-      '<div class="rr-panel-gap">' + panel({ title: 'รายการงาน', sub: 'งานเปลี่ยน' + (d.key === 'rnd' ? 'ขวด' : 'ภาชนะ') + 'มาจากกำหนดของแต่ละ' + d.lotWord + ' · งานประจำมาจากแผนงาน',
+      '<div class="rr-panel-gap">' + panel({ title: 'รายการงาน', sub: 'งานเปลี่ยน' + (d.key === 'rnd' ? 'ขวด' : 'ภาชนะ') + 'มาจากกำหนดของแต่ละ' + d.lotWord + ' (ภายใน 14 วัน และที่เกินกำหนด) · ยังไม่มีข้อมูลผู้รับผิดชอบและงานประจำ',
         body: '<div class="mg-filters">' + select('mg-tf-k', 'ประเภทงาน', [['all', 'ทั้งหมด']].concat(kinds.map(function(k){ return [k, k]; })), f.k) +
-          select('mg-tf-o', 'ผู้รับผิดชอบ', [['all', 'ทั้งหมด']].concat(d.staff.map(function(p){ return [p.id, p.name]; })), f.o) +
+          (d.staff.length ? select('mg-tf-o', 'ผู้รับผิดชอบ', [['all', 'ทั้งหมด']].concat(d.staff.map(function(p){ return [p.id, p.name]; })), f.o) : '') +
           select('mg-tf-st', 'สถานะ', [['open', 'ยังไม่เสร็จ'], ['late', 'เกินกำหนด'], ['todo', 'รอดำเนินการ'], ['done', 'เสร็จแล้ว'], ['all', 'ทั้งหมด']], f.st) + '</div>' +
-          (function(pr){ return table(['กำหนด', 'งาน', 'รายละเอียด / ' + d.lotWord, 'ขั้น', { t: 'จำนวน', num: true }, 'ผู้รับผิดชอบ', 'สถานะ'], pr.rows) + pr.pager; })(paged('tasks', rows)) }) + '</div>';
+          (function(pr){ return table(['กำหนด', 'งาน', 'รายละเอียด / ' + d.lotWord, 'ขั้น', { t: 'จำนวน', num: true }].concat(d.staff.length ? ['ผู้รับผิดชอบ'] : []).concat(['สถานะ']), pr.rows) + pr.pager; })(paged('tasks', rows)) }) + '</div>';
   }
 
   // ---------------------------------------------------------------- #staff / #staff-<id>
@@ -642,6 +554,8 @@
       if (other.staff.some(function(p){ return p.id === state.staffId; })){ state.dept = other.key; return renderStaff(); }
     }
     if (person) return renderPerson(d, person);
+    if (!d.staff.length) return frame([[MENU_PAGES.staff]], 'เจ้าหน้าที่') + '<div class="rr-panel-gap">' +
+      noDataPanel('ปริมาณงานรายบุคคล', 'ยังไม่มีข้อมูลเจ้าหน้าที่และงานที่ได้รับของทีม ' + esc(d.label), 'จะแสดงเมื่อเชื่อมข้อมูลจากหน้ากรอกข้อมูล') + '</div>';
     var over = d.staff.filter(function(p){ return p.load > 100; });
     var avg = Math.round(d.staff.reduce(function(a, p){ return a + p.load; }, 0) / d.staff.length);
     var open = d.tasks.filter(function(t){ return t.state !== 'done'; });
@@ -683,6 +597,8 @@
   // ---------------------------------------------------------------- #chemicals
   function renderChemicals(){
     var d = D(), f = state.f.chem || (state.f.chem = { c: 'all', st: 'all' });
+    if (!d.chems.length) return frame([[MENU_PAGES.chemicals]], 'สารเคมี') + '<div class="rr-panel-gap">' +
+      noDataPanel('Stock สารเคมี', 'ยังไม่มีข้อมูล Stock สารเคมีของทีม ' + esc(d.label)) + '</div>';
     var cats = []; d.chems.forEach(function(c){ if (cats.indexOf(c.cat) < 0) cats.push(c.cat); });
     var C = d.chems.filter(function(c){ return (f.c === 'all' || c.cat === f.c) && (f.st === 'all' || c.status === f.st); })
       .sort(function(a, b){ var o = { out: 0, low: 1, exp: 2, ok: 3 }; return o[a.status] - o[b.status]; });
@@ -713,18 +629,24 @@
     if (!body) return;
     document.getElementById('mg-kpi-modal-title').textContent = 'ตาราง KPI — ' + d.label;
     body.innerHTML = d.kpis.map(function(k){
-      var cls = k.pass === true ? 'is-pass' : k.pass === 'pending' ? 'is-pending' : 'is-fail';
+      var ks = kpiState(k), cls = ks[0] === 'is-warn' ? 'is-pending' : ks[0];
       return '<tr><th scope="row">' + esc(k.name) + '</th><td class="rr-kpi-scope"><b>' + esc(k.scope) + '</b></td><td class="rr-kpi-target"><b>' + esc(k.target) + '</b></td>' +
-        '<td class="rr-kpi-target"><b class="mg-kpi-actual ' + cls + '">' + esc(k.actual) + '</b><span>' + (k.pass === true ? 'ผ่านเกณฑ์' : k.pass === 'pending' ? 'ยังไม่ถึงเป้า' : 'ไม่ผ่านเกณฑ์') + '</span></td></tr>';
-    }).join('');
+        '<td class="rr-kpi-target"><b class="mg-kpi-actual ' + cls + '">' + esc(k.actual == null ? '—' : k.actual) + '</b><span>' + ks[1] + '</span></td></tr>';
+    }).join('') || '<tr><td colspan="4" class="mg-empty-row">รอข้อมูล</td></tr>';
     document.getElementById('mg-kpi-modal-count').textContent = 'ทั้งหมด ' + d.kpis.length + ' ตัวชี้วัด';
   }
 
   // ---------------------------------------------------------------- route / render
   var RENDER = { dashboard: renderDashboard, lots: renderLots, survival: renderSurvival, delivery: renderDelivery, schedule: renderSchedule, kpi: renderKpi,
     tasks: renderTasks, staff: renderStaff, chemicals: renderChemicals };
+  function renderWaiting(){
+    var title = state.page === 'dashboard' ? 'MANAGEMENT OVERVIEW' : (DASH_PAGES[state.page] || MENU_PAGES[state.page]);
+    return frame(state.page === 'dashboard' ? [['Dashboard']] : [[title]], title, state.page === 'dashboard' || MENU_PAGES[state.page] ? {} : { back: ['dashboard', 'กลับ Dashboard'] }) +
+      '<div class="rr-panel-gap"><section class="rr-panel"><div class="rr-empty"><span class="rr-empty-icon">' + ICON.table + '</span><b>รอข้อมูล</b>' +
+      '<p>ยังไม่มีข้อมูล ' + esc(D().label) + ' ในชุดข้อมูลที่ใช้อยู่</p><p class="rr-empty-small">จะแสดงเมื่อเชื่อมข้อมูลจากหน้ากรอกข้อมูล</p></div></section></div>';
+  }
   function render(){
-    root.innerHTML = RENDER[state.page]();
+    root.innerHTML = D().noData ? renderWaiting() : RENDER[state.page]();
     var menu = MENU_PAGES[state.page] ? state.page : 'dashboard';
     document.querySelectorAll('.app-nav-item[data-route]').forEach(function(b){
       var on = b.getAttribute('data-route') === menu;
