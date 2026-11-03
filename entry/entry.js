@@ -1,6 +1,8 @@
 /* entry.js — Portal ผู้กรอกข้อมูล (/entry/) BU102
    เข้าระบบด้วยการเลือกชื่อ + รหัสพนักงาน 6 หลัก (staff-auth.js) แล้วถาม lab_whoami / prod_whoami พร้อมกัน
-   แสดงการ์ดเฉพาะหน้าที่บัญชีนี้เข้าได้ — หน้า LAB/Production ที่เปิดในแท็บใหม่ใช้ session เดียวกัน ไม่ต้องเข้าใหม่ — หน้านี้ไม่เขียนข้อมูลใดๆ */
+   - เข้าได้หน้าเดียว (LAB หรือ Production อย่างใดอย่างหนึ่ง) → พาไปหน้านั้นเลย ไม่ต้องแสดง Portal
+   - เข้าได้ทั้งสองหน้า → แสดงการ์ดให้เลือก; กดแล้วเปิดในแท็บเดิม (ไม่เปิดลิงก์ใหม่) — ใช้ session เดียวกัน ไม่ต้องเข้าใหม่
+   หน้านี้ไม่เขียนข้อมูลใดๆ */
 (function(){
   var staff = window.pslStaff;
   if (!staff) return;
@@ -12,7 +14,7 @@
   function showGate(msg){
     $('ent-loading').hidden = true; $('ent-app').hidden = true;
     staff.mountGate($('ent-gate'), {title: 'เข้าสู่ Portal ผู้กรอกข้อมูล', team: null, bu: BU, message: msg,
-      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ระบบจะแสดงเฉพาะหน้าที่คุณเข้าได้',
+      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ถ้าเข้าได้หน้าเดียว ระบบพาไปหน้านั้นให้เลย',
       onSignedIn: function(){ enter(); }});
   }
   function check(rpc){
@@ -22,6 +24,11 @@
     return Promise.all([check('lab_whoami'), check('prod_whoami')]).then(function(res){
       var lab = res[0], prod = res[1];
       if (!lab && !prod) { showGate('บัญชีนี้ยังไม่มีสิทธิ์เข้าหน้ากรอกข้อมูล — ติดต่อผู้ดูแลระบบ'); return; }
+      if (!lab || !prod) {   // มีสิทธิ์หน้าเดียว — ข้าม Portal (replace = กดย้อนกลับแล้วไม่วนกลับมาหน้านี้)
+        $('ent-gate').hidden = true; $('ent-app').hidden = true; $('ent-loading').hidden = false;
+        location.replace(lab ? '../lab/' : '../production/');
+        return;
+      }
       $('ent-who-name').textContent = (lab || prod).name;
       $('ent-who-email').textContent = '';
       render(lab, prod);
@@ -30,7 +37,7 @@
   }
   var ARROW = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function card(href, title, sub, desc, badge, ok){
-    return '<a class="ent-card" href="' + href + '" target="_blank" rel="noopener">' +
+    return '<a class="ent-card" href="' + href + '">' +
       '<span class="ent-card-top"><span class="ent-card-sub">' + esc(sub) + '</span><span class="rr-pill ' + (ok ? 'is-ok' : 'is-wip') + '">' + esc(badge) + '</span></span>' +
       '<span class="ent-card-title">' + esc(title) + '</span>' +
       '<span class="ent-card-desc">' + esc(desc) + '</span>' +
