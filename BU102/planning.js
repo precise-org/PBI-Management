@@ -213,7 +213,7 @@ function gridBody(st,vb){
         var x=o.stages[s.k], row=x.rows[r], dim=row&&rangeOn()&&!inRange(row.d,row.d)?' dim':'';
         colsOf(s.k).forEach(function(c,j){
           var cls=(j===0?'s0 ':'')+dim, v='', tt='';
-          if(!row){h+='<td class="'+cls+'"></td>';return;}
+          if(!row){h+='<td class="'+cls+' na"></td>';return;}
           if(c==='q'){v=nf(row.q); if(row.lost>0.5) v+='<span class="lost">−'+nf(Math.round(row.lost))+'</span>'; cls+=' r';}
           else if(c==='exp') v=ds(row.exp);
           else if(c==='start'||c==='end'){v=ds(row.d); if(row.lateQ){cls+=' '+lateCls(s); tt='เลยวันหมดอายุ '+row.lateD+' วัน ('+nf(row.lateQ)+')';} else if(row.wait>0&&c==='start') tt='รอคิว '+row.wait+' วัน (พร้อมย้ายตั้งแต่ '+ds(row.ready)+')';}

@@ -84,11 +84,14 @@
 :is(.pl-main,#pl-modal) .gridwrap{background:var(--pl-paper); border:1px solid var(--pl-line); border-radius:12px; overflow:auto; max-height:calc(100vh - 140px); box-shadow:var(--pl-shadow)}
 :is(.pl-main,#pl-modal) table.g{border-collapse:separate; border-spacing:0; font-size:12.5px; font-variant-numeric:tabular-nums}
 :is(.pl-main,#pl-modal) table.g thead{position:sticky; top:0; z-index:4}
-:is(.pl-main,#pl-modal) table.g th,:is(.pl-main,#pl-modal) table.g td{border-right:1px solid var(--pl-line-soft); border-bottom:1px solid var(--pl-line-soft); padding:5px 7px; white-space:nowrap; background:var(--pl-paper)}
+:is(.pl-main,#pl-modal) table.g th,:is(.pl-main,#pl-modal) table.g td{border-right:1px solid var(--pl-line); border-bottom:1px solid var(--pl-line); padding:6px 8px; white-space:nowrap; background:var(--pl-paper)}
 :is(.pl-main,#pl-modal) table.g th{font-weight:600; text-align:left}
-:is(.pl-main,#pl-modal) table.g .s0{border-left:2px solid var(--pl-line)}
+:is(.pl-main,#pl-modal) table.g .s0{border-left:3px solid var(--pl-brand)}
+:is(.pl-main,#pl-modal) .g td.na{background:var(--pl-heat0)}
+:is(.pl-main,#pl-modal) .g tr.sub:hover td:not(.na):not(.late):not(.latew){background:var(--pl-accent-soft)}
 :is(.pl-main,#pl-modal) .g .h1 th{background:var(--pl-brand); color:#fff; font-family:var(--pl-font-h); font-weight:500; font-size:13px; border-right-color:rgba(255,255,255,.2); padding:7px 8px}
 :is(.pl-main,#pl-modal) .g .h1 th.zone-out{background:var(--pl-out-head)}
+:is(.pl-main,#pl-modal) .g .h1 th.s0{border-left:3px solid var(--pl-paper)}
 :is(.pl-main,#pl-modal) .g .h1 .sn{font-family:var(--pl-font-b); font-weight:400; opacity:.85; margin-left:6px; font-size:12px}
 :is(.pl-main,#pl-modal) .g .h1 .edit{float:right; margin-left:10px; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:6px; padding:1px 8px; font-size:11.5px; cursor:pointer; font-family:var(--pl-font-b)}
 :is(.pl-main,#pl-modal) .g .h1 .edit:hover{background:rgba(255,255,255,.28)}
@@ -103,7 +106,7 @@
 :is(.pl-main,#pl-modal) .pchip.new{border-style:dashed}
 :is(.pl-main,#pl-modal) .capnote{font-size:12.5px; margin:8px 0 0; padding:8px 10px; border-radius:8px; background:var(--pl-accent-soft); color:var(--pl-ink)}
 :is(.pl-main,#pl-modal) .capnote.w{background:var(--pl-warn-soft); color:var(--pl-warn)}
-:is(.pl-main,#pl-modal) .g .h3 th{background:var(--pl-sum-bg); color:var(--pl-ink-soft); font-size:11.5px}
+:is(.pl-main,#pl-modal) .g .h3 th{background:var(--pl-sum-bg); color:var(--pl-ink); font-size:11.5px; border-bottom:2px solid var(--pl-line)}
 :is(.pl-main,#pl-modal) .g td.r,:is(.pl-main,#pl-modal) .g th.r{text-align:right}
 :is(.pl-main,#pl-modal) .g td.c{text-align:center}
 :is(.pl-main,#pl-modal) .sl{position:sticky; z-index:2}
@@ -111,7 +114,7 @@
 :is(.pl-main,#pl-modal) .sl1{left:34px; width:92px; min-width:92px}
 :is(.pl-main,#pl-modal) .sl2{left:126px; width:140px; min-width:140px; max-width:140px; overflow:hidden; text-overflow:ellipsis; box-shadow:2px 0 0 var(--pl-line)}
 :is(.pl-main,#pl-modal) thead .sl{z-index:5}
-:is(.pl-main,#pl-modal) .g tr.sum td{background:var(--pl-sum-bg); font-weight:600; border-top:1px solid var(--pl-line)}
+:is(.pl-main,#pl-modal) .g tr.sum td{background:var(--pl-sum-bg); font-weight:600; border-top:2px solid var(--pl-line)}
 :is(.pl-main,#pl-modal) .g tr.sub td.sl1{color:var(--pl-ink-soft); font-weight:400}
 :is(.pl-main,#pl-modal) .g td.who{max-width:170px; overflow:hidden; text-overflow:ellipsis; color:var(--pl-ink-soft)}
 :is(.pl-main,#pl-modal) .caret{border:0; background:none; cursor:pointer; width:24px; height:24px; border-radius:6px; color:var(--pl-ink-soft)}
