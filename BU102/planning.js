@@ -1,0 +1,369 @@
+/* BU102 Planning (วางแผนการผลิต) — UI. Engine: planning-engine.js (window.TC). Data stays in this browser (localStorage) during the trial. */
+(function(){
+var KEY='psl-planning-tc2', S, R, page='plan';
+var view={open:{}, all:false, from:'', to:'', only:false, probsOpen:false, loadTab:'people', month:null, onlyShort:false};
+var ICON={edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function load(){try{var t=localStorage.getItem(KEY); if(t){var o=JSON.parse(t); if(o&&o.M&&o.batches&&o.staff){var d=TC.defaults(); Object.keys(d.M).forEach(function(k){o.M[k]=Object.assign({},d.M[k],o.M[k]||{})}); o.g=Object.assign({},d.g,o.g||{}); delete o.M['16'].days; o.staff.forEach(function(p){var a=p.stages||(p.stages=[]); if(a.indexOf('14')>=0){['15','16'].forEach(function(k){if(a.indexOf(k)<0)a.push(k)})}}); return o;}}}catch(e){} return TC.defaults();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function nf(x){if(x==null||isNaN(x))return '—'; var r=Math.round(x); return Math.abs(x-r)<0.05?r.toLocaleString('en-US'):(Math.round(x*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});}
+var MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], MONF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'], WD=['อา','จ','อ','พ','พฤ','ศ','ส'];
+function ds(d){if(d==null)return '—'; var t=new Date(d*864e5); return String(t.getUTCDate()).padStart(2,'0')+'/'+String(t.getUTCMonth()+1).padStart(2,'0')+'/'+String(t.getUTCFullYear()).slice(2);}
+function dl(d){if(d==null)return '—'; var t=new Date(d*864e5); return t.getUTCDate()+' '+MON[t.getUTCMonth()]+' '+t.getUTCFullYear();}
+function pct(x){return x==null?'':String(Math.round(x*1000)/10)}
+function nm(i){var p=S.staff[i]; return p?(p.name||'ไม่มีชื่อ'):'?'}
+function recalc(){R=TC.simulate(S); save(); var bad=R.problems.length, c=$('navCnt'); c.hidden=!bad; c.textContent=bad;}
+function uid(){return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4)}
+
+/* navigation */
+function go(p){page=p; document.querySelectorAll('.app-nav-item').forEach(function(b){b.classList.toggle('is-active',b.dataset.page===p)}); closeNav(); render(); window.scrollTo(0,0); try{history.replaceState(null,'','#'+p)}catch(e){}}
+document.querySelectorAll('.app-nav-item').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.page)})});
+var navBtn=$('app-hamburger-btn'), navEl=$('app-sidebar-nav');
+function closeNav(){if(navEl){navEl.classList.remove('is-open'); if(navBtn) navBtn.setAttribute('aria-expanded','false');}}
+if(navBtn&&navEl){navBtn.addEventListener('click',function(e){e.stopPropagation(); navBtn.setAttribute('aria-expanded',navEl.classList.toggle('is-open')?'true':'false');}); document.addEventListener('click',function(e){if(navEl.classList.contains('is-open')&&!navEl.contains(e.target)&&!navBtn.contains(e.target)) closeNav();});}
+function render(){ if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan(); }
+function refresh(){recalc(); render();}
+
+/* generic change handler */
+document.addEventListener('change',function(e){
+  var t=e.target, v;
+  if(t.closest('#pl-modal')) return;
+  if(t.dataset.m){var p=t.dataset.m.split('.'); v=t.value===''?null:+t.value; if(p[2]==='p'&&v!=null)v=v/100; S.M[p[0]][p[1]]=v; refresh(); return;}
+  if(t.dataset.g){v=t.dataset.g==='lateSurv'?+t.value/100:t.value; S.g[t.dataset.g]=v; refresh(); return;}
+  if(t.dataset.b){var q=t.dataset.b.split('.'), b=S.batches[+q[0]]; b[q[1]]=q[1]==='bottles'?Math.max(0,+t.value||0):(q[1]==='show'?t.checked:t.value); refresh(); return;}
+  if(t.dataset.p){var r=t.dataset.p.split('.'), ps=S.staff[+r[0]]; ps[r[1]]=r[1]==='pct'?Math.max(0,Math.min(100,+t.value||0)):t.value; refresh(); return;}
+  if(t.dataset.v){view[t.dataset.v]=t.type==='checkbox'?t.checked:t.value; render(); return;}
+});
+function armDelete(btn,fn){
+  if(!btn.classList.contains('arm')){btn.classList.add('arm'); btn.textContent='ยืนยันลบ'; setTimeout(function(){if(document.body.contains(btn)){btn.classList.remove('arm'); btn.innerHTML=ICON.del}},3000); return;}
+  fn();
+}
+
+/* master fields per stage */
+function masterFields(k){
+  var U=TC.BYK[k].unit, a=[];
+  if(k==='14'||k==='15') return [['days','จำนวนวันอยู่ในถุง','วัน','นับจากวันย้ายลงถุงถึงวันย้ายขั้นถัดไป (ใช้เป็นทั้งวันที่ย้ายได้และวันหมดอายุ)'],['prod','ถุงต่อคนต่อวัน','ถุง',''],['staff','คนสูงสุดต่อวัน','คน','จำนวนคนที่ลงขั้นนี้พร้อมกันได้ในวันเดียว'],['surv','% รอด','%','คูณกับจำนวนที่ออกจากขั้นนี้',1]];
+  if(k==='16') return [['prod','ถุงต่อคนต่อวัน','ถุง',''],['staff','คนสูงสุดต่อวัน','คน','จำนวนคนที่ลงขั้นนี้พร้อมกันได้ในวันเดียว']];
+  if(k==='10A') return [['prod','ขวดต่อคนต่อวัน','ขวด',''],['staff','คนสูงสุดต่อวัน','คน','จำนวนคนที่ลงขั้นนี้พร้อมกันได้ในวันเดียว']];
+  a.push(['min','Min (วันที่เร็วสุดที่ย้ายออกได้)','วัน','นับจากวันที่ย้ายเข้าขั้นนี้'],['max','Max (วันหมดอายุ)','วัน','เกินจากนี้ถือว่าย้ายไม่ทัน']);
+  if(k==='13') a.push(['groups','กอต่อขวด','กอ','ใช้แปลงขวดของขั้นที่ 12 เป็นต้น'],['shoots','ยอดต่อกอ','ยอด',''],['spp','ยอดต่อต้น','ยอด',''],['prod','ต้นต่อคนต่อวัน','ต้น','']);
+  else a.push(['prod',(k==='11'||k==='12')?'หน่วยต่อคนต่อวัน':'ขวดต่อคนต่อวัน',(k==='11'||k==='12')?'หน่วย':U,'ค่ากลาง — ตั้งความเร็วรายคนได้ในหน้าเจ้าหน้าที่']);
+  a.push(['staff','คนสูงสุดต่อวัน','คน','จำนวนคนที่ลงขั้นนี้พร้อมกันได้ในวันเดียว'],['surv','% รอด','%','คูณกับจำนวนที่ออกจากขั้นนี้',1]);
+  if(TC.MULT[k]) a.push(['mult','Multi-rate (เท่า)','เท่า','จำนวนขวดที่ได้ต่อ 1 ขวด']);
+  if(k==='9') a.push(['rooting','% ไปเร่งราก (10B)','%','ที่เหลือไปเป็นแม่พันธุ์ 10A',1]);
+  return a;
+}
+function staffChip(k){var M=S.M[k], n=R&&R.capN?R.capN[k]:null; var t='≤ '+M.staff+' คน/วัน'; return n!=null&&n<+M.staff?[t,{w:1,t:'มีคนทำได้ '+n}]:[t];}
+function mRead(k){
+  var M=S.M[k], o=[];
+  if(k==='14'||k==='15') return ['อยู่ในถุง '+M.days+' วัน',nf(M.prod)+' ถุง/คน/วัน'].concat(staffChip(k),['รอด '+pct(M.surv)+'%']);
+  if(k==='16') return ['ไม่มีกำหนดวัน',nf(M.prod)+' ถุง/คน/วัน'].concat(staffChip(k));
+  if(k!=='10A') o.push('อยู่ '+M.min+(M.max!==M.min?'–'+M.max:'')+' วัน');
+  if(k==='13') o.push(M.groups+'×'+M.shoots+'÷'+M.spp+' ต้น/ขวด');
+  o.push(nf(M.prod)+'/คน/วัน'); o=o.concat(staffChip(k));
+  if(k!=='10A') o.push('รอด '+pct(M.surv)+'%');
+  if(TC.MULT[k]) o.push('×'+M.mult);
+  if(k==='9') o.push('ไป 10B '+pct(M.rooting)+'%');
+  return o;
+}
+
+/* modal helpers */
+function openModal(title,body,onSave,saveLabel){
+  $('pl-modal').innerHTML='<div class="modal-overlay" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-panel"><div class="modal-head"><h3>'+esc(title)+'</h3><button class="iconbtn" type="button" data-x aria-label="ปิด">✕</button></div><div class="modal-body">'+body+'<div class="err" id="merr"></div></div><div class="modal-foot"><button class="btn" type="button" data-x>ยกเลิก</button><button class="btn primary" type="button" id="msave">'+(saveLabel||'บันทึก')+'</button></div></div></div>';
+  var ov=$('pl-modal').firstChild;
+  ov.addEventListener('click',function(e){if(e.target===ov||e.target.closest('[data-x]')) closeModal();});
+  $('msave').addEventListener('click',function(){var m=onSave(); if(m){$('merr').textContent=m; return;} closeModal(); refresh();});
+  var f=ov.querySelector('input,select'); if(f) f.focus();
+}
+function closeModal(){$('pl-modal').innerHTML='';}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('pl-modal').firstChild) closeModal();});
+function numField(id,label,unit,val,hint){return '<label class="field"><span class="lab">'+esc(label)+'</span><span class="unitwrap"><input class="inp in num" type="number" step="any" id="'+id+'" value="'+(val==null?'':val)+'"><span class="u">'+esc(unit)+'</span></span>'+(hint?'<span class="hint">'+esc(hint)+'</span>':'')+'</label>';}
+function editStage(k){
+  var s=TC.BYK[k], M=S.M[k], F=masterFields(k), hasStaff=F.some(function(f){return f[0]==='staff'});
+  var sel={}, added=[];
+  S.staff.forEach(function(p,i){if((p.stages||[]).indexOf(k)>=0) sel[i]=1;});
+  var body='<p class="note" style="margin:0 0 12px">'+(s.zone==='lab'?'ห้อง LAB':'นอก LAB')+' · ใช้กับทุก Batch</p><div class="fgrid">'+F.map(function(f){return numField('mf_'+f[0],f[1],f[2],f[4]?pct(M[f[0]]):M[f[0]],f[3])}).join('')+'</div>';
+  if(hasStaff) body+='<div class="section-label">เจ้าหน้าที่ที่ทำขั้นนี้ได้</div><div class="pchips" id="pchips"></div><div style="margin-top:8px"><button class="btn sm" type="button" id="padd">'+ICON.plus+'เพิ่มคนใหม่ให้ขั้นนี้</button></div><div class="capnote" id="capnote"></div>';
+  function cnt(){return Object.keys(sel).length+added.length;}
+  function drawStaff(){
+    if(!hasStaff) return;
+    var order=S.staff.map(function(p,i){return i}).sort(function(a,b){return (S.staff[a].team===s.zone?0:1)-(S.staff[b].team===s.zone?0:1)});
+    $('pchips').innerHTML=order.map(function(i){var on=!!sel[i]; return '<button type="button" class="pchip'+(on?' on':'')+'" data-pc="'+i+'" aria-pressed="'+on+'">'+esc(S.staff[i].name||'ไม่มีชื่อ')+(S.staff[i].team!==s.zone?' <small>('+(S.staff[i].team==='lab'?'LAB':'นอก LAB')+')</small>':'')+'</button>'}).join('')+
+      added.map(function(p,j){return '<button type="button" class="pchip on new" data-pn="'+j+'" title="กดเพื่อเอาออก">'+esc(p.name)+' ✕</button>'}).join('');
+    $('pchips').querySelectorAll('[data-pc]').forEach(function(b){b.addEventListener('click',function(){var i=+b.dataset.pc; if(sel[i]) delete sel[i]; else sel[i]=1; drawStaff();})});
+    $('pchips').querySelectorAll('[data-pn]').forEach(function(b){b.addEventListener('click',function(){added.splice(+b.dataset.pn,1); drawStaff();})});
+    capNote();
+  }
+  function capNote(){
+    var cap=+$('mf_staff').value||0, n=cnt(), el=$('capnote');
+    if(n<cap){el.className='capnote w'; el.innerHTML='ตั้งคนสูงสุด '+cap+' คน/วัน แต่มีคนทำขั้นนี้ได้ '+n+' คน — ใช้ได้จริงไม่เกิน '+n+' คน/วัน <button class="btn sm" type="button" id="pfill">เพิ่มคนใหม่ให้ครบ '+cap+' คน</button>';
+      $('pfill').addEventListener('click',function(){var need=(+$('mf_staff').value||0)-cnt(); for(var j=0;j<need;j++) newPerson(); drawStaff();});}
+    else {el.className='capnote'; el.textContent='มีคนทำขั้นนี้ได้ '+n+' คน · ใช้พร้อมกันได้สูงสุด '+cap+' คน/วัน (คนเดียวกันอาจถูกจัดไปทำขั้นอื่นในวันเดียวกัน)';}
+  }
+  function newPerson(){var base=s.zone==='lab'?'LAB':'นอก LAB', n=S.staff.length+added.length+1; added.push({id:uid()+added.length, name:'คนใหม่ '+n, team:s.zone, stages:[k], pct:100, speed:{}, leave:[]});}
+  openModal('ขั้นที่ '+k+' — '+s.name,body,function(){
+    var vals={}, bad='';
+    F.forEach(function(f){var el=$('mf_'+f[0]), v=el.value===''?null:+el.value; if(v==null||isNaN(v)||v<0) bad='กรอก "'+f[1]+'" เป็นตัวเลข 0 ขึ้นไป'; vals[f[0]]=f[4]&&v!=null?v/100:v;});
+    if(bad) return bad;
+    if(vals.min!=null&&vals.max!=null&&vals.max<vals.min) return 'Max ต้องไม่น้อยกว่า Min';
+    Object.assign(S.M[k],vals);
+    if(hasStaff){
+      S.staff.forEach(function(p,i){var a=p.stages||(p.stages=[]), j=a.indexOf(k); if(sel[i]&&j<0) a.push(k); if(!sel[i]&&j>=0) a.splice(j,1);});
+      added.forEach(function(p){S.staff.push(p)});
+    }
+  });
+  if(hasStaff){drawStaff(); $('mf_staff').addEventListener('input',capNote); $('padd').addEventListener('click',function(){newPerson(); drawStaff();});}
+}
+
+/* ---------- plan page ---------- */
+function colsOf(k){var c=k==='1'?['q','start','end','days','people']:['q','exp','start','end','days','people']; if(k==='9')c.push('to');  return c;}
+var CL={q:'จำนวน',exp:'หมดอายุ',start:'เริ่ม',end:'เสร็จ',days:'วัน',people:'คน',to:'ไป 10A / 10B'};
+function rangeOn(){return !!(view.from||view.to)}
+function inRange(a,b){ if(a==null) return false; var f=view.from?TC.toDay(view.from):-Infinity, t=view.to?TC.toDay(view.to):Infinity; return b>=f && a<=t; }
+function visBatches(){return S.batches.map(function(b,i){return i}).filter(function(i){return S.batches[i].show!==false});}
+function visStages(){
+  if(!(rangeOn()&&view.only)) return TC.STAGES;
+  return TC.STAGES.filter(function(s){return visBatches().some(function(i){return R.batches[i].stages[s.k].rows.some(function(r){return inRange(r.d,r.d)})})});
+}
+function batchProblems(i){return R.problems.filter(function(p){return p.b===i});}
+function renderPlan(){
+  var vb=visBatches(), st=visStages();
+  var bottles=0,mother=0,bags=0,lost=0,rf=null,rt=null;
+  vb.forEach(function(i){var b=R.batches[i]; bottles+=+S.batches[i].bottles||0; mother+=b.stages['10A'].total-b.stages['10A'].lost; bags+=b.bags; TC.STAGES.forEach(function(s){lost+=b.stages[s.k].lost}); if(b.readyFrom!=null){rf=rf==null?b.readyFrom:Math.min(rf,b.readyFrom); rt=rt==null?b.readyTo:Math.max(rt,b.readyTo);}});
+  var shortN=R.days.filter(function(o){return o.short&&Object.keys(o.short).some(function(k){return o.short[k].why==='people'})}).length;
+  var lateN=R.problems.filter(function(p){return p.type==='late'}).length;
+  var h='<div class="page-head"><div><h1 class="page-title">แผน Batch — Tissue Culture</h1><p class="page-sub">ใส่ Batch ด้านบน ระบบไล่ทุกขั้นไปทางขวา และจัดงานแต่ละวันลงเจ้าหน้าที่จริง</p></div><span class="pill info">ทดลองใช้ · ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</span></div>';
+  // batch list
+  h+='<section class="panel"><div class="panel-head"><div><h2>รายการ Batch</h2><div class="sub">ช่องสีเขียวแก้ได้ · ติ๊ก "แสดง" เพื่อเลือก Batch ที่ดูในตาราง (ทุก Batch ยังใช้คนร่วมกันเสมอ)</div></div><button class="btn primary" type="button" id="addB">'+ICON.plus+'เพิ่ม Batch</button></div>'+
+     '<div class="tw"><table class="t batch-tbl"><thead><tr><th class="c">แสดง</th><th>Batch ID</th><th>สายพันธุ์</th><th class="r">ขวดเริ่มต้น</th><th>วันเริ่ม</th><th>ผลลัพธ์</th><th>ปัญหา</th><th></th></tr></thead><tbody>'+
+     (S.batches.length?S.batches.map(function(b,i){var o=R.batches[i], pb=batchProblems(i), bad=pb.filter(function(p){return p.sev==='bad'}).length;
+       return '<tr><td class="c"><input type="checkbox" data-b="'+i+'.show" '+(b.show===false?'':'checked')+' aria-label="แสดง '+esc(b.id)+'"></td>'+
+       '<td><input class="inp in" type="text" data-b="'+i+'.id" value="'+esc(b.id)+'" aria-label="Batch ID"></td>'+
+       '<td><input class="inp in" type="text" data-b="'+i+'.sp" value="'+esc(b.sp)+'" list="splist" aria-label="สายพันธุ์"></td>'+
+       '<td><input class="inp in num" type="number" min="0" step="1" data-b="'+i+'.bottles" value="'+esc(b.bottles)+'" aria-label="ขวดเริ่มต้น" style="width:110px"></td>'+
+       '<td><input class="inp in" type="date" data-b="'+i+'.start" value="'+esc(b.start)+'" aria-label="วันเริ่ม" style="width:150px"></td>'+
+       '<td class="res">'+(o.bags>0?'ส่งมอบ <b>'+nf(Math.floor(o.bags))+'</b> ถุง · '+dl(o.readyFrom):'ยังไม่ถึงขั้นที่ 16')+'<br>แม่พันธุ์ 10A <b>'+nf(Math.round(o.stages['10A'].total-o.stages['10A'].lost))+'</b> ขวด</td>'+
+       '<td>'+(pb.length?'<span class="pill '+(bad?'bad':'warn')+'">'+pb.length+' จุด</span>':'<span class="pill ok">ปกติ</span>')+'</td>'+
+       '<td class="c"><button class="iconbtn danger" type="button" data-del="'+i+'" aria-label="ลบ Batch">'+ICON.del+'</button></td></tr>';}).join(''):'<tr><td colspan="8" class="empty">ยังไม่มี Batch — กด "เพิ่ม Batch"</td></tr>')+'</tbody></table></div></section>';
+  h+='<div class="cards">'+
+     card('Batch ที่แสดง', vb.length+'<small>Batch</small>', 'ขวดเริ่มต้นรวม '+nf(bottles)+' ขวด','')+
+     card('แม่พันธุ์ขั้นที่ 10A', nf(Math.round(mother))+'<small>ขวด</small>', 'เก็บไว้กลับไปขั้นที่ 6','')+
+     card('ส่งมอบเกษตรกร (ขั้นที่ 16)', nf(Math.floor(bags))+'<small>ถุง</small>', rf!=null?'ส่งมอบ '+dl(rf)+' – '+dl(rt):'ยังไม่ถึงขั้นที่ 16', bags>0?'good':'')+
+     card('คาดว่าเสียจากย้ายไม่ทัน', nf(Math.round(lost))+'<small>ขวด</small>', (lateN?lateN+' จุดย้ายไม่ทัน':'ย้ายทันทุกจุด')+' · คนไม่พอ '+shortN+' วัน', lost>0?'bad':(shortN?'warn':'good'))+'</div>';
+  h+=probsHtml();
+  h+='<div class="toolbar"><div class="tgroup"><span class="tlabel">ช่วงเวลา</span><input class="inp" type="date" data-v="from" value="'+esc(view.from)+'" aria-label="ตั้งแต่"><span class="tlabel">ถึง</span><input class="inp" type="date" data-v="to" value="'+esc(view.to)+'" aria-label="ถึง">'+
+     '<label class="chip"><input type="checkbox" data-v="only" '+(view.only?'checked':'')+'>เฉพาะขั้นที่มีงานในช่วงนี้</label>'+(rangeOn()?'<button class="btn sm" type="button" id="clrR">ล้างช่วง</button>':'')+'</div>'+
+     '<div class="tgroup" style="margin-left:auto"><span class="tlabel">แถวรายวัน</span><span class="seg"><button type="button" data-all="0" class="'+(view.all?'':'on')+'">ย่อ</button><button type="button" data-all="1" class="'+(view.all?'on':'')+'">กางทุก Batch</button></span></div></div>';
+  h+='<div class="gridwrap"><table class="g" id="grid">'+gridHead(st)+gridBody(st,vb)+'</table></div>';
+  h+='<div class="legend"><span><i class="sw" style="background:var(--pl-in-bg);border-color:var(--pl-in-line)"></i>ค่า Master — กดเพื่อแก้</span><span><i class="sw" style="background:var(--pl-bad-soft)"></i>ย้ายหลังวันหมดอายุ ในห้อง LAB (รอด '+Math.round(S.g.lateSurv*100)+'%)</span><span><i class="sw" style="background:var(--pl-warn-soft)"></i>ย้ายหลังวันหมดอายุ นอก LAB (แจ้งเตือน)</span><span>หมดอายุ = วันย้ายเข้าขั้นก่อนหน้า + Max · คน = ชื่อเจ้าหน้าที่ที่ระบบจัดให้</span></div>';
+  $('pl-root').innerHTML=h;
+  $('addB').addEventListener('click',function(){var n=S.batches.length+1, last=S.batches[S.batches.length-1]; S.batches.push({id:'xx'+n, sp:last?last.sp:'', bottles:last?last.bottles:2000, start:last?TC.fromDay(TC.toDay(last.start)+7):TC.fromDay(Math.floor(Date.now()/864e5)), show:true}); refresh();});
+  if($('clrR')) $('clrR').addEventListener('click',function(){view.from='';view.to='';render();});
+  var pd=$('probs'); if(pd) pd.addEventListener('toggle',function(){view.probsOpen=pd.open});
+  document.querySelectorAll('[data-all]').forEach(function(b){b.addEventListener('click',function(){view.all=b.dataset.all==='1'; view.open={}; render();})});
+  document.querySelectorAll('[data-caret]').forEach(function(b){b.addEventListener('click',function(){var i=b.dataset.caret; view.open[i]=!isOpen(i); render();})});
+  document.querySelectorAll('[data-stage]').forEach(function(b){b.addEventListener('click',function(){editStage(b.dataset.stage)})});
+  document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){armDelete(b,function(){S.batches.splice(+b.dataset.del,1); view.open={}; refresh();})})});
+}
+function card(k,v,s,cls){return '<div class="card '+(cls||'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
+function probsHtml(){
+  var P=R.problems.slice().sort(function(a,b){return (a.sev==='bad'?0:1)-(b.sev==='bad'?0:1)});
+  if(!P.length) return '<div class="probs"><div style="padding:12px 16px"><span class="pill ok">ไม่พบปัญหา</span> <span class="muted">ทุกขั้นย้ายทันวันหมดอายุ และคนพอทุกวัน</span></div></div>';
+  var bad=P.filter(function(p){return p.sev==='bad'}).length, warn=P.length-bad;
+  return '<details class="probs" id="probs"'+(view.probsOpen?' open':'')+'><summary><span class="ttl">ปัญหาที่จะเกิด</span>'+(bad?'<span class="pill bad">ร้ายแรง '+bad+'</span>':'')+(warn?'<span class="pill warn">เตือน '+warn+'</span>':'')+'<span class="first">'+esc(P[0].text)+'</span><span class="chev">'+(P.length>1?'ดูทั้งหมด '+P.length+' รายการ ▾':'รายละเอียด ▾')+'</span></summary><ul>'+P.map(function(p){return '<li class="'+p.sev+'">'+esc(p.text)+'</li>'}).join('')+'</ul></details>';
+}
+function isOpen(i){return view.open[i]!=null?view.open[i]:view.all}
+function gridHead(st){
+  var h1='<tr class="h1"><th class="sl sl0 slh" colspan="3" style="width:266px">Batch</th>', h2='<tr class="h2"><th class="sl sl0 slh" colspan="3" style="color:var(--pl-ink-soft);font-size:11.5px;white-space:normal;width:266px">ค่า Master ของแต่ละขั้น (กดเพื่อแก้)</th>', h3='<tr class="h3"><th class="sl sl0"></th><th class="sl sl1">Batch ID</th><th class="sl sl2">สายพันธุ์</th>';
+  st.forEach(function(s){var c=colsOf(s.k);
+    h1+='<th class="s0 '+(s.zone==='out'?'zone-out':'')+'" colspan="'+c.length+'">ขั้นที่ '+s.k+'<span class="sn">'+esc(s.name)+(s.zone==='out'?' · นอก LAB':'')+'</span><button class="edit" type="button" data-stage="'+s.k+'">แก้ค่า</button></th>';
+    h2+='<th class="s0" colspan="'+c.length+'"><button class="mread" type="button" data-stage="'+s.k+'" aria-label="แก้ค่า Master ขั้นที่ '+s.k+'">'+mRead(s.k).map(function(x){return typeof x==='string'?'<span>'+esc(x)+'</span>':'<span class="w">'+esc(x.t)+'</span>'}).join('')+'</button></th>';
+    c.forEach(function(x,j){h3+='<th class="'+(j===0?'s0 ':'')+(x==='q'||x==='days'||x==='people'?'r':'')+'">'+(x==='q'?'จำนวน ('+s.unit+')':x==='ready'?'ส่งมอบ (+'+(S.M['16'].days||0)+' วัน)':CL[x])+'</th>'});
+  });
+  return '<thead>'+h1+'</tr>'+h2+'</tr>'+h3+'</tr></thead>';
+}
+function lateCls(s){var src=TC.PREV[s.k]; return TC.BYK[src].zone==='lab'?'late':'latew';}
+function gridBody(st,vb){
+  var h='<tbody>';
+  if(!vb.length) return h+'<tr><td colspan="99" class="empty">ไม่มี Batch ที่แสดง — ติ๊ก "แสดง" ในรายการ Batch</td></tr></tbody>';
+  vb.forEach(function(i){
+    var b=S.batches[i], o=R.batches[i], open=isOpen(i);
+    h+='<tr class="sum"><td class="sl sl0 c"><button class="caret" type="button" data-caret="'+i+'" aria-expanded="'+open+'" aria-label="แถวรายวันของ '+esc(b.id)+'">'+(open?'▾':'▸')+'</button></td><td class="sl sl1">'+esc(b.id)+'</td><td class="sl sl2" title="'+esc(b.sp)+'">'+esc(b.sp)+'</td>';
+    st.forEach(function(s){
+      var x=o.stages[s.k], dim=rangeOn()&&!inRange(x.start,x.end)?' dim':'';
+      colsOf(s.k).forEach(function(c,j){
+        var cls=(j===0?'s0 ':'')+dim, v='', tt='';
+        if(c==='q'){v=x.rows.length?nf(x.total):'—'; if(x.lost>0.5)v+='<span class="lost" title="คาดว่าเสียจากย้ายไม่ทัน">−'+nf(Math.round(x.lost))+'</span>'; else if(x.lateQ) v+='<span class="flag" title="ย้ายไม่ทัน '+nf(x.lateQ)+'">!</span>'; cls+=' r';}
+        else if(c==='exp') v=ds(x.exp);
+        else if(c==='start'){v=ds(x.start); if(x.lateQ){cls+=' '+lateCls(s); tt='ย้ายไม่ทัน '+nf(x.lateQ)+' (ช้าสุด '+x.lateD+' วัน)';}}
+        else if(c==='end') v=ds(x.end);
+        else if(c==='days'){v=x.rows.length||'—'; cls+=' r';}
+        else if(c==='people'){v=x.people||'—'; cls+=' r'; tt=Object.keys(x.who||{}).map(function(w){return nm(+w)+' '+nf(x.who[w])}).join(', ');}
+        else if(c==='to') v=x.rows.length?'10A '+nf(Math.round(x.to10A))+' / 10B '+nf(Math.round(x.to10B)):'—';
+        else if(c==='ready') v=o.readyFrom!=null?ds(o.readyFrom)+' – '+ds(o.readyTo):'—';
+        h+='<td class="'+cls+'"'+(tt?' title="'+esc(tt)+'"':'')+'>'+v+'</td>';
+      });
+    });
+    h+='</tr>';
+    if(!open) return;
+    for(var r=0;r<o.maxRows;r++){
+      h+='<tr class="sub"><td class="sl sl0"></td><td class="sl sl1">แถว '+(r+1)+'</td><td class="sl sl2"></td>';
+      st.forEach(function(s){
+        var x=o.stages[s.k], row=x.rows[r], dim=row&&rangeOn()&&!inRange(row.d,row.d)?' dim':'';
+        colsOf(s.k).forEach(function(c,j){
+          var cls=(j===0?'s0 ':'')+dim, v='', tt='';
+          if(!row){h+='<td class="'+cls+'"></td>';return;}
+          if(c==='q'){v=nf(row.q); if(row.lost>0.5) v+='<span class="lost">−'+nf(Math.round(row.lost))+'</span>'; cls+=' r';}
+          else if(c==='exp') v=ds(row.exp);
+          else if(c==='start'||c==='end'){v=ds(row.d); if(row.lateQ){cls+=' '+lateCls(s); tt='เลยวันหมดอายุ '+row.lateD+' วัน ('+nf(row.lateQ)+')';} else if(row.wait>0&&c==='start') tt='รอคิว '+row.wait+' วัน (พร้อมย้ายตั้งแต่ '+ds(row.ready)+')';}
+          else if(c==='days'){v='1'; cls+=' r';}
+          else if(c==='people'){v=row.whoList.map(nm).join(', '); cls+=' who'; tt=row.whoList.map(function(w){return nm(w)+' '+nf(row.who[w])}).join(', ');}
+          else if(c==='to') v=row.to10A>0.5&&row.to10B>0.5?'10A '+nf(Math.round(row.to10A))+' / 10B '+nf(Math.round(row.to10B)):row.to10A>0.5?'10A':'10B';
+          else if(c==='ready') v=ds(row.d+(+S.M['16'].days||0));
+          h+='<td class="'+cls+'"'+(tt?' title="'+esc(tt)+'"':'')+'>'+v+'</td>';
+        });
+      });
+      h+='</tr>';
+    }
+  });
+  return h+'</tbody>';
+}
+
+/* ---------- staff page ---------- */
+function zoneStages(z){return TC.STAGES.filter(function(s){return s.zone===z}).map(function(s){return s.k});}
+function personUtil(i){var pl=R.pload[i]||{}, ks=Object.keys(pl), sum=0; ks.forEach(function(d){sum+=pl[d].frac}); return {days:ks.length, avg:ks.length?sum/ks.length:0};}
+function renderStaff(){
+  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">รายชื่อคนที่ใช้จัดงาน · ชื่อเริ่มต้นเป็นชื่อตัวอย่าง แก้ได้ทั้งหมด</p></div></div>';
+  ['lab','out'].forEach(function(z){
+    var list=S.staff.map(function(p,i){return {p:p,i:i}}).filter(function(x){return x.p.team===z}), ZS=zoneStages(z);
+    h+='<section class="panel"><div class="panel-head"><div><h2>'+(z==='lab'?'ทีมห้อง LAB':'ทีมนอก LAB')+' <span class="muted" style="font-weight:400">('+list.length+' คน)</span></h2><div class="sub">กดเลขขั้นเพื่อเปิด/ปิดว่าคนนี้ทำขั้นนั้นได้ · เวลา % = สัดส่วนเวลาที่ให้กับงานนี้ต่อวัน</div></div><button class="btn primary" type="button" data-addp="'+z+'">'+ICON.plus+'เพิ่มคน</button></div>'+
+       '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
+       (list.length?list.map(function(x){var p=x.p, i=x.i, u=personUtil(i), sp=Object.keys(p.speed||{}).filter(function(k){return +p.speed[k]>0}), lv=(p.leave||[]).filter(function(r){return r.from});
+         return '<tr><td><input class="inp in nm" type="text" data-p="'+i+'.name" value="'+esc(p.name)+'" aria-label="ชื่อ"></td>'+
+         '<td><div class="stchips">'+ZS.map(function(k){var on=(p.stages||[]).indexOf(k)>=0; return '<button type="button" class="stchip'+(on?' on':'')+'" data-tog="'+i+'.'+k+'" aria-pressed="'+on+'">'+k+'</button>'}).join('')+'</div></td>'+
+         '<td class="r"><input class="inp in num pc" type="number" min="0" max="100" step="5" data-p="'+i+'.pct" value="'+(p.pct==null?100:p.pct)+'" aria-label="เวลา %"></td>'+
+         '<td style="font-size:12.5px">'+(sp.length?'เร็วพิเศษ: '+sp.map(function(k){return 'ขั้น '+k+' '+nf(p.speed[k])}).join(', '):'<span class="muted">ความเร็วค่ากลาง</span>')+'<br>'+(lv.length?'ลา '+lv.length+' ช่วง':'<span class="muted">ไม่มีวันลา</span>')+' · <button class="linkbtn" type="button" data-pedit="'+i+'">แก้</button></td>'+
+         '<td><div class="util">'+(u.days?'<span class="bar"><i style="width:'+Math.min(100,Math.round(u.avg*100))+'%"></i></span>'+u.days+' วัน · เฉลี่ย '+Math.round(u.avg*100)+'%':'<span class="muted">ไม่มีงาน</span>')+'</div></td>'+
+         '<td class="c"><button class="iconbtn danger" type="button" data-pdel="'+i+'" aria-label="ลบ '+esc(p.name)+'">'+ICON.del+'</button></td></tr>';}).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีคนในทีมนี้</td></tr>')+'</tbody></table></div></section>';
+  });
+  $('pl-root').innerHTML=h;
+  document.querySelectorAll('[data-tog]').forEach(function(b){b.addEventListener('click',function(){var q=b.dataset.tog.split('.'), p=S.staff[+q[0]], a=p.stages||(p.stages=[]), j=a.indexOf(q[1]); if(j>=0)a.splice(j,1); else a.push(q[1]); refresh();})});
+  document.querySelectorAll('[data-addp]').forEach(function(b){b.addEventListener('click',function(){var z=b.dataset.addp; S.staff.push({id:uid(), name:'คนใหม่', team:z, stages:zoneStages(z), pct:100, speed:{}, leave:[]}); refresh(); var ins=document.querySelectorAll('[data-p$=".name"]'); var last=[].filter.call(ins,function(x){return S.staff[+x.dataset.p.split('.')[0]].team===z}).pop(); if(last){last.focus(); last.select();}})});
+  document.querySelectorAll('[data-pedit]').forEach(function(b){b.addEventListener('click',function(){editPerson(+b.dataset.pedit)})});
+  document.querySelectorAll('[data-pdel]').forEach(function(b){b.addEventListener('click',function(){armDelete(b,function(){S.staff.splice(+b.dataset.pdel,1); refresh();})})});
+}
+function editPerson(i){
+  var p=S.staff[i], ZS=zoneStages(p.team), lv=(p.leave||[]).slice();
+  function lvRows(){return lv.map(function(r,j){return '<div class="lvrow"><input class="inp in" type="date" data-lf="'+j+'" value="'+esc(r.from)+'" aria-label="ลาตั้งแต่"><span class="muted">ถึง</span><input class="inp in" type="date" data-lt="'+j+'" value="'+esc(r.to||r.from)+'" aria-label="ลาถึง"><button class="iconbtn danger" type="button" data-lx="'+j+'" aria-label="ลบช่วงลา">✕</button></div>'}).join('')||'<p class="muted" style="margin:0 0 6px">ยังไม่มีวันลา</p>';}
+  var body='<div class="fgrid"><label class="field"><span class="lab">ชื่อ</span><input class="inp in" type="text" id="pe_name" value="'+esc(p.name)+'"></label>'+
+    '<label class="field"><span class="lab">ทีม</span><select class="inp" id="pe_team"><option value="lab"'+(p.team==='lab'?' selected':'')+'>ห้อง LAB</option><option value="out"'+(p.team==='out'?' selected':'')+'>นอก LAB</option></select><span class="hint">ย้ายทีมแล้วขั้นที่ทำได้จะตั้งเป็นทุกขั้นของทีมใหม่</span></label></div>'+
+    '<div class="section-label">ความเร็วรายคน (เว้นว่าง = ใช้ค่ากลางของขั้น)</div><div class="fgrid">'+ZS.map(function(k){return '<label class="field"><span class="lab">ขั้นที่ '+k+'</span><span class="unitwrap"><input class="inp in num" type="number" min="0" step="any" data-sp="'+k+'" value="'+(p.speed&&+p.speed[k]>0?p.speed[k]:'')+'" placeholder="'+S.M[k].prod+'"><span class="u">/วัน</span></span></label>'}).join('')+'</div>'+
+    '<div class="section-label">วันลา / วันไม่อยู่</div><div id="lvbox">'+lvRows()+'</div><button class="btn sm" type="button" id="lvadd">'+ICON.plus+'เพิ่มช่วงวันลา</button>';
+  openModal('แก้ข้อมูล '+(p.name||''),body,function(){
+    var name=$('pe_name').value.trim(); if(!name) return 'กรอกชื่อ';
+    var bad=''; lv.forEach(function(r){if(!r.from) bad='กรอกวันที่เริ่มลาให้ครบ'; else if(r.to&&r.to<r.from) bad='วันสิ้นสุดลาต้องไม่ก่อนวันเริ่ม';}); if(bad) return bad;
+    var sp={}; document.querySelectorAll('[data-sp]').forEach(function(el){if(el.value!==''&&+el.value>0) sp[el.dataset.sp]=+el.value;});
+    var team=$('pe_team').value;
+    p.name=name; p.speed=team===p.team?sp:{}; if(team!==p.team){p.team=team; p.stages=zoneStages(team);} p.leave=lv.map(function(r){return {from:r.from,to:r.to||r.from}});
+  });
+  function bindLv(){
+    document.querySelectorAll('[data-lf]').forEach(function(el){el.addEventListener('change',function(){lv[+el.dataset.lf].from=el.value; if(!lv[+el.dataset.lf].to) lv[+el.dataset.lf].to=el.value;})});
+    document.querySelectorAll('[data-lt]').forEach(function(el){el.addEventListener('change',function(){lv[+el.dataset.lt].to=el.value;})});
+    document.querySelectorAll('[data-lx]').forEach(function(el){el.addEventListener('click',function(){lv.splice(+el.dataset.lx,1); $('lvbox').innerHTML=lvRows(); bindLv();})});
+  }
+  bindLv();
+  $('lvadd').addEventListener('click',function(){lv.push({from:'',to:''}); $('lvbox').innerHTML=lvRows(); bindLv(); var f=$('lvbox').querySelectorAll('input[type=date]'); if(f.length) f[f.length-2].focus();});
+}
+
+/* ---------- load page ---------- */
+function renderLoad(){
+  var h='<div class="page-head"><div><h1 class="page-title">ภาระงาน</h1><p class="page-sub">งานที่ระบบจัดให้แต่ละคน (รวมทุก Batch) และวันที่คนไม่พอ</p></div></div>';
+  h+='<div class="mini-tab-row" role="tablist"><button class="mini-tab" role="tab" data-lt2="people" aria-selected="'+(view.loadTab==='people')+'">ตามคน (ปฏิทิน)</button><button class="mini-tab" role="tab" data-lt2="stage" aria-selected="'+(view.loadTab==='stage')+'">ตามวัน</button></div>';
+  h+='<div id="loadPane"></div>';
+  $('pl-root').innerHTML=h;
+  document.querySelectorAll('[data-lt2]').forEach(function(b){b.addEventListener('click',function(){view.loadTab=b.dataset.lt2; renderLoad();})});
+  if(view.loadTab==='stage') paneDays(); else panePeople();
+}
+function monthsWithWork(){var set={}; R.days.forEach(function(o){var t=new Date(o.d*864e5); set[t.getUTCFullYear()*12+t.getUTCMonth()]=1}); return Object.keys(set).map(Number).sort(function(a,b){return a-b});}
+function panePeople(){
+  var ms=monthsWithWork(), el=$('loadPane');
+  if(!ms.length){el.innerHTML='<div class="panel empty">ยังไม่มีงานในแผน</div>';return;}
+  if(view.month==null||ms.indexOf(view.month)<0) view.month=ms[0];
+  var y=Math.floor(view.month/12), m=view.month%12, d0=Math.round(Date.UTC(y,m,1)/864e5), n=new Date(Date.UTC(y,m+1,0)).getUTCDate(), idx=ms.indexOf(view.month);
+  var h='<section class="panel"><div class="panel-head"><div class="monthnav"><button class="iconbtn" type="button" id="mPrev" aria-label="เดือนก่อน" '+(idx<=0?'disabled':'')+'>‹</button><b>'+MONF[m]+' '+y+'</b><button class="iconbtn" type="button" id="mNext" aria-label="เดือนถัดไป" '+(idx>=ms.length-1?'disabled':'')+'>›</button></div><span class="muted" style="font-size:12.5px">ตัวเลขในช่อง = ขั้นที่ทำ · สีเข้ม = ใช้เวลามาก · วางเมาส์ดูจำนวน</span></div>';
+  h+='<div class="tw"><table class="hm"><thead><tr><th class="nm">เจ้าหน้าที่</th>';
+  for(var k=0;k<n;k++){var d=d0+k, wd=new Date(d*864e5).getUTCDay(); h+='<th>'+(k+1)+'<small>'+WD[wd]+'</small></th>';}
+  h+='<th>รวมเดือนนี้</th></tr></thead><tbody>';
+  ['lab','out'].forEach(function(z){
+    var list=S.staff.map(function(p,i){return i}).filter(function(i){return S.staff[i].team===z});
+    if(!list.length) return;
+    h+='<tr class="team"><td class="nm" colspan="'+(n+2)+'">'+(z==='lab'?'ทีมห้อง LAB':'ทีมนอก LAB')+'</td></tr>';
+    list.forEach(function(i){
+      var p=S.staff[i], pl=R.pload[i]||{}, lv=(p.leave||[]).filter(function(r){return r.from}).map(function(r){return [TC.toDay(r.from),TC.toDay(r.to||r.from)]}), days=0, sum=0;
+      h+='<tr><td class="nm">'+esc(p.name)+'</td>';
+      for(var k=0;k<n;k++){var d=d0+k, x=pl[d], cls='d', txt='', tt=dl(d);
+        if(lv.some(function(r){return d>=r[0]&&d<=r[1]})){cls+=' lv'; txt='ลา'; tt+=' · ลา';}
+        else if(!TC.isWork(S.g,d)){cls+=' off'; tt+=' · วันหยุด';}
+        if(x){days++; sum+=x.frac; var f=x.frac; cls+=f>=0.95?' l3':f>=0.5?' l2':' l1'; var ks=[]; x.items.forEach(function(it){if(ks.indexOf(it.k)<0)ks.push(it.k)}); txt=ks.join('/'); tt+=' · '+Math.round(f*100)+'% · '+x.items.map(function(it){return 'ขั้น '+it.k+' '+esc(S.batches[it.b]?S.batches[it.b].id:'')+' '+nf(it.q)}).join(', ');}
+        h+='<td class="'+cls+'" title="'+tt+'">'+txt+'</td>';}
+      h+='<td class="tot">'+(days?days+' วัน · '+Math.round(sum/days*100)+'%':'—')+'</td></tr>';
+    });
+  });
+  h+='</tbody></table></div><div class="hmleg"><span><i style="background:var(--pl-heat1)"></i>น้อยกว่าครึ่งวัน</span><span><i style="background:var(--pl-heat2)"></i>ครึ่งวันขึ้นไป</span><span><i style="background:var(--pl-heat3)"></i>เต็มวัน</span><span><i style="background:var(--pl-leave)"></i>ลา</span><span><i style="background:var(--pl-off);border:1px solid var(--pl-line)"></i>วันหยุด</span></div></section>';
+  // shortage this month
+  var sh=R.days.filter(function(o){return o.d>=d0&&o.d<d0+n&&o.short&&Object.keys(o.short).some(function(k){return o.short[k].why==='people'})});
+  h+='<section class="panel"><div class="panel-head"><h2>วันที่คนไม่พอในเดือนนี้</h2>'+(sh.length?'<span class="pill warn">'+sh.length+' วัน</span>':'<span class="pill ok">ไม่มี</span>')+'</div>'+
+     (sh.length?'<div class="tw"><table class="t"><thead><tr><th>วันที่</th><th>งานที่ค้างไปวันถัดไป</th></tr></thead><tbody>'+sh.map(function(o){return '<tr><td>'+dl(o.d)+'</td><td>'+Object.keys(o.short).filter(function(k){return o.short[k].why==='people'}).map(function(k){return 'ขั้นที่ '+k+' '+nf(o.short[k].q)+' '+TC.BYK[k].unit}).join(' · ')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted" style="margin:0">ทุกงานที่พร้อมย้ายมีคนทำในวันนั้น</p>')+'</section>';
+  $('loadPane').innerHTML=h;
+  if($('mPrev')) $('mPrev').addEventListener('click',function(){view.month=ms[idx-1]; panePeople();});
+  if($('mNext')) $('mNext').addEventListener('click',function(){view.month=ms[idx+1]; panePeople();});
+}
+function paneDays(){
+  var D=R.days, rows=D.filter(function(o){return !view.onlyShort||(o.short&&Object.keys(o.short).length)});
+  var labN=S.staff.filter(function(p){return p.team==='lab'}).length, outN=S.staff.length-labN;
+  var h='<div class="two"><section class="panel"><div class="panel-head"><h2>ห้อง LAB — คนที่ทำงานต่อวัน</h2></div><div class="chartbox" id="chLab"></div></section><section class="panel"><div class="panel-head"><h2>นอก LAB — คนที่ทำงานต่อวัน</h2></div><div class="chartbox" id="chOut"></div></section></div>';
+  h+='<section class="panel"><div class="toolbar"><label class="chip"><input type="checkbox" data-v="onlyShort" '+(view.onlyShort?'checked':'')+'>เฉพาะวันที่มีงานค้าง</label><span class="muted" style="font-size:12.5px">'+rows.length+' วัน · ตัวเลข = คน (จำนวนที่ย้าย)</span></div><div class="tw" style="max-height:60vh;overflow:auto"><table class="t"><thead><tr><th>วันที่</th>'+TC.STAGES.map(function(s){return '<th class="r">'+s.k+'</th>'}).join('')+'<th class="r">คน LAB</th><th class="r">คนนอก LAB</th><th>งานค้าง</th></tr></thead><tbody>'+
+     (rows.length?rows.map(function(o){var sk=o.short?Object.keys(o.short):[]; return '<tr class="'+(sk.length?'short':'')+'"><td style="white-space:nowrap">'+dl(o.d)+'</td>'+TC.STAGES.map(function(s){var x=o.st[s.k]; return '<td class="r" style="white-space:nowrap">'+(x?x.p+' <span class="muted">('+nf(x.q)+')</span>':'')+'</td>'}).join('')+'<td class="r"><b>'+o.labN+'</b>/'+labN+'</td><td class="r"><b>'+o.outN+'</b>/'+outN+'</td><td style="white-space:nowrap">'+sk.map(function(k){return k+': '+nf(o.short[k].q)+(o.short[k].why==='cap'?' (ติดคนสูงสุด/วัน)':'')}).join(', ')+'</td></tr>'}).join(''):'<tr><td colspan="19" class="empty">ไม่มีวัน</td></tr>')+'</tbody></table></div></section>';
+  $('loadPane').innerHTML=h;
+  bars($('chLab'),D,'labN',labN); bars($('chOut'),D,'outN',outN);
+}
+function bars(el,D,f,team){
+  var pts=D.filter(function(o){return o[f]>0}); if(!pts.length){el.innerHTML='<p class="muted">ไม่มีงาน</p>';return;}
+  var d0=pts[0].d, d1=pts[pts.length-1].d+1, W=Math.max(320,el.clientWidth||520), H=200, pl=32, pb=24, pt=14;
+  var mx=Math.max(team,1)*1.12, X=function(d){return pl+(d-d0)/(d1-d0)*(W-pl-8)}, Y=function(v){return pt+(H-pt-pb)*(1-v/mx)}, bw=Math.max(1.2,(W-pl-8)/(d1-d0)-1), s='';
+  for(var k=0;k<=4;k++){var v=Math.round(mx*k/4); s+='<line x1="'+pl+'" x2="'+(W-8)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--pl-line-soft)"/><text x="'+(pl-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';}
+  pts.forEach(function(o){var v=o[f], sh=o.short&&Object.keys(o.short).some(function(k){return o.short[k].why==='people'&&o.short[k].z===(f==='labN'?'lab':'out')}); s+='<rect x="'+X(o.d)+'" y="'+Y(v)+'" width="'+bw+'" height="'+(Y(0)-Y(v))+'" fill="'+(sh?'var(--pl-warn)':'var(--pl-accent)')+'" rx="1"><title>'+dl(o.d)+': '+v+' คน'+(sh?' · มีงานค้าง':'')+'</title></rect>';});
+  s+='<line x1="'+pl+'" x2="'+(W-8)+'" y1="'+Y(team)+'" y2="'+Y(team)+'" stroke="var(--pl-ink)" stroke-dasharray="5 4" stroke-width="1.2"/><text x="'+(W-10)+'" y="'+(Y(team)-5)+'" text-anchor="end">มีคน '+team+'</text>';
+  var t=new Date(d0*864e5); t.setUTCDate(1); var stepM=Math.max(1,Math.ceil((d1-d0)/30.4/Math.max(2,Math.floor(W/70))));
+  while(t.getTime()/864e5<=d1){var dd=Math.round(t.getTime()/864e5); if(dd>=d0&&t.getUTCMonth()%stepM===0) s+='<text x="'+X(dd)+'" y="'+(H-6)+'">'+MON[t.getUTCMonth()]+' '+String(t.getUTCFullYear()).slice(2)+'</text>'; t.setUTCMonth(t.getUTCMonth()+1);}
+  el.innerHTML='<svg width="'+W+'" height="'+H+'" role="img" aria-label="คนที่ทำงานต่อวัน">'+s+'</svg><div class="hmleg"><span><i style="background:var(--pl-accent)"></i>งานเสร็จในวัน</span><span><i style="background:var(--pl-warn)"></i>คนไม่พอ มีงานค้างไปวันถัดไป</span></div>';
+}
+
+/* ---------- master page ---------- */
+function renderMaster(){
+  var g=S.g, h='<div class="page-head"><div><h1 class="page-title">Master Data</h1><p class="page-sub">ค่าเดียวกับหัวตารางในหน้าแผน Batch — แก้ที่ไหนก็ได้ผลเหมือนกัน</p></div></div>';
+  h+='<section class="panel"><div class="panel-head"><h2>ตั้งค่าทั่วไป</h2></div><div class="fgrid">'+
+    '<label class="field"><span class="lab">วันทำงาน</span><select class="inp" data-g="work"><option value="all"'+(g.work==='all'?' selected':'')+'>ทุกวัน</option><option value="sun"'+(g.work==='sun'?' selected':'')+'>หยุดวันอาทิตย์</option><option value="satsun"'+(g.work==='satsun'?' selected':'')+'>หยุดเสาร์–อาทิตย์</option></select><span class="hint">วันหยุดไม่จัดงานย้าย แต่ยังนับวันหมดอายุ</span></label>'+
+    '<label class="field"><span class="lab">% รอดเมื่อย้ายหลังวันหมดอายุ (ห้อง LAB)</span><span class="unitwrap"><input class="inp in num" type="number" step="any" data-g="lateSurv" value="'+pct(g.lateSurv)+'"><span class="u">%</span></span><span class="hint">นอก LAB แจ้งเตือนอย่างเดียว ไม่หักจำนวน</span></label>'+
+    '<div class="field"><span class="lab">จำนวนคน</span><span>ห้อง LAB '+S.staff.filter(function(p){return p.team==='lab'}).length+' คน · นอก LAB '+S.staff.filter(function(p){return p.team==='out'}).length+' คน</span><span class="hint"><button class="linkbtn" type="button" id="toStaff">จัดการรายชื่อในหน้าเจ้าหน้าที่</button></span></div>'+
+    '</div></section>';
+  var rows=TC.STAGES.map(function(s){
+    var M=S.M[s.k], f=masterFields(s.k).map(function(x){return x[0]});
+    function c(k,isPct){return '<td class="r">'+(f.indexOf(k)<0?'<span class="muted">—</span>':'<input class="inp in num" type="number" step="any" data-m="'+s.k+'.'+k+(isPct?'.p':'')+'" value="'+(isPct?pct(M[k]):(M[k]==null?'':M[k]))+'" aria-label="'+k+' ขั้นที่ '+s.k+'">')+'</td>';}
+    var extra=s.k==='9'?'ไป 10B '+pct(M.rooting)+'% · ที่เหลือ 10A':s.k==='13'?M.groups+' กอ/ขวด × '+M.shoots+' ยอด/กอ ÷ '+M.spp+' ยอด/ต้น':(s.k==='14'||s.k==='15')?'อยู่ในถุง '+M.days+' วัน (ใช้เป็น Min/Max)':s.k==='16'?'ไม่มีกำหนดวัน — วันที่ในขั้นนี้คือวันส่งมอบ':s.k==='10A'?'ยังไม่จำลองรอบวนกลับขั้นที่ 6':'';
+    return '<tr><td><b>'+s.k+'</b></td><td>'+esc(s.name)+'</td><td>'+(s.zone==='lab'?'LAB':'นอก LAB')+'</td>'+c('min')+c('max')+c('prod')+c('staff')+'<td class="r">'+(function(){var n=R.capN[s.k]; return '<span'+(n<+M.staff?' style="color:var(--pl-warn);font-weight:700"':'')+'>'+n+'</span>'})()+'</td>'+c('surv',1)+c('mult')+'<td style="font-size:12.5px">'+(extra?esc(extra)+' · ':'')+'<button class="linkbtn" type="button" data-stage="'+s.k+'">แก้ทั้งหมด</button></td></tr>';
+  }).join('');
+  h+='<section class="panel"><div class="panel-head"><h2>ค่าต่อขั้น</h2></div><div class="tw"><table class="t m-tbl"><thead><tr><th>ขั้น</th><th>ชื่อ</th><th>โซน</th><th class="r">Min วัน</th><th class="r">Max วัน</th><th class="r">ต่อคน/วัน</th><th class="r">คนสูงสุด/วัน</th><th class="r">มีคนทำได้</th><th class="r">% รอด</th><th class="r">Multi</th><th>ค่าเฉพาะขั้น</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="note">Min/Max = จำนวนวันที่ขวดอยู่ในขั้นนั้นก่อนย้ายไปขั้นถัดไป · % รอด และ Multi คูณกับจำนวนที่ออกจากขั้นนั้น · ขั้นที่ 12 → 13 แปลงขวดเป็นต้นด้วย กอ/ขวด × ยอด/กอ ÷ ยอด/ต้น</p>'+
+    '<div style="margin-top:12px"><button class="btn" type="button" id="reset">คืนค่าเริ่มต้นทั้งหมด</button></div></section>';
+  $('pl-root').innerHTML=h;
+  $('toStaff').addEventListener('click',function(){go('staff')});
+  document.querySelectorAll('[data-stage]').forEach(function(b){b.addEventListener('click',function(){editStage(b.dataset.stage)})});
+  $('reset').addEventListener('click',function(e){var b=e.target; if(!b.dataset.arm){b.dataset.arm='1'; b.textContent='กดอีกครั้งเพื่อยืนยัน (Batch และเจ้าหน้าที่จะกลับเป็นค่าเริ่มต้นด้วย)'; return;} S=TC.defaults(); view.open={}; refresh();});
+}
+
+S=load(); recalc();
+var dl0=document.createElement('datalist'); dl0.id='splist'; dl0.innerHTML=['Yingjiangensis','Dendrocalamus asper','Dendrocalamus giganteus','Bambusa beecheyana','Dendrocalamus sinicus'].map(function(x){return '<option value="'+x+'">'}).join(''); document.body.appendChild(dl0);
+var h0=(location.hash||'').slice(1); go(['plan','staff','load','master'].indexOf(h0)>=0?h0:'plan');
+})();
