@@ -10,10 +10,11 @@
     ['process_edit', 'แก้ผังกระบวนการ', 'ผังกระบวนการ (รวมรายละเอียดกล่อง)'],
     ['lab_entry', 'กรอกข้อมูล LAB', 'บันทึก/แก้ไขข้อมูลในหน้า LAB (เข้าด้วยอีเมลของบัญชีได้)'],
     ['lab_view', 'ดูข้อมูล LAB', 'ดูข้อมูลดิบ/ประวัติของ LAB (Report ยังเปิดให้ทุกคนดู)'],
-    ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production (เข้าด้วยอีเมลของบัญชีได้)']
+    ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production (เข้าด้วยอีเมลของบัญชีได้)'],
+    ['plan_edit', 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', 'แก้แผนในหน้าวางแผนการผลิต และเพิ่ม/แก้เจ้าหน้าที่ LAB/Production + ตั้งรหัสพนักงาน']
   ];
   var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้ผังกระบวนการ', lab_entry: 'กรอกข้อมูล LAB',
-                     lab_view: 'ดูข้อมูล LAB', prod_entry: 'กรอกข้อมูล Production', manage_users: 'จัดการผู้ใช้' };
+                     lab_view: 'ดูข้อมูล LAB', prod_entry: 'กรอกข้อมูล Production', plan_edit: 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', manage_users: 'จัดการผู้ใช้' };
   var TEAM_LABEL = { lab: 'LAB', prod: 'Production' };
   var CAT_LABEL = { lab: 'ข้อมูล LAB', production: 'ข้อมูล Production', access: 'ผู้ใช้/Role' };
 
