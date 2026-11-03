@@ -77,6 +77,7 @@
   // header/เมนูซ้ายโชว์เฉพาะตอนเข้าระบบแล้ว (แบบเดียวกับหน้า LAB)
   function setShell(on){
     $('pd-user').hidden = !on; $('pd-sidebar').hidden = !on; $('pd-hamburger').hidden = !on;
+    if (!on) $('pd-portal-link').hidden = true;
     closeUserMenu(); closeNav();
   }
   function closeUserMenu(){ $('pd-user-menu').hidden = true; $('pd-user-btn').setAttribute('aria-expanded', 'false'); }
@@ -110,6 +111,8 @@
       $('pd-who-name').textContent = me.name; $('pd-who-pos').textContent = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
       $('pd-menu-name').textContent = me.name; $('pd-menu-sub').textContent = me.email;
       setShell(true);
+      // ลิงก์กลับ Portal: โชว์เมื่อบัญชีนี้เข้า LAB ได้ด้วย (Portal มีให้เลือก 2 หน้า)
+      sb.rpc('lab_whoami', {p_bu: BU}).then(function(x){ $('pd-portal-link').hidden = !!x.error || !me; }, function(){});
       $('pd-gate').hidden = true; $('pd-loading').hidden = true; $('pd-app').hidden = false;
       return loadData();
     }).catch(function(e){ showGate(errText(e)); });

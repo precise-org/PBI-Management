@@ -74,6 +74,7 @@
   // header/เมนูซ้ายโชว์เฉพาะตอนเข้าระบบแล้ว (หน้า login มีแค่ชื่อบริษัท — ภาพผู้ใช้ 2026-10-20)
   function setShell(on){
     $('lab-user').hidden = !on; $('lab-sidebar').hidden = !on; $('lab-hamburger').hidden = !on;
+    if (!on) $('lab-portal-link').hidden = true;
     closeUserMenu(); closeNav();
   }
   function closeUserMenu(){ $('lab-user-menu').hidden = true; $('lab-user-btn').setAttribute('aria-expanded', 'false'); }
@@ -110,6 +111,8 @@
       $('lab-menu-name').textContent = me.name; $('lab-menu-sub').textContent = me.email;
       $('lab-new-btn').hidden = !me.canWrite;
       setShell(true);
+      // ลิงก์กลับ Portal: โชว์เมื่อบัญชีนี้เข้า Production ได้ด้วย (Portal มีให้เลือก 2 หน้า)
+      sb.rpc('prod_whoami', {p_bu: BU}).then(function(x){ $('lab-portal-link').hidden = !!x.error || !me; }, function(){});
       $('lab-gate').hidden = true; $('lab-loading').hidden = true; $('lab-app').hidden = false;
       return loadData();
     }).catch(function(e){ showGate(errText(e)); });
