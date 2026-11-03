@@ -92,7 +92,13 @@
 :is(.pl-main,#pl-modal) .g .h1 th{background:var(--pl-brand); color:#fff; font-family:var(--pl-font-h); font-weight:500; font-size:13px; border-right-color:rgba(255,255,255,.2); padding:7px 8px}
 :is(.pl-main,#pl-modal) .g .h1 th.zone-out{background:var(--pl-out-head)}
 :is(.pl-main,#pl-modal) .g .h1 th.s0{border-left:3px solid var(--pl-paper)}
-:is(.pl-main,#pl-modal) .g .h1 .sn{font-family:var(--pl-font-b); font-weight:400; opacity:.85; margin-left:6px; font-size:12px}
+:is(.pl-main,#pl-modal) .g .h1 .sth{display:flex; align-items:center; gap:9px}
+:is(.pl-main,#pl-modal) .g .h1 .stno{display:inline-grid; place-items:center; min-width:30px; height:30px; padding:0 6px; border-radius:7px; background:#fff; color:var(--pl-brand); font-weight:600; font-size:14px}
+:is(.pl-main,#pl-modal) .g .h1 th.zone-out .stno{color:var(--pl-out-head)}
+:is(.pl-main,#pl-modal) .g .h1 .stt{display:flex; flex-direction:column; line-height:1.25; margin-right:auto}
+:is(.pl-main,#pl-modal) .g .h1 .stt b{font-weight:500; font-size:13.5px}
+:is(.pl-main,#pl-modal) .g .h1 .stt small{font-family:var(--pl-font-b); font-size:11px; opacity:.8}
+:is(.pl-main,#pl-modal) .g small.dd{display:block; font-size:11px; color:var(--pl-ink-soft); font-weight:400}
 :is(.pl-main,#pl-modal) .g .h1 .edit{float:right; margin-left:10px; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:6px; padding:1px 8px; font-size:11.5px; cursor:pointer; font-family:var(--pl-font-b)}
 :is(.pl-main,#pl-modal) .g .h1 .edit:hover{background:rgba(255,255,255,.28)}
 :is(.pl-main,#pl-modal) .g .h2 th{background:var(--pl-paper); padding:6px 8px; font-weight:400}
@@ -119,7 +125,8 @@
 :is(.pl-main,#pl-modal) .g td.who{max-width:170px; overflow:hidden; text-overflow:ellipsis; color:var(--pl-ink-soft)}
 :is(.pl-main,#pl-modal) .caret{border:0; background:none; cursor:pointer; width:24px; height:24px; border-radius:6px; color:var(--pl-ink-soft)}
 :is(.pl-main,#pl-modal) .caret:hover{background:var(--pl-line-soft)}
-:is(.pl-main,#pl-modal) .lost{color:var(--pl-bad); font-weight:600; font-size:11px; margin-left:4px}
+:is(.pl-main,#pl-modal) .lost{color:var(--pl-bad); font-weight:600; font-size:11px; margin-left:5px}
+:is(.pl-main,#pl-modal) .g tr.sum .lost{display:block; margin-left:0}
 :is(.pl-main,#pl-modal) .g td.late{background:var(--pl-bad-soft)!important; color:var(--pl-bad); font-weight:600}
 :is(.pl-main,#pl-modal) .g td.latew{background:var(--pl-warn-soft)!important; color:var(--pl-warn); font-weight:600}
 :is(.pl-main,#pl-modal) .g td.dim{opacity:.32}
