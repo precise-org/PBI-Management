@@ -80,7 +80,7 @@ var TC = (function () {
     var PP = (S.staff || []).map(function (p, i) {
       var can = {}; (p.stages || []).forEach(function (k) { can[k] = 1; });
       var lv = (p.leave || []).filter(function (r) { return r && r.from; }).map(function (r) { return [toDay(r.from), toDay(r.to || r.from)]; });
-      return { i: i, can: can, pct: (p.pct == null ? 100 : +p.pct) / 100, speed: p.speed || {}, lv: lv };
+      return { i: i, can: can, pct: p.off ? 0 : (p.pct == null ? 100 : +p.pct) / 100, speed: p.speed || {}, lv: lv };
     });
     var capable = {}; STAGES.forEach(function (s) { capable[s.k] = PP.some(function (p) { return p.can[s.k] && p.pct > 0; }); });
     function onLeave(p, d) { return p.lv.some(function (r) { return d >= r[0] && d <= r[1]; }); }
@@ -229,7 +229,7 @@ var TC = (function () {
     });
     r.capN = {};
     STAGES.forEach(function (s) {
-      var n = (S.staff || []).filter(function (p) { return (p.stages || []).indexOf(s.k) >= 0 && (p.pct == null || +p.pct > 0); }).length, cap = +S.M[s.k].staff;
+      var n = (S.staff || []).filter(function (p) { return !p.off && (p.stages || []).indexOf(s.k) >= 0 && (p.pct == null || +p.pct > 0); }).length, cap = +S.M[s.k].staff;
       r.capN[s.k] = n;
       var used = r.batches.some(function (b) { return b.stages[s.k].rows.length; });
       if (used && n > 0 && cap > n) P.push({ type: 'cap', sev: 'warn', k: s.k, text: 'ขั้นที่ ' + s.k + ': ตั้งคนสูงสุด ' + cap + ' คน/วัน แต่มีเจ้าหน้าที่ทำขั้นนี้ได้ ' + n + ' คน — ใช้ได้จริงไม่เกิน ' + n + ' คน/วัน (เพิ่มคนได้ที่ "แก้ค่า" ของขั้นนี้)' });

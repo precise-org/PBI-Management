@@ -75,7 +75,7 @@ function openModal(title,body,onSave,saveLabel){
   $('pl-modal').innerHTML='<div class="modal-overlay" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-panel"><div class="modal-head"><h3>'+esc(title)+'</h3><button class="iconbtn" type="button" data-x aria-label="ปิด">✕</button></div><div class="modal-body">'+body+'<div class="err" id="merr"></div></div><div class="modal-foot"><button class="btn" type="button" data-x>ยกเลิก</button><button class="btn primary" type="button" id="msave">'+(saveLabel||'บันทึก')+'</button></div></div></div>';
   var ov=$('pl-modal').firstChild;
   ov.addEventListener('click',function(e){if(e.target===ov||e.target.closest('[data-x]')) closeModal();});
-  $('msave').addEventListener('click',function(){var m=onSave(); if(m){$('merr').textContent=m; return;} closeModal(); refresh();});
+  $('msave').addEventListener('click',function(){var b=this, m=onSave(); if(m&&typeof m.then==='function'){b.disabled=true; $('merr').textContent=''; m.then(function(err){b.disabled=false; if(err){$('merr').textContent=err; return;} closeModal(); refresh();},function(x){b.disabled=false; $('merr').textContent=(x&&x.message)||'บันทึกไม่สำเร็จ';}); return;} if(m){$('merr').textContent=m; return;} closeModal(); refresh();});
   var f=ov.querySelector('input,select'); if(f) f.focus();
 }
 function closeModal(){$('pl-modal').innerHTML='';}
@@ -232,38 +232,118 @@ function gridBody(st,vb){
 /* ---------- staff page ---------- */
 function zoneStages(z){return TC.STAGES.filter(function(s){return s.zone===z}).map(function(s){return s.k});}
 function personUtil(i){var pl=R.pload[i]||{}, ks=Object.keys(pl), sum=0; ks.forEach(function(d){sum+=pl[d].frac}); return {days:ks.length, avg:ks.length?sum/ks.length:0};}
+/* ---------- staff accounts: lab_staff of this BU via plan_* RPCs (migration 0028) ----------
+   An S.staff entry with .email is linked to a real account (name/team/active come from the database);
+   entries without .email are names that exist only in this plan (samples / "คนใหม่") until registered. */
+var BU=(window.FLOW_CONFIG&&window.FLOW_CONFIG.bu)||'BU102', ACC={status:'idle', list:[], msg:''};
+function canManage(){return !!(window.pslCan&&window.pslCan('plan_edit',BU));}
+function signedIn(){return !!(window.pslIsSignedIn&&window.pslIsSignedIn());}
+function teamOfAcct(t){return (t||[]).indexOf('lab')>=0?'lab':'out';}
+function stagesForTeams(t){t=t||[]; var a=[]; if(t.indexOf('lab')>=0)a=a.concat(zoneStages('lab')); if(t.indexOf('prod')>=0)a=a.concat(zoneStages('out')); return a;}
+function personStages(p){var t=p.acct&&p.acct.teams; return t&&t.indexOf('lab')>=0&&t.indexOf('prod')>=0?TC.STAGES.map(function(s){return s.k}):zoneStages(p.team);}
+function teamText(t){return (t||[]).map(function(x){return x==='lab'?'LAB':'Production'}).join(' / ')||'—';}
+function errText(x){return (x&&(x.message||x.details))||'เกิดข้อผิดพลาด';}
+function missingFn(x){return !!x&&(x.code==='PGRST202'||x.code==='42883'||/could not find the function/i.test(x.message||''));}
+function rpc(fn,args){return Promise.resolve(window.sb.rpc(fn,args)).then(function(r){if(r&&r.error) throw r.error; return r?r.data:null;});}
+function loadAccounts(){
+  if(!window.sb||!signedIn()){ACC.status='signedout'; afterAcc(); return;}
+  if(!canManage()){ACC.status='noperm'; afterAcc(); return;}
+  ACC.status='loading'; afterAcc();
+  rpc('plan_staff_list',{p_bu:BU}).then(function(list){ACC.list=list||[]; ACC.status='ok'; syncStaff(); afterAcc();},
+    function(x){ACC.status=missingFn(x)?'missing':'error'; ACC.msg=errText(x); afterAcc();});
+}
+function afterAcc(){ if(page==='staff') renderStaff(); }
+function syncStaff(){
+  ACC.list.forEach(function(a){
+    var em=String(a.email||'').toLowerCase(), p=S.staff.filter(function(x){return x.email===em})[0];
+    if(!p){p={id:uid(), email:em, name:a.name, team:teamOfAcct(a.teams), stages:stagesForTeams(a.teams), pct:100, speed:{}, leave:[]}; S.staff.push(p);}
+    p.name=a.name; p.off=!a.is_active;
+    p.acct={position:a.position||'', teams:a.teams||[], active:!!a.is_active, hasAccount:!!a.has_account};
+  });
+  S.staff.forEach(function(p){ if(p.email&&!ACC.list.some(function(a){return String(a.email).toLowerCase()===p.email})){ delete p.email; delete p.acct; p.off=false; } });
+  recalc();
+}
+function accNote(){
+  var st=ACC.status;
+  if(st==='ok') return '';
+  if(st==='loading'||st==='idle') return '<div class="acc-note">กำลังโหลดรายชื่อเจ้าหน้าที่จากระบบ…</div>';
+  if(st==='signedout') return '<div class="acc-note">เข้าสู่ระบบ (ปุ่มมุมขวาบน) ด้วยบัญชีที่มีสิทธิ์ <b>แก้แผนการผลิต / จัดการเจ้าหน้าที่</b> เพื่อเพิ่มเจ้าหน้าที่ แก้อีเมล ชื่อ และรหัสพนักงาน — ตอนนี้แสดงรายชื่อที่จำไว้ในเบราว์เซอร์นี้</div>';
+  if(st==='noperm') return '<div class="acc-note w">บัญชีนี้ยังไม่มีสิทธิ์ "แก้แผนการผลิต / จัดการเจ้าหน้าที่" ของ '+esc(BU)+' — ให้ Admin เพิ่ม Role "ผู้จัดการแผน" ให้ในหน้าจัดการผู้ใช้</div>';
+  if(st==='missing') return '<div class="acc-note w">ฐานข้อมูลยังไม่พร้อม: ยังไม่ได้รัน migration 0028 (plan_staff) บน Supabase</div>';
+  return '<div class="acc-note w">โหลดรายชื่อเจ้าหน้าที่ไม่สำเร็จ: '+esc(ACC.msg)+'</div>';
+}
+function editAccount(i,zone){
+  var p=i>=0?S.staff[i]:null, oldEmail=p&&p.email?p.email:null, a=(p&&p.acct)||{};
+  var teams=oldEmail?(a.teams||[]):[(p?p.team:zone)==='out'?'prod':'lab'];
+  var body='<div class="fgrid">'+
+    '<label class="field"><span class="lab">ชื่อพนักงาน</span><input class="inp in" type="text" id="ac_name" maxlength="120" value="'+esc(p?p.name:'')+'"></label>'+
+    '<label class="field"><span class="lab">อีเมล</span><input class="inp in" type="email" id="ac_email" autocomplete="off" value="'+esc(oldEmail||'')+'" placeholder="name@precise.co.th"><span class="hint">ใช้ระบุตัวเจ้าหน้าที่และบันทึกในประวัติ (เข้าระบบด้วยชื่อ + รหัสพนักงาน)</span></label>'+
+    '<label class="field"><span class="lab">รหัสพนักงาน (6 หลัก)</span><input class="inp in" type="password" id="ac_pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"><span class="hint">'+(oldEmail?'ใช้เข้าหน้ากรอกข้อมูล · เว้นว่าง = ไม่เปลี่ยนรหัส':'ใช้เข้าหน้ากรอกข้อมูล · เว้นว่าง = 123456 (รหัสตั้งต้นช่วงทดสอบ)')+'</span></label>'+
+    '<label class="field"><span class="lab">ตำแหน่ง</span><input class="inp in" type="text" id="ac_pos" maxlength="80" value="'+esc(a.position||'')+'" placeholder="เช่น หัวหน้าห้องทดลอง"><span class="hint">เว้นว่าง = แสดงชื่อทีม</span></label>'+
+    '<div class="field"><span class="lab">ทีม</span><div class="chkrow"><label class="chip"><input type="checkbox" id="ac_lab"'+(teams.indexOf('lab')>=0?' checked':'')+'>LAB</label><label class="chip"><input type="checkbox" id="ac_prod"'+(teams.indexOf('prod')>=0?' checked':'')+'>Production</label></div><span class="hint">หน้ากรอกข้อมูลที่เข้าได้ · ในแผน LAB = ทีมห้อง LAB, Production = ทีมนอก LAB</span></div>'+
+    (oldEmail?'<div class="field"><span class="lab">สถานะ</span><label class="chip"><input type="checkbox" id="ac_active"'+(a.active!==false?' checked':'')+'>ใช้งานอยู่</label><span class="hint">ปิดใช้งาน = เข้าระบบไม่ได้ และไม่ถูกจัดงานในแผน</span></div>':'')+
+    '</div>'+(p&&!oldEmail?'<p class="note">ลงทะเบียน "'+esc(p.name)+'" เป็นเจ้าหน้าที่ในระบบ — ขั้นที่ทำได้ เวลา % และวันลาในแผนยังเหมือนเดิม</p>':'');
+  var title=oldEmail?'แก้ไขเจ้าหน้าที่':p?'ลงทะเบียนเจ้าหน้าที่':'เพิ่มเจ้าหน้าที่';
+  openModal(title,body,function(){
+    var em=$('ac_email').value.trim().toLowerCase(), name=$('ac_name').value.trim(), pin=$('ac_pin').value.trim(), pos=$('ac_pos').value.trim(), tm=[];
+    if($('ac_lab').checked) tm.push('lab'); if($('ac_prod').checked) tm.push('prod');
+    if(!name) return 'กรอกชื่อพนักงาน';
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return 'กรอกอีเมลให้ถูกต้อง';
+    if(pin&&!/^[0-9]{6}$/.test(pin)) return 'รหัสพนักงานต้องเป็นตัวเลข 6 หลัก';
+    if(!tm.length) return 'เลือกทีมอย่างน้อย 1 ทีม';
+    var active=$('ac_active')?$('ac_active').checked:true;
+    return rpc('plan_save_staff',{p_bu:BU,p_old_email:oldEmail,p_email:em,p_name:name,p_position:pos,p_teams:tm,p_active:active}).then(function(){
+      // link the plan entry right away so a retry after a failed PIN does not try to insert again
+      if(!p){p={id:uid(), name:name, team:teamOfAcct(tm), stages:stagesForTeams(tm), pct:100, speed:{}, leave:[]}; S.staff.push(p);}
+      var nt=teamOfAcct(tm), teamsChanged=String((a.teams||[]).slice().sort())!==String(tm.slice().sort());
+      if(oldEmail&&teamsChanged){p.team=nt; p.stages=stagesForTeams(tm); p.speed={};}
+      else if(!oldEmail&&nt!==p.team){p.team=nt; p.stages=stagesForTeams(tm); p.speed={};}
+      p.email=em; p.name=name; p.off=!active; p.acct={position:pos, teams:tm, active:active, hasAccount:true};
+      oldEmail=em; a=p.acct; save();
+      return pin?rpc('plan_set_staff_pin',{p_bu:BU,p_email:em,p_pin:pin}):null;
+    }).then(function(){ loadAccounts(); return null; }, function(x){ loadAccounts(); return errText(x); });
+  },oldEmail?'บันทึก':p?'ลงทะเบียน':'เพิ่มเจ้าหน้าที่');
+}
 function renderStaff(){
-  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">รายชื่อคนที่ใช้จัดงาน · ชื่อเริ่มต้นเป็นชื่อตัวอย่าง แก้ได้ทั้งหมด</p></div></div>';
+  var man=ACC.status==='ok';
+  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">เจ้าหน้าที่ LAB / Production ของ '+esc(BU)+' — เพิ่มและแก้อีเมล ชื่อ รหัสพนักงาน ได้ที่นี่ · ขั้นที่ทำได้ เวลา % ความเร็ว และวันลา ใช้จัดงานในแผน</p></div></div>'+accNote();
   ['lab','out'].forEach(function(z){
-    var list=S.staff.map(function(p,i){return {p:p,i:i}}).filter(function(x){return x.p.team===z}), ZS=zoneStages(z);
-    h+='<section class="panel"><div class="panel-head"><div><h2>'+(z==='lab'?'ทีมห้อง LAB':'ทีมนอก LAB')+' <span class="muted" style="font-weight:400">('+list.length+' คน)</span></h2><div class="sub">กดเลขขั้นเพื่อเปิด/ปิดว่าคนนี้ทำขั้นนั้นได้ · เวลา % = สัดส่วนเวลาที่ให้กับงานนี้ต่อวัน</div></div><button class="btn primary" type="button" data-addp="'+z+'">'+ICON.plus+'เพิ่มคน</button></div>'+
-       '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
-       (list.length?list.map(function(x){var p=x.p, i=x.i, u=personUtil(i), sp=Object.keys(p.speed||{}).filter(function(k){return +p.speed[k]>0}), lv=(p.leave||[]).filter(function(r){return r.from});
-         return '<tr><td><input class="inp in nm" type="text" data-p="'+i+'.name" value="'+esc(p.name)+'" aria-label="ชื่อ"></td>'+
-         '<td><div class="stchips">'+ZS.map(function(k){var on=(p.stages||[]).indexOf(k)>=0; return '<button type="button" class="stchip'+(on?' on':'')+'" data-tog="'+i+'.'+k+'" aria-pressed="'+on+'">'+k+'</button>'}).join('')+'</div></td>'+
+    var list=S.staff.map(function(p,i){return {p:p,i:i}}).filter(function(x){return x.p.team===z});
+    h+='<section class="panel"><div class="panel-head"><div><h2>'+(z==='lab'?'ทีมห้อง LAB':'ทีมนอก LAB (Production)')+' <span class="muted" style="font-weight:400">('+list.length+' คน)</span></h2><div class="sub">กดเลขขั้นเพื่อเปิด/ปิดว่าคนนี้ทำขั้นนั้นได้ · เวลา % = สัดส่วนเวลาที่ให้กับงานนี้ต่อวัน</div></div>'+
+       (man?'<button class="btn primary" type="button" data-addp="'+z+'">'+ICON.plus+'เพิ่มเจ้าหน้าที่</button>':'')+'</div>'+
+       '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>บัญชี</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
+       (list.length?list.map(function(x){var p=x.p, i=x.i, a=p.acct||{}, u=personUtil(i), sp=Object.keys(p.speed||{}).filter(function(k){return +p.speed[k]>0}), lv=(p.leave||[]).filter(function(r){return r.from});
+         var sub=p.email?esc((a.position||teamText(a.teams))+' · '+p.email):'ชื่อในแผนเท่านั้น';
+         var acc=p.email?(a.active===false?'<span class="pill mute">ปิดใช้งาน</span>':'<span class="pill ok">ใช้งาน</span>')+(a.hasAccount?'<span class="muted">มีรหัสพนักงานแล้ว</span>':'<span class="pill warn">ยังไม่มีบัญชีเข้าระบบ</span>'):'<span class="pill warn">ยังไม่ลงทะเบียน</span>';
+         var act=man?'<button class="linkbtn" type="button" data-pacc="'+i+'">'+(p.email?'แก้ไขบัญชี':'ลงทะเบียน')+'</button>':'';
+         return '<tr class="'+(p.off?'off':'')+'"><td><div class="pname">'+esc(p.name||'ไม่มีชื่อ')+'</div><div class="psub">'+sub+'</div></td>'+
+         '<td><div class="acc">'+acc+act+'</div></td>'+
+         '<td><div class="stchips">'+personStages(p).map(function(k){var on=(p.stages||[]).indexOf(k)>=0; return '<button type="button" class="stchip'+(on?' on':'')+'" data-tog="'+i+'.'+k+'" aria-pressed="'+on+'">'+k+'</button>'}).join('')+'</div></td>'+
          '<td class="r"><input class="inp in num pc" type="number" min="0" max="100" step="5" data-p="'+i+'.pct" value="'+(p.pct==null?100:p.pct)+'" aria-label="เวลา %"></td>'+
          '<td style="font-size:12.5px">'+(sp.length?'เร็วพิเศษ: '+sp.map(function(k){return 'ขั้น '+k+' '+nf(p.speed[k])}).join(', '):'<span class="muted">ความเร็วค่ากลาง</span>')+'<br>'+(lv.length?'ลา '+lv.length+' ช่วง':'<span class="muted">ไม่มีวันลา</span>')+' · <button class="linkbtn" type="button" data-pedit="'+i+'">แก้</button></td>'+
-         '<td><div class="util">'+(u.days?'<span class="bar"><i style="width:'+Math.min(100,Math.round(u.avg*100))+'%"></i></span>'+u.days+' วัน · เฉลี่ย '+Math.round(u.avg*100)+'%':'<span class="muted">ไม่มีงาน</span>')+'</div></td>'+
-         '<td class="c"><button class="iconbtn danger" type="button" data-pdel="'+i+'" aria-label="ลบ '+esc(p.name)+'">'+ICON.del+'</button></td></tr>';}).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีคนในทีมนี้</td></tr>')+'</tbody></table></div></section>';
+         '<td><div class="util">'+(p.off?'<span class="muted">ไม่จัดงาน (ปิดใช้งาน)</span>':u.days?'<span class="bar"><i style="width:'+Math.min(100,Math.round(u.avg*100))+'%"></i></span>'+u.days+' วัน · เฉลี่ย '+Math.round(u.avg*100)+'%':'<span class="muted">ไม่มีงาน</span>')+'</div></td>'+
+         '<td class="c">'+(p.email?'':'<button class="iconbtn danger" type="button" data-pdel="'+i+'" aria-label="ลบ '+esc(p.name)+' ออกจากแผน">'+ICON.del+'</button>')+'</td></tr>';}).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีคนในทีมนี้</td></tr>')+'</tbody></table></div></section>';
   });
   $('pl-root').innerHTML=h;
   document.querySelectorAll('[data-tog]').forEach(function(b){b.addEventListener('click',function(){var q=b.dataset.tog.split('.'), p=S.staff[+q[0]], a=p.stages||(p.stages=[]), j=a.indexOf(q[1]); if(j>=0)a.splice(j,1); else a.push(q[1]); refresh();})});
-  document.querySelectorAll('[data-addp]').forEach(function(b){b.addEventListener('click',function(){var z=b.dataset.addp; S.staff.push({id:uid(), name:'คนใหม่', team:z, stages:zoneStages(z), pct:100, speed:{}, leave:[]}); refresh(); var ins=document.querySelectorAll('[data-p$=".name"]'); var last=[].filter.call(ins,function(x){return S.staff[+x.dataset.p.split('.')[0]].team===z}).pop(); if(last){last.focus(); last.select();}})});
+  document.querySelectorAll('[data-addp]').forEach(function(b){b.addEventListener('click',function(){editAccount(-1,b.dataset.addp)})});
+  document.querySelectorAll('[data-pacc]').forEach(function(b){b.addEventListener('click',function(){editAccount(+b.dataset.pacc)})});
   document.querySelectorAll('[data-pedit]').forEach(function(b){b.addEventListener('click',function(){editPerson(+b.dataset.pedit)})});
   document.querySelectorAll('[data-pdel]').forEach(function(b){b.addEventListener('click',function(){armDelete(b,function(){S.staff.splice(+b.dataset.pdel,1); refresh();})})});
 }
 function editPerson(i){
-  var p=S.staff[i], ZS=zoneStages(p.team), lv=(p.leave||[]).slice();
+  var p=S.staff[i], ZS=personStages(p), lv=(p.leave||[]).slice();
   function lvRows(){return lv.map(function(r,j){return '<div class="lvrow"><input class="inp in" type="date" data-lf="'+j+'" value="'+esc(r.from)+'" aria-label="ลาตั้งแต่"><span class="muted">ถึง</span><input class="inp in" type="date" data-lt="'+j+'" value="'+esc(r.to||r.from)+'" aria-label="ลาถึง"><button class="iconbtn danger" type="button" data-lx="'+j+'" aria-label="ลบช่วงลา">✕</button></div>'}).join('')||'<p class="muted" style="margin:0 0 6px">ยังไม่มีวันลา</p>';}
-  var body='<div class="fgrid"><label class="field"><span class="lab">ชื่อ</span><input class="inp in" type="text" id="pe_name" value="'+esc(p.name)+'"></label>'+
-    '<label class="field"><span class="lab">ทีม</span><select class="inp" id="pe_team"><option value="lab"'+(p.team==='lab'?' selected':'')+'>ห้อง LAB</option><option value="out"'+(p.team==='out'?' selected':'')+'>นอก LAB</option></select><span class="hint">ย้ายทีมแล้วขั้นที่ทำได้จะตั้งเป็นทุกขั้นของทีมใหม่</span></label></div>'+
+  var linked=!!p.email;
+  var body='<div class="fgrid"><label class="field"><span class="lab">ชื่อ</span><input class="inp in" type="text" id="pe_name" value="'+esc(p.name)+'"'+(linked?' disabled':'')+'>'+(linked?'<span class="hint">ชื่อ/ทีมแก้ที่ "แก้ไขบัญชี"</span>':'')+'</label>'+
+    (linked?'':'<label class="field"><span class="lab">ทีม</span><select class="inp" id="pe_team"><option value="lab"'+(p.team==='lab'?' selected':'')+'>ห้อง LAB</option><option value="out"'+(p.team==='out'?' selected':'')+'>นอก LAB</option></select><span class="hint">ย้ายทีมแล้วขั้นที่ทำได้จะตั้งเป็นทุกขั้นของทีมใหม่</span></label>')+'</div>'+
     '<div class="section-label">ความเร็วรายคน (เว้นว่าง = ใช้ค่ากลางของขั้น)</div><div class="fgrid">'+ZS.map(function(k){return '<label class="field"><span class="lab">ขั้นที่ '+k+'</span><span class="unitwrap"><input class="inp in num" type="number" min="0" step="any" data-sp="'+k+'" value="'+(p.speed&&+p.speed[k]>0?p.speed[k]:'')+'" placeholder="'+S.M[k].prod+'"><span class="u">/วัน</span></span></label>'}).join('')+'</div>'+
     '<div class="section-label">วันลา / วันไม่อยู่</div><div id="lvbox">'+lvRows()+'</div><button class="btn sm" type="button" id="lvadd">'+ICON.plus+'เพิ่มช่วงวันลา</button>';
   openModal('แก้ข้อมูล '+(p.name||''),body,function(){
-    var name=$('pe_name').value.trim(); if(!name) return 'กรอกชื่อ';
+    var name=linked?p.name:$('pe_name').value.trim(); if(!name) return 'กรอกชื่อ';
     var bad=''; lv.forEach(function(r){if(!r.from) bad='กรอกวันที่เริ่มลาให้ครบ'; else if(r.to&&r.to<r.from) bad='วันสิ้นสุดลาต้องไม่ก่อนวันเริ่ม';}); if(bad) return bad;
     var sp={}; document.querySelectorAll('[data-sp]').forEach(function(el){if(el.value!==''&&+el.value>0) sp[el.dataset.sp]=+el.value;});
-    var team=$('pe_team').value;
+    var team=linked?p.team:$('pe_team').value;
     p.name=name; p.speed=team===p.team?sp:{}; if(team!==p.team){p.team=team; p.stages=zoneStages(team);} p.leave=lv.map(function(r){return {from:r.from,to:r.to||r.from}});
   });
   function bindLv(){
@@ -364,5 +444,7 @@ function renderMaster(){
 
 S=load(); recalc();
 var dl0=document.createElement('datalist'); dl0.id='splist'; dl0.innerHTML=['Yingjiangensis','Dendrocalamus asper','Dendrocalamus giganteus','Bambusa beecheyana','Dendrocalamus sinicus'].map(function(x){return '<option value="'+x+'">'}).join(''); document.body.appendChild(dl0);
+var prevAuth=window.pslOnAuthChange; window.pslOnAuthChange=function(){ if(prevAuth) prevAuth(); loadAccounts(); };
+if(window.pslAuthReady) window.pslAuthReady.then(loadAccounts); else loadAccounts();
 var h0=(location.hash||'').slice(1); go(['plan','staff','load','master'].indexOf(h0)>=0?h0:'plan');
 })();

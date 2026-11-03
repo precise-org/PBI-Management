@@ -55,7 +55,6 @@
     <nav class="app-sidebar" id="app-sidebar-nav">
       <button type="button" class="app-nav-item is-active" data-view="users">ผู้ใช้</button>
       <button type="button" class="app-nav-item" data-view="roles">Role และสิทธิ์</button>
-      <button type="button" class="app-nav-item" data-view="lab">เจ้าหน้าที่ LAB / Production</button>
       <button type="button" class="app-nav-item" data-view="audit">ประวัติการแก้ไข</button>
     </nav>
     <main class="app-main">
@@ -110,29 +109,6 @@
         </div>
       </section>
 
-      <!-- 3. เจ้าหน้าที่ LAB -->
-      <section id="lab-view" hidden>
-        <div class="org-page-head">
-          <h1 class="org-page-title">เจ้าหน้าที่ LAB / Production</h1>
-          <button type="button" class="btn btn-primary" id="lab-new-btn">+ เพิ่มเจ้าหน้าที่</button>
-        </div>
-        <p class="adm-info">เจ้าหน้าที่ในรายชื่อนี้ขึ้นเป็นปุ่มชื่อในหน้าเข้าระบบของทีมที่ติ๊กไว้ (LAB = /lab/, Production = /production/) แล้วใส่รหัสพนักงาน 6 หลักที่ตั้งไว้ที่นี่ (ช่วงทดสอบตั้งต้น 123456) — บัญชีที่ Role มีสิทธิ์ "กรอกข้อมูล LAB"/"กรอกข้อมูล Production" เข้าด้วยอีเมล + รหัสผ่านได้อยู่แล้ว ไม่ต้องเพิ่มซ้ำ — ปิดใช้งานแล้วจะเข้าระบบ/บันทึกไม่ได้ทันที ประวัติเดิมยังอยู่</p>
-        <div class="adm-toolbar">
-          <input class="adm-search" type="search" id="lab-search" placeholder="ค้นหาอีเมล / ชื่อ" aria-label="ค้นหาเจ้าหน้าที่">
-          <select class="dept-focus-select psl-select" id="lab-status-filter" aria-label="กรองสถานะ">
-            <option value="">สถานะ: ทั้งหมด</option><option value="on">สถานะ: ใช้งาน</option><option value="off">สถานะ: ปิดใช้งาน</option>
-          </select>
-          <select class="dept-focus-select psl-select" id="lab-team-filter" aria-label="กรองทีม">
-            <option value="">ทีม: ทั้งหมด</option><option value="lab">ทีม: LAB</option><option value="prod">ทีม: Production</option>
-          </select>
-        </div>
-        <div class="adm-card adm-table-wrap">
-          <table class="rev-table">
-            <thead><tr><th>อีเมล</th><th>ชื่อ-สกุล</th><th>BU</th><th>ทีม</th><th>สถานะ</th><th>บันทึกล่าสุด</th><th>จำนวนรายการ</th><th></th></tr></thead>
-            <tbody id="lab-body"></tbody>
-          </table>
-        </div>
-      </section>
 
       <!-- 4. ประวัติการแก้ไข -->
       <section id="audit-view" hidden>
@@ -191,29 +167,6 @@
   </div>
 </div>
 
-<!-- modal: เพิ่ม/แก้ไขเจ้าหน้าที่ LAB -->
-<div class="modal-overlay" id="lab-modal" hidden>
-  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-modal-title" style="width:min(460px,100%)">
-    <div class="modal-head"><h3 id="lab-modal-title">เพิ่มเจ้าหน้าที่</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
-    <div class="adm-form">
-      <label class="adm-field">อีเมล<input type="email" id="lab-modal-email" placeholder="email@precise.co.th"><span class="hint">ใช้อ้างอิงในประวัติการบันทึก — เจ้าหน้าที่เข้าระบบด้วยการเลือกชื่อ + รหัสพนักงาน</span></label>
-      <label class="adm-field">ชื่อ-สกุล<input type="text" id="lab-modal-name" placeholder="ชื่อที่จะแสดงเป็นผู้บันทึก"></label>
-      <label class="adm-field">ตำแหน่ง<input type="text" id="lab-modal-position" maxlength="80" placeholder="เช่น หัวหน้าห้องทดลอง"><span class="hint">แสดงใต้ชื่อในหน้าเข้าสู่ระบบและมุมขวาบน — เว้นว่าง = แสดงชื่อทีม</span></label>
-      <label class="adm-field">BU
-        <select class="dept-focus-select psl-select" id="lab-modal-bu"><option value="BU102">BU102 · Micropropagation</option></select>
-      </label>
-      <div class="adm-field" role="group" aria-labelledby="lab-modal-team-label">
-        <span id="lab-modal-team-label">ทีม</span>
-        <label class="adm-switch"><input type="checkbox" id="lab-modal-team-lab" checked> LAB (หน้า /lab/)</label>
-        <label class="adm-switch"><input type="checkbox" id="lab-modal-team-prod"> Production (หน้า /production/)</label>
-      </div>
-      <label class="adm-field">รหัสพนักงาน (6 หลัก)<input type="password" id="lab-modal-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"><span class="hint" id="lab-modal-pin-hint"></span></label>
-      <label class="adm-switch"><input type="checkbox" id="lab-modal-active" checked> เปิดใช้งาน</label>
-      <div class="adm-error" id="lab-modal-error"></div>
-    </div>
-    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="lab-modal-save">บันทึก</button></div>
-  </div>
-</div>
 
 <div class="adm-toast" id="adm-toast" role="status" aria-live="polite" hidden></div>
 
