@@ -43,23 +43,28 @@
    ถึงชั่วโมง (ผู้ใช้เห็น dropdown เป็นพิลล์ใหญ่ของ class เก่าทั้งที่เว็บจริงแก้แล้ว) — แก้ให้ `?v=` อยู่ใน `href` แล้ว
    ถ้าผู้ใช้แจ้งว่า "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน ให้สงสัย cache ก่อน
 
-## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14)
+## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14, ขยายเป็น 4 ฝั่ง 2026-11-05)
 
-งานแยกเป็น 2 Session (แท็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
+งานแยกเป็น 4 Session (แท็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
 ถ้าคำสั่งข้ามไปอีกฝั่ง ให้บอกผู้ใช้ว่าควรไปสั่งที่แท็บไหน (ไม่ต้องทำแทน) — ถ้าจำเป็นต้องแก้ไฟล์ที่ใช้ร่วม ให้ถามผู้ใช้ก่อน
 
 | Session | ขอบเขตที่แก้ได้ |
 |---|---|
-| **เว็บหลัก** (แท็บ "PSL Micropropagation Process") | `index.html` (Portal), `BU101/`–`BU104/` (รวม `BU102/views/`, `report-rnd.js`, `management-report.html`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `tools/` ของ Report), `flow-engine.js`, `org-chart.js`, SQL ของผังองค์กร/ผังกระบวนการ (`org_*`, `process_*`) |
-| **ส่วนกรอกข้อมูล** (แท็บใหม่) | `lab/`, `production/`, `entry/`, `admin/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*`/`app_*`/`audit_log`, CSS กลุ่ม `lab-*`/`pd-*`/`ent-*`/`adm-*` ท้าย `style.css` |
-| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
+| **เว็บหลัก** (แท็บ "PSL Micropropagation Process") | `index.html` (Portal), `BU101/`–`BU104/` (รวม `BU102/views/`, `BU102/index.html`, `BU102/stage-details.js`, `flow-data.js`, `actuals.js`, `process-summary.html`), `flow-engine.js`, `org-chart.js`, `production-cells.js`, SQL ของผังองค์กร/ผังกระบวนการ/กลุ่มการผลิต (`org_*`, `process_*`) |
+| **Planning** (แท็บใหม่ 2026-11-05) | `BU102/planning.html`, `planning.js`, `planning.css`, `planning-engine.js`, ลิงก์ "วางแผนการผลิต" ใน `BU102/index.html` (แก้เฉพาะบรรทัดลิงก์นั้น), CSS กลุ่ม `pl-*`, SQL/RPC `plan_*` และสิทธิ์ `plan_edit` ฝั่ง Planning (ตัวเลข migration ขอจาก Session ส่วนกรอกข้อมูล) |
+| **Report** (แท็บใหม่ 2026-11-05) | `BU102/report-rnd.js`, `mgmt-report.js`, `management-report.html`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `BU102/tools/`, CSS กลุ่ม `rr-*`/`mg-*`, ลิงก์ "รายงาน"/"Management Report" ใน `BU102/index.html` (เฉพาะบรรทัดลิงก์) |
+| **ส่วนกรอกข้อมูล** (แท็บ "ProcessCap data entry forms") | `lab/`, `production/`, `entry/`, `admin/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*`/`app_*`/`audit_log`, CSS กลุ่ม `lab-*`/`pd-*`/`ent-*`/`adm-*` ท้าย `style.css` |
+| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `flow-engine.js` ส่วนที่ Report/Planning เรียกใช้ (เช่น `renderReportOverview`, `pslMainStages`), หน้า Admin ส่วนตารางสิทธิ์, `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
 
-- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายสร้าง** (เลขลำดับจะไม่ชนกัน) — ถ้าฝั่งเว็บหลักต้องมี migration
-  ให้เขียน SQL ส่งผู้ใช้ไปสั่งอีกแท็บ หรือถามผู้ใช้ก่อนว่าใช้เลขไหน
-- **ทั้ง 2 Session push เข้า `pages` เดียวกัน:** `git fetch codeberg pages` แล้ว merge ก่อน push ทุกครั้ง ห้าม force push
+- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report)
+  ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บกรอกข้อมูล หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว)
+- **ทุก Session push เข้า `pages` เดียวกัน:** `git fetch codeberg pages` แล้ว merge ก่อน push ทุกครั้ง ห้าม force push
 - **Session ที่เปิดใหม่ (กด + ในแอป) จะ clone มาจาก GitHub ซึ่งค้างที่ 16/09/2026** (เว็บจริงอยู่ Codeberg) — ข้อความแรกต้องสั่งให้
   `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → fetch `pages` ด้วย `$CODEBERG_TOKEN` → `git checkout -B pages codeberg/pages`
   แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
+- **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
+- **สถานะ Supabase ที่ค้าง (2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` ยังไม่ได้รันบน Supabase จริง (token หมดอายุ) —
+  ต้องรัน 0028 ก่อน หน้าเจ้าหน้าที่ใน Planning ถึงใช้งานได้ แล้วค่อยรัน 0029
 
 ## โครงสร้าง
 
