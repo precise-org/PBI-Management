@@ -43,28 +43,30 @@
    ถึงชั่วโมง (ผู้ใช้เห็น dropdown เป็นพิลล์ใหญ่ของ class เก่าทั้งที่เว็บจริงแก้แล้ว) — แก้ให้ `?v=` อยู่ใน `href` แล้ว
    ถ้าผู้ใช้แจ้งว่า "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน ให้สงสัย cache ก่อน
 
-## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14, ขยายเป็น 4 ฝั่ง 2026-11-05)
+## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14, ขยายเป็น 4 ฝั่ง 2026-11-05, เป็น 6 ฝั่ง 2026-11-05)
 
-งานแยกเป็น 4 Session (แท็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
+งานแยกเป็น 6 Session (แท็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
 ถ้าคำสั่งข้ามไปอีกฝั่ง ให้บอกผู้ใช้ว่าควรไปสั่งที่แท็บไหน (ไม่ต้องทำแทน) — ถ้าจำเป็นต้องแก้ไฟล์ที่ใช้ร่วม ให้ถามผู้ใช้ก่อน
 
 | Session | ขอบเขตที่แก้ได้ |
 |---|---|
 | **เว็บหลัก** (แท็บ "PSL Micropropagation Process") | `index.html` (Portal), `BU101/`–`BU104/` (รวม `BU102/views/`, `BU102/index.html`, `BU102/stage-details.js`, `flow-data.js`, `actuals.js`, `process-summary.html`), `flow-engine.js`, `org-chart.js`, `production-cells.js`, SQL ของผังองค์กร/ผังกระบวนการ/กลุ่มการผลิต (`org_*`, `process_*`) |
-| **Planning** (แท็บใหม่ 2026-11-05) | `BU102/planning.html`, `planning.js`, `planning.css`, `planning-engine.js`, ลิงก์ "วางแผนการผลิต" ใน `BU102/index.html` (แก้เฉพาะบรรทัดลิงก์นั้น), CSS กลุ่ม `pl-*`, SQL/RPC `plan_*` และสิทธิ์ `plan_edit` ฝั่ง Planning (ตัวเลข migration ขอจาก Session ส่วนกรอกข้อมูล) |
-| **Report** (แท็บใหม่ 2026-11-05) | `BU102/report-rnd.js`, `mgmt-report.js`, `management-report.html`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `BU102/tools/`, CSS กลุ่ม `rr-*`/`mg-*`, ลิงก์ "รายงาน"/"Management Report" ใน `BU102/index.html` (เฉพาะบรรทัดลิงก์) |
-| **ส่วนกรอกข้อมูล** (แท็บ "ProcessCap data entry forms") | `lab/`, `production/`, `entry/`, `admin/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*`/`app_*`/`audit_log`, CSS กลุ่ม `lab-*`/`pd-*`/`ent-*`/`adm-*` ท้าย `style.css` |
-| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `flow-engine.js` ส่วนที่ Report/Planning เรียกใช้ (เช่น `renderReportOverview`, `pslMainStages`), หน้า Admin ส่วนตารางสิทธิ์, `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
+| **Planning** (แท็บ "PBI Process — Planning") | `BU102/planning.html`, `planning.js`, `planning.css`, `planning-engine.js`, ลิงก์ "วางแผนการผลิต" ใน `BU102/index.html` (แก้เฉพาะบรรทัดลิงก์นั้น), CSS กลุ่ม `pl-*`, ตัวโค้ด SQL/RPC `plan_*` (ตัวเลข migration ขอจาก Data Entry) |
+| **Report** (แท็บ "PBI Process — Report") | `BU102/report-rnd.js`, `mgmt-report.js`, `management-report.html`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `BU102/tools/`, CSS กลุ่ม `rr-*`/`mg-*`, ลิงก์ "รายงาน"/"Management Report" ใน `BU102/index.html` (เฉพาะบรรทัดลิงก์) |
+| **Data Entry** (แท็บ "PBI Process — Data Entry"; เดิมคือแท็บ "ProcessCap data entry forms" ฝั่งกรอกข้อมูล) | `lab/`, `production/`, `entry/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*` (ยกเว้น `lab_staff` และฟังก์ชัน `admin_*` ที่เป็นของ Admin), CSS กลุ่ม `lab-*`/`pd-*`/`ent-*` ท้าย `style.css` — **เป็นฝ่ายออกเลขลำดับ migration ให้ทุก Session** |
+| **Admin** (แท็บ "PBI Process — Admin") | `admin/` (index.html, admin.js), SQL ของ `app_*` (สิทธิ์/Role), `audit_log`, `lab_staff` และฟังก์ชัน `admin_*`, CSS กลุ่ม `adm-*` ท้าย `style.css` — รับผิดชอบการรัน migration 0028 และ 0029 (ถอนสิทธิ์ `admin_*` เดิม) |
+| **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `flow-engine.js` ส่วนที่ Report/Planning เรียกใช้ (เช่น `renderReportOverview`, `pslMainStages`), ตารางสิทธิ์ใน Admin ที่เกี่ยวกับสิทธิ์ของ Session อื่น (เช่น `plan_edit` — Admin เพิ่ม/แก้ได้แต่ต้องแจ้งเจ้าของสิทธิ์), `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
 
-- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report)
-  ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บกรอกข้อมูล หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว)
+- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session Data Entry เป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report/Admin)
+  ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บ Data Entry หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว) — ทุก migration ต้องเขียน GRANT/REVOKE ตามกฎ GRANT ใน CLAUDE.md
+- **ความเป็นเจ้าของที่ซ้อนกัน:** ตาราง `lab_staff` ตรงแพตเทิร์น `lab_*` แต่เป็นของ **Admin** (ผู้ใช้สั่ง 2026-11-05); ตัวโค้ด RPC `plan_*` ใน 0028 เป็นของ **Planning** แต่ Admin เป็นฝ่ายรันไฟล์ migration
 - **ทุก Session push เข้า `pages` เดียวกัน:** `git fetch codeberg pages` แล้ว merge ก่อน push ทุกครั้ง ห้าม force push
 - **Session ที่เปิดใหม่ (กด + ในแอป) จะ clone มาจาก GitHub ซึ่งค้างที่ 16/09/2026** (เว็บจริงอยู่ Codeberg) — ข้อความแรกต้องสั่งให้
   `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → fetch `pages` ด้วย `$CODEBERG_TOKEN` → `git checkout -B pages codeberg/pages`
   แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
 - **สถานะ Supabase ที่ค้าง (2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` ยังไม่ได้รันบน Supabase จริง (token หมดอายุ) —
-  ต้องรัน 0028 ก่อน หน้าเจ้าหน้าที่ใน Planning ถึงใช้งานได้ แล้วค่อยรัน 0029
+  งานของ Session **Admin**: ต้องรัน 0028 ก่อน หน้าเจ้าหน้าที่ใน Planning ถึงใช้งานได้ แล้วค่อยรัน 0029 หลังยืนยันว่า Planning เพิ่ม/แก้เจ้าหน้าที่ได้จริง
 
 ## โครงสร้าง
 
@@ -356,7 +358,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
        policy คุมสิทธิ์ไว้แล้ว — ตารางที่เขียนผ่าน RPC อย่างเดียวไม่ grant สิทธิ์เขียนตรงให้ role ใดเลย (เปลี่ยนค่าเริ่มต้นของ Supabase ที่อาจเปิด Data API ให้อัตโนมัติไม่ได้ จึงเขียนเองเสมอ)
     3. **ตรวจหลังรันทุกครั้ง** (ก่อนบอกผู้ใช้ว่าเสร็จ) ด้วย `has_function_privilege('anon', 'public.fn(args)', 'execute')` / `has_table_privilege('anon', 'public.tbl', 'insert')` และเรียกด้วย anon key จริงอีกรอบ —
        ผลต้องตรงกับที่ตั้งใจ (anon เขียน/เรียกฟังก์ชันที่ไม่ได้เปิดสาธารณะต้อง permission denied)
-    4. เขียนกฎนี้ไว้ในไฟล์ migration เองด้วย (ไม่ใช่แค่รันผ่าน API) เพื่อให้ reproducible — ไฟล์ migration ใหม่ให้ Session ส่วนกรอกข้อมูลเป็นฝ่ายสร้างเลขลำดับ (ดูหัวข้อ "การแบ่ง Session")
+    4. เขียนกฎนี้ไว้ในไฟล์ migration เองด้วย (ไม่ใช่แค่รันผ่าน API) เพื่อให้ reproducible — ไฟล์ migration ใหม่ให้ Session Data Entry เป็นฝ่ายออกเลขลำดับ (ดูหัวข้อ "การแบ่ง Session")
   - **สิ่งที่ผู้ใช้ต้องทำเองครั้งเดียวสำหรับผัง Process (Claude ทำแทนไม่ได้ ไม่มีบัญชี Supabase):** รัน
     `migrations/0002_process_flow.sql` แล้ว `seed/process_flow_seed.sql` ใน SQL Editor ของ Supabase
     project เดียวกับที่ตั้งไว้สำหรับผัง Organization/ระบบล็อกอินอยู่แล้ว (ไม่ต้องสร้าง project ใหม่ ไม่ต้อง
@@ -383,7 +385,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ของ BU มาสร้างใน app-header.js** (หน้าไหนมี header ก็เข้าระบบได้) — โหลดหลัง supabase-client.js และ**ก่อน** flow-engine.js; flow-engine.js
   `applyEditorState()` เรียก `window.pslHeaderSync()` (โค้ดปุ่ม/ลิงก์/กล่องล็อกอินเดิมใน flow-engine.js ลบแล้ว), หน้าที่ไม่มี flow-engine ใช้ `pslOnAuthChange`
   ที่ app-header.js ตั้งเอง + `pslAuthReady.then` — `--app-header-h` วัดใน app-header.js แล้ว (ย้ายจาก flow-engine.js) — **ชื่อ/ตำแหน่ง** อ่านจาก RPC
-  `my_profile()` (`display_name`, `position`, `roles`) — **RPC + คอลัมน์ `profiles.position` + ช่องกรอกในหน้า Admin เป็นงานของแท็บกรอกข้อมูล (ส่งให้ผู้ใช้ไปสั่งแล้ว)**;
+  `my_profile()` (`display_name`, `position`, `roles`) — **RPC + คอลัมน์ `profiles.position` + ช่องกรอกในหน้า Admin เป็นงานของ Session Admin (ส่งให้ผู้ใช้ไปสั่งแล้ว)**;
   ระหว่างยังไม่มี RPC ใช้ `profiles.display_name` (แถวตัวเอง) หรือชื่อหน้า @ ของอีเมล + บรรทัดล่างเป็นอีเมล — **เมนูซ้าย** (BU101–104): ป้าย "Navigation",
   ไอคอน + ข้อความ, ใช้งานอยู่ = พื้นฟ้าอ่อน/ตัวน้ำเงิน `--app-accent:#2563EB` (ตัวแปรใน `.app-shell`), BU102 มีลิงก์ "รายงาน" (= Management Report เดิม, ไอคอนสี่เหลี่ยมน้ำเงิน
   `.app-nav-ext`) — **เมนู "ข้อมูลกระบวนการ" ถูกลบ** — เนื้อหาย้ายไปหน้าใหม่ **`BU102/process-summary.html`** ("สรุปกระบวนการ: 102 …", `views/report-view.html`
@@ -391,7 +393,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   (BU102 เท่านั้น) — หน้านี้ไม่มี `#flow-grid`: flow-engine.js `summaryOnly` โหลดข้อมูลผังแล้วเรียก `renderReportOverview()` ตรง (`setFocus` guard grid null)
   — Portal / Management Report / สรุปกระบวนการ / lot-detail ห่อด้วย `.app-shell` + header + `<main class="app-main app-main-solo">` (ไม่มีเมนูซ้าย; lot-detail
   `.is-wide` gutter แคบ; lot-detail โหลด supabase-client.js เพิ่มเพื่อเข้าระบบได้) — `html body:has(.app-shell){margin:0; padding:0}` (เดิมเหลือ margin 8px
-  เหนือ header) — `body.rr-mgmt{--app-header-h:0px}` ลบแล้ว — หน้า Admin (แท็บกรอกข้อมูล) ยังใช้ markup หัวเดิม (`.app-header-sep/.app-header-bu` CSS คงไว้)
+  เหนือ header) — `body.rr-mgmt{--app-header-h:0px}` ลบแล้ว — หน้า Admin (Session Admin) ยังใช้ markup หัวเดิม (`.app-header-sep/.app-header-bu` CSS คงไว้)
   จนกว่าแท็บนั้นจะเปลี่ยนมาใช้ app-header.js — LAB/Production/Entry มีหัวของตัวเอง (แท็บกรอกข้อมูล)
   — **ปุ่ม "← กลับหน้า Portal"** (`a.app-back-link`, ตัวเล็กสีเทา hover น้ำเงิน) เป็นลูกตัวแรกของ `.app-main` ใน BU101–104 (อยู่เหนือหัวหน้า/แท็บของทุก view, ผู้ใช้แนบภาพ)
   — หน้าแยกที่เปิดแท็บใหม่ (Management Report/สรุปกระบวนการ/lot-detail) ยังไม่มีปุ่มนี้
@@ -408,7 +410,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   อุปกรณ์, คน/ทีม, Flow (Cell ก่อน/หลัง + ↺ Cell ที่มี 10A วนกลับ Cell ที่มีขั้น 6), Flexible — โหมดแก้ไข: "+ เพิ่ม Cell" + "แก้ไขข้อมูล Cell" → modal `#cells-modal`
   (ชื่อ, ลำดับใน Flow, ขั้นตอน [ขั้นที่ Cell อื่นใช้แล้วกดไม่ได้], อุปกรณ์หลายแถว, ทีม + ตำแหน่งหลายแถว, กำลังผลิต, เวลาปรับเปลี่ยน, Flexible, หมายเหตุ, ลบ Cell) —
   แก้แล้วเป็นร่างในเครื่องจนกด "บันทึก" (`beforeunload` เตือนด้วย `pslCells.isDirty()`) — ระยะเวลาต่อรอบคำนวณจากแผน ไม่ได้เก็บ — ค่าที่ไม่มีขึ้น "—"/"ยังไม่มีข้อมูล"
-  — **ข้อมูล:** `supabase/migrations/0019_production_cells.sql` (**Session เว็บหลักสร้างเอง ผู้ใช้อนุมัติเลข 0019 — แท็บกรอกข้อมูลใช้ 0020 ต่อ; รันบน Supabase จริงแล้ว**):
+  — **ข้อมูล:** `supabase/migrations/0019_production_cells.sql` (**Session เว็บหลักสร้างเอง ผู้ใช้อนุมัติเลข 0019 — Session ส่วนกรอกข้อมูล (ปัจจุบันคือ Data Entry) ใช้ 0020 ต่อ; รันบน Supabase จริงแล้ว**):
   `process_cells` (bu,id,seq,name,steps text[],equipment jsonb [{name,kind,qty,note}],team,members jsonb [{role,count,shift}],capacity_week,flex text[],changeover_min,note)
   + `process_cell_meta` (bu, weekly_target, updated_at) — อ่านสาธารณะ, เขียน `has_perm('process_edit', bu)` (**ใช้สิทธิ์แก้ผังกระบวนการเดิม ผู้ใช้เลือก**) —
   RPC `publish_process_cells(p_bu, p_cells, p_target)` security invoker เขียนทับทั้งก้อน + กันขั้นซ้ำข้าม Cell, anon execute ไม่ได้ — ตั้งต้น BU102 5 Cell
@@ -2642,7 +2644,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ใช้งานอยู่ (ปิด = `p.off` เครื่องคำนวณไม่จัดงาน) — ทีม Production = ทีมนอก LAB ในแผน — ชื่อในแผนที่ยังไม่มีบัญชี (ชื่อตัวอย่าง/"คนใหม่") ขึ้นป้าย "ยังไม่ลงทะเบียน" กด "ลงทะเบียน" เป็นบัญชีจริงได้หรือลบออกจากแผน
   (คนที่มีบัญชีลบไม่ได้ ใช้ปิดใช้งานแทน) — ไม่ได้เข้าระบบ/ไม่มีสิทธิ์/ยังไม่รัน 0028 = แถบแจ้งเหนือตาราง ไม่มีปุ่มเพิ่ม — `openModal()` รองรับ onSave ที่คืน Promise
   — **ทดลองใช้: ข้อมูลเก็บใน localStorage `psl-planning-tc2` ของแต่ละเบราว์เซอร์** ชื่อเจ้าหน้าที่เป็นชื่อตัวอย่าง — **งานที่ตกลงไว้แล้วแต่ยังไม่ทำ:** (1) เก็บแผนใน
-  Supabase ให้ทุกคนเห็นชุดเดียวกัน (migration ใหม่ให้แท็บกรอกข้อมูลสร้าง/ถามเลข) (2) สิทธิ์ใหม่ "แก้แผนการผลิต" ราย BU ในหน้า Admin (แท็บกรอกข้อมูล) คนอื่นดูอย่างเดียว
+  Supabase ให้ทุกคนเห็นชุดเดียวกัน (migration ใหม่ให้ Session Data Entry สร้าง/ถามเลข) (2) สิทธิ์ใหม่ "แก้แผนการผลิต" ราย BU ในหน้า Admin (Session Admin) คนอื่นดูอย่างเดียว
   (3) รายชื่อเจ้าหน้าที่ดึงจาก lab_staff ของหน้า Admin เก็บเฉพาะขั้นที่ทำได้/ความเร็ว/วันลาในส่วน Planning (4) Master Data ของแผนแยกจากผังกระบวนการ
 - **ตัวกรองวันที่ทั้งเว็บเป็น "เดือน" + "ปี" ไม่ใช่ช่วงวันที่ (2026-10-12, ผู้ใช้สั่ง "หน้าไหนที่มีให้เลือกช่วงวันที่ ให้เปลี่ยนเป็นเลือกเดือนกับปีแทน" + ภาพ "เดือน: ทั้งหมด"/"ปี: ทั้งหมด"):** หน้าที่มีช่วงวันที่มีที่เดียวคือ `BU102/lot-detail.html` (เดิม `<input type="date">` จาก/ถึง) → เปลี่ยนเป็น `.lab-date-picks` > 2 × `.lab-date-pick` (`#lp-m`/`#lp-y`, select `.dept-focus-select.psl-select` ข้อความ "เดือน: …"/"ปี: …" + ไอคอนปฏิทิน — component เดียวกับหน้า LAB/ตารางส่งมอบ) ป้าย "เดือน/ปีที่เข้าขั้นตอน", กรองด้วยเดือน/ปีของ `p.since` (วันที่เข้าขั้น; แยกกัน เลือกเดือนเดียวได้ข้ามปี), ปีมาจากข้อมูลจริง ใหม่→เก่า, มีผลทันทีไม่ต้องกด "ใช้ตัวกรอง", "ล้างตัวกรอง" รีเซ็ตด้วย — `PSL_RND` export `TH_MONTH` เพิ่ม; ลบ CSS `.rr-input`/`.rr-lp-date-row` ที่ไม่มีใครใช้แล้ว — `<input type="date">` ในฟอร์มบันทึกของ `/lab/`/`/production/` เป็นวันที่ของรายการ (ไม่ใช่ตัวกรองช่วง) จึงไม่เปลี่ยน — **ตัวกรองวันที่ที่เพิ่มต่อไปให้ใช้เดือน+ปีแบบนี้เสมอ**
 - **หน้ารายละเอียดขั้นตอน/สายพันธุ์ (`BU102/lot-detail.html`, `body.rr-lp`) เต็มจอ + gutter แคบ (2026-10-12, ผู้ใช้สั่ง "ลด Padding ลง จะได้มีพื้นที่ให้ตารางมากขึ้น"):** `body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20px 40px}` แทนค่ากลางของ `body` (max 1280px, gutter สูงสุด 48px, บน 32px) — แบบเดียวกับ `body.lab-page` — ตารางกว้างขึ้นจาก 1,182px เป็น ~1,390px ที่จอ 1440 (ตามความกว้างจอ) — padding ในเซลล์ตาราง/แผงไม่ได้แตะ
