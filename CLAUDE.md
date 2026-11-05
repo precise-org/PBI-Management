@@ -65,8 +65,12 @@
   `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → fetch `pages` ด้วย `$CODEBERG_TOKEN` → `git checkout -B pages codeberg/pages`
   แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
-- **สถานะ Supabase ที่ค้าง (2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` ยังไม่ได้รันบน Supabase จริง (token หมดอายุ) —
-  งานของ Session **Admin**: ต้องรัน 0028 ก่อน หน้าเจ้าหน้าที่ใน Planning ถึงใช้งานได้ แล้วค่อยรัน 0029 หลังยืนยันว่า Planning เพิ่ม/แก้เจ้าหน้าที่ได้จริง
+- **สถานะ Supabase (อัปเดต 2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` **รันบน Supabase จริงแล้ว** (Session Admin, ตรวจสิทธิ์แล้ว) —
+  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — ไม่มี migration ค้าง
+- **`SUPABASE_ACCESS_TOKEN` ใน environment `chadapa` (ตั้งใหม่ 2026-11-05) เป็น token แบบจำกัดสิทธิ์:** `GET /v1/projects` ตอบ 403 (ไม่มี `projects_read`) แต่
+  `POST /v1/projects/sqxmqbtcfszklbluvrhr/database/query` ใช้รัน SQL ได้ (ได้ role `postgres`) — ใช้ project ref ตรง ๆ ไม่ต้อง list project ก่อน;
+  ส่ง body ด้วย `json.dumps` (ensure_ascii) ข้อความไทยกลายเป็น `\uXXXX` ใน JSON ซึ่งเป็น ASCII ตามกฎอยู่แล้ว (ทดสอบแล้วได้ข้อความไทยถูกต้อง);
+  API คืนผลเฉพาะ statement สุดท้ายของ query
 
 ## โครงสร้าง
 
@@ -381,7 +385,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผู้ใช้จะส่งไฟล์โลโก้ / ทุกหน้ารวม Portal — "เข้าระบบได้ตั้งแต่หน้า Portal"):** **`app-header.js` (root, component กลาง)** สร้างเนื้อใน `<header class="app-header">`
   ทุกหน้า: ซ้าย = "Precise Bamboo Bioindustries" ลิงก์ไป Portal (**ชื่ออย่างเดียว ไม่มีโลโก้** — ผู้ใช้เปลี่ยนใจ 2026-10-16); ขวา = ปุ่ม `#auth-btn` "เข้าสู่ระบบ"
   (ยังไม่เข้าระบบ) หรือชิปผู้ใช้ `#app-user` (ไอคอน + ชื่อ + ตำแหน่ง + ▾) → เมนู: ชื่อ/อีเมล, "จัดการผู้ใช้" `#admin-link` (manage_users), "หน้าผู้กรอกข้อมูล"
-  `#entry-link` (lab_entry/lab_view/prod_entry, เก็บ `psl-entry-email`), "ออกจากระบบ" — ลิงก์เปิดแท็บใหม่ — **กล่องล็อกอิน `#auth-dialog` ถูกย้ายจาก markup
+  `#entry-link` (ทุกบัญชีที่ล็อกอิน ตั้งแต่ 2026-11-05 — เดิมตาม lab_entry/lab_view/prod_entry, เก็บ `psl-entry-email`), "ออกจากระบบ" — ลิงก์เปิดแท็บใหม่ — **กล่องล็อกอิน `#auth-dialog` ถูกย้ายจาก markup
   ของ BU มาสร้างใน app-header.js** (หน้าไหนมี header ก็เข้าระบบได้) — โหลดหลัง supabase-client.js และ**ก่อน** flow-engine.js; flow-engine.js
   `applyEditorState()` เรียก `window.pslHeaderSync()` (โค้ดปุ่ม/ลิงก์/กล่องล็อกอินเดิมใน flow-engine.js ลบแล้ว), หน้าที่ไม่มี flow-engine ใช้ `pslOnAuthChange`
   ที่ app-header.js ตั้งเอง + `pslAuthReady.then` — `--app-header-h` วัดใน app-header.js แล้ว (ย้ายจาก flow-engine.js) — **ชื่อ/ตำแหน่ง** อ่านจาก RPC
@@ -2742,7 +2746,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
 - **Portal ผู้กรอกข้อมูล `/entry/` ข้ามหน้าเมื่อมีสิทธิ์เดียว + การ์ดเปิดแท็บเดิม (2026-11-03, ผู้ใช้สั่ง):** `entry.js` `enter()` ถาม `lab_whoami`/`prod_whoami` — เข้าได้**หน้าเดียว**
   (LAB อย่างเดียว หรือ Production อย่างเดียว) → `location.replace` ไปหน้านั้นเลย (ไม่แสดง Portal, กดย้อนกลับไม่วนกลับ); เข้าได้**ทั้งสอง** → แสดงการ์ดให้เลือก; ไม่มีสิทธิ์เลย → ข้อความเดิม —
   **ลิงก์ "← กลับหน้า Portal ผู้กรอกข้อมูล"** (`a.app-back-link` บนสุดของ `.lab-main`, `#lab-portal-link` ใน /lab/ และ `#pd-portal-link` ใน /production/) โชว์เฉพาะบัญชีที่เข้าได้**ทั้งสองหน้า** (lab.js/production.js เรียก whoami ของอีกหน้าหลังเข้าระบบ; มีสิทธิ์หน้าเดียวไม่มีลิงก์ เพราะ Portal จะพากลับมาหน้าเดิม) — **การ์ดบน Portal ไม่เปิดแท็บใหม่แล้ว** (เอา `target=_blank` ออก; ลิงก์ในหัวหน้าเว็บหลัก `#entry-link`/`#admin-link` ยังเปิดแท็บใหม่ตามกติกาเดิม) — ทดสอบ Playwright 4 กรณี (จำลองผลของ whoami)
-- **ย้ายการจัดการเจ้าหน้าที่ไปหน้า Planning — migration `0028_plan_staff.sql` (2026-11-03, ผู้ใช้สั่ง; เขียน+ทดสอบ SQL กับ Postgres ในเครื่องแล้ว ผ่านทุกกรณี ยังไม่ได้รันบน Supabase จริง — Management API token ตอบ "Invalid access token" ต้องให้ผู้ใช้ตั้ง `SUPABASE_ACCESS_TOKEN` ใหม่ หรือรันไฟล์เองใน SQL Editor):**
+- **ย้ายการจัดการเจ้าหน้าที่ไปหน้า Planning — migration `0028_plan_staff.sql` (2026-11-03, ผู้ใช้สั่ง; **รันบน Supabase จริงแล้ว 2026-11-05** โดย Session Admin):**
   สิทธิ์ใหม่ `plan_edit` "แก้แผนการผลิต / จัดการเจ้าหน้าที่" (ราย BU, อยู่ในตารางสิทธิ์หน้า Admin — `PERM_DEFS` ใน admin.js + `admin_perm_label` + check constraint ของ `app_role_perms`), Role ตั้งต้น "ผู้จัดการแผน" = plan_edit ของ BU102,
   RPC (security definer, ตรวจ `has_perm('plan_edit', p_bu)` ผ่าน `plan_assert_editor`, revoke จาก public/anon/authenticated แล้ว grant authenticated, audit ผ่าน `admin_log` หมวด "ผู้ใช้/Role" ต่อท้าย "(จากหน้า Planning)"):
   `plan_staff_list(p_bu)` → email/name/position/teams/is_active/has_account · `plan_save_staff(p_bu, p_old_email, p_email, p_name, p_position, p_teams, p_active)` (p_old_email null = เพิ่ม, trigger สร้างบัญชีเข้าระบบเอง; แก้ได้เฉพาะแถวของ p_bu) ·
@@ -2750,8 +2754,20 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   รอให้หน้า Planning (`BU102/planning.js` ของ Session เว็บหลัก) เรียก `plan_*` ได้จริงก่อน ไม่งั้นไม่มีที่จัดการเจ้าหน้าที่
   — **ทำต่อแล้ว (2026-11-03, ผู้ใช้สั่งให้ Session เว็บหลักทำส่วนกรอกข้อมูลด้วย "ไม่อยากย้ายไปมา"):** หน้า Planning `#staff` เรียก `plan_staff_list`/`plan_save_staff`/`plan_set_staff_pin` แล้ว,
   เมนู/หน้า/modal "เจ้าหน้าที่ LAB / Production" ถูกลบออกจาก `admin/` (index.html + admin.js ไม่อ่าน `lab_staff` แล้ว) และเขียน `supabase/migrations/0029_revoke_admin_staff.sql`
-  (ถอนสิทธิ์ `admin_save_lab_staff`/`admin_set_staff_pin`/`admin_set_staff_position` ทุก signature) — **0028 และ 0029 ยังไม่ได้รันบน Supabase จริง** (token หมดอายุ) ลำดับ: รัน 0028 → ตรวจหน้า Planning
-  เพิ่ม/แก้เจ้าหน้าที่ได้ → รัน 0029 — ระหว่างยังไม่รัน 0028 หน้า Planning ขึ้น "ฐานข้อมูลยังไม่พร้อม" และไม่มีที่จัดการเจ้าหน้าที่
+  (ถอนสิทธิ์ `admin_save_lab_staff`/`admin_set_staff_pin`/`admin_set_staff_position` ทุก signature)
+  — **รันบน Supabase จริงแล้ว (2026-11-05, Session Admin):** 0028 → ตรวจ: anon เรียก `plan_*` ไม่ได้ (`has_function_privilege` + เรียกด้วย anon key ได้ 42501),
+  authenticated เรียกได้เฉพาะ `plan_staff_list`/`plan_save_staff`/`plan_set_staff_pin` (`plan_assert_editor`/`admin_perm_label` ไม่ grant ใคร), Role "ผู้จัดการแผน" (plan_edit · BU102) ถูกสร้าง
+  → ผู้ใช้ตั้ง Role ให้บัญชีตัวเองแล้วทดสอบหน้า Planning เพิ่ม/แก้เจ้าหน้าที่ผ่าน → 0029 → ตรวจ: ทั้ง 3 ฟังก์ชัน authenticated/anon = false (เหลือ postgres/service_role),
+  ฟังก์ชันยังอยู่ (ย้อนกลับได้ด้วย grant) — `admin/` ไม่มีโค้ดอ่าน/เขียน `lab_staff` หรือเรียก `admin_save_lab_staff`/`admin_set_staff_*` แล้ว —
+  สำรองก่อนรันใน scratchpad ของ Session Admin `live-0028/` (`before.json` = app_roles/app_role_perms/constraint/นิยาม admin_perm_label, `before_0029.json` = ACL เดิม)
+- **เลิกใช้สิทธิ์ `lab_view` "ดูข้อมูล LAB" (2026-11-05, ผู้ใช้สั่ง "ทุกคนที่มีบัญชีสามารถเปิดดูได้" + เลือก "บัญชีเว็บทุกคน"):**
+  **บัญชีเว็บทุกบัญชีที่ active (แถว `profiles`) เข้า `/lab/` แบบดูอย่างเดียวได้โดยไม่ต้องมี Role** — สิทธิ์เขียนยังคิดจาก `lab_entry`; เจ้าหน้าที่ชื่อ+รหัสยังตามทีมเหมือนเดิม
+  (ทีม Production อย่างเดียวยังเข้าหน้า LAB ไม่ได้) — ข้อมูลดิบ `rnd_*` อ่านสาธารณะ (anon select) อยู่แล้ว สิทธิ์นี้จึงกั้นแค่หน้า `/lab/`
+  — ฐานข้อมูล: `supabase/migrations/0030_drop_lab_view.sql` (Data Entry เขียน+รัน): `lab_whoami`/`lab_viewer_name` ตัดเงื่อนไข `lab_view`, ลบแถว `app_role_perms` perm = 'lab_view'
+  (เดิม 4 แถว BU102: Business 102 / Management / Admin / ผู้จัดการแผน), check constraint `app_role_perms_perm_check` ไม่มี `lab_view`, `admin_perm_label` ตัดบรรทัด lab_view —
+  Session Admin ตรวจซ้ำแล้ว — โค้ด: `admin/admin.js` ตัดแถว lab_view ออกจาก `PERM_DEFS` และเงื่อนไข "BU นี้ยังไม่มี LAB" (คง `PERM_LABEL.lab_view` ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก),
+  `app-header.js` (ไฟล์ใช้ร่วม — ผู้ใช้อนุญาต) `#entry-link` ขึ้นกับทุกบัญชีที่ล็อกอิน — ทดสอบ Playwright ด้วย supabase จำลอง (บัญชีมีแค่ manage_users): ตารางสิทธิ์เหลือ 6 แถว, ลิงก์ "หน้าผู้กรอกข้อมูล" แสดง
+  — **ห้ามเพิ่ม `lab_view` กลับ** (constraint จะปฏิเสธ) ถ้าต้องจำกัดการดูอีกให้ออกแบบใหม่
 - **ส่งมอบไม่เกินขวดในขั้น + Production แบ่งรับ 1 ใบเข้าหลาย Batch / ทยอยรับคนละวัน (2026-10-20, ผู้ใช้สั่ง 2 ข้อ + เลือก "รับทยอยคนละวันได้" และ "เพิ่มเข้า Batch ที่มีอยู่แล้วได้ด้วย"):**
   (1) Modal ส่งมอบ (`/lab/`): ช่องจำนวนมี `max` + บรรทัด `#dl-avail` "ส่งได้สูงสุด N ขวด (ขวดที่อยู่ใน Cx · ขั้นที่ y ตอนนี้)", พิมพ์เกินแล้วขึ้นข้อความ + ปุ่มบันทึกกดไม่ได้ (ฐานข้อมูลตรวจซ้ำใน `lab_deliver` อยู่แล้ว)
   — ข้อความ error ต้องตั้งหลัง handler ของ `bindModal()` ที่ล้าง `.adm-error` ทุกครั้งที่พิมพ์ (ใช้ `setTimeout 0`)
