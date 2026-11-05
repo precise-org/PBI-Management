@@ -213,3 +213,14 @@
 .pl-page .app-nav-item .cnt{margin-left:auto}
 .pl-main .legend{background:none; border:0; border-radius:0; padding:0; box-shadow:none}
 @media (max-width:760px){ .pl-page .app-main{width:100%; align-self:stretch;} }
+/* แถบสถานะแผนกลาง (Supabase) + หน้าก่อนโหลดแผน */
+.pl-main .pl-cloud{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--pl-ink); background:var(--pl-ok-soft); border-radius:8px; padding:6px 12px; margin-bottom:12px; line-height:1.5}
+.pl-main .pl-cloud .dot{width:7px; height:7px; border-radius:50%; background:var(--pl-ok); flex:none}
+.pl-main .pl-cloud.w{background:var(--pl-warn-soft); color:var(--pl-warn)}
+.pl-main .pl-cloud.w .dot{background:var(--pl-warn)}
+.pl-main .pl-cloud .btn{padding:3px 10px; font-size:12px}
+.pl-main .pl-gate{border:1px solid var(--pl-line); border-radius:12px; padding:28px 24px; text-align:center; color:var(--pl-ink); max-width:640px; margin:40px auto}
+.pl-main .pl-gate h2{font-size:18px; margin:0 0 8px}
+.pl-main .pl-gate p{margin:0 0 12px; line-height:1.6}
+/* ดูอย่างเดียว: ช่องที่ล็อกไม่ดูเหมือนช่องกรอก */
+:is(#pl-root,#pl-modal) :is(input,select):disabled:not([type=checkbox]){background:transparent; border-color:transparent; color:var(--pl-ink); opacity:1; cursor:default; box-shadow:none; appearance:none; -webkit-appearance:none; background-image:none}

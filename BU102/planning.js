@@ -1,12 +1,77 @@
-/* BU102 Planning (วางแผนการผลิต) — UI. Engine: planning-engine.js (window.TC). Data stays in this browser (localStorage) during the trial. */
+/* BU102 Planning (วางแผนการผลิต) — UI. Engine: planning-engine.js (window.TC). Plan data is shared via Supabase (plan_state_get / plan_state_save, migration 0031). */
 (function(){
-var KEY='psl-planning-tc2', S, R, page='plan';
+var S, R, page='plan';
 var view={open:{}, all:false, from:'', to:'', only:false, probsOpen:false, loadTab:'people', month:null, onlyShort:false};
 var ICON={edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function load(){try{var t=localStorage.getItem(KEY); if(t){var o=JSON.parse(t); if(o&&o.M&&o.batches&&o.staff){var d=TC.defaults(); Object.keys(d.M).forEach(function(k){o.M[k]=Object.assign({},d.M[k],o.M[k]||{})}); o.g=Object.assign({},d.g,o.g||{}); delete o.M['16'].days; o.staff.forEach(function(p){var a=p.stages||(p.stages=[]); if(a.indexOf('14')>=0){['15','16'].forEach(function(k){if(a.indexOf(k)<0)a.push(k)})}}); return o;}}}catch(e){} return TC.defaults();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* plan data = 1 row per BU in Supabase (plan_state, migration 0031). Read: any signed-in account. Write: plan_edit (auto-save). */
+function normalize(o){if(!(o&&o.M&&o.batches&&o.staff)) return TC.defaults(); var d=TC.defaults(); Object.keys(d.M).forEach(function(k){o.M[k]=Object.assign({},d.M[k],o.M[k]||{})}); o.g=Object.assign({},d.g,o.g||{}); delete o.M['16'].days; o.staff.forEach(function(p){var a=p.stages||(p.stages=[]); if(a.indexOf('14')>=0){['15','16'].forEach(function(k){if(a.indexOf(k)<0)a.push(k)})}}); return o;}
+var CLOUD={status:'idle', version:0, canEdit:false, savedJson:null, saving:false, timer:null, conflict:false, err:'', at:null, by:''};
+var SAVE_DELAY=2000;
+function RO(){return CLOUD.status!=='ready'||!CLOUD.canEdit;}
+function dirty(){return CLOUD.status==='ready'&&CLOUD.canEdit&&JSON.stringify(S)!==CLOUD.savedJson;}
+function save(){ if(RO()||CLOUD.conflict) return; clearTimeout(CLOUD.timer); if(!dirty()){cloudBar(); return;} CLOUD.timer=setTimeout(doSave,SAVE_DELAY); cloudBar(); }
+function doSave(){
+  clearTimeout(CLOUD.timer); CLOUD.timer=null;
+  if(RO()||CLOUD.conflict||CLOUD.saving||!dirty()) {cloudBar(); return;}
+  var json=JSON.stringify(S); CLOUD.saving=true; CLOUD.err=''; cloudBar();
+  rpc('plan_state_save',{p_bu:BU,p_data:JSON.parse(json),p_version:CLOUD.version}).then(function(r){
+    r=(r&&r[0])||{}; CLOUD.saving=false; CLOUD.version=r.version; CLOUD.savedJson=json; CLOUD.at=r.updated_at; CLOUD.by=r.updated_name||'';
+    if(dirty()) save(); else cloudBar();
+  },function(x){
+    CLOUD.saving=false;
+    if(x&&(x.code==='40001'||/plan_conflict/.test(x.message||''))) CLOUD.conflict=true; else CLOUD.err=errText(x);
+    cloudBar();
+  });
+}
+function loadCloud(quiet){
+  if(!window.sb||!signedIn()){CLOUD.status='signedout'; CLOUD.canEdit=false; render(); cloudBar(); return Promise.resolve();}
+  if(!quiet){CLOUD.status='loading'; render(); cloudBar();}
+  return rpc('plan_state_get',{p_bu:BU}).then(function(r){
+    r=(r&&r[0])||{};
+    if(quiet&&CLOUD.status==='ready'&&r.version===CLOUD.version){CLOUD.canEdit=!!r.can_edit; cloudBar(); return;}
+    clearTimeout(CLOUD.timer); CLOUD.timer=null; CLOUD.conflict=false; CLOUD.err='';
+    S=normalize(r.data?JSON.parse(JSON.stringify(r.data)):null);
+    CLOUD.version=r.version||0; CLOUD.canEdit=!!r.can_edit; CLOUD.at=r.updated_at||null; CLOUD.by=r.updated_name||'';
+    CLOUD.savedJson=JSON.stringify(S); CLOUD.status='ready';
+    if(!quiet) view.open={};
+    refresh(); cloudBar();
+  },function(x){ if(quiet) return; CLOUD.status=missingFn(x)?'missing':'error'; CLOUD.err=errText(x); render(); cloudBar(); });
+}
+function hm(t){if(!t)return ''; var d=new Date(t); return d.getDate()+' '+MON[d.getMonth()]+' '+String(d.getFullYear()).slice(2)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function cloudBar(){
+  var el=$('pl-cloud'); if(!el) return;
+  if(CLOUD.status!=='ready'){el.hidden=true; el.innerHTML=''; return;}
+  var last=CLOUD.at?'บันทึกล่าสุด '+esc(hm(CLOUD.at))+(CLOUD.by?' โดย '+esc(CLOUD.by):''):'ยังไม่เคยบันทึก (ค่าตั้งต้น)', cls='', msg;
+  if(!CLOUD.canEdit) msg='<b>ดูอย่างเดียว</b> — บัญชีนี้ไม่มีสิทธิ์แก้แผนการผลิต · '+last;
+  else if(CLOUD.conflict){cls=' w'; msg='มีผู้อื่นบันทึกแผนไปแล้วระหว่างที่คุณแก้ — การแก้ล่าสุดของคุณยังไม่ถูกบันทึก <button class="btn" type="button" id="plReload">โหลดแผนล่าสุด (ทิ้งการแก้ของฉัน)</button>';}
+  else if(CLOUD.err){cls=' w'; msg='บันทึกไม่สำเร็จ: '+esc(CLOUD.err)+' <button class="btn" type="button" id="plRetry">ลองอีกครั้ง</button>';}
+  else if(CLOUD.saving) msg='กำลังบันทึก…';
+  else if(dirty()) msg='มีการแก้ไข — จะบันทึกอัตโนมัติ';
+  else msg=CLOUD.at?'บันทึกแล้ว · '+last:'ยังไม่มีแผนในระบบ — ใช้ค่าตั้งต้น แก้แล้วจะบันทึกอัตโนมัติ';
+  el.hidden=false; el.className='pl-cloud'+cls; el.innerHTML='<span class="dot"></span><span>'+msg+'</span>';
+  var b=$('plReload'); if(b) b.addEventListener('click',function(){loadCloud();});
+  var c=$('plRetry'); if(c) c.addEventListener('click',function(){CLOUD.err=''; doSave();});
+}
+function renderGate(){
+  var st=CLOUD.status, h;
+  if(st==='signedout') h='<h2>เข้าสู่ระบบเพื่อดูแผนการผลิต</h2><p>แผนการผลิตเป็นชุดเดียวกันสำหรับทุกคน — กด "เข้าสู่ระบบ" มุมขวาบน แก้ไขได้เฉพาะบัญชีที่มีสิทธิ์ "แก้แผนการผลิต"</p>';
+  else if(st==='missing') h='<h2>ฐานข้อมูลยังไม่พร้อม</h2><p>ยังไม่ได้รัน migration 0031 (plan_state) บน Supabase</p>';
+  else if(st==='error') h='<h2>โหลดแผนการผลิตไม่สำเร็จ</h2><p>'+esc(CLOUD.err)+'</p><button class="btn" type="button" id="plRetryLoad">ลองอีกครั้ง</button>';
+  else h='<p>กำลังโหลดแผนการผลิต…</p>';
+  $('pl-root').innerHTML='<div class="pl-gate">'+h+'</div>';
+  var b=$('plRetryLoad'); if(b) b.addEventListener('click',function(){loadCloud();});
+}
+/* view-only: lock every control that edits the plan (batch "show" stays usable — local only, never saved) */
+function lockRO(){
+  if(!RO()) return;
+  document.querySelectorAll('#pl-root [data-m],#pl-root [data-g],#pl-root [data-b],#pl-root [data-p]').forEach(function(el){ if(!/\.show$/.test(el.dataset.b||'')) el.disabled=true; });
+  document.querySelectorAll('#pl-root [data-stage]').forEach(function(el){ if(/^แก้(ค่า|ทั้งหมด)$/.test(el.textContent.trim())) el.textContent='ดู'; });
+  document.querySelectorAll('#addB,#reset,#pl-root [data-del],#pl-root [data-tog],#pl-root [data-addp],#pl-root [data-pacc],#pl-root [data-pdel]').forEach(function(el){el.hidden=true;});
+}
+window.addEventListener('beforeunload',function(e){ if(dirty()||CLOUD.saving){ doSave(); e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&CLOUD.status==='ready'&&!dirty()&&!CLOUD.saving) loadCloud(true); });
 function nf(x){if(x==null||isNaN(x))return '—'; var r=Math.round(x); return Math.abs(x-r)<0.05?r.toLocaleString('en-US'):(Math.round(x*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});}
 var MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], MONF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'], WD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 function ds(d){if(d==null)return '—'; var t=new Date(d*864e5); return String(t.getUTCDate()).padStart(2,'0')+'/'+String(t.getUTCMonth()+1).padStart(2,'0')+'/'+String(t.getUTCFullYear()).slice(2);}
@@ -24,13 +89,14 @@ document.querySelectorAll('.app-nav-item').forEach(function(b){b.addEventListene
 var navBtn=$('app-hamburger-btn'), navEl=$('app-sidebar-nav');
 function closeNav(){if(navEl){navEl.classList.remove('is-open'); if(navBtn) navBtn.setAttribute('aria-expanded','false');}}
 if(navBtn&&navEl){navBtn.addEventListener('click',function(e){e.stopPropagation(); navBtn.setAttribute('aria-expanded',navEl.classList.toggle('is-open')?'true':'false');}); document.addEventListener('click',function(e){if(navEl.classList.contains('is-open')&&!navEl.contains(e.target)&&!navBtn.contains(e.target)) closeNav();});}
-function render(){ if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan(); }
+function render(){ if(CLOUD.status!=='ready'){renderGate(); return;} if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan(); lockRO(); }
 function refresh(){recalc(); render();}
 
 /* generic change handler */
 document.addEventListener('change',function(e){
   var t=e.target, v;
   if(t.closest('#pl-modal')) return;
+  if(RO()&&(t.dataset.m||t.dataset.g||t.dataset.p||(t.dataset.b&&!/\.show$/.test(t.dataset.b)))){render(); return;}
   if(t.dataset.m){var p=t.dataset.m.split('.'); v=t.value===''?null:+t.value; if(p[2]==='p'&&v!=null)v=v/100; S.M[p[0]][p[1]]=v; refresh(); return;}
   if(t.dataset.g){v=t.dataset.g==='lateSurv'?+t.value/100:t.value; S.g[t.dataset.g]=v; refresh(); return;}
   if(t.dataset.b){var q=t.dataset.b.split('.'), b=S.batches[+q[0]]; b[q[1]]=q[1]==='bottles'?Math.max(0,+t.value||0):(q[1]==='show'?t.checked:t.value); refresh(); return;}
@@ -76,6 +142,7 @@ function openModal(title,body,onSave,saveLabel){
   var ov=$('pl-modal').firstChild;
   ov.addEventListener('click',function(e){if(e.target===ov||e.target.closest('[data-x]')) closeModal();});
   $('msave').addEventListener('click',function(){var b=this, m=onSave(); if(m&&typeof m.then==='function'){b.disabled=true; $('merr').textContent=''; m.then(function(err){b.disabled=false; if(err){$('merr').textContent=err; return;} closeModal(); refresh();},function(x){b.disabled=false; $('merr').textContent=(x&&x.message)||'บันทึกไม่สำเร็จ';}); return;} if(m){$('merr').textContent=m; return;} closeModal(); refresh();});
+  if(RO()){ $('msave').hidden=true; ov.querySelectorAll('.modal-panel input,.modal-panel select,.modal-panel textarea,.modal-panel button:not([data-x])').forEach(function(el){if(el.id!=='msave') el.disabled=true;}); return; }
   var f=ov.querySelector('input,select'); if(f) f.focus();
 }
 function closeModal(){$('pl-modal').innerHTML='';}
@@ -135,7 +202,7 @@ function renderPlan(){
   vb.forEach(function(i){var b=R.batches[i]; bottles+=+S.batches[i].bottles||0; mother+=b.stages['10A'].total-b.stages['10A'].lost; bags+=b.bags; TC.STAGES.forEach(function(s){lost+=b.stages[s.k].lost}); if(b.readyFrom!=null){rf=rf==null?b.readyFrom:Math.min(rf,b.readyFrom); rt=rt==null?b.readyTo:Math.max(rt,b.readyTo);}});
   var shortN=R.days.filter(function(o){return o.short&&Object.keys(o.short).some(function(k){return o.short[k].why==='people'})}).length;
   var lateN=R.problems.filter(function(p){return p.type==='late'}).length;
-  var h='<div class="page-head"><div><h1 class="page-title">แผน Batch — Tissue Culture</h1><p class="page-sub">ใส่ Batch ด้านบน ระบบไล่ทุกขั้นไปทางขวา และจัดงานแต่ละวันลงเจ้าหน้าที่จริง</p></div><span class="pill info">ทดลองใช้ · ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</span></div>';
+  var h='<div class="page-head"><div><h1 class="page-title">แผน Batch — Tissue Culture</h1><p class="page-sub">ใส่ Batch ด้านบน ระบบไล่ทุกขั้นไปทางขวา และจัดงานแต่ละวันลงเจ้าหน้าที่จริง</p></div></div>';
   // batch list
   h+='<section class="panel"><div class="panel-head"><div><h2>รายการ Batch</h2><div class="sub">ช่องสีเขียวแก้ได้ · ติ๊ก "แสดง" เพื่อเลือก Batch ที่ดูในตาราง (ทุก Batch ยังใช้คนร่วมกันเสมอ)</div></div><button class="btn primary" type="button" id="addB">'+ICON.plus+'เพิ่ม Batch</button></div>'+
      '<div class="tw"><table class="t batch-tbl"><thead><tr><th class="c">แสดง</th><th>Batch ID</th><th>สายพันธุ์</th><th class="r">ขวดเริ่มต้น</th><th>วันเริ่ม</th><th>ผลลัพธ์</th><th>ปัญหา</th><th></th></tr></thead><tbody>'+
@@ -439,12 +506,13 @@ function renderMaster(){
   $('pl-root').innerHTML=h;
   $('toStaff').addEventListener('click',function(){go('staff')});
   document.querySelectorAll('[data-stage]').forEach(function(b){b.addEventListener('click',function(){editStage(b.dataset.stage)})});
-  $('reset').addEventListener('click',function(e){var b=e.target; if(!b.dataset.arm){b.dataset.arm='1'; b.textContent='กดอีกครั้งเพื่อยืนยัน (Batch และเจ้าหน้าที่จะกลับเป็นค่าเริ่มต้นด้วย)'; return;} S=TC.defaults(); view.open={}; refresh();});
+  $('reset').addEventListener('click',function(e){var b=e.target; if(!b.dataset.arm){b.dataset.arm='1'; b.textContent='กดอีกครั้งเพื่อยืนยัน (Batch และเจ้าหน้าที่จะกลับเป็นค่าเริ่มต้นด้วย)'; return;} S=TC.defaults(); view.open={}; refresh(); loadAccounts();});
 }
 
-S=load(); recalc();
+S=TC.defaults(); R=TC.simulate(S);
 var dl0=document.createElement('datalist'); dl0.id='splist'; dl0.innerHTML=['Yingjiangensis','Dendrocalamus asper','Dendrocalamus giganteus','Bambusa beecheyana','Dendrocalamus sinicus'].map(function(x){return '<option value="'+x+'">'}).join(''); document.body.appendChild(dl0);
-var prevAuth=window.pslOnAuthChange; window.pslOnAuthChange=function(){ if(prevAuth) prevAuth(); loadAccounts(); };
-if(window.pslAuthReady) window.pslAuthReady.then(loadAccounts); else loadAccounts();
+function boot(){ return loadCloud().then(loadAccounts); }
+var prevAuth=window.pslOnAuthChange; window.pslOnAuthChange=function(){ if(prevAuth) prevAuth(); boot(); };
+if(window.pslAuthReady) window.pslAuthReady.then(boot); else boot();
 var h0=(location.hash||'').slice(1); go(['plan','staff','load','master'].indexOf(h0)>=0?h0:'plan');
 })();
