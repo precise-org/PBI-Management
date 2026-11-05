@@ -113,7 +113,7 @@
     menu.querySelector('.app-user-menu-name').textContent = name;
     menu.querySelector('.app-user-menu-email').textContent = email;
     adminLink.hidden = !(window.pslIsAdmin && window.pslIsAdmin());
-    entryLink.hidden = !(window.pslCan && (window.pslCan('lab_entry') || window.pslCan('lab_view') || window.pslCan('prod_entry')));
+    entryLink.hidden = false;   // ทุกบัญชีที่ล็อกอินดูหน้า LAB ได้ (ไม่มีสิทธิ์ lab_view แล้ว) — สิทธิ์เขียนตรวจที่ฐานข้อมูล
     refreshHeight();
   }
   window.pslHeaderSync = sync;
