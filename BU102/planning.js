@@ -404,7 +404,7 @@ function renderStaff(){
        '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>บัญชี</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
        (list.length?list.map(function(x){var p=x.p, i=x.i, a=p.acct||{}, u=personUtil(i), sp=Object.keys(p.speed||{}).filter(function(k){return +p.speed[k]>0}), lv=(p.leave||[]).filter(function(r){return r.from});
          var sub=p.email?esc((a.position||teamText(a.teams))+' · '+p.email):'ชื่อในแผนเท่านั้น';
-         var acc=p.email?(a.active===false?'<span class="pill mute">ปิดใช้งาน</span>':'<span class="pill ok">ใช้งาน</span>')+(a.hasAccount?'<span class="muted">มีรหัสพนักงานแล้ว</span>':''):'';
+         var acc=p.email?(a.active===false?'<span class="pill mute">ปิดใช้งาน</span>':'<span class="pill ok">ใช้งาน</span>')+(a.hasAccount?'<span class="muted">มีรหัสพนักงานแล้ว</span>':'<span class="pill warn">ยังไม่มีบัญชีเข้าระบบ</span>'):'<span class="pill warn">ยังไม่ลงทะเบียน</span>';
          var act=man?'<button class="linkbtn" type="button" data-pacc="'+i+'">'+(p.email?'แก้ไขบัญชี':'ลงทะเบียน')+'</button>':'';
          return '<tr class="'+(p.off?'off':'')+'"><td><div class="pname">'+esc(p.name||'ไม่มีชื่อ')+'</div><div class="psub">'+sub+'</div></td>'+
          '<td><div class="acc">'+acc+act+'</div></td>'+
