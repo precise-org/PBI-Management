@@ -338,3 +338,8 @@
 #pl-root .g .sl2,#pl-root .g th.slh{box-shadow:var(--pl-gap) 0 0 var(--pl-grid-bg)}
 #pl-root .g tr.sub td.na{background:#F7F9FC}
 @media (max-width:800px){ #pl-root .g .sl1{box-shadow:var(--pl-gap) 0 0 var(--pl-grid-bg)} #pl-root .g .sl2{box-shadow:none} }
+/* ไม่มีกรอบรอบตาราง (ผู้ใช้สั่ง 2026-11-06): การ์ดวางบนพื้นหน้าเว็บตรงๆ ช่องคั่นเป็นสีพื้นหน้า การ์ดแรกชิดซ้าย */
+.pl-page{--pl-grid-bg:var(--pl-bg)}
+#pl-root .gridwrap{background:transparent; border:0; border-radius:0; box-shadow:none; padding:0}
+#pl-root .g .h1 th,#pl-root .g .h1 th.zone-out{padding-top:0}
+#pl-root table.g .sl0{border-left:0}
