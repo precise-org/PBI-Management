@@ -343,3 +343,20 @@
 #pl-root .gridwrap{background:transparent; border:0; border-radius:0; box-shadow:none; padding:0}
 #pl-root .g .h1 th,#pl-root .g .h1 th.zone-out{padding-top:0}
 #pl-root table.g .sl0{border-left:0}
+/* การ์ดมีเส้นขอบบางรอบตัว (ผู้ใช้ส่งภาพ 2026-11-06) — ด้านข้างใช้ inset shadow เพราะ border-left ของ .s0/.sl0 เป็นช่องคั่น, ด้านล่างใช้ border-bottom ที่แถวสุดท้าย */
+#pl-root .g .h2 th.s0,#pl-root .g .h3 th.s0,#pl-root .g tbody td.s0,#pl-root .g .h3 th.sl0,#pl-root .g tbody td.sl0{box-shadow:inset 1px 0 0 var(--pl-line)}
+#pl-root .g .h2 th.e,#pl-root .g .h3 th.e,#pl-root .g tbody td.e{box-shadow:inset -1px 0 0 var(--pl-line)}
+#pl-root .g .h2 th.s0.e,#pl-root .g .h3 th.s0.e,#pl-root .g tbody td.s0.e{box-shadow:inset 1px 0 0 var(--pl-line),inset -1px 0 0 var(--pl-line)}
+#pl-root .g .h3 th.sl2,#pl-root .g tbody td.sl2{box-shadow:inset -1px 0 0 var(--pl-line),var(--pl-gap) 0 0 var(--pl-grid-bg)}
+#pl-root .g .h2 th.slh{box-shadow:inset 1px 0 0 var(--pl-line),inset -1px 0 0 var(--pl-line),var(--pl-gap) 0 0 var(--pl-grid-bg)}
+#pl-root .g .h1 th.slh{box-shadow:var(--pl-gap) 0 0 var(--pl-grid-bg)}
+#pl-root .g tbody tr:last-child td{border-bottom:1px solid var(--pl-line)}
+#pl-root .g tbody td.empty{border:1px solid var(--pl-line); border-top:0}
+#pl-root .g .h3 th{background:#F8FAFC; border-bottom:1px solid var(--pl-line)}
+#pl-root .g .h2 th{border-bottom:1px solid var(--pl-line)}
+#pl-root .g .h1 .stt b{font-size:15px; font-weight:700}
+#pl-root .g .h1 .bth b{font-size:15px}
+#pl-root .g .sth .edit{border:0; background:rgba(255,255,255,.14); color:#fff}
+#pl-root .g .sth .edit:hover{background:rgba(255,255,255,.24)}
+#pl-root .mread span{border:0; font-size:12px; padding:5px 10px}
+@media (max-width:800px){ #pl-root .g .h3 th.sl1,#pl-root .g tbody td.sl1{box-shadow:inset -1px 0 0 var(--pl-line),var(--pl-gap) 0 0 var(--pl-grid-bg)} #pl-root .g .h3 th.sl2,#pl-root .g tbody td.sl2{box-shadow:none} }
