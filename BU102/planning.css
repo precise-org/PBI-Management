@@ -296,3 +296,45 @@
 #pl-root .sl2,#pl-root .g .h1 th.slh,#pl-root .g .h2 th.slh{box-shadow:6px 0 0 var(--pl-paper)}
 #pl-root .caret{font-size:16px; line-height:1}
 @media (max-width:800px){ #pl-root .sl1{box-shadow:6px 0 0 var(--pl-paper)} #pl-root .sl2{box-shadow:none} #pl-root .pl-mleg{margin-left:0} }
+/* ===== ตารางแผนการผลิตแบบการ์ดแยกขั้น ตามภาพผู้ใช้ (2026-11-06 รอบ 2) =====
+   พื้นหลังเทาอ่อน, แต่ละขั้น (และคอลัมน์ Batch) เป็นการ์ดขาว/หัวกรมท่า คั่นด้วยช่องเทา 8px, ไม่มีเส้นแนวตั้งในการ์ด */
+.pl-page{--pl-grid-bg:#EEF2F7; --pl-gap:8px}
+#pl-root .gridwrap{background:var(--pl-grid-bg); border-color:var(--pl-line); padding:0 var(--pl-gap) var(--pl-gap) 0; scrollbar-width:thin; scrollbar-color:#B8C4D3 transparent}
+#pl-root .gridwrap::-webkit-scrollbar{height:8px; width:8px}
+#pl-root .gridwrap::-webkit-scrollbar-thumb{background:#B8C4D3; border-radius:4px}
+#pl-root table.g th,#pl-root table.g td{border-right:0; border-bottom:0; background:var(--pl-paper)}
+#pl-root table.g .s0,#pl-root table.g .sl0{border-left:var(--pl-gap) solid var(--pl-grid-bg)}
+#pl-root .sl2,#pl-root .g .h1 th.slh,#pl-root .g .h2 th.slh{box-shadow:none}
+/* หัวการ์ด */
+#pl-root .g .h1 th,#pl-root .g .h1 th.zone-out{background:var(--pl-grid-bg); padding:var(--pl-gap) 0 0}
+#pl-root .g .h1 .sth{border-radius:10px 10px 0 0; padding:10px 12px; min-height:58px}
+#pl-root .g .h1 .stt b{font-size:14px; font-weight:600}
+#pl-root .g .h1 .bth{justify-content:flex-start; gap:8px}
+/* แถวค่า Master: ชิปเรียง 3 ช่องเท่ากัน */
+#pl-root .g .h2 th{padding:10px 12px; border-bottom:1px solid var(--pl-line-soft)}
+#pl-root .mread{display:grid; grid-template-columns:repeat(3,minmax(max-content,1fr)); gap:6px; min-width:300px; max-width:none}
+#pl-root .mread span{text-align:center; white-space:nowrap; padding:4px 10px; font-size:11.5px}
+/* หัวคอลัมน์ */
+#pl-root .g .h3 th{background:var(--pl-paper); padding:9px 12px; font-size:11.5px; font-weight:500; color:var(--pl-ink-soft); border-bottom:1px solid var(--pl-line-soft)}
+#pl-root .g td.r,#pl-root .g th.r{text-align:left}
+/* แถว Batch */
+#pl-root .g tbody td{padding:10px 12px}
+#pl-root .g tr.sum td{background:var(--pl-row-bg); font-weight:600; color:var(--pl-ink)}
+#pl-root .g tr.sum td small.dd{font-weight:400; color:var(--pl-ink-soft); margin-top:2px}
+#pl-root .g tr.sum td.sl2{font-weight:500}
+#pl-root .g tr.sub td{border-top:1px solid var(--pl-line-soft)}
+#pl-root .g tr.sub td.na{background:var(--pl-heat0)}
+/* มุมล่างโค้งของการ์ดในแถวสุดท้าย */
+#pl-root .g tbody tr:last-child td.s0,#pl-root .g tbody tr:last-child td.sl0{border-bottom-left-radius:10px}
+#pl-root .g tbody tr:last-child td.e,#pl-root .g tbody tr:last-child td.sl2{border-bottom-right-radius:10px}
+#pl-root .g tbody td.empty{border-radius:0 0 10px 10px}
+@media (max-width:800px){ #pl-root .sl1{box-shadow:none} }
+/* คอลัมน์ Batch ค้างซ้าย: ความกว้างจริงต้องตรงกับค่า left (ขอบเทา 8px + padding อยู่ในความกว้าง) */
+#pl-root .g .sl{box-sizing:border-box}
+#pl-root .g .sl0{left:0; width:42px; min-width:42px; max-width:42px; padding-left:4px; padding-right:4px; text-align:center}
+#pl-root .g .sl1{left:42px; width:92px; min-width:92px; max-width:92px}
+#pl-root .g .sl2{left:134px; width:140px; min-width:140px; max-width:140px}
+#pl-root .g th.slh{width:274px!important; min-width:274px; max-width:274px; text-align:left}
+#pl-root .g .sl2,#pl-root .g th.slh{box-shadow:var(--pl-gap) 0 0 var(--pl-grid-bg)}
+#pl-root .g tr.sub td.na{background:#F7F9FC}
+@media (max-width:800px){ #pl-root .g .sl1{box-shadow:var(--pl-gap) 0 0 var(--pl-grid-bg)} #pl-root .g .sl2{box-shadow:none} }

@@ -271,7 +271,7 @@ function gridHead(st){
   st.forEach(function(s){var c=colsOf(s.k);
     h1+='<th class="s0 '+(s.zone==='out'?'zone-out':'')+'" colspan="'+c.length+'" data-k="'+s.k+'"><div class="sth"><span class="stno">'+s.k+'</span><span class="stt"><b>'+esc(s.name)+'</b><small>ขั้นที่ '+s.k+' · '+(s.zone==='out'?'นอก LAB':'ห้อง LAB')+'</small></span><button class="edit" type="button" data-stage="'+s.k+'" aria-label="แก้ค่า Master ขั้นที่ '+s.k+'" title="แก้ค่า Master">'+ICON.edit+'</button></div></th>';
     h2+='<th class="s0" colspan="'+c.length+'"><button class="mread" type="button" data-stage="'+s.k+'" aria-label="แก้ค่า Master ขั้นที่ '+s.k+'">'+mRead(s.k).map(function(x){return typeof x==='string'?'<span>'+esc(x)+'</span>':'<span class="w">'+esc(x.t)+'</span>'}).join('')+'</button></th>';
-    c.forEach(function(x,j){h3+='<th class="'+(j===0?'s0 ':'')+(x==='q'||x==='people'?'r':'')+'"'+(x==='exp'?' title="หมดอายุ = วันย้ายเข้าขั้นก่อนหน้า + Max"':x==='people'?' title="คน = ชื่อเจ้าหน้าที่ที่ระบบจัดให้"':'')+'>'+(x==='q'?'จำนวน ('+s.unit+')':x==='ready'?'ส่งมอบ (+'+(S.M['16'].days||0)+' วัน)':CL[x])+'</th>'});
+    c.forEach(function(x,j){h3+='<th class="'+(j===0?'s0 ':'')+(j===c.length-1?'e ':'')+(x==='q'||x==='people'?'r':'')+'"'+(x==='exp'?' title="หมดอายุ = วันย้ายเข้าขั้นก่อนหน้า + Max"':x==='people'?' title="คน = ชื่อเจ้าหน้าที่ที่ระบบจัดให้"':'')+'>'+(x==='q'?'จำนวน ('+s.unit+')':x==='ready'?'ส่งมอบ (+'+(S.M['16'].days||0)+' วัน)':CL[x])+'</th>'});
   });
   return '<thead>'+h1+'</tr>'+h2+'</tr>'+h3+'</tr></thead>';
 }
@@ -284,8 +284,8 @@ function gridBody(st,vb){
     h+='<tr class="sum"><td class="sl sl0 c"><button class="caret" type="button" data-caret="'+i+'" aria-expanded="'+open+'" aria-label="แถวรายวันของ '+esc(b.id)+'">'+(open?'⌄':'›')+'</button></td><td class="sl sl1">'+esc(b.id)+'</td><td class="sl sl2" title="'+esc(b.sp)+'">'+esc(b.sp)+'</td>';
     st.forEach(function(s){
       var x=o.stages[s.k], dim=rangeOn()&&!inRange(x.start,x.end)?' dim':'';
-      colsOf(s.k).forEach(function(c,j){
-        var cls=(j===0?'s0 ':'')+dim, v='', tt='';
+      var cc=colsOf(s.k); cc.forEach(function(c,j){
+        var cls=(j===0?'s0 ':'')+(j===cc.length-1?'e ':'')+dim, v='', tt='';
         if(c==='q'){v=x.rows.length?nf(x.total):'—'; if(x.lost>0.5)v+='<span class="lost" title="คาดว่าเสียจากย้ายไม่ทัน">เสีย '+nf(Math.round(x.lost))+'</span>'; else if(x.lateQ) v+='<span class="flag" title="ย้ายไม่ทัน '+nf(x.lateQ)+'">!</span>'; cls+=' r';}
         else if(c==='exp') v=dt(x.exp);
         else if(c==='move'){v=x.rows.length?dr(x.start,x.end)+'<small class="dd">'+x.rows.length+' วัน</small>':'—'; if(x.lateQ){cls+=' '+lateCls(s); tt='ย้ายไม่ทัน '+nf(x.lateQ)+' (ช้าสุด '+x.lateD+' วัน)';}}
@@ -301,8 +301,8 @@ function gridBody(st,vb){
       h+='<tr class="sub"><td class="sl sl0"></td><td class="sl sl1">แถว '+(r+1)+'</td><td class="sl sl2"></td>';
       st.forEach(function(s){
         var x=o.stages[s.k], row=x.rows[r], dim=row&&rangeOn()&&!inRange(row.d,row.d)?' dim':'';
-        colsOf(s.k).forEach(function(c,j){
-          var cls=(j===0?'s0 ':'')+dim, v='', tt='';
+        var cc=colsOf(s.k); cc.forEach(function(c,j){
+          var cls=(j===0?'s0 ':'')+(j===cc.length-1?'e ':'')+dim, v='', tt='';
           if(!row){h+='<td class="'+cls+' na"></td>';return;}
           if(c==='q'){v=nf(row.q); if(row.lost>0.5) v+='<span class="lost">เสีย '+nf(Math.round(row.lost))+'</span>'; cls+=' r';}
           else if(c==='exp') v=dt(row.exp);
