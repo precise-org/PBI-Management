@@ -224,3 +224,75 @@
 .pl-main .pl-gate p{margin:0 0 12px; line-height:1.6}
 /* ดูอย่างเดียว: ช่องที่ล็อกไม่ดูเหมือนช่องกรอก */
 :is(#pl-root,#pl-modal) :is(input,select):disabled:not([type=checkbox]){background:transparent; border-color:transparent; color:var(--pl-ink); opacity:1; cursor:default; box-shadow:none; appearance:none; -webkit-appearance:none; background-image:none}
+/* ===== หน้าแผน Batch ตามภาพผู้ใช้ (2026-11-06) — scope #pl-root ให้ชนะกฎ :is(.pl-main,#pl-modal) เดิม ===== */
+.pl-page{--pl-navy:#1E3A5F; --pl-chip-bg:#EAF1FB; --pl-chip-line:#BFD3F2; --pl-chip-ink:#1E4E8C; --pl-row-bg:#EEF3F9}
+#pl-root .pl-crumb{display:flex; align-items:center; gap:6px; font-size:11.5px; letter-spacing:.06em; color:var(--pl-ink-soft); margin:2px 0 6px}
+#pl-root .pl-crumb svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8}
+#pl-root .pl-crumb .sep{opacity:.6}
+#pl-root .pl-plan-head{align-items:flex-start}
+#pl-root .pl-plan-head .page-title{font-weight:700}
+#pl-root .pl-headnote{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--pl-ink-soft); padding-top:6px}
+#pl-root .pl-headnote svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2}
+#pl-root .pl-count{font-family:var(--pl-font-b); font-size:11.5px; font-weight:600; margin-left:6px; vertical-align:2px}
+#pl-root .btn.primary.dark{background:var(--pl-navy); border-color:var(--pl-navy); padding:9px 16px}
+#pl-root .batch-tbl .inp.in{background:var(--pl-paper); border-color:var(--pl-line); color:var(--pl-ink); font-weight:500}
+#pl-root .batch-tbl .inp.in:focus{outline-color:var(--pl-accent); border-color:var(--pl-accent)}
+#pl-root .batch-tbl td.res{color:var(--pl-ink)}
+#pl-root .batch-tbl td.res .r1 b{font-weight:700}
+#pl-root .batch-tbl td.res .r2{font-size:11.5px; color:var(--pl-ink-soft); margin-top:2px}
+#pl-root .card{padding:16px 18px}
+#pl-root .card .v{font-size:28px; font-weight:700; margin-top:6px}
+#pl-root .card .s{margin-top:6px}
+/* ปัญหาที่จะเกิด */
+#pl-root .probs{padding:14px 16px}
+#pl-root .probs-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+#pl-root .pico{display:inline-grid; place-items:center}
+#pl-root .pico svg{width:20px; height:20px; stroke:var(--pl-bad); fill:none; stroke-width:2}
+#pl-root .pico.ok svg{stroke:var(--pl-ok)}
+#pl-root .probs .ttl{font-family:var(--pl-font-h); font-weight:600; font-size:16px}
+#pl-root .probs .chev{margin-left:auto; border:0; background:none; cursor:pointer; color:var(--pl-accent); font-weight:600; font-size:13px; padding:4px 0}
+#pl-root .probs ul.plist{list-style:none; margin:12px 0 0; padding:0; border:0; display:flex; flex-direction:column; gap:6px}
+#pl-root .prow{display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap; border-radius:8px; padding:9px 14px; margin:0; background:var(--pl-bad-soft); font-size:13px; color:var(--pl-ink); line-height:1.5}
+#pl-root .prow.warn{background:var(--pl-warn-soft)}
+#pl-root .prow .ptag{font-size:12px; font-weight:600; color:var(--pl-bad); white-space:nowrap}
+#pl-root .prow.warn .ptag,#pl-root .prow.warn .pgo{color:var(--pl-warn)}
+#pl-root .prow .ptx{flex:1 1 280px; min-width:0}
+#pl-root .prow .pgo{margin-left:auto; border:0; background:none; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--pl-bad); white-space:nowrap; padding:0}
+#pl-root .prow .pgo:hover{text-decoration:underline}
+/* หัวตารางแผน + แถบเครื่องมือ */
+#pl-root .pl-sechead{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 16px; margin:24px 0 12px}
+#pl-root .pl-sechead h2{font-family:var(--pl-font-h); font-weight:600; font-size:18px; margin:0}
+#pl-root .pl-sechead .sub{font-size:12.5px; color:var(--pl-ink-soft); margin-top:2px}
+#pl-root .seg.dark{padding:3px}
+#pl-root .seg.dark button{padding:7px 18px; font-size:13px}
+#pl-root .seg.dark button.on{background:var(--pl-navy)}
+#pl-root .pl-mleg{margin-left:auto; font-size:12px; color:var(--pl-ink-soft)}
+#pl-root .sw.ms{background:var(--pl-chip-bg); border-color:var(--pl-chip-line); margin:0}
+#pl-root .sw.late{background:var(--pl-bad-soft); border-color:#F1B5AE}
+#pl-root .sw.latew{background:var(--pl-warn-soft); border-color:#F3CF96}
+/* ตารางแผน: หัวขั้นเป็นการ์ด แต่ละขั้นคั่นด้วยช่องว่าง */
+#pl-root table.g th,#pl-root table.g td{border-right:1px solid var(--pl-line-soft); border-bottom:1px solid var(--pl-line-soft)}
+#pl-root table.g .s0{border-left:6px solid var(--pl-paper)}
+#pl-root .g .h1 th,#pl-root .g .h1 th.zone-out{background:var(--pl-paper); padding:8px 0 0; border-right:0; border-bottom:0}
+#pl-root .g .h1 .sth{background:var(--pl-navy); color:#fff; border-radius:10px 10px 0 0; padding:9px 10px; min-height:54px; display:flex; align-items:center; gap:9px}
+#pl-root .g .h1 th.zone-out .sth{background:var(--pl-out-head)}
+#pl-root .g .h1 .stno{color:var(--pl-navy)}
+#pl-root .g .h1 .bth{justify-content:space-between; padding:9px 14px; font-family:var(--pl-font-h)}
+#pl-root .g .h1 .bth b{font-weight:600; font-size:14px}
+#pl-root .g .h1 .bth svg{width:15px; height:15px; stroke:#fff; fill:none; stroke-width:1.8; opacity:.85}
+#pl-root .g .h1 .edit{float:none; margin-left:10px; width:28px; height:28px; display:grid; place-items:center; padding:0; border-radius:7px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.1)}
+#pl-root .g .h1 .edit svg{width:14px; height:14px; stroke:#fff; fill:none; stroke-width:2}
+#pl-root .g .h1 th.flash .sth{box-shadow:inset 0 0 0 3px #F59E0B}
+#pl-root .g .h2 th{background:var(--pl-paper); padding:9px 10px; vertical-align:middle}
+#pl-root .mread{gap:5px; min-width:290px; max-width:460px}
+#pl-root .mread span{border:1px solid transparent; background:var(--pl-chip-bg); color:var(--pl-chip-ink); border-radius:6px; padding:3px 9px; font-size:11.5px; font-weight:500}
+#pl-root .mread:hover span{border-color:var(--pl-chip-line)}
+#pl-root .mread span.w{border-color:transparent; background:var(--pl-warn-soft); color:var(--pl-warn); font-weight:600}
+#pl-root .mlab b{display:block; font-size:13px; color:var(--pl-ink); font-weight:700}
+#pl-root .mlab small{display:block; font-size:11px; color:var(--pl-ink-soft); font-weight:400; white-space:normal; margin-top:2px}
+#pl-root .g .h3 th{background:var(--pl-paper); color:var(--pl-ink-soft); font-weight:500; font-size:11.5px; border-bottom:1px solid var(--pl-line)}
+#pl-root .g tr.sum td{background:var(--pl-row-bg); font-weight:500; border-top:0}
+#pl-root .g tr.sum td.sl1{font-weight:700}
+#pl-root .sl2,#pl-root .g .h1 th.slh,#pl-root .g .h2 th.slh{box-shadow:6px 0 0 var(--pl-paper)}
+#pl-root .caret{font-size:16px; line-height:1}
+@media (max-width:800px){ #pl-root .sl1{box-shadow:6px 0 0 var(--pl-paper)} #pl-root .sl2{box-shadow:none} #pl-root .pl-mleg{margin-left:0} }
