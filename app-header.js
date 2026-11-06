@@ -4,7 +4,7 @@
 
    Load AFTER supabase-client.js and BEFORE flow-engine.js (BU pages): this file owns the login dialog,
    the "เข้าสู่ระบบ" button (#auth-btn — flow-engine.js still .click()s it to ask for a login) and the user
-   menu (จัดการผู้ใช้ / หน้าผู้กรอกข้อมูล / ออกจากระบบ). flow-engine.js's applyEditorState() calls
+   menu (จัดการผู้ใช้ / ข้อมูล LAB / Production / ออกจากระบบ). flow-engine.js's applyEditorState() calls
    window.pslHeaderSync() on every auth change; pages without flow-engine.js use the pslOnAuthChange hook
    set here. Name/position come from the my_profile() RPC (display_name, position, roles) — until that
    RPC exists the header falls back to profiles.display_name (own row) / the e-mail. */
@@ -46,7 +46,7 @@
       '<div class="app-user-menu" id="app-user-menu" role="menu" hidden>' +
         '<div class="app-user-menu-head"><b class="app-user-menu-name"></b><span class="app-user-menu-email"></span></div>' +
         '<a role="menuitem" id="admin-link" href="' + esc(rootUrl('admin/')) + '" target="_blank" rel="noopener" hidden>จัดการผู้ใช้' + ICON.ext + '</a>' +
-        '<a role="menuitem" id="entry-link" href="' + esc(rootUrl('entry/')) + '" target="_blank" rel="noopener" hidden>หน้าผู้กรอกข้อมูล' + ICON.ext + '</a>' +
+        '<a role="menuitem" id="entry-link" href="' + esc(rootUrl('entry/')) + '" target="_blank" rel="noopener" hidden>ข้อมูล LAB / Production' + ICON.ext + '</a>' +
         '<button type="button" role="menuitem" data-act="logout">ออกจากระบบ</button>' +
       '</div>' +
     '</div>';
@@ -80,6 +80,21 @@
     });
   });
 
+  // ---------- entry link: show only if the database says this account can open /lab/ or /production/ ----------
+  // (lab_whoami / prod_whoami read the session; any one succeeding = reachable. Result cached per account.)
+  var entryOk = null, entryFor = null;
+  function checkEntry(email){
+    if (!window.sb || entryFor === email) return;
+    entryFor = email; entryOk = null;
+    function can(name){ return Promise.resolve(window.sb.rpc(name, {p_bu: 'BU102'})).then(function(r){ return !!(r && !r.error && r.data); }, function(){ return false; }); }
+    Promise.all([can('lab_whoami'), can('prod_whoami')]).then(function(res){
+      if (entryFor !== email) return;
+      entryOk = res[0] || res[1];
+      entryLink.hidden = !entryOk;
+      refreshHeight();
+    });
+  }
+
   // ---------- profile (name + position) ----------
   var profile = null, profileFor = null;
   function loadProfile(email){
@@ -103,8 +118,9 @@
     var email = signedIn && window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() || '') : '';
     loginBtn.hidden = signedIn;
     userBox.hidden = !signedIn;
-    if (!signedIn) { closeMenu(); profile = null; profileFor = null; refreshHeight(); return; }
+    if (!signedIn) { closeMenu(); profile = null; profileFor = null; entryOk = null; entryFor = null; entryLink.hidden = true; refreshHeight(); return; }
     loadProfile(email);
+    checkEntry(email);
     var p = profile || {};
     var name = (p.display_name && String(p.display_name).trim()) || email.split('@')[0];
     var pos = (p.position && String(p.position).trim()) || (p.roles && String(p.roles).trim()) || email;
@@ -113,7 +129,7 @@
     menu.querySelector('.app-user-menu-name').textContent = name;
     menu.querySelector('.app-user-menu-email').textContent = email;
     adminLink.hidden = !(window.pslIsAdmin && window.pslIsAdmin());
-    entryLink.hidden = false;   // ทุกบัญชีที่ล็อกอินดูหน้า LAB ได้ (ไม่มีสิทธิ์ lab_view แล้ว) — สิทธิ์เขียนตรวจที่ฐานข้อมูล
+    entryLink.hidden = entryOk !== true;   // ซ่อนไว้จนกว่าฐานข้อมูลยืนยันว่าเข้าหน้า LAB/Production ได้ (checkEntry)
     refreshHeight();
   }
   window.pslHeaderSync = sync;
