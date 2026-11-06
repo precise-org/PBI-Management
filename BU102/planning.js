@@ -50,6 +50,7 @@ function cloudBar(){
   else if(CLOUD.saving) msg='กำลังบันทึก…';
   else if(dirty()) msg='มีการแก้ไข — จะบันทึกอัตโนมัติ';
   else msg=CLOUD.at?'บันทึกแล้ว · '+last:'ยังไม่มีแผนในระบบ — ใช้ค่าตั้งต้น แก้แล้วจะบันทึกอัตโนมัติ';
+  if(!cls){el.hidden=true; el.innerHTML=''; return;} /* แถบสถานะปกติ (บันทึกล่าสุด/กำลังบันทึก/ดูอย่างเดียว) ไม่แสดง — ผู้ใช้สั่ง 2026-11-06; เหลือเฉพาะชนกัน/บันทึกไม่สำเร็จ */
   el.hidden=false; el.className='pl-cloud'+cls; el.innerHTML='<span class="dot"></span><span>'+msg+'</span>';
   var b=$('plReload'); if(b) b.addEventListener('click',function(){loadCloud();});
   var c=$('plRetry'); if(c) c.addEventListener('click',function(){CLOUD.err=''; doSave();});

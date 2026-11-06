@@ -3,7 +3,7 @@
 .pl-page{
   --pl-bg:#F4F6FA; --pl-paper:#FFFFFF; --pl-ink:#16243A; --pl-ink-soft:#5B6B80; --pl-line:#DCE3EC; --pl-line-soft:#EEF2F7;
   --pl-brand:#1B4F8A; --pl-accent:#2563EB; --pl-accent-soft:#EAF1FE; --pl-brand-text:#1A9AD6;
-  --pl-in-bg:#F3FAF5; --pl-in-line:#A9D8B8; --pl-in-ink:#14532D; --pl-in-focus:#16A34A;
+  --pl-in-bg:#FFFFFF; --pl-in-line:#DCE3EC; --pl-in-ink:#16243A; --pl-in-focus:#2563EB; /* ช่องกรอกมาตรฐานเดียวกันทุกช่อง: ขาว ขอบเทา (เลิกใช้สีเขียว 2026-11-06) */
   --pl-sum-bg:#F5F8FC; --pl-out-head:#2F6B57;
   --pl-bad:#B42318; --pl-bad-soft:#FDECEA; --pl-warn:#B45309; --pl-warn-soft:#FEF3E2; --pl-ok:#15803D; --pl-ok-soft:#E7F6EC;
   --pl-heat0:#F1F4F8; --pl-heat1:#DCE8FD; --pl-heat2:#A9C6FA; --pl-heat3:#5B8EF0; --pl-heat3-ink:#FFFFFF; --pl-leave:#E9E3D6; --pl-off:#F7F7F7;
@@ -30,9 +30,9 @@
 :is(.pl-main,#pl-modal) .iconbtn.danger:hover{background:var(--pl-bad-soft); color:var(--pl-bad)}
 :is(.pl-main,#pl-modal) .iconbtn.arm{background:var(--pl-bad); color:#fff; width:auto; padding:0 8px; font-size:12px; font-weight:600}
 :is(.pl-main,#pl-modal) .iconbtn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2}
-:is(.pl-main,#pl-modal) .inp{border:1px solid var(--pl-line); background:var(--pl-paper); border-radius:8px; padding:7px 9px; font-size:13.5px; min-width:0; width:100%}
+:is(.pl-main,#pl-modal) .inp{border:1px solid var(--pl-line); background:var(--pl-paper); color:var(--pl-ink); border-radius:8px; padding:7px 9px; font-size:13.5px; min-width:0; width:100%}
 :is(.pl-main,#pl-modal) .inp:focus{outline:2px solid var(--pl-accent); outline-offset:-1px; border-color:var(--pl-accent)}
-:is(.pl-main,#pl-modal) .inp.in{border-color:var(--pl-in-line); background:var(--pl-in-bg); color:var(--pl-in-ink); font-weight:600}
+:is(.pl-main,#pl-modal) .inp.in{border-color:var(--pl-in-line); background:var(--pl-in-bg); color:var(--pl-in-ink); font-weight:500}
 :is(.pl-main,#pl-modal) .inp.in:focus{outline-color:var(--pl-in-focus)}
 :is(.pl-main,#pl-modal) .inp::placeholder{color:var(--pl-ink-soft); font-weight:400; opacity:.7}
 :is(.pl-main,#pl-modal) .inp.num{text-align:right; font-variant-numeric:tabular-nums}
