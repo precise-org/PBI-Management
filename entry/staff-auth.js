@@ -3,6 +3,9 @@
      บัญชีผู้ใช้อื่น (Admin/ผู้จัดการที่มีสิทธิ์ LAB) เข้าได้ทาง "เข้าด้วยบัญชีผู้ใช้" (อีเมล + รหัสผ่าน)
    - session ของหน้ากรอกข้อมูลแยกจากหน้าเว็บหลัก (storageKey ของตัวเอง) — เปิด LAB/Production จาก Portal ในแท็บใหม่ไม่ต้องเข้าใหม่
    - อยู่ในระบบค้างไว้จนกว่าจะกด "ออกจากระบบ" เอง (ผู้ใช้สั่ง 2026-10-20 — เลิกออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน)
+   - เข้าระบบเว็บหลักไว้แล้ว (บัญชีผู้ใช้เว็บ) → ใช้ session นั้นต่อเลย ไม่ต้องเข้าซ้ำ (ผู้ใช้สั่ง 2026-11-06):
+     ready() เช็ค session ของหน้ากรอกข้อมูลก่อน ไม่มีค่อยใช้ client ของเว็บหลัก (window.sb) ตรงๆ — ไม่คัดลอก token ข้าม client
+     (refresh token ใช้ร่วมสองที่แล้ว Supabase อาจตัด session ทิ้ง) — ออกจากระบบในโหมดนี้ = ออกจากเว็บหลักในเบราว์เซอร์นี้ด้วย
    ต้องโหลดหลัง supabase-client.js (ใช้ URL/anon key จาก window.sb) และก่อนสคริปต์ของหน้า
    ตัวตนฝั่งฐานข้อมูลมาจาก session เท่านั้น (migration 0020/0021) — RPC lab_whoami / prod_whoami บอกว่าเป็นใคร มีสิทธิ์อะไร */
 (function(){
@@ -11,33 +14,52 @@
   var client = window.supabase.createClient(base.supabaseUrl, base.supabaseKey, {
     auth: {storageKey: 'psl-staff-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}
   });
+  var cur = client;   // client ที่ใช้อยู่: client (session ของหน้ากรอกข้อมูล) หรือ base (session ของเว็บหลัก)
   var session = null;
   var outFns = [];
   var nextReason = null;
+  // ตัวแทน client ให้สคริปต์ของหน้า (lab.js/production.js/entry.js/media.js เก็บอ้างอิงไว้ตอนโหลด) — ส่งต่อไปยัง client ที่ใช้อยู่
+  var proxy = {
+    rpc: function(){ return cur.rpc.apply(cur, arguments); },
+    from: function(){ return cur.from.apply(cur, arguments); }
+  };
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
 
   function signOut(reason){
     nextReason = reason || 'manual';
-    return client.auth.signOut({scope: 'local'}).catch(function(){}).then(function(){ session = null; });
+    var c = cur;
+    return c.auth.signOut({scope: 'local'}).catch(function(){}).then(function(){ session = null; cur = client; });
   }
 
-  client.auth.onAuthStateChange(function(event, s){
-    session = s;
-    if (event === 'SIGNED_OUT') {
-      var reason = nextReason || 'other'; nextReason = null;
-      outFns.forEach(function(fn){ fn(reason); });
-    }
-  });
+  function watch(c){
+    c.auth.onAuthStateChange(function(event, s){
+      if (c !== cur) return;
+      session = s;
+      if (event === 'SIGNED_OUT') {
+        var reason = nextReason || 'other'; nextReason = null;
+        cur = client;
+        outFns.forEach(function(fn){ fn(reason); });
+      }
+    });
+  }
+  watch(client);
+  if (base.auth && base !== client) watch(base);
 
   // เวลาใช้งานล่าสุดของระบบออกอัตโนมัติเดิม — ไม่ใช้แล้ว
   try { localStorage.removeItem('psl-staff-last'); } catch (e) {}
 
+  function sessionOf(c){
+    return c.auth.getSession().then(function(r){ return (r && r.data && r.data.session) || null; }, function(){ return null; });
+  }
   function ready(){
-    return client.auth.getSession().then(function(r){
-      session = (r && r.data && r.data.session) || null;
-      return session;
-    }, function(){ return null; });
+    return sessionOf(client).then(function(s){
+      if (s) { cur = client; session = s; return s; }
+      return sessionOf(base).then(function(w){
+        cur = w ? base : client; session = w;
+        return w;
+      });
+    });
   }
 
   function errText(e){
@@ -51,6 +73,7 @@
   function signIn(email, secret){
     return client.auth.signInWithPassword({email: email, password: secret}).then(function(r){
       if (r.error) throw r.error;
+      cur = client;
       session = r.data.session;
       return session;
     });
@@ -154,8 +177,9 @@
   }
 
   window.pslStaff = {
-    client: client,
+    client: proxy,
     ready: ready,
+    usingWebSession: function(){ return cur === base; },
     mountGate: mountGate,
     signOut: signOut,
     onSignedOut: function(fn){ outFns.push(fn); },
