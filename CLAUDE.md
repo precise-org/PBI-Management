@@ -66,7 +66,7 @@
   แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
 - **สถานะ Supabase (อัปเดต 2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` **รันบน Supabase จริงแล้ว** (Session Admin, ตรวจสิทธิ์แล้ว) —
-  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — ไม่มี migration ค้าง — **เลขถัดไปคือ 0032**
+  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — ไม่มี migration ค้าง — **เลขถัดไปคือ 0034**
 - **`SUPABASE_ACCESS_TOKEN` ใน environment `chadapa` (ตั้งใหม่ 2026-11-05) เป็น token แบบจำกัดสิทธิ์:** `GET /v1/projects` ตอบ 403 (ไม่มี `projects_read`) แต่
   `POST /v1/projects/sqxmqbtcfszklbluvrhr/database/query` ใช้รัน SQL ได้ (ได้ role `postgres`) — ใช้ project ref ตรง ๆ ไม่ต้อง list project ก่อน;
   ส่ง body ด้วย `json.dumps` (ensure_ascii) ข้อความไทยกลายเป็น `\uXXXX` ใน JSON ซึ่งเป็น ASCII ตามกฎอยู่แล้ว (ทดสอบแล้วได้ข้อความไทยถูกต้อง);
@@ -385,7 +385,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ผู้ใช้จะส่งไฟล์โลโก้ / ทุกหน้ารวม Portal — "เข้าระบบได้ตั้งแต่หน้า Portal"):** **`app-header.js` (root, component กลาง)** สร้างเนื้อใน `<header class="app-header">`
   ทุกหน้า: ซ้าย = "Precise Bamboo Bioindustries" ลิงก์ไป Portal (**ชื่ออย่างเดียว ไม่มีโลโก้** — ผู้ใช้เปลี่ยนใจ 2026-10-16); ขวา = ปุ่ม `#auth-btn` "เข้าสู่ระบบ"
   (ยังไม่เข้าระบบ) หรือชิปผู้ใช้ `#app-user` (ไอคอน + ชื่อ + ตำแหน่ง + ▾) → เมนู: ชื่อ/อีเมล, "จัดการผู้ใช้" `#admin-link` (manage_users), "หน้าผู้กรอกข้อมูล"
-  `#entry-link` (ทุกบัญชีที่ล็อกอิน ตั้งแต่ 2026-11-05 — เดิมตาม lab_entry/lab_view/prod_entry, เก็บ `psl-entry-email`), "ออกจากระบบ" — ลิงก์เปิดแท็บใหม่ — **กล่องล็อกอิน `#auth-dialog` ถูกย้ายจาก markup
+  `#entry-link` "ข้อมูล LAB / Production" (โชว์เมื่อ `lab_whoami` หรือ `prod_whoami` ของบัญชีนั้นตอบสำเร็จ — ดูหัวข้อ "เข้าหน้ากรอกข้อมูลด้วยบัญชีเว็บ"; เดิมตาม lab_entry/lab_view/prod_entry แล้วทุกบัญชีที่ล็อกอิน, เก็บ `psl-entry-email`), "ออกจากระบบ" — ลิงก์เปิดแท็บใหม่ — **กล่องล็อกอิน `#auth-dialog` ถูกย้ายจาก markup
   ของ BU มาสร้างใน app-header.js** (หน้าไหนมี header ก็เข้าระบบได้) — โหลดหลัง supabase-client.js และ**ก่อน** flow-engine.js; flow-engine.js
   `applyEditorState()` เรียก `window.pslHeaderSync()` (โค้ดปุ่ม/ลิงก์/กล่องล็อกอินเดิมใน flow-engine.js ลบแล้ว), หน้าที่ไม่มี flow-engine ใช้ `pslOnAuthChange`
   ที่ app-header.js ตั้งเอง + `pslAuthReady.then` — `--app-header-h` วัดใน app-header.js แล้ว (ย้ายจาก flow-engine.js) — **ชื่อ/ตำแหน่ง** อ่านจาก RPC
@@ -2730,7 +2730,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   รายการที่ใช้พร้อมลิงก์ Lot, ปริมาณสารที่ต้องชั่งตามปริมาตรที่เตรียม, ปุ่มแก้ไข/ลบ) — Modal `#lab-prep-modal` แนะนำจำนวนขวด = ลิตร × 1000 ÷ มล./ขวด (จนกว่าจะพิมพ์เอง), ตัวเลือก
   "+ สร้างสูตรใหม่…" เปิด `#lab-med-modal` ซ้อน แล้วเลือกสูตรใหม่ให้ในฟอร์มเตรียมเมื่อบันทึกสำเร็จ — **Modal สร้าง Lot / ย้ายขั้น (`lab/lab.js`)** มีช่อง "อาหารที่เตรียมไว้" (`#ln-prep`/`#mv-prep`):
   เฉพาะใบของสูตรที่เลือก ที่เตรียมไม่หลังวันที่บันทึกและยังเหลือขวด, เลือกใบเก่าสุดให้ก่อน, ย้ายขั้นแล้วขนาดขวดใหม่ตั้งตามใบ, ขวดเกินคงเหลือขึ้น error — ข้อมูลเก่า/ไม่เลือกใบ = ไม่ตัดยอด
-- **การเตรียมอาหารบันทึกสารที่ใส่จริง + สูตรอาหารเกิดจากการเตรียม (ดูอย่างเดียว) (2026-10-20, ผู้ใช้สั่ง + ตอบ 4 ข้อ: ปริมาณที่ใส่จริง /
+- **[ถูกแทนที่ด้วยหัวข้อ "ตั้งสูตรอาหาร" (0032/0033) — ผู้เตรียมสร้างสูตรเองไม่ได้แล้ว, เก็บไว้เป็นประวัติ]** **การเตรียมอาหารบันทึกสารที่ใส่จริง + สูตรอาหารเกิดจากการเตรียม (ดูอย่างเดียว) (2026-10-20, ผู้ใช้สั่ง + ตอบ 4 ข้อ: ปริมาณที่ใส่จริง /
   ส่วนผสมต่าง = สูตรใหม่ / สูตรแนะนำจากประวัติการใช้จริง / สูตรเดิม 28 สูตรแสดงต่อ):** **`supabase/migrations/0025_media_from_preps.sql` (รันบน Supabase จริงแล้ว,
   สำรอง rnd_media/rnd_media_preps ใน scratchpad `live-0025/`)** — `rnd_media_preps.base`/`ingredients` ([{kind,name,amount,unit: mg|g|mL}] ตามลิตรที่เตรียม),
   `rnd_media.source` ('prep' = สร้างจากการเตรียม, null = สูตรเดิม) — `lab_save_prep` รับ `new_medium`/`code`/`base`/`ingredients`: สูตรเดิมต้อง**ส่วนผสมตรง**
@@ -2758,7 +2758,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `lab_resolve_email`/`prod_resolve_email`/`lab_viewer_name` เพิ่มเงื่อนไข `auth.uid()` = เจ้าของอีเมล (RPC เขียนทุกตัวยังรับ `p_email` แต่ส่งอีเมลคนอื่นไม่ผ่าน), RPC `lab_*`/`prod_*` ถอนสิทธิ์ anon
   (ยกเว้น `lab_login_list`) — ทดสอบใน transaction ที่ rollback กับฐานข้อมูลจริงแล้ว — ทดสอบหน้าเว็บด้วย Playwright กับข้อมูลจริง: รายชื่อ/รหัสผิด/รหัสถูก/แท็บใหม่/idle/ออกจากระบบ/มือถือ —
   **SQL ที่ส่งผ่าน Management API แปลงเป็น ASCII ด้วยสคริปต์ใน scratchpad `sqlascii.py`** (ข้อความไทย → `U&'…'`, `raise exception '…'` → `raise exception using message = U&'…'`, ตัดคอมเมนต์)
-- **เงื่อนไข "ขึ้นสูตรใหม่" + Admin ลบสูตร (2026-10-20, ผู้ใช้สั่ง 4 ข้อ):** ตรวจแล้วด้วย SQL ใน transaction ที่ rollback กับฐานข้อมูลจริง —
+- **[ถูกแทนที่ด้วยหัวข้อ "ตั้งสูตรอาหาร" — `admin_delete_medium` ถอนสิทธิ์แล้ว (0033); `lab_media_same` ยังใช้กันสูตรซ้ำตอนตั้งสูตร]** **เงื่อนไข "ขึ้นสูตรใหม่" + Admin ลบสูตร (2026-10-20, ผู้ใช้สั่ง 4 ข้อ):** ตรวจแล้วด้วย SQL ใน transaction ที่ rollback กับฐานข้อมูลจริง —
   สูตรเดียวกัน = **สูตรพื้นฐานเท่ากัน + ชุดสารเท่ากัน + ความเข้มข้นต่อลิตรต่างกันไม่เกิน 1%** (ปริมาณที่ใส่ ÷ ลิตร, mg↔g แปลงให้, แถวซ้ำชื่อเดียวกันรวมกัน, ชื่อไม่สนช่องว่าง/ตัวพิมพ์,
   น้ำตาล/วุ้นไม่นับ) — **ใส่ปริมาณเท่าเดิมแต่ปริมาตรมากขึ้น = ความเข้มข้นลดลง = ต้องเป็นสูตรใหม่; ปริมาตรมากขึ้นและปริมาณสารเพิ่มตามสัดส่วน = สูตรเดิม**
   (ฟอร์มเตรียมอาหารคูณปริมาณตามลิตรให้อัตโนมัติจนกว่าจะแก้แถวเอง); เพิ่ม/ลดสาร, สูตรพื้นฐานต่าง, ต่าง >1% = ต้องบันทึกเป็นสูตรใหม่; ตั้งชื่อใหม่แต่ส่วนผสมซ้ำสูตรที่มี = ปฏิเสธ —
@@ -2792,6 +2792,34 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Session Admin ตรวจซ้ำแล้ว — โค้ด: `admin/admin.js` ตัดแถว lab_view ออกจาก `PERM_DEFS` และเงื่อนไข "BU นี้ยังไม่มี LAB" (คง `PERM_LABEL.lab_view` ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก),
   `app-header.js` (ไฟล์ใช้ร่วม — ผู้ใช้อนุญาต) `#entry-link` ขึ้นกับทุกบัญชีที่ล็อกอิน — ทดสอบ Playwright ด้วย supabase จำลอง (บัญชีมีแค่ manage_users): ตารางสิทธิ์เหลือ 6 แถว, ลิงก์ "หน้าผู้กรอกข้อมูล" แสดง
   — **ห้ามเพิ่ม `lab_view` กลับ** (constraint จะปฏิเสธ) ถ้าต้องจำกัดการดูอีกให้ออกแบบใหม่
+- **เข้าหน้ากรอกข้อมูลด้วยบัญชีเว็บ ไม่ต้องเข้าระบบซ้ำ + ลิงก์ "ข้อมูล LAB / Production" ในหัวเว็บ (2026-11-05, Data Entry):**
+  `entry/staff-auth.js` ใช้ session ของเจ้าหน้าที่ก่อน (`psl-staff-auth`) ถ้าไม่มีใช้ session ของเว็บหลัก (`window.sb`) — เข้าเว็บหลักอยู่แล้วเปิด `/lab/` `/production/` `/entry/` ได้ทันที
+  (`pslStaff.client` = proxy `{rpc, from}` ไปยัง client ที่ใช้อยู่, `usingWebSession()`, "ออกจากระบบ" ออกจาก client ที่ใช้อยู่) — RPC ทุกตัวตรวจจาก `auth.uid()` เหมือนเดิม
+  — `app-header.js` (ไฟล์ใช้ร่วม — ผู้ใช้อนุญาต) ลิงก์ `#entry-link` ชื่อ **"ข้อมูล LAB / Production"** โชว์เฉพาะเมื่อ `lab_whoami('BU102')` หรือ `prod_whoami('BU102')` ตอบสำเร็จ
+  (ฐานข้อมูลยืนยันว่าเข้าได้จริง — `checkEntry()` cache ต่ออีเมล) ไม่ใช่แค่ล็อกอินแล้ว
+- **ตั้งสูตรอาหารโดยหัวหน้าห้องแล็ป + เช็คลิสต์/จุดควบคุม pH ตอนเตรียมอาหาร (2026-11-09, ผู้ใช้สั่ง + ตอบ: สิทธิ์ใหม่ใน Role / ส่งไฟล์รหัสสูตรให้ / pH ต้องกรอกค่าที่วัดได้ทุกครั้ง /
+  เช็คลิสต์ติ๊กทีละสารอย่างเดียว):** migration **`0032_lab_recipe.sql`** + **`0033_lab_recipe_phase_delete.sql`** (Data Entry เขียน+รันบน Supabase จริง, สำรองใน scratchpad `live-0032/` `live-0033/`)
+  — **สิทธิ์ `lab_recipe` "ตั้งสูตรอาหาร LAB" (ราย BU)** เพิ่มใน `app_role_perms_perm_check` + `admin_perm_label` แล้ว — **ฝั่งหน้า Admin (`PERM_DEFS` ใน `admin/admin.js`) และ Role "หัวหน้าห้องแล็ป"
+  เป็นงานของ Session Admin (ส่งข้อความให้ผู้ใช้แล้ว)** — `lab_whoami` คืน `can_recipe` (บัญชีเจ้าหน้าที่ชื่อ+รหัสเป็น false เสมอ เพราะใส่ Role ไม่ได้ → หัวหน้าต้องเข้าด้วยบัญชีเว็บ)
+  — **หน้า `/lab/#recipes` "ตั้งสูตรอาหาร"** (`lab/recipes.js`, เมนูซ้าย `#lab-nav-recipes` โชว์เมื่อ `me.canRecipe`; ไม่มีสิทธิ์ = การ์ด `#rcp-denied`): ตาราง รหัส/ชื่อ/Type/ส่วนประกอบ/pH/การเตรียม/สถานะ,
+  ตัวกรอง ค้นหา/Type/สถานะ/ความครบของข้อมูล, Modal `#lab-recipe-modal` (ชื่อ, Type บังคับ, สูตรพื้นฐาน, สารต่อลิตร mg/L·g/L·mL/L, วุ้น Agar/Gellan gum เป็นช่วง ต่ำสุด–สูงสุด g/L,
+  pH ต่ำสุด–สูงสุด บังคับ [ค่าเริ่มต้น 5.7–5.8] + เป้าหมาย, ปริมาตรต่อขวด, ใช้งาน/ปิด, หมายเหตุ) → RPC `lab_save_recipe(p_bu, p_old_name, p_data)` (ตรวจ `has_perm('lab_recipe')`,
+  สูตรใหม่ได้รหัส **`M` + (เลขมากสุด + 1) ไม่เติม 0** ตามไฟล์ของ LAB เช่น M62, กันส่วนผสมซ้ำสูตรที่ใช้งานด้วย `lab_media_same`, **สูตรที่ถูกเตรียม/ใช้กับ Lot แล้วแก้ส่วนผสมไม่ได้** —
+  แก้ชื่อได้ [อัปเดต preps/lots/moves ตาม]) — **ลบสูตร** = `lab_delete_recipe(p_bu, p_name, p_reason)` เฉพาะ `lab_recipe`, ต้องมีเหตุผล, ลบได้เฉพาะสูตรที่ไม่มีอะไรอ้างถึง (ไม่งั้นปิดใช้งาน);
+  ปุ่มลบในตาราง + `#med-del-btn` หน้ารายละเอียดสูตร ใช้ modal `#lab-meddel-modal` เดิม — **`admin_delete_medium` (0026) ถอนสิทธิ์แล้ว**
+  — `rnd_media` คอลัมน์ใหม่: `ph_min`/`ph_max` (`ph` = เป้าหมาย), `phase` (check: Initiation/Multiplication/Callus/Rooting), `created_at`/`created_by`, `source` 'recipe' (ตั้งจากหน้าเว็บ)/'import' (จากไฟล์);
+  ingredient มี `amount_max` ได้ (ช่วง เช่นวุ้น)
+  — **ผู้เตรียมอาหารเลือกสูตรเท่านั้น** (ลบ "สูตรใหม่ (ตั้งชื่อเอง)"; `lab_save_prep` ปฏิเสธ `new_medium`, ไม่รับสูตรปิดใช้งาน): dropdown จัดกลุ่มตาม Type, ฐานข้อมูลคำนวณปริมาณ = สูตร × ลิตร
+  (`lab_recipe_scale`, internal) — แก้ไขรายการเดิมโดยไม่เปลี่ยนสูตร/ปริมาตร = คงปริมาณเดิม — Modal `#lab-prep-modal`: **1. เช็คลิสต์สาร** (`#pf-check`, สูตรพื้นฐาน + สารทีละรายการพร้อมปริมาณที่ต้องชั่ง,
+  ต้องติ๊กครบ) → **2. จุดควบคุม pH** (ทำหลังละลายสาร ก่อนเติมวุ้น/นึ่ง: ติ๊กสอบเทียบเครื่อง [บังคับ], pH ก่อนปรับ, สารที่ใช้ปรับ none/NaOH/KOH/HCl, pH หลังปรับ [บังคับ] —
+  นอกช่วงของสูตร = บันทึกไม่ได้ + บอกว่าต้องเติมกรด/ด่าง) → **3. เติมวุ้น** (`#pf-gel`, ติ๊กครบ) — `rnd_media_preps` เก็บ `ph_before`/`ph_agent`/`ph_meter_ok`/`checklist_ok` และ `ph_min`/`ph_max`
+  ของสูตร ณ วันที่เตรียม — หน้ารายละเอียดการเตรียมแสดงจุดควบคุม pH — CSS `lab-check-*`/`lab-ph-grid`/`lab-prep-recipe`/`lab-rcp-*` ท้าย style.css
+  — **ข้อมูลสูตร:** นำเข้าจากไฟล์ผู้ใช้ "Bamboo_tissue_culture_reports - Medium.csv" ด้วย `supabase/seed/tools/gen_media_codes.py <csv> <out.sql>` → `supabase/seed/lab_media_codes_seed.sql` (รันแล้ว):
+  MediumID = รหัส (M1–M61, 49 สูตร; แถวซ้ำรวมหมายเหตุ, รหัสที่ไม่มีสูตรข้าม), ช่อง Agar (R)/Gellan (G) → ingredient kind 'gel' ("6.5-7.0 R" = Agar 6.5–7.0 g/L, "2.0 G" = Gellan gum 2.0 g/L,
+  M39 "6.5" = Agar), Type → `phase` ("multipications" = Multiplication), Note → `note` — สูตรเดิมที่ส่วนผสมตรง (ไม่นับวุ้น/น้ำตาล) ได้รหัสโดยคงชื่อเดิม (Lot อ้างชื่อ) 25 สูตร, ที่เหลือเพิ่มใหม่ 24 —
+  M23 ชื่อเดิมพิมพ์ "0.5 mg/L AC" เปลี่ยนชื่อเป็น "…0.5 g/L charcoal" ตามไฟล์ — **pH ทุกสูตร 5.7–5.8 (ผู้ใช้สั่ง — ไฟล์มีบางสูตร 5.7–6.5; สคริปต์ใช้ 5.7–5.8 เสมอ)** —
+  สูตรเดิมที่ไม่มีในไฟล์: ลบ 2 สูตรที่ไม่เคยใช้ (MS + 4.0 mg/L BA + 0.5 mg/L KT, MS + 5.0 mg/L BA + 2.0 mg/L NAA), ปิดใช้งาน `MS + 2.0 mg/L NAA + 0.5 mg/L KT` (มี Lot ใช้ 1 Lot)
+  — ทดสอบตรรกะในบล็อกที่ rollback กับฐานข้อมูลจริง (รหัส/ซ้ำ/pH นอกช่วง/ไม่ติ๊ก/แก้ส่วนผสมสูตรที่ใช้แล้ว/ลบ/ไม่มีสิทธิ์ 42501) + Playwright ด้วย supabase จำลอง (scratchpad `t-rcp/`)
 - **⚠️ บัญชีเข้าระบบของเจ้าหน้าที่หายทั้งหมด → หน้า login ขึ้น "ยังไม่มีรายชื่อเจ้าหน้าที่" (พบ 2026-11-06, Session Admin กู้แล้ว):**
   แถว `lab_staff` ยังอยู่ครบ 3 คน แต่ผู้ใช้ใน `auth.users` ที่อีเมล `staff-…@labstaff.psl.invalid` ถูกลบหมด (หลัง 2026-11-05 10:41 UTC — บัญชีของโบ้ที่เพิ่มจากหน้า Planning เวลานั้นก็หาย)
   → FK `lab_staff.user_id … on delete set null` ทำให้ `user_id` ว่าง → `lab_login_list` (กรอง `user_id is not null`) คืนรายการว่าง — **หาตัวผู้ลบไม่ได้** (`auth.audit_log_entries` ว่าง,
