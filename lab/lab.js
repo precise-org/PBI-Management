@@ -103,7 +103,8 @@
   function enter(){
     return sb.rpc('lab_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
-      me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false, isAdmin: r.data.is_admin === true};
+      me = {email: r.data.email, name: r.data.name, canWrite: r.data.can_write !== false, isAdmin: r.data.is_admin === true, canRecipe: r.data.can_recipe === true};
+      $('lab-nav-recipes').hidden = !me.canRecipe;   // ตั้งสูตรอาหาร — เฉพาะสิทธิ์ lab_recipe (0032)
       // บรรทัดล่างของชิปผู้ใช้ = ตำแหน่งที่ Admin กรอก (ไม่กรอก = ชื่อทีม / บัญชีผู้ใช้) + "ดูอย่างเดียว" ถ้าไม่มีสิทธิ์บันทึก
       var pos = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
       if (!me.canWrite) pos += ' · ดูอย่างเดียว';
@@ -707,14 +708,17 @@
   function route(keepScroll){
     var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries', vr = location.hash === '#varieties';
     var md = /^#(media(\/|$)|prep\/)/.test(location.hash);   // สูตรอาหาร + การเตรียมอาหาร — lab/media.js
-    $('lab-overview').hidden = !!m || dv || vr || md; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
+    var rc = location.hash === '#recipes';                     // ตั้งสูตรอาหาร — lab/recipes.js
+    $('lab-overview').hidden = !!m || dv || vr || md || rc; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
+    var navKey = md ? 'media' : rc ? 'recipes' : 'lots';
     [].forEach.call(document.querySelectorAll('[data-app-tab]'), function(t){
-      var on = (t.getAttribute('data-app-tab') === 'media') === md;
+      var on = t.getAttribute('data-app-tab') === navKey;
       t.classList.toggle('is-active', on);
       if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     if (window.pslMedia) window.pslMedia.route(md ? location.hash : null);
-    if (md) CUR = null;
+    if (window.pslRecipes) window.pslRecipes.route(rc);
+    if (md || rc) CUR = null;
     else if (m) renderLot(decodeURIComponent(m[1]));
     else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
     else if (vr) { CUR = null; renderVarieties(); }
