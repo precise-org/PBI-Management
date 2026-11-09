@@ -40,7 +40,7 @@
     <nav class="app-sidebar" id="lab-sidebar" aria-label="เมนูหน้ากรอกข้อมูล LAB" hidden>
       <span class="app-nav-label">Navigation</span>
       <a class="app-nav-item is-active" href="#" data-app-tab="lots" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.3 2.5v5.2L3.9 15.4A1.4 1.4 0 0 0 5.1 17.5h9.8a1.4 1.4 0 0 0 1.2-2.1L11.7 7.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 12.5h8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>การเพาะพันธุ์</span></a>
-      <a class="app-nav-item" href="#media" data-app-tab="media"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.2A1.7 1.7 0 0 1 5.7 2.5H16v12.7H5.7A1.7 1.7 0 0 0 4 16.9V4.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4 16.9a1.7 1.7 0 0 0 1.7 1.6H16v-3.3M7.5 2.5v5.8l1.8-1.3 1.8 1.3V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>สูตรอาหาร</span></a>
+      <a class="app-nav-item" href="#media" data-app-tab="media"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10M6.2 2.5v13.3A1.7 1.7 0 0 0 7.9 17.5h4.2a1.7 1.7 0 0 0 1.7-1.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.2 10.5c1.2-.8 2.4-.8 3.8 0s2.6.8 3.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10 6.2c.9 1 .9 1.8 0 2.2-.9-.4-.9-1.2 0-2.2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span>เตรียมอาหารพืช</span></a>
       <a class="app-nav-item" href="#recipes" data-app-tab="recipes" id="lab-nav-recipes" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 10h5M8 13.3h5M8 6.7h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>ตั้งสูตรอาหาร</span></a>
     </nav>
 <main class="app-main lab-main">
@@ -185,11 +185,11 @@
       </section>
     </section>
 
-    <!-- สูตรอาหาร (#media) — Master Data ที่หน้าการเพาะพันธุ์ดึงไปใช้ (สร้าง Lot / ย้ายขั้น) · lab/media.js -->
+    <!-- เตรียมอาหารพืช (#media) — การเตรียมอาหารตามสูตร + สรุปการใช้สูตร · lab/media.js (รายการสูตรอยู่หน้าตั้งสูตร #recipes) -->
     <section id="lab-media" hidden>
       <header class="org-page-head lab-head">
         <div>
-          <h1 class="org-page-title">สูตรอาหาร</h1>
+          <h1 class="org-page-title">เตรียมอาหารพืช</h1>
           <p class="lab-lot-meta">บันทึกการเตรียมอาหารแต่ละครั้งตามสูตรที่หัวหน้าห้องแล็ปตั้งไว้ — มีเช็คลิสต์สารและจุดควบคุม pH ทุกครั้ง</p>
         </div>
       </header>
@@ -197,7 +197,6 @@
 
       <div class="mini-tab-row rr-data-tabs lab-med-tabs" role="tablist">
         <button type="button" class="mini-tab" role="tab" data-med-tab="prep" aria-controls="med-tab-prep" aria-selected="true">การเตรียมอาหาร</button>
-        <button type="button" class="mini-tab" role="tab" data-med-tab="list" aria-controls="med-tab-list" aria-selected="false">รายการสูตรอาหาร</button>
         <button type="button" class="mini-tab" role="tab" data-med-tab="fit" aria-controls="med-tab-fit" aria-selected="false">สรุปตามสายพันธุ์และขั้นตอน</button>
       </div>
 
@@ -225,25 +224,6 @@
         <div class="rr-panel-foot"><span id="prep-shown"></span><span>ใช้ไปแล้ว = ขวดที่บันทึกตอนสร้าง Lot / ย้ายขั้น โดยเลือกการเตรียมครั้งนี้</span></div>
       </section>
 
-      <section class="rr-panel" id="med-tab-list" hidden>
-        <div class="rr-panel-head">
-          <div class="lab-head-title"><h2 class="rr-panel-title">รายการสูตรอาหารทั้งหมด</h2><span class="rr-panel-chip" id="med-count"></span></div>
-        </div>
-        <div class="rr-panel-filters lab-filters">
-          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="med-q" placeholder="ค้นหาชื่อสูตร รหัส หรือสารที่ใช้" aria-label="ค้นหาสูตรอาหาร"></label>
-          <div class="psl-multi" id="med-f-step" data-label="ขั้นที่ใช้"></div>
-          <div class="psl-multi" id="med-f-variety" data-label="สายพันธุ์ที่ใช้"></div>
-          <select class="dept-focus-select psl-select" id="med-f-status" aria-label="การเตรียม"></select>
-        </div>
-        <div class="rr-panel-body">
-          <table class="rr-data-table lab-med-table">
-            <thead><tr><th class="lab-sortable" data-msort="name" tabindex="0">สูตรอาหาร<span class="lab-sort-ind" aria-hidden="true"></span></th><th>ส่วนประกอบ (ต่อลิตร)</th><th>การเตรียม</th><th>ใช้กับขั้น</th><th>ใช้กับสายพันธุ์</th><th class="num lab-sortable" data-msort="used" tabindex="0">ใช้กับ Lot<span class="lab-sort-ind" aria-hidden="true"></span></th></tr></thead>
-            <tbody id="med-rows"></tbody>
-          </table>
-        </div>
-        <div class="rr-panel-foot"><span id="med-shown"></span><span>สูตรเกิดจากการเตรียมอาหาร (แก้ไขที่หน้านี้ไม่ได้) · ใช้กับขั้น/สายพันธุ์/Lot = จากที่บันทึกตอนสร้าง Lot หรือย้ายขั้น</span></div>
-      </section>
-
       <section class="rr-panel" id="med-tab-fit" hidden>
         <div class="rr-panel-head">
           <div>
@@ -265,7 +245,7 @@
 
     <!-- รายละเอียดการเตรียมอาหาร (#prep/<เลขที่>) -->
     <section id="lab-prep" hidden>
-      <a class="adm-link lab-back" href="#media"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเตรียมอาหาร</a>
+      <a class="adm-link lab-back" href="#media"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปเตรียมอาหารพืช</a>
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title" id="prep-title"></h1>
@@ -293,7 +273,7 @@
 
     <!-- รายละเอียดสูตรอาหาร (#media/<ชื่อสูตร>) -->
     <section id="lab-medium" hidden>
-      <a class="adm-link lab-back" href="#media"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปรายการสูตรอาหาร</a>
+      <a class="adm-link lab-back" href="#media" id="med-back"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="med-back-text">กลับไปเตรียมอาหารพืช</span></a>
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title" id="med-title"></h1>

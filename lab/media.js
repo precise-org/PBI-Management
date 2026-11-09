@@ -1,4 +1,4 @@
-/* media.js — สูตรอาหาร ในหน้า /lab/ — #media (แท็บ การเตรียมอาหาร / รายการสูตร / สรุป), #media/<ชื่อสูตร> (รายละเอียดสูตร),
+/* media.js — เมนู "เตรียมอาหารพืช" ในหน้า /lab/ — #media (แท็บ การเตรียมอาหาร / สรุปตามสายพันธุ์และขั้นตอน; รายการสูตรอยู่หน้าตั้งสูตร #recipes), #media/<ชื่อสูตร> (รายละเอียดสูตร),
    #prep/<เลขที่> (รายละเอียดการเตรียมอาหาร)
    - การเตรียมอาหาร = ตาราง rnd_media_preps (migration 0024/0025) — เก็บสูตรพื้นฐาน + สารที่ใส่จริง (mg/g/mL ตามปริมาตรที่เตรียม)
      บันทึกผ่าน RPC lab_save_prep / lab_delete_prep — ใช้ไป/คงเหลือคำนวณใน lab.js (prepInfo) จาก Lot/การย้ายขั้นที่เลือกครั้งที่เตรียม
@@ -14,7 +14,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var esc = L.esc, n = L.n, opt = L.opt, STEPS = L.STEPS;
   var KINDS = [['pgr', 'สารควบคุมการเจริญเติบโต'], ['carbon', 'น้ำตาล'], ['gel', 'วุ้น'], ['vitamin', 'วิตามิน/สารอินทรีย์'], ['other', 'อื่นๆ']];
-  var tab = 'prep', SORT = {key: 'name', dir: 'asc'}, USE = null;
+  var tab = 'prep', USE = null;
 
   function kindName(k){ var x = KINDS.filter(function(r){ return r[0] === k; })[0]; return x ? x[1] : 'อื่นๆ'; }
   function num(v){ return v == null || v === '' ? '' : String(+(+v).toFixed(3)); }
@@ -28,17 +28,6 @@
   function amt(i){ return num(i.amount) + (i.amount_max != null ? '–' + num(i.amount_max) : ''); }
   function ingText(i){ return esc(i.name) + ' ' + esc(amt(i)) + ' ' + esc(i.unit || ''); }
   function muted(t){ return '<span class="lab-med-muted">' + t + '</span>'; }
-  // ขั้นที่เลือก → ช่วงตามลำดับ STEPS เช่น "1–4, 10B"
-  function stepRanges(list){
-    var idx = (list || []).map(function(s){ return STEPS.indexOf(s); }).filter(function(i){ return i >= 0; }).sort(function(a, b){ return a - b; });
-    var out = [], i = 0;
-    while (i < idx.length) {
-      var j = i; while (j + 1 < idx.length && idx[j + 1] === idx[j] + 1) j++;
-      out.push(j - i >= 2 ? STEPS[idx[i]] + '–' + STEPS[idx[j]] : idx.slice(i, j + 1).map(function(k){ return STEPS[k]; }).join(', '));
-      i = j + 1;
-    }
-    return out.join(', ');
-  }
 
   // ---------- การใช้งานจริงจาก Lot / การเตรียม ----------
   function usage(){
@@ -56,7 +45,6 @@
     });
     return U;
   }
-  function lotCount(name){ var u = USE[name]; return u ? Object.keys(u.lots).length : 0; }
   function usedSteps(name){
     var u = USE[name], s = {}; if (u) Object.keys(u.cells).forEach(function(k){ var c = u.cells[k]; if (c.step != null) s[c.step] = 1; });
     return STEPS.filter(function(x){ return s[x]; });
@@ -91,78 +79,14 @@
       L.tile('การเตรียมอาหาร', n(pr.length) + ' ครั้ง', 'เดือนนี้ ' + n(pr.filter(function(r){ return r.prepared_on.slice(0, 7) === month; }).length) + ' ครั้ง') +
       L.tile('อาหารที่เตรียมไว้คงเหลือ', n(leftRows.reduce(function(t, x){ return t + x.left; }, 0)) + ' ขวด', 'จาก ' + n(leftRows.length) + ' ครั้งที่เตรียมที่ยังมีขวดเหลือ') +
       L.tile('สูตรที่ใช้อยู่ใน LAB ตอนนี้', n(inLab) + ' สูตร', 'มีขวดของ Lot ที่ยังอยู่ในห้อง LAB ใช้สูตรนี้');
-    fillListFilters();
     [].forEach.call(document.querySelectorAll('[data-med-tab]'), function(b){ b.setAttribute('aria-selected', b.getAttribute('data-med-tab') === tab ? 'true' : 'false'); });
-    $('med-tab-prep').hidden = tab !== 'prep'; $('med-tab-list').hidden = tab !== 'list'; $('med-tab-fit').hidden = tab !== 'fit';
-    if (tab === 'prep') renderPreps(); else if (tab === 'list') renderRows(); else renderFit();
+    $('med-tab-prep').hidden = tab !== 'prep'; $('med-tab-fit').hidden = tab !== 'fit';
+    if (tab === 'prep') renderPreps(); else renderFit();
   }
-  var fStep = L.multiSelect($('med-f-step'), function(){ renderRows(); });
-  var fVar = L.multiSelect($('med-f-variety'), function(){ renderRows(); });
   function varietyOpts(){
     return (L.data().varieties || []).filter(function(v){ return v.active !== false; })
       .sort(function(a, b){ return (a.th_name || a.sci_name).localeCompare(b.th_name || b.sci_name, 'th'); });
   }
-  function fillListFilters(){
-    fStep.set(STEPS.map(function(s){ return {v: s, label: 'ขั้นที่ ' + L.stepLabel(s)}; }));
-    fVar.set(varietyOpts().map(function(v){ return {v: v.code, label: L.varietyName(v.code)}; }));
-    var keep = $('med-f-status').value;
-    $('med-f-status').innerHTML = [['', 'การเตรียม: ทั้งหมด'], ['prep', 'การเตรียม: เคยเตรียม'], ['left', 'การเตรียม: มีอาหารเหลือ'], ['none', 'การเตรียม: ยังไม่เคยเตรียม']]
-      .map(function(o){ return opt(o[0], o[1], o[0] === keep); }).join('');
-  }
-  function renderRows(){
-    var q = $('med-q').value.trim().toLowerCase(), ss = fStep.get(), vs = fVar.get(), st = $('med-f-status').value, P = L.prepInfo();
-    function prepStat(name){
-      var list = prepsOf(name), left = list.reduce(function(t, r){ return t + Math.max(0, (P[r.prep_id] || {}).left || 0); }, 0);
-      return {count: list.length, last: list[0] ? list[0].prepared_on : null, left: left};
-    }
-    var rows = media().filter(function(m){
-      if (q && (m.name + ' ' + (m.code || '') + ' ' + (m.ingredients || []).map(function(i){ return i.name; }).join(' ')).toLowerCase().indexOf(q) < 0) return false;
-      var us = usedSteps(m.name), uv = usedVarieties(m.name), p = prepStat(m.name);
-      if (ss.length && !ss.some(function(s){ return us.indexOf(s) >= 0; })) return false;
-      if (vs.length && !vs.some(function(v){ return uv.indexOf(v) >= 0; })) return false;
-      if (st === 'prep' && !p.count) return false;
-      if (st === 'left' && !p.left) return false;
-      if (st === 'none' && p.count) return false;
-      return true;
-    });
-    var d = SORT.dir === 'asc' ? 1 : -1;
-    rows.sort(function(a, b){
-      var byN = a.name.localeCompare(b.name, 'en', {numeric: true});
-      return (SORT.key === 'used' ? lotCount(a.name) - lotCount(b.name) || byN : byN) * d;
-    });
-    [].forEach.call(document.querySelectorAll('[data-msort]'), function(th){
-      var on = th.getAttribute('data-msort') === SORT.key;
-      th.classList.toggle('is-sorted', on);
-      th.setAttribute('aria-sort', on ? (SORT.dir === 'asc' ? 'ascending' : 'descending') : 'none');
-      th.querySelector('.lab-sort-ind').textContent = on ? (SORT.dir === 'asc' ? '▲' : '▼') : '↕';
-    });
-    $('med-count').textContent = n(media().length) + ' สูตร';
-    $('med-shown').textContent = 'แสดง ' + n(rows.length) + ' จาก ' + n(media().length) + ' สูตร';
-    $('med-rows').innerHTML = rows.length ? rows.map(function(m){
-      var ing = m.ingredients || [];
-      var used = lotCount(m.name), us = usedSteps(m.name), uv = usedVarieties(m.name), p = prepStat(m.name);
-      var vt = uv.map(L.varietyName);
-      return '<tr class="lab-row" tabindex="0" data-medium="' + esc(m.name) + '">' +
-        '<td><b class="lab-med-name">' + esc(m.name) + '</b><span class="lab-med-sub">' + [m.code ? 'รหัส ' + esc(m.code) : '', m.phase ? esc(m.phase) : '', m.base ? 'สูตรพื้นฐาน ' + esc(m.base) : ''].filter(Boolean).join(' · ') + '</span></td>' +
-        '<td>' + (ing.length ? '<div class="lab-med-chiplist">' + ing.map(function(i){ return '<span class="rr-panel-chip">' + ingText(i) + '</span>'; }).join('') + '</div>' : muted('—')) + '</td>' +
-        '<td>' + (p.count ? n(p.count) + ' ครั้ง<span class="lab-med-sub">ล่าสุด ' + L.dmy(p.last) + (p.left ? ' · เหลือ ' + n(p.left) + ' ขวด' : '') + '</span>' : muted('ยังไม่เคยเตรียม')) + '</td>' +
-        '<td>' + (us.length ? 'ขั้นที่ ' + esc(stepRanges(us)) : muted('—')) + '</td>' +
-        '<td>' + (vt.length ? esc(vt.length > 2 ? vt.slice(0, 2).join(', ') + ' +' + (vt.length - 2) : vt.join(', ')) : muted('—')) + '</td>' +
-        '<td class="num">' + (used ? n(used) + ' Lot' : muted('—')) + '</td></tr>';
-    }).join('') : '<tr><td colspan="6"><div class="adm-empty">ไม่มีสูตรตามตัวกรอง</div></td></tr>';
-  }
-  $('med-q').addEventListener('input', renderRows);
-  $('med-f-status').addEventListener('change', renderRows);
-  function goRow(ev){
-    var tr = ev.target.closest('tr[data-medium]'); if (!tr) return;
-    if (ev.type === 'keydown' && ev.key !== 'Enter') return;
-    location.hash = link(tr.getAttribute('data-medium'));
-  }
-  $('med-rows').addEventListener('click', goRow); $('med-rows').addEventListener('keydown', goRow);
-  [].forEach.call(document.querySelectorAll('[data-msort]'), function(th){
-    function go(){ var k = th.getAttribute('data-msort'); SORT = {key: k, dir: SORT.key === k && SORT.dir === 'asc' ? 'desc' : k === 'used' ? 'desc' : 'asc'}; renderRows(); }
-    th.addEventListener('click', go); th.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-  });
   [].forEach.call(document.querySelectorAll('[data-med-tab]'), function(b){
     b.addEventListener('click', function(){ tab = b.getAttribute('data-med-tab'); renderList(); });
   });
@@ -214,6 +138,9 @@
 
   // ---------- รายละเอียดสูตร (ดูอย่างเดียว) ----------
   function renderDetail(name){
+    // กลับ: ผู้ตั้งสูตร → หน้าตั้งสูตร, คนอื่น → เตรียมอาหารพืช
+    var rc = !!(L.me() && L.me().canRecipe);
+    $('med-back').setAttribute('href', rc ? '#recipes' : '#media'); $('med-back-text').textContent = rc ? 'กลับไปหน้าตั้งสูตรอาหาร' : 'กลับไปเตรียมอาหารพืช';
     var m = byName(name);
     CURM = null; $('med-del-btn').hidden = true;
     if (!m) {
