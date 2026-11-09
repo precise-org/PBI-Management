@@ -2,7 +2,7 @@
 นำเข้ารหัสสูตรอาหาร (MediumID) จากไฟล์ Bamboo_tissue_culture_reports - Medium.csv ลง rnd_media (migration 0033)
 - 1 แถวต่อ MediumID (แถวซ้ำรวมหมายเหตุ) — แถวที่ไม่มีสูตรข้าม (รหัสสำรอง)
 - สูตร "MS + 2.0 mg/L BA + 0.5 g/L charcoal" → base + ingredients; ช่อง Agar (R)/Gellan (G) → วุ้นเป็น ingredient kind 'gel' (amount..amount_max)
-- pH "5.7-5.8" → ph_min/ph_max; Type → phase (Initiation/Multiplication/Callus/Rooting); Note → note
+- pH ทุกสูตร = 5.7–5.8 (ไม่ใช้ค่าในไฟล์); Type → phase (Initiation/Multiplication/Callus/Rooting); Note → note
 - สูตรเดิมใน rnd_media ที่ส่วนผสมตรงกัน (ไม่นับวุ้น/น้ำตาล) และยังไม่มีรหัส → ใส่รหัส/ข้อมูลให้ (คงชื่อเดิมไว้ เพราะ Lot อ้างชื่อ)
   ไม่ตรง → เพิ่มสูตรใหม่ source 'import'"""
 import csv, json, re, sys
@@ -54,7 +54,8 @@ with open(sys.argv[1], encoding='utf-8-sig') as f:
         base, ings = parse(formula)
         g = gel(r[2])
         rows[code] = {'code': code, 'name': formula, 'base': base, 'ingredients': ings + ([g] if g else []),
-                      'ph_min': float(ph.group(1)) if ph else None, 'ph_max': float(ph.group(2)) if ph else None,
+                      # pH ทุกสูตร 5.7–5.8 (ผู้ใช้สั่ง 2026-11-09 — ไฟล์มีบางสูตร 5.7–6.5)
+                      'ph_min': 5.7, 'ph_max': 5.8,
                       'phase': PHASE[r[4].strip().lower()], 'note': note, 'force': FORCE.get(code)}
         order.append(code)
 
