@@ -2792,6 +2792,21 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Session Admin ตรวจซ้ำแล้ว — โค้ด: `admin/admin.js` ตัดแถว lab_view ออกจาก `PERM_DEFS` และเงื่อนไข "BU นี้ยังไม่มี LAB" (คง `PERM_LABEL.lab_view` ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก),
   `app-header.js` (ไฟล์ใช้ร่วม — ผู้ใช้อนุญาต) `#entry-link` ขึ้นกับทุกบัญชีที่ล็อกอิน — ทดสอบ Playwright ด้วย supabase จำลอง (บัญชีมีแค่ manage_users): ตารางสิทธิ์เหลือ 6 แถว, ลิงก์ "หน้าผู้กรอกข้อมูล" แสดง
   — **ห้ามเพิ่ม `lab_view` กลับ** (constraint จะปฏิเสธ) ถ้าต้องจำกัดการดูอีกให้ออกแบบใหม่
+- **⚠️ บัญชีเข้าระบบของเจ้าหน้าที่หายทั้งหมด → หน้า login ขึ้น "ยังไม่มีรายชื่อเจ้าหน้าที่" (พบ 2026-11-06, Session Admin กู้แล้ว):**
+  แถว `lab_staff` ยังอยู่ครบ 3 คน แต่ผู้ใช้ใน `auth.users` ที่อีเมล `staff-…@labstaff.psl.invalid` ถูกลบหมด (หลัง 2026-11-05 10:41 UTC — บัญชีของโบ้ที่เพิ่มจากหน้า Planning เวลานั้นก็หาย)
+  → FK `lab_staff.user_id … on delete set null` ทำให้ `user_id` ว่าง → `lab_login_list` (กรอง `user_id is not null`) คืนรายการว่าง — **หาตัวผู้ลบไม่ได้** (`auth.audit_log_entries` ว่าง,
+  ไม่มี migration ใน repo ลบ) สันนิษฐาน: ลบในหน้า Authentication ของ Supabase Dashboard หรือ Session อื่น (ช่วงเดียวกัน Planning commit c401812 เขียนว่า "Staff do not need a login account" ซึ่ง**ผิด**)
+  — **วิธีกู้:** `select public.lab_staff_ensure_account(email, null) from public.lab_staff where user_id is null;` (สร้างบัญชีใหม่ อีเมลล็อกอินเดิม รหัส = `DEFAULT_PIN` 123456 — รหัสที่ตั้งไว้เดิมหาย)
+  สำรอง `lab_staff` ก่อนกู้ใน scratchpad ของ Session Admin `live-staff-accounts/` — ตรวจแล้ว: `lab_login_list` คืน 3 ชื่อ, ล็อกอินด้วยรหัส 123456 ผ่าน Auth จริง + `lab_whoami` ถูกต้อง
+  — **กฎ:** เจ้าหน้าที่**ต้องมีบัญชี Auth** ถึงจะเข้า `/entry/` `/lab/` `/production/` ได้ — **ห้ามลบผู้ใช้ `@labstaff.psl.invalid` ใน Dashboard**; เพิ่มเจ้าหน้าที่ (หน้า Planning) = trigger `lab_staff_account`
+  สร้างบัญชีให้เอง, ตั้งรหัส (`plan_set_staff_pin`) สร้างบัญชีคืนให้ถ้าหาย, ปิดใช้งาน = ชื่อหายจากหน้า login แต่บัญชีคงอยู่, เปลี่ยนอีเมลจริง/ชื่อ ไม่เปลี่ยนอีเมลล็อกอิน —
+  หน้า Planning ไม่มีป้าย "ไม่มีบัญชี" แล้ว (c401812) จึงมองไม่เห็นปัญหานี้ — แนะนำผู้ใช้ให้แท็บ Planning ใส่กลับ (`plan_staff_list` คืน `has_account` อยู่แล้ว)
+  — **"ต้องเข้าระบบอีกรอบ" ที่ Portal ผู้กรอกข้อมูล ไม่ใช่บั๊ก:** `entry/staff-auth.js` ใช้ session แยก (`storageKey: 'psl-staff-auth'`) ตามที่ผู้ใช้สั่ง 2026-10-20 (แท็บเล็ตกลาง) —
+  ถ้าจะให้ session เว็บหลักเข้าต่อได้เลยเป็นงานของ Data Entry
+- **สิทธิ์ `lab_recipe` "ตั้งสูตรอาหาร LAB" ในหน้า Admin + Role "หัวหน้าห้องแล็ป" (2026-11-09, ผู้ใช้สั่ง; ฐานข้อมูลโดย Data Entry migration 0032/0033):**
+  `admin/admin.js` เพิ่มแถว `lab_recipe` ใน `PERM_DEFS` (ต่อจาก `lab_entry`, ติ๊กได้เฉพาะ BU ที่มี LAB = `LAB_BUS`) + `PERM_LABEL` — Role ตั้งต้น **"หัวหน้าห้องแล็ป"** = `lab_recipe` · BU102 + `lab_entry` · BU102
+  (Session Admin สร้างด้วย SQL ตรง สำรองก่อนใน scratchpad `live-lab-recipe/`) — **`admin_delete_medium` (0026) ถูกถอนสิทธิ์แล้วใน 0033:** การลบสูตรอาหารย้ายไปเป็นสิทธิ์ `lab_recipe`
+  (ปุ่มลบในหน้า `/lab/`, ต้องมีเหตุผล, ลบได้เฉพาะสูตรที่ยังไม่ถูกใช้) — `manage_users` อย่างเดียวลบสูตรไม่ได้แล้ว
 - **ส่งมอบไม่เกินขวดในขั้น + Production แบ่งรับ 1 ใบเข้าหลาย Batch / ทยอยรับคนละวัน (2026-10-20, ผู้ใช้สั่ง 2 ข้อ + เลือก "รับทยอยคนละวันได้" และ "เพิ่มเข้า Batch ที่มีอยู่แล้วได้ด้วย"):**
   (1) Modal ส่งมอบ (`/lab/`): ช่องจำนวนมี `max` + บรรทัด `#dl-avail` "ส่งได้สูงสุด N ขวด (ขวดที่อยู่ใน Cx · ขั้นที่ y ตอนนี้)", พิมพ์เกินแล้วขึ้นข้อความ + ปุ่มบันทึกกดไม่ได้ (ฐานข้อมูลตรวจซ้ำใน `lab_deliver` อยู่แล้ว)
   — ข้อความ error ต้องตั้งหลัง handler ของ `bindModal()` ที่ล้าง `.adm-error` ทุกครั้งที่พิมพ์ (ใช้ `setTimeout 0`)
