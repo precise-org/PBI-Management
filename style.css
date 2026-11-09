@@ -2353,6 +2353,8 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .lab-rcp-table{min-width:900px;}
 .lab-rcp-table td{vertical-align:top;}
 .lab-rcp-table .btn{white-space:nowrap;}
+.lab-rcp-acts{white-space:nowrap;}
+.lab-rcp-acts .btn + .btn{margin-left:6px;}
 .lab-prep-recipe b{color:var(--ink);}
 .lab-med-chips .btn{padding:7px 12px; font-size:13px;}
 .lab-med-autoname{font-size:12px; padding:0 4px; margin-left:6px;}

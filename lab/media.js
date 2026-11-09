@@ -25,7 +25,8 @@
   function canWrite(){ var me = L.me(); return !!(me && me.canWrite); }
   var CURM = null; // ชื่อสูตรที่กำลังเปิดหน้ารายละเอียด (ปุ่มลบสูตรของ Admin)
   function rpc(name, args){ return (window.pslStaff ? window.pslStaff.client : window.sb).rpc(name, args); }
-  function ingText(i){ return esc(i.name) + ' ' + esc(num(i.amount)) + ' ' + esc(i.unit || ''); }
+  function amt(i){ return num(i.amount) + (i.amount_max != null ? '–' + num(i.amount_max) : ''); }
+  function ingText(i){ return esc(i.name) + ' ' + esc(amt(i)) + ' ' + esc(i.unit || ''); }
   function muted(t){ return '<span class="lab-med-muted">' + t + '</span>'; }
   // ขั้นที่เลือก → ช่วงตามลำดับ STEPS เช่น "1–4, 10B"
   function stepRanges(list){
@@ -142,7 +143,7 @@
       var used = lotCount(m.name), us = usedSteps(m.name), uv = usedVarieties(m.name), p = prepStat(m.name);
       var vt = uv.map(L.varietyName);
       return '<tr class="lab-row" tabindex="0" data-medium="' + esc(m.name) + '">' +
-        '<td><b class="lab-med-name">' + esc(m.name) + '</b><span class="lab-med-sub">' + [m.code ? 'รหัส ' + esc(m.code) : '', m.base ? 'สูตรพื้นฐาน ' + esc(m.base) : ''].filter(Boolean).join(' · ') + '</span></td>' +
+        '<td><b class="lab-med-name">' + esc(m.name) + '</b><span class="lab-med-sub">' + [m.code ? 'รหัส ' + esc(m.code) : '', m.phase ? esc(m.phase) : '', m.base ? 'สูตรพื้นฐาน ' + esc(m.base) : ''].filter(Boolean).join(' · ') + '</span></td>' +
         '<td>' + (ing.length ? '<div class="lab-med-chiplist">' + ing.map(function(i){ return '<span class="rr-panel-chip">' + ingText(i) + '</span>'; }).join('') + '</div>' : muted('—')) + '</td>' +
         '<td>' + (p.count ? n(p.count) + ' ครั้ง<span class="lab-med-sub">ล่าสุด ' + L.dmy(p.last) + (p.left ? ' · เหลือ ' + n(p.left) + ' ขวด' : '') + '</span>' : muted('ยังไม่เคยเตรียม')) + '</td>' +
         '<td>' + (us.length ? 'ขั้นที่ ' + esc(stepRanges(us)) : muted('—')) + '</td>' +
@@ -220,12 +221,13 @@
       ['med-facts', 'med-ing', 'med-fit', 'med-preps', 'med-use'].forEach(function(id){ $(id).innerHTML = ''; });
       return;
     }
-    CURM = m.name; $('med-del-btn').hidden = !L.me().isAdmin;
+    CURM = m.name; $('med-del-btn').hidden = !(L.me().canRecipe && window.pslRecipes && !window.pslRecipes.used(m.name));
     var list = prepsOf(m.name), P = L.prepInfo(), first = list[list.length - 1];
     var lastPh = list.filter(function(r){ return r.ph != null; })[0], lastFill = list.filter(function(r){ return r.fill_ml != null; })[0];
     var left = list.reduce(function(t, r){ return t + Math.max(0, (P[r.prep_id] || {}).left || 0); }, 0);
     $('med-title').textContent = m.name;
     $('med-meta').innerHTML = [m.code ? '<span>รหัส <b>' + esc(m.code) + '</b></span>' : '',
+      m.phase ? '<span>ช่วงที่ใช้ <b>' + esc(m.phase) + '</b></span>' : '',
       '<span>สูตรพื้นฐาน <b>' + esc(m.base || 'ไม่ระบุ') + '</b></span>',
       m.source === 'recipe' ? '<span>ตั้งสูตรโดย <b>' + esc(m.created_by || '—') + '</b>' + (m.created_at ? ' · ' + L.dmy(m.created_at.slice(0, 10)) : '') + '</span>' :
       m.source === 'prep' ? '<span>สร้างจากการเตรียม' + (first ? ' <a class="adm-link" href="#prep/' + encodeURIComponent(first.prep_id) + '">' + esc(first.prep_id) + '</a>' : '') +
@@ -245,7 +247,7 @@
     $('med-ing').innerHTML = '<table class="rr-data-table lab-med-ing"><thead><tr><th>ประเภท</th><th>สาร</th><th class="num">ความเข้มข้น</th></tr></thead><tbody>' +
       (m.base ? '<tr><td>สูตรพื้นฐาน</td><td><b>' + esc(m.base) + '</b></td><td class="num">ตามสูตร</td></tr>' : '') +
       (ing.length ? ing.map(function(i){
-        return '<tr><td>' + esc(kindName(i.kind)) + '</td><td><b>' + esc(i.name) + '</b></td><td class="num">' + esc(num(i.amount)) + ' ' + esc(i.unit) + '</td></tr>';
+        return '<tr><td>' + esc(kindName(i.kind)) + '</td><td><b>' + esc(i.name) + '</b></td><td class="num">' + esc(amt(i)) + ' ' + esc(i.unit) + '</td></tr>';
       }).join('') : '<tr><td colspan="3"><div class="adm-empty">ไม่มีสารเติม</div></td></tr>') + '</tbody></table>';
     // ใช้กับ (จากที่ใช้จริง)
     var us = usedSteps(m.name), uv = usedVarieties(m.name);
@@ -377,8 +379,8 @@
     $('prep-weigh').innerHTML = '<table class="rr-data-table lab-prep-weigh"><thead><tr><th>สาร</th><th class="num">ปริมาณที่ใส่</th><th class="num">ต่อลิตร</th></tr></thead><tbody>' +
       (r.base ? '<tr><td><b>' + esc(r.base) + '</b> <span class="lab-med-muted">สูตรพื้นฐาน</span></td><td class="num">ตามสูตร</td><td class="num">—</td></tr>' : '') +
       (ing.length ? ing.map(function(i){
-        return '<tr><td><b>' + esc(i.name) + '</b> <span class="lab-med-muted">' + esc(kindName(i.kind)) + '</span></td><td class="num">' + esc(num(i.amount)) + ' ' + esc(i.unit) +
-          '</td><td class="num">' + esc(num(i.amount / r.volume_l)) + ' ' + esc(i.unit) + '/L</td></tr>';
+        return '<tr><td><b>' + esc(i.name) + '</b> <span class="lab-med-muted">' + esc(kindName(i.kind)) + '</span></td><td class="num">' + esc(amt(i)) + ' ' + esc(i.unit) +
+          '</td><td class="num">' + esc(amt({amount: i.amount / r.volume_l, amount_max: i.amount_max != null ? i.amount_max / r.volume_l : null})) + ' ' + esc(i.unit) + '/L</td></tr>';
       }).join('') : (r.base ? '' : '<tr><td colspan="3"><div class="adm-empty">ไม่ได้บันทึกสารที่ใส่</div></td></tr>')) + '</tbody></table>';
   }
   var AGENT = {none: 'ไม่ต้องปรับ', NaOH: 'ปรับด้วย NaOH', KOH: 'ปรับด้วย KOH', HCl: 'ปรับด้วย HCl'};
@@ -387,24 +389,8 @@
       r.ph_min != null && r.ph_max != null ? 'ช่วงของสูตร ' + esc(num(r.ph_min)) + '–' + esc(num(r.ph_max)) : '',
       r.ph_meter_ok ? 'สอบเทียบเครื่องแล้ว' : ''].filter(Boolean).join(' · ') || 'บันทึกก่อนมีจุดควบคุม pH';
   }
-  // ---------- Admin ลบสูตร (ต้องระบุเหตุผล เก็บใน audit_log) ----------
-  var dm = $('lab-meddel-modal');
-  L.bindModal(dm);
-  $('med-del-btn').addEventListener('click', function(){
-    if (!CURM) return;
-    $('md-intro').innerHTML = 'ลบสูตร <b>' + esc(CURM) + '</b> ออกจากรายการสูตรอาหาร';
-    $('md-reason').value = ''; $('md-error').textContent = ''; dm.hidden = false; $('md-reason').focus();
-  });
-  $('md-save').addEventListener('click', function(){
-    var reason = $('md-reason').value.trim(), btn = $('md-save');
-    if (!reason) { $('md-error').textContent = 'กรุณาระบุเหตุผลที่ลบสูตร'; $('md-reason').focus(); return; }
-    btn.disabled = true;
-    rpc('admin_delete_medium', {p_name: CURM, p_reason: reason}).then(function(r){
-      if (r.error) throw r.error;
-      dm.hidden = true; L.toast('ลบสูตรแล้ว — เก็บเหตุผลในประวัติการแก้ไข');
-      return L.reload().then(function(){ location.hash = '#media'; });
-    }).catch(function(e){ $('md-error').textContent = L.errText(e); }).then(function(){ btn.disabled = false; });
-  });
+  // ---------- ลบสูตร: เฉพาะผู้มีสิทธิ์ตั้งสูตร (lab/recipes.js, lab_delete_recipe) ----------
+  $('med-del-btn').addEventListener('click', function(){ if (CURM && window.pslRecipes) window.pslRecipes.del(CURM); });
   $('prep-edit-btn').addEventListener('click', function(){ if (CURP) openPrep(CURP); });
   $('prep-del-btn').addEventListener('click', function(){
     if (!CURP || !confirm('ลบรายการเตรียมอาหาร ' + CURP.prep.prep_id + '?')) return;
@@ -428,13 +414,18 @@
       if (x && y) return +x[1] - +y[1]; if (x) return -1; if (y) return 1;
       return a.name.localeCompare(b.name, 'en', {numeric: true});
     });
-    return opt('', '— เลือกสูตรอาหาร —', !keep) + list.map(function(m){
-      return opt(m.name, (m.code ? m.code + ' · ' : '') + m.name, m.name === keep); }).join('');
+    function o(m){ return opt(m.name, (m.code ? m.code + ' · ' : '') + m.name, m.name === keep); }
+    var groups = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก'], ['', 'ยังไม่ระบุช่วงที่ใช้']];
+    return opt('', '— เลือกสูตรอาหาร —', !keep) + groups.map(function(g){
+      var xs = list.filter(function(m){ return (m.phase || '') === g[0]; });
+      return xs.length ? '<optgroup label="' + esc(g[1]) + '">' + xs.map(o).join('') + '</optgroup>' : '';
+    }).join('');
   }
   var TO_PREP = {'mg/L': ['mg', 1], 'g/L': ['g', 1], 'mL/L': ['mL', 1], '%': ['g', 10]};   // ต้องตรงกับ lab_recipe_scale (0032)
   function scaled(m, vol){
     return (m.ingredients || []).filter(function(i){ return TO_PREP[i.unit]; }).map(function(i){
-      var t = TO_PREP[i.unit]; return {kind: i.kind, name: i.name, unit: t[0], amount: Math.round(+i.amount * t[1] * vol * 1e6) / 1e6, perL: i};
+      var t = TO_PREP[i.unit], f = function(v){ return Math.round(+v * t[1] * vol * 1e6) / 1e6; };
+      return {kind: i.kind, name: i.name, unit: t[0], amount: f(i.amount), amount_max: i.amount_max != null ? f(i.amount_max) : null, perL: i};
     });
   }
   // แก้ไขรายการเดิมโดยไม่เปลี่ยนสูตร/ปริมาตร → ฐานข้อมูลคงปริมาณเดิม (เช็คลิสต์ผ่านไปแล้วตอนบันทึกครั้งแรก)
@@ -447,12 +438,12 @@
     var m = byName($('pf-medium').value), vol = +$('pf-volume').value, old = keepOld();
     var main = '', gel = '';
     if (m && vol > 0) {
-      var list = old ? (pEditing.ingredients || []).map(function(i){ return {kind: i.kind, name: i.name, unit: i.unit, amount: +i.amount}; }) : scaled(m, vol);
+      var list = old ? (pEditing.ingredients || []).map(function(i){ return {kind: i.kind, name: i.name, unit: i.unit, amount: +i.amount, amount_max: i.amount_max}; }) : scaled(m, vol);
       var base = old ? pEditing.base : m.base;
       if (base) main += checkRow('base', 'สูตรพื้นฐาน <b>' + esc(base) + '</b> ตามสูตร สำหรับ ' + esc(num(vol)) + ' ลิตร', '');
       list.forEach(function(i, k){
         var row = checkRow('i' + k, '<b>' + esc(i.name) + '</b> <span class="lab-med-muted">' + esc(kindName(i.kind)) +
-          (i.perL ? ' · ' + esc(num(i.perL.amount)) + ' ' + esc(i.perL.unit) : '') + '</span>', esc(num(i.amount)) + ' ' + esc(i.unit));
+          (i.perL ? ' · ' + esc(amt(i.perL)) + ' ' + esc(i.perL.unit) : '') + '</span>', esc(amt(i)) + ' ' + esc(i.unit));
         if (i.kind === 'gel') gel += row; else main += row;
       });
     }
@@ -478,6 +469,7 @@
     if (!m) { $('pf-recipe').innerHTML = ''; $('pf-ph-range').textContent = ''; syncPh(); return; }
     var hasRange = m.ph_min != null && m.ph_max != null;
     $('pf-recipe').innerHTML = [m.code ? '<span>รหัส <b>' + esc(m.code) + '</b></span>' : '',
+      m.phase ? '<span>ช่วงที่ใช้ <b>' + esc(m.phase) + '</b></span>' : '',
       '<span>สูตรพื้นฐาน <b>' + esc(m.base || 'ไม่ระบุ') + '</b></span>',
       hasRange ? '<span>pH ที่ยอมรับ <b>' + esc(num(m.ph_min)) + '–' + esc(num(m.ph_max)) + '</b>' + (m.ph != null ? ' (เป้าหมาย ' + esc(num(m.ph)) + ')' : '') + '</span>'
         : '<span class="rr-pill is-wip">ยังไม่มีช่วง pH ของสูตร</span>',

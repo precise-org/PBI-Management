@@ -300,7 +300,7 @@
           <p class="lab-lot-meta" id="med-meta"></p>
         </div>
         <div class="lab-head-actions">
-          <button type="button" class="btn lab-head-btn" id="med-del-btn" hidden>ลบสูตร (Admin)</button>
+          <button type="button" class="btn lab-head-btn" id="med-del-btn" hidden>ลบสูตร</button>
         </div>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="med-facts"></div>
@@ -338,7 +338,7 @@
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">ตั้งสูตรอาหาร</h1>
-          <p class="lab-lot-meta">สูตรที่ตั้งใหม่ได้รหัส M001, M002, … อัตโนมัติ — ผู้เตรียมอาหารเลือกสูตรจากรายการนี้และเตรียมตามปริมาณในสูตรเท่านั้น</p>
+          <p class="lab-lot-meta">รหัสสูตรตามไฟล์ของ LAB (M1, M2, …) — สูตรใหม่ได้เลขถัดไปอัตโนมัติ ผู้เตรียมอาหารเลือกสูตรจากรายการนี้และเตรียมตามปริมาณในสูตรเท่านั้น</p>
         </div>
       </header>
       <div class="adm-card adm-gate" id="rcp-denied" hidden><p>บัญชีนี้ไม่มีสิทธิ์ตั้งสูตรอาหาร — หน้านี้สำหรับหัวหน้าห้องแล็ป (สิทธิ์ "ตั้งสูตรอาหาร LAB" ใน Role)</p></div>
@@ -351,12 +351,13 @@
         </div>
         <div class="rr-panel-filters lab-prep-filters">
           <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="rcp-q" placeholder="ค้นหารหัส ชื่อสูตร หรือสาร" aria-label="ค้นหาสูตร"></label>
+          <select class="dept-focus-select psl-select" id="rcp-f-phase" aria-label="ช่วงที่ใช้"></select>
           <select class="dept-focus-select psl-select" id="rcp-f-status" aria-label="สถานะ"></select>
           <select class="dept-focus-select psl-select" id="rcp-f-ready" aria-label="ความครบของข้อมูล"></select>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-rcp-table">
-            <thead><tr><th>รหัส</th><th>ชื่อสูตร</th><th>ส่วนประกอบ (ต่อลิตร)</th><th>pH</th><th class="num">ต่อขวด</th><th>การเตรียม</th><th>สถานะ</th><th></th></tr></thead>
+            <thead><tr><th>รหัส</th><th>ชื่อสูตร</th><th>ช่วงที่ใช้ (Type)</th><th>ส่วนประกอบ (ต่อลิตร)</th><th>pH</th><th>การเตรียม</th><th>สถานะ</th><th></th></tr></thead>
             <tbody id="rcp-rows"></tbody>
           </table>
         </div>
@@ -694,12 +695,20 @@
         <input type="text" id="rf-base" list="pf-bases" maxlength="40" placeholder="เช่น MS" autocomplete="off">
         <datalist id="pf-bases"><option value="MS"></option><option value="1/2MS"></option><option value="3/4MS"></option><option value="WPM"></option><option value="B5"></option></datalist>
       </label>
+      <label class="adm-field">
+        <span>ช่วงที่ใช้สูตร (Type) <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="rf-phase"></select>
+      </label>
+      <label class="adm-field">
+        <span>สถานะ</span>
+        <select class="dept-focus-select psl-select" id="rf-active"><option value="true">ใช้งาน (ผู้เตรียมเลือกได้)</option><option value="false">ปิดใช้งาน</option></select>
+      </label>
       <label class="adm-field lab-span">
         <span>ชื่อสูตร <i class="lab-req">*</i></span>
         <input type="text" id="rf-name" maxlength="160" placeholder="เช่น MS + 2.0 mg/L BA + 0.2 mg/L NAA" autocomplete="off">
       </label>
       <div class="adm-field lab-span" role="group" aria-labelledby="rf-ing-label">
-        <span id="rf-ing-label">สารในสูตร (ความเข้มข้นต่อลิตร) — เรียงตามลำดับที่ต้องใส่</span>
+        <span id="rf-ing-label">สารในสูตร (ความเข้มข้นต่อลิตร) — เรียงตามลำดับที่ต้องใส่ (วุ้นระบุด้านล่าง)</span>
         <div class="lab-med-row lab-ster-head" aria-hidden="true"><span>ประเภท</span><span>สาร</span><span>ต่อลิตร</span><span>หน่วย</span><span></span></div>
         <div class="lab-loss-rows" id="rf-ing-rows"></div>
         <button type="button" class="adm-link lab-add-cause" id="rf-ing-add">+ เพิ่มสาร</button>
@@ -710,6 +719,12 @@
           <option value="Gelrite"></option><option value="Activated charcoal (AC)"></option><option value="Myo-inositol"></option><option value="Coconut water"></option>
         </datalist>
       </div>
+      <div class="lab-span lab-ph-grid" role="group" aria-label="วุ้น">
+        <label class="adm-field"><span>วุ้น (Agar / Gellan gum)</span><select class="dept-focus-select psl-select" id="rf-gel">
+          <option value="">ไม่ใส่วุ้น</option><option value="Agar">Agar (R)</option><option value="Gellan gum">Gellan gum (G)</option></select></label>
+        <label class="adm-field"><span>ปริมาณต่ำสุด (g/L)</span><input type="number" id="rf-gel-min" min="0" step="any" inputmode="decimal" placeholder="เช่น 6.5"></label>
+        <label class="adm-field"><span>ปริมาณสูงสุด (g/L)</span><input type="number" id="rf-gel-max" min="0" step="any" inputmode="decimal" placeholder="ไม่ใส่ = ค่าเดียว"></label>
+      </div>
       <div class="lab-span lab-ph-grid">
         <label class="adm-field"><span>pH ต่ำสุดที่ยอมรับ <i class="lab-req">*</i></span><input type="number" id="rf-ph-min" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.6"></label>
         <label class="adm-field"><span>pH เป้าหมาย</span><input type="number" id="rf-ph" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.8"></label>
@@ -718,10 +733,6 @@
       <label class="adm-field">
         <span>ปริมาตรอาหารต่อขวด (มล.)</span>
         <input type="number" id="rf-fill" min="0" step="any" inputmode="decimal" placeholder="เช่น 25">
-      </label>
-      <label class="adm-field">
-        <span>สถานะ</span>
-        <select class="dept-focus-select psl-select" id="rf-active"><option value="true">ใช้งาน (ผู้เตรียมเลือกได้)</option><option value="false">ปิดใช้งาน</option></select>
       </label>
       <label class="adm-field lab-span">
         <span>หมายเหตุ / วิธีเตรียม</span>
