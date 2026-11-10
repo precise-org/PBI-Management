@@ -42,6 +42,7 @@
       <a class="app-nav-item is-active" href="#" data-app-tab="lots" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.3 2.5v5.2L3.9 15.4A1.4 1.4 0 0 0 5.1 17.5h9.8a1.4 1.4 0 0 0 1.2-2.1L11.7 7.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 12.5h8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>การเพาะพันธุ์</span></a>
       <a class="app-nav-item" href="#media" data-app-tab="media"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10M6.2 2.5v13.3A1.7 1.7 0 0 0 7.9 17.5h4.2a1.7 1.7 0 0 0 1.7-1.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.2 10.5c1.2-.8 2.4-.8 3.8 0s2.6.8 3.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10 6.2c.9 1 .9 1.8 0 2.2-.9-.4-.9-1.2 0-2.2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span>เตรียมอาหารพืช</span></a>
       <a class="app-nav-item" href="#recipes" data-app-tab="recipes" id="lab-nav-recipes" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 10h5M8 13.3h5M8 6.7h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>ตั้งสูตรอาหาร</span></a>
+      <a class="app-nav-item" href="#breeds" data-app-tab="breeds"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V8M10 8c0-3 2-5 5.5-5.5C15.5 6 13.5 8 10 8ZM10 11.5C10 9 8.3 7.3 4.5 7c0 3 1.8 4.5 5.5 4.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 17.5h8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>สายพันธุ์</span></a>
     </nav>
 <main class="app-main lab-main">
   <!-- ลิงก์กลับ Portal ผู้กรอกข้อมูล — โชว์เฉพาะบัญชีที่เข้าได้ทั้ง LAB และ Production (มีสิทธิ์หน้าเดียวไม่มี Portal ให้กลับ) -->
@@ -185,6 +186,36 @@
       </section>
     </section>
 
+    <!-- ทะเบียนสายพันธุ์ (#breeds) — ทุกคนดูได้ เพิ่ม/แก้/ลบ เฉพาะสิทธิ์ lab_recipe (หัวหน้าห้องแล็ป) · lab/varieties.js, migration 0035 -->
+    <section id="lab-breeds" hidden>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">สายพันธุ์</h1>
+          <p class="lab-lot-meta">ทะเบียนสายพันธุ์ไผ่ — รหัสสายพันธุ์และแหล่งที่มาใช้ออกรหัส Lot (สายพันธุ์-แหล่งที่มา-กิ่ง/เมล็ด-วันที่-ลำดับ) ตอนสร้าง Lot</p>
+        </div>
+      </header>
+      <section class="rr-panel">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">ทะเบียนสายพันธุ์</h2><span class="rr-panel-chip" id="br-count"></span></div>
+          <div class="lab-date-picks">
+            <button type="button" class="btn btn-primary lab-head-btn" id="br-new-btn" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>เพิ่มสายพันธุ์</button>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-br-filters">
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="br-q" placeholder="ค้นหารหัส ชื่อไทย หรือชื่อวิทยาศาสตร์" aria-label="ค้นหาสายพันธุ์"></label>
+          <select class="dept-focus-select psl-select" id="br-f-origin" aria-label="แหล่งที่มา"></select>
+          <select class="dept-focus-select psl-select" id="br-f-status" aria-label="สถานะ"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-br-table">
+            <thead><tr><th>รหัส</th><th>สายพันธุ์</th><th>แหล่งที่มา</th><th class="num">Lot ใน LAB</th><th class="num">ขวดคงเหลือ</th><th class="num">Lot ทั้งหมด</th><th>สถานะ</th><th></th></tr></thead>
+            <tbody id="br-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="br-shown"></span><span id="br-foot">เพิ่ม/แก้ไข/ลบสายพันธุ์ได้เฉพาะหัวหน้าห้องแล็ป</span></div>
+      </section>
+    </section>
+
     <!-- เตรียมอาหารพืช (#media) — การเตรียมอาหารตามสูตร + สรุปการใช้สูตร · lab/media.js (รายการสูตรอยู่หน้าตั้งสูตร #recipes) -->
     <section id="lab-media" hidden>
       <header class="org-page-head lab-head">
@@ -197,6 +228,7 @@
 
       <div class="mini-tab-row rr-data-tabs lab-med-tabs" role="tablist">
         <button type="button" class="mini-tab" role="tab" data-med-tab="prep" aria-controls="med-tab-prep" aria-selected="true">การเตรียมอาหาร</button>
+        <button type="button" class="mini-tab" role="tab" data-med-tab="table" aria-controls="med-tab-table" aria-selected="false">ตารางสูตรอาหาร</button>
         <button type="button" class="mini-tab" role="tab" data-med-tab="fit" aria-controls="med-tab-fit" aria-selected="false">สรุปตามสายพันธุ์และขั้นตอน</button>
       </div>
 
@@ -222,6 +254,23 @@
           </table>
         </div>
         <div class="rr-panel-foot"><span id="prep-shown"></span><span>ใช้ไปแล้ว = ขวดที่บันทึกตอนสร้าง Lot / ย้ายขั้น โดยเลือกการเตรียมครั้งนี้</span></div>
+      </section>
+
+      <!-- ตารางสูตรอาหาร: ให้ผู้เตรียมเปิดดูว่าสูตรไหนใช้สารอะไร ปริมาณเท่าไร (คำนวณตามลิตรที่จะเตรียม) — media.js renderTable -->
+      <section class="rr-panel" id="med-tab-table" hidden>
+        <div class="rr-panel-head">
+          <div>
+            <h2 class="rr-panel-title">ตารางสูตรอาหาร</h2>
+            <p class="rr-panel-sub">สารและปริมาณของแต่ละสูตร (สูตรที่ใช้งาน) — ใส่ปริมาตรที่จะเตรียมเพื่อดูปริมาณที่ต้องชั่ง/ตวง</p>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-rtab-filters">
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="rtab-q" placeholder="ค้นหารหัสสูตร หรือสาร" aria-label="ค้นหาสูตร"></label>
+          <select class="dept-focus-select psl-select" id="rtab-phase" aria-label="ช่วงที่ใช้"></select>
+          <label class="lab-rtab-vol"><span>ปริมาตรที่จะเตรียม</span><input type="number" id="rtab-vol" min="0" step="any" inputmode="decimal" value="1" aria-label="ปริมาตรที่จะเตรียม (ลิตร)"><span>ลิตร</span></label>
+        </div>
+        <div class="rr-panel-body"><div class="lab-rtab-grid" id="rtab-body"></div></div>
+        <div class="rr-panel-foot"><span id="rtab-shown"></span><span>ปริมาณ = ความเข้มข้นต่อลิตรของสูตร × ลิตรที่ใส่</span></div>
       </section>
 
       <section class="rr-panel" id="med-tab-fit" hidden>
@@ -313,6 +362,89 @@
       </section>
     </section>
 
+    <!-- บันทึก / แก้ไขการเตรียมอาหาร (#prep-new, #prep-new/<สูตร>, #prep-edit/<เลขที่>) — หน้าเต็ม ไม่ใช่ Modal (ผู้ใช้สั่ง 2026-11-10)
+         ทุกการกรอกบันทึกเป็นแบบร่างในเครื่องอัตโนมัติ (localStorage) จนกว่าจะกดบันทึกสำเร็จ — RPC lab_save_prep (0024/0032) -->
+    <section id="lab-prep-edit" hidden>
+      <a class="adm-link lab-back" href="#media"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปเตรียมอาหารพืช (แบบร่างยังเก็บไว้)</a>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="lab-prep-title">บันทึกการเตรียมอาหาร</h1>
+          <p class="lab-lot-meta">กรอกไปพร้อมกับเตรียมได้เลย — ระบบบันทึกแบบร่างในเครื่องนี้ให้อัตโนมัติ ปิดหน้าหรือกดพลาดก็กลับมาทำต่อได้ จนกว่าจะกด "เตรียมเสร็จ บันทึก"</p>
+        </div>
+      </header>
+      <div class="stale-banner lab-draft-banner" id="pf-draft" hidden></div>
+      <section class="rr-panel lab-prep-page">
+        <div class="rr-panel-body">
+          <form class="lab-form-grid" id="lab-prep-form" novalidate>
+            <label class="adm-field lab-span">
+              <span>สูตรอาหาร <i class="lab-req">*</i></span>
+              <select class="dept-focus-select psl-select" id="pf-medium"></select>
+              <span class="hint">เลือกสูตรที่หัวหน้าห้องแล็ปตั้งไว้ — ปริมาณสารคำนวณจากสูตร × ลิตรที่เตรียม</span>
+            </label>
+            <div class="lab-span lab-prep-recipe" id="pf-recipe" role="status"></div>
+            <label class="adm-field">
+              <span>วันที่เตรียม <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+              <input type="date" id="pf-date" required>
+              <span class="hint">เลือกวันที่เตรียมจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง"</span>
+            </label>
+            <label class="adm-field">
+              <span>ปริมาตรที่เตรียม (ลิตร) <i class="lab-req">*</i></span>
+              <input type="number" id="pf-volume" min="0" step="any" inputmode="decimal" placeholder="เช่น 2">
+            </label>
+            <fieldset class="lab-span lab-check-box" id="pf-check-box">
+              <legend>1. เช็คลิสต์สาร <span class="lab-check-prog" id="pf-check-prog"></span></legend>
+              <p class="hint" id="pf-check-hint">เลือกสูตรและใส่ปริมาตรที่เตรียมก่อน</p>
+              <div class="lab-check-list" id="pf-check"></div>
+            </fieldset>
+            <fieldset class="lab-span lab-check-box" id="pf-ph-box">
+              <legend>2. จุดควบคุม pH <span class="lab-check-prog" id="pf-ph-range"></span></legend>
+              <p class="hint">วัดและปรับ pH หลังละลายสารในข้อ 1 ครบ ก่อนเติมวุ้นและก่อนนึ่งฆ่าเชื้อ</p>
+              <label class="lab-check-item"><input type="checkbox" id="pf-ph-meter"><span>สอบเทียบเครื่องวัด pH ด้วยบัฟเฟอร์มาตรฐานแล้ววันนี้ <i class="lab-req">*</i></span></label>
+              <div class="lab-ph-grid">
+                <label class="adm-field"><span>pH ก่อนปรับ</span><input type="number" id="pf-ph-before" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.2"></label>
+                <label class="adm-field"><span>สารที่ใช้ปรับ</span><select class="dept-focus-select psl-select" id="pf-ph-agent">
+                  <option value="none">ไม่ต้องปรับ</option><option value="NaOH">NaOH (เพิ่ม pH)</option><option value="KOH">KOH (เพิ่ม pH)</option><option value="HCl">HCl (ลด pH)</option></select></label>
+                <label class="adm-field"><span>pH หลังปรับ (ค่าที่วัดได้) <i class="lab-req">*</i></span><input type="number" id="pf-ph" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.8"></label>
+              </div>
+              <div class="lab-prep-match" id="pf-ph-status" role="status"></div>
+            </fieldset>
+            <fieldset class="lab-span lab-check-box" id="pf-gel-box" hidden>
+              <legend>3. เติมวุ้น (หลังปรับ pH) <span class="lab-check-prog" id="pf-gel-prog"></span></legend>
+              <div class="lab-check-list" id="pf-gel"></div>
+            </fieldset>
+            <div class="adm-field" role="group" aria-label="ขนาดขวด">
+              <span>ขนาดขวด <i class="lab-req">*</i></span>
+              <div class="lab-seg" id="pf-size" data-seg></div>
+            </div>
+            <label class="adm-field">
+              <span>ปริมาตรอาหารต่อขวด (มล.)</span>
+              <input type="number" id="pf-fill" min="0" step="any" inputmode="decimal" placeholder="เช่น 25">
+            </label>
+            <label class="adm-field">
+              <span>จำนวนขวดที่ได้ <i class="lab-req">*</i></span>
+              <input type="number" id="pf-bottles" min="1" step="1" inputmode="numeric" placeholder="0">
+              <span class="hint" id="pf-bottles-hint"></span>
+            </label>
+            <label class="adm-field">
+              <span>ผู้เตรียม <i class="lab-req">*</i></span>
+              <input type="text" id="pf-by" maxlength="100" autocomplete="off">
+            </label>
+            <label class="adm-field">
+              <span>หมายเหตุ</span>
+              <input type="text" id="pf-note" maxlength="500" autocomplete="off">
+            </label>
+            <div class="adm-error lab-span" id="pf-error" role="alert"></div>
+          </form>
+        </div>
+        <div class="lab-prep-foot">
+          <span class="lab-draft-state" id="pf-draft-state" role="status"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="pf-cancel">ยกเลิก</button>
+          <button type="button" class="btn btn-primary" id="pf-save">เตรียมเสร็จ บันทึก</button>
+        </div>
+      </section>
+    </section>
+
     <!-- ตั้งสูตรอาหาร (#recipes) — เฉพาะบัญชีที่ Role มีสิทธิ์ lab_recipe (หัวหน้าห้องแล็ป) · lab/recipes.js, migration 0032 -->
     <section id="lab-recipes" hidden>
       <header class="org-page-head lab-head">
@@ -360,6 +492,7 @@
       <label class="adm-field">
         <span>สายพันธุ์ <i class="lab-req">*</i></span>
         <select class="dept-focus-select psl-select" id="ln-variety" required><option value="">— เลือก —</option></select>
+        <span class="hint" id="ln-variety-hint">แหล่งที่มามาจากทะเบียนสายพันธุ์ (เมนูสายพันธุ์)</span>
       </label>
       <div class="adm-field" role="group" aria-labelledby="ln-tissue-label">
         <span id="ln-tissue-label">ประเภทเนื้อเยื่อ <i class="lab-req">*</i></span>
@@ -390,13 +523,6 @@
         <span>อาหารที่เตรียมไว้</span>
         <select class="dept-focus-select psl-select" id="ln-prep"></select>
         <span class="hint" id="ln-prep-hint"></span>
-      </label>
-      <label class="adm-field">
-        <span>แหล่งที่มา</span>
-        <select class="dept-focus-select psl-select" id="ln-source">
-          <option value="TH">TH — ในประเทศ</option>
-          <option value="CN">CN — จีน</option>
-        </select>
       </label>
       <div class="adm-field lab-span" role="group" aria-labelledby="ln-ster-label">
         <span id="ln-ster-label">การฟอกฆ่าเชื้อ</span>
@@ -586,77 +712,6 @@
   </div>
 </div>
 
-<!-- Modal: บันทึก / แก้ไขการเตรียมอาหาร (RPC lab_save_prep — migration 0024) -->
-<div class="modal-overlay" id="lab-prep-modal" hidden>
-  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-prep-title">
-    <div class="modal-head lab-modal-head">
-      <h3 id="lab-prep-title">บันทึกการเตรียมอาหาร</h3>
-      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
-    </div>
-    <form class="lab-form-grid" id="lab-prep-form" novalidate>
-      <label class="adm-field lab-span">
-        <span>สูตรอาหาร <i class="lab-req">*</i></span>
-        <select class="dept-focus-select psl-select" id="pf-medium"></select>
-        <span class="hint">เลือกสูตรที่หัวหน้าห้องแล็ปตั้งไว้ — ปริมาณสารคำนวณจากสูตร × ลิตรที่เตรียม</span>
-      </label>
-      <div class="lab-span lab-prep-recipe" id="pf-recipe" role="status"></div>
-      <label class="adm-field">
-        <span>วันที่เตรียม <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
-        <input type="date" id="pf-date" required>
-        <span class="hint">เลือกวันที่เตรียมจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง"</span>
-      </label>
-      <label class="adm-field">
-        <span>ปริมาตรที่เตรียม (ลิตร) <i class="lab-req">*</i></span>
-        <input type="number" id="pf-volume" min="0" step="any" inputmode="decimal" placeholder="เช่น 2">
-      </label>
-      <fieldset class="lab-span lab-check-box" id="pf-check-box">
-        <legend>1. เช็คลิสต์สาร <span class="lab-check-prog" id="pf-check-prog"></span></legend>
-        <p class="hint" id="pf-check-hint">เลือกสูตรและใส่ปริมาตรที่เตรียมก่อน</p>
-        <div class="lab-check-list" id="pf-check"></div>
-      </fieldset>
-      <fieldset class="lab-span lab-check-box" id="pf-ph-box">
-        <legend>2. จุดควบคุม pH <span class="lab-check-prog" id="pf-ph-range"></span></legend>
-        <p class="hint">วัดและปรับ pH หลังละลายสารในข้อ 1 ครบ ก่อนเติมวุ้นและก่อนนึ่งฆ่าเชื้อ</p>
-        <label class="lab-check-item"><input type="checkbox" id="pf-ph-meter"><span>สอบเทียบเครื่องวัด pH ด้วยบัฟเฟอร์มาตรฐานแล้ววันนี้ <i class="lab-req">*</i></span></label>
-        <div class="lab-ph-grid">
-          <label class="adm-field"><span>pH ก่อนปรับ</span><input type="number" id="pf-ph-before" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.2"></label>
-          <label class="adm-field"><span>สารที่ใช้ปรับ</span><select class="dept-focus-select psl-select" id="pf-ph-agent">
-            <option value="none">ไม่ต้องปรับ</option><option value="NaOH">NaOH (เพิ่ม pH)</option><option value="KOH">KOH (เพิ่ม pH)</option><option value="HCl">HCl (ลด pH)</option></select></label>
-          <label class="adm-field"><span>pH หลังปรับ (ค่าที่วัดได้) <i class="lab-req">*</i></span><input type="number" id="pf-ph" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.8"></label>
-        </div>
-        <div class="lab-prep-match" id="pf-ph-status" role="status"></div>
-      </fieldset>
-      <fieldset class="lab-span lab-check-box" id="pf-gel-box" hidden>
-        <legend>3. เติมวุ้น (หลังปรับ pH) <span class="lab-check-prog" id="pf-gel-prog"></span></legend>
-        <div class="lab-check-list" id="pf-gel"></div>
-      </fieldset>
-      <div class="adm-field" role="group" aria-label="ขนาดขวด">
-        <span>ขนาดขวด <i class="lab-req">*</i></span>
-        <div class="lab-seg" id="pf-size" data-seg></div>
-      </div>
-      <label class="adm-field">
-        <span>ปริมาตรอาหารต่อขวด (มล.)</span>
-        <input type="number" id="pf-fill" min="0" step="any" inputmode="decimal" placeholder="เช่น 25">
-      </label>
-      <label class="adm-field">
-        <span>จำนวนขวดที่ได้ <i class="lab-req">*</i></span>
-        <input type="number" id="pf-bottles" min="1" step="1" inputmode="numeric" placeholder="0">
-        <span class="hint" id="pf-bottles-hint"></span>
-      </label>
-      <label class="adm-field">
-        <span>ผู้เตรียม <i class="lab-req">*</i></span>
-        <input type="text" id="pf-by" maxlength="100" autocomplete="off">
-      </label>
-      <label class="adm-field">
-        <span>หมายเหตุ</span>
-        <input type="text" id="pf-note" maxlength="500" autocomplete="off">
-      </label>
-      <div class="adm-error lab-span" id="pf-error" role="alert"></div>
-    </form>
-    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="pf-save">บันทึก</button></div>
-  </div>
-</div>
-
 <!-- ตั้ง/แก้สูตรอาหาร — lab/recipes.js (RPC lab_save_recipe) -->
 <div class="modal-overlay" id="lab-recipe-modal" hidden>
   <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-recipe-title">
@@ -717,6 +772,64 @@
   </div>
 </div>
 
+<!-- เพิ่ม / แก้ไขสายพันธุ์ — lab/varieties.js (RPC lab_save_variety, migration 0035) -->
+<div class="modal-overlay" id="lab-breed-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-breed-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-breed-title">เพิ่มสายพันธุ์</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-breed-form" novalidate>
+      <label class="adm-field">
+        <span>รหัสสายพันธุ์ <i class="lab-req">*</i></span>
+        <input type="text" id="bf-code" maxlength="10" autocomplete="off" placeholder="เช่น DS62" style="text-transform:uppercase">
+        <span class="hint" id="bf-code-hint">ตัวอักษรอังกฤษ/ตัวเลข 2–10 ตัว ขึ้นต้นด้วยตัวอักษร — ใช้ขึ้นต้นรหัส Lot</span>
+      </label>
+      <label class="adm-field">
+        <span>แหล่งที่มา <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="bf-origin"></select>
+        <span class="hint">ใช้เป็นส่วนที่ 2 ของรหัส Lot (เช่น DS62-<b>TH</b>-B-…)</span>
+      </label>
+      <label class="adm-field">
+        <span>ชื่อไทย</span>
+        <input type="text" id="bf-th" maxlength="200" autocomplete="off" placeholder="เช่น ไผ่ซางหม่น 62">
+      </label>
+      <label class="adm-field">
+        <span>ชื่อวิทยาศาสตร์ <i class="lab-req">*</i></span>
+        <input type="text" id="bf-sci" maxlength="200" autocomplete="off" placeholder="เช่น Dendrocalamus sericeus Munro">
+      </label>
+      <label class="adm-field">
+        <span>สถานะ</span>
+        <select class="dept-focus-select psl-select" id="bf-active"><option value="true">ใช้งาน (เลือกตอนสร้าง Lot ได้)</option><option value="false">ปิดใช้งาน</option></select>
+      </label>
+      <label class="adm-field">
+        <span>หมายเหตุ</span>
+        <input type="text" id="bf-note" maxlength="1000" autocomplete="off">
+      </label>
+      <div class="adm-error lab-span" id="bf-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="bf-save">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- ลบสายพันธุ์ (RPC lab_delete_variety) — ลบได้เฉพาะสายพันธุ์ที่ยังไม่มี Lot -->
+<div class="modal-overlay" id="lab-breeddel-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-breeddel-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-breeddel-title">ลบสายพันธุ์</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-breeddel-form" novalidate>
+      <p class="lab-span" id="bd-intro"></p>
+      <label class="adm-field lab-span"><span>เหตุผลที่ลบ <i class="lab-req">*</i></span>
+        <textarea id="bd-reason" rows="3" maxlength="500" placeholder="เช่น เพิ่มผิด / ซ้ำกับรหัสอื่น"></textarea></label>
+      <p class="lab-span lab-med-muted">เหตุผลและข้อมูลที่ลบจะถูกเก็บในประวัติการแก้ไข — สายพันธุ์ที่มี Lot แล้วลบไม่ได้ ให้ปิดใช้งานแทน</p>
+      <div class="adm-error lab-span" id="bd-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="bd-save">ลบสายพันธุ์</button></div>
+  </div>
+</div>
+
 <div class="adm-toast" id="lab-toast" role="status" aria-live="polite" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -730,6 +843,7 @@
     document.write('<script src="lab.js' + bust + '"><\/script>');
     document.write('<script src="media.js' + bust + '"><\/script>');
     document.write('<script src="recipes.js' + bust + '"><\/script>');
+    document.write('<script src="varieties.js' + bust + '"><\/script>');
   })();
 </script>
 </body>

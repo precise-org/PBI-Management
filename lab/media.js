@@ -1,5 +1,6 @@
 /* media.js — เมนู "เตรียมอาหารพืช" ในหน้า /lab/ — #media (แท็บ การเตรียมอาหาร / สรุปตามสายพันธุ์และขั้นตอน; รายการสูตรอยู่หน้าตั้งสูตร #recipes), #media/<ชื่อสูตร> (รายละเอียดสูตร),
-   #prep/<เลขที่> (รายละเอียดการเตรียมอาหาร)
+   #prep/<เลขที่> (รายละเอียดการเตรียมอาหาร), #prep-new[/<สูตร>] · #prep-edit/<เลขที่> (หน้าเต็มบันทึกการเตรียม + แบบร่างอัตโนมัติใน localStorage)
+   - แท็บ "ตารางสูตรอาหาร" = สารและปริมาณของทุกสูตรที่ใช้งาน คำนวณตามลิตรที่จะเตรียม (ผู้ใช้สั่ง 2026-11-10)
    - การเตรียมอาหาร = ตาราง rnd_media_preps (migration 0024/0025) — เก็บสูตรพื้นฐาน + สารที่ใส่จริง (mg/g/mL ตามปริมาตรที่เตรียม)
      บันทึกผ่าน RPC lab_save_prep / lab_delete_prep — ใช้ไป/คงเหลือคำนวณใน lab.js (prepInfo) จาก Lot/การย้ายขั้นที่เลือกครั้งที่เตรียม
    - สูตรอาหาร (rnd_media) ตั้ง/แก้ได้เฉพาะหน้า "ตั้งสูตรอาหาร" (lab/recipes.js, สิทธิ์ lab_recipe — migration 0032)
@@ -62,11 +63,14 @@
   // ---------- route ----------
   function route(hash){
     var list = hash === '#media', m = hash && /^#media\/(.+)$/.exec(hash), pp = hash && /^#prep\/(.+)$/.exec(hash);
-    $('lab-media').hidden = !list; $('lab-medium').hidden = !m; $('lab-prep').hidden = !pp;
+    var pn = hash && /^#prep-new(?:\/(.+))?$/.exec(hash), pe = hash && /^#prep-edit\/(.+)$/.exec(hash);
+    if (!(pn || pe)) { flushDraft(); pageKey = null; }    // ออกจากหน้าบันทึก: เขียนแบบร่างที่ค้างก่อนซ่อนหน้า
+    $('lab-media').hidden = !list; $('lab-medium').hidden = !m; $('lab-prep').hidden = !pp; $('lab-prep-edit').hidden = !(pn || pe);
     if (!hash) return;
     USE = usage();
     $('prep-new-btn').hidden = !canWrite();
-    if (pp) renderPrep(decodeURIComponent(pp[1])); else if (m) renderDetail(decodeURIComponent(m[1])); else renderList();
+    if (pn || pe) openPage(pn ? 'new' : 'edit:' + decodeURIComponent(pe[1]), pn && pn[1] ? decodeURIComponent(pn[1]) : null);
+    else if (pp) renderPrep(decodeURIComponent(pp[1])); else if (m) renderDetail(decodeURIComponent(m[1])); else renderList();
   }
 
   // ---------- หน้ารวม ----------
@@ -80,8 +84,9 @@
       L.tile('อาหารที่เตรียมไว้คงเหลือ', n(leftRows.reduce(function(t, x){ return t + x.left; }, 0)) + ' ขวด', 'จาก ' + n(leftRows.length) + ' ครั้งที่เตรียมที่ยังมีขวดเหลือ') +
       L.tile('สูตรที่ใช้อยู่ใน LAB ตอนนี้', n(inLab) + ' สูตร', 'มีขวดของ Lot ที่ยังอยู่ในห้อง LAB ใช้สูตรนี้');
     [].forEach.call(document.querySelectorAll('[data-med-tab]'), function(b){ b.setAttribute('aria-selected', b.getAttribute('data-med-tab') === tab ? 'true' : 'false'); });
-    $('med-tab-prep').hidden = tab !== 'prep'; $('med-tab-fit').hidden = tab !== 'fit';
-    if (tab === 'prep') renderPreps(); else renderFit();
+    $('med-tab-prep').hidden = tab !== 'prep'; $('med-tab-fit').hidden = tab !== 'fit'; $('med-tab-table').hidden = tab !== 'table';
+    syncDraftNote();
+    if (tab === 'prep') renderPreps(); else if (tab === 'table') renderTable(); else renderFit();
   }
   function varietyOpts(){
     return (L.data().varieties || []).filter(function(v){ return v.active !== false; })
@@ -90,6 +95,50 @@
   [].forEach.call(document.querySelectorAll('[data-med-tab]'), function(b){
     b.addEventListener('click', function(){ tab = b.getAttribute('data-med-tab'); renderList(); });
   });
+
+  // ---------- ตารางสูตรอาหาร (ผู้ใช้สั่ง 2026-11-10): ให้ผู้เตรียมเปิดดูว่าสูตรไหนใช้สารอะไร ปริมาณเท่าไร ----------
+  var PHASE_ORDER = [['Initiation', 'ขั้นที่ 1–4'], ['Multiplication', 'ขั้นที่ 5–9'], ['Callus', ''], ['Rooting', 'ขั้นที่ 10B']];
+  var tableInit = false;
+  function codeNo(m){ var x = /^M(\d+)$/.exec(m.code || m.name || ''); return x ? +x[1] : 1e9; }
+  function renderTable(){
+    if (!tableInit) {
+      tableInit = true;
+      $('rtab-phase').innerHTML = opt('', 'ช่วงที่ใช้: ทั้งหมด') + PHASE_ORDER.map(function(p){ return opt(p[0], 'ช่วงที่ใช้: ' + p[0] + (p[1] ? ' (' + p[1] + ')' : '')); }).join('');
+      ['rtab-q', 'rtab-vol'].forEach(function(id){ $(id).addEventListener('input', renderTable); });   // ไม่ฟัง change: blur ตอนกดปุ่มในการ์ดจะวาดการ์ดใหม่จนคลิกหาย
+      $('rtab-phase').addEventListener('change', renderTable);
+    }
+    var q = $('rtab-q').value.trim().toLowerCase(), ph = $('rtab-phase').value, vol = +$('rtab-vol').value, okVol = vol > 0;
+    var all = media().filter(function(m){ return m.active !== false; });
+    var rows = all.filter(function(m){
+      if (ph && m.phase !== ph) return false;
+      return !q || ((m.code || '') + ' ' + m.name + ' ' + (m.base || '') + ' ' + (m.ingredients || []).map(function(i){ return i.name; }).join(' ')).toLowerCase().indexOf(q) >= 0;
+    }).sort(function(a, b){
+      var pa = PHASE_ORDER.map(function(p){ return p[0]; }).indexOf(a.phase), pb = PHASE_ORDER.map(function(p){ return p[0]; }).indexOf(b.phase);
+      pa = pa < 0 ? 9 : pa; pb = pb < 0 ? 9 : pb;
+      return pa - pb || codeNo(a) - codeNo(b) || a.name.localeCompare(b.name, 'en', {numeric: true});
+    });
+    var V = okVol ? vol : 1, write = canWrite();
+    $('rtab-shown').textContent = 'แสดง ' + n(rows.length) + ' จาก ' + n(all.length) + ' สูตรที่ใช้งาน' + (okVol ? ' · ปริมาณสำหรับ ' + num(vol) + ' ลิตร' : '');
+    $('rtab-body').innerHTML = rows.length ? rows.map(function(m){
+      var sc = scaled(m, V), main = sc.filter(function(i){ return i.kind !== 'gel'; }), gel = sc.filter(function(i){ return i.kind === 'gel'; });
+      var stepTxt = (PHASE_ORDER.filter(function(p){ return p[0] === m.phase; })[0] || [])[1];
+      function line(i){
+        return '<li><span class="lab-rtab-name">' + esc(i.name) + '</span><b class="lab-rtab-amt">' + esc(amt(i)) + ' ' + esc(i.unit) + '</b>' +
+          '<span class="lab-rtab-perl">' + esc(amt(i.perL)) + ' ' + esc(i.perL.unit) + '</span></li>';
+      }
+      return '<article class="lab-rtab-card">' +
+        '<header><a class="adm-link lab-rtab-code" href="' + link(m.name) + '">' + esc(m.name) + '</a>' +
+          (m.phase ? '<span class="rr-pill">' + esc(m.phase) + (stepTxt ? ' · ' + esc(stepTxt) : '') + '</span>' : '<span class="rr-pill is-wip">ยังไม่ระบุ Type</span>') + '</header>' +
+        '<ul class="lab-rtab-list">' +
+          '<li class="is-base"><span class="lab-rtab-name">' + esc(m.base || 'ไม่ระบุสูตรพื้นฐาน') + '</span><b class="lab-rtab-amt">สูตรพื้นฐาน</b><span class="lab-rtab-perl">สำหรับ ' + esc(num(V)) + ' ลิตร</span></li>' +
+          main.map(line).join('') + (gel.length ? '<li class="lab-rtab-sep">เติมหลังปรับ pH</li>' + gel.map(line).join('') : '') + '</ul>' +
+        '<footer><span>pH <b>' + (m.ph_min != null && m.ph_max != null ? esc(num(m.ph_min)) + '–' + esc(num(m.ph_max)) : 'ยังไม่กำหนด') + '</b>' +
+          (m.ph != null ? ' (เป้าหมาย ' + esc(num(m.ph)) + ')' : '') + '</span>' +
+          (m.fill_ml != null ? '<span>ขวดละ <b>' + esc(num(m.fill_ml)) + '</b> มล.</span>' : '') +
+          (write ? '<a class="btn lab-rtab-go" href="#prep-new/' + encodeURIComponent(m.name) + '">เตรียมสูตรนี้</a>' : '') + '</footer>' +
+        (m.note ? '<p class="lab-rtab-note">' + esc(m.note) + '</p>' : '') + '</article>';
+    }).join('') : '<div class="adm-empty">ไม่พบสูตรที่ตรงกับตัวกรอง</div>';
+  }
 
   // ---------- สรุปตามสายพันธุ์และขั้นตอน (เมทริกซ์ สูตร × ขั้น) ----------
   var fitInit = false;
@@ -317,7 +366,7 @@
   }
   // ---------- ลบสูตร: เฉพาะผู้มีสิทธิ์ตั้งสูตร (lab/recipes.js, lab_delete_recipe) ----------
   $('med-del-btn').addEventListener('click', function(){ if (CURM && window.pslRecipes) window.pslRecipes.del(CURM); });
-  $('prep-edit-btn').addEventListener('click', function(){ if (CURP) openPrep(CURP); });
+  $('prep-edit-btn').addEventListener('click', function(){ if (CURP) location.hash = '#prep-edit/' + encodeURIComponent(CURP.prep.prep_id); });
   $('prep-del-btn').addEventListener('click', function(){
     if (!CURP || !confirm('ลบรายการเตรียมอาหาร ' + CURP.prep.prep_id + '?')) return;
     var id = CURP.prep.prep_id;
@@ -330,8 +379,8 @@
 
   // ---------- Modal บันทึก/แก้ไขการเตรียมอาหาร (เลือกสูตรเท่านั้น — migration 0032) ----------
   // ปริมาณสาร = ความเข้มข้นต่อลิตรของสูตร × ลิตรที่เตรียม → เช็คลิสต์ติ๊กทีละสาร (ต้องครบ) → จุดควบคุม pH → เติมวุ้น
-  var pModal = $('lab-prep-modal'), pEditing = null, pUsed = 0, pDateReset = L.dateField($('pf-date')), pBottlesTouched = false;
-  L.bindModal(pModal);
+  var pModal = $('lab-prep-edit'), pEditing = null, pUsed = 0, pDateReset = L.dateField($('pf-date')), pBottlesTouched = false;
+  var pageKey = null, saving = false;
   $('lab-prep-form').addEventListener('input', function(){ $('pf-error').textContent = ''; });
   L.segInit($('pf-size'));
   function prepMediumOptions(keep){
@@ -430,7 +479,7 @@
     var r = x && x.prep; pEditing = r || null; pUsed = x ? x.used : 0; pBottlesTouched = !!r;
     $('lab-prep-form').reset(); $('pf-error').textContent = '';
     $('lab-prep-title').textContent = r ? 'แก้ไขการเตรียมอาหาร ' + r.prep_id : 'บันทึกการเตรียมอาหาร';
-    $('pf-save').textContent = r ? 'บันทึกการแก้ไข' : 'บันทึก';
+    $('pf-save').textContent = r ? 'บันทึกการแก้ไข' : 'เตรียมเสร็จ บันทึก';
     $('pf-medium').innerHTML = prepMediumOptions(r ? r.medium : '');
     pDateReset();
     if (r) {
@@ -448,9 +497,8 @@
     [].forEach.call($('pf-size').querySelectorAll('button'), function(b){ b.disabled = used; });
     $('pf-bottles').min = used ? pUsed : 1;
     syncRecipe(); renderChecklist(); suggestBottles();
-    pModal.hidden = false; (used ? $('pf-volume') : $('pf-medium')).focus();
   }
-  $('prep-new-btn').addEventListener('click', function(){ openPrep(null); });
+  $('prep-new-btn').addEventListener('click', function(){ location.hash = '#prep-new'; });
   $('pf-medium').addEventListener('change', function(){
     var m = byName($('pf-medium').value);
     if (m && m.fill_ml != null && !pEditing) { $('pf-fill').value = num(m.fill_ml); suggestBottles(); }
@@ -481,14 +529,104 @@
         preparer: by, note: $('pf-note').value.trim()}}).then(function(r){
       btn.disabled = false; btn.textContent = label;
       if (r.error) throw r.error;
-      pModal.hidden = true;
+      clearDraft(); saving = true;
       L.toast((pEditing ? 'แก้ไข ' : 'บันทึกการเตรียมอาหาร ') + r.data + ' แล้ว' + (!pEditing && d !== L.today() ? ' (บันทึกย้อนหลัง)' : ''));
       tab = 'prep';
-      return L.reload();
+      var id = r.data;
+      return L.reload().then(function(){ saving = false; pageKey = null; location.hash = '#prep/' + encodeURIComponent(id); });
     }).catch(function(e){ btn.disabled = false; btn.textContent = label; $('pf-error').textContent = L.errText(e); });
   });
 
+  // ---------- หน้าเต็ม + แบบร่างอัตโนมัติ (ผู้ใช้สั่ง 2026-11-10: กรอกไปพร้อมเตรียม กันมือพลาดปิดฟอร์มแล้วข้อมูลหาย) ----------
+  // แบบร่างเก็บใน localStorage ของเครื่องนี้ แยกตามบัญชี + รายการ (ใหม่ / แก้ไขเลขที่) — ลบเมื่อบันทึกสำเร็จหรือกดยกเลิก/เริ่มใหม่
+  var DRAFT_PREFIX = 'psl-lab-prep-draft:';
+  function draftKey(k){ var me = L.me(); return DRAFT_PREFIX + ((me && me.email) || '') + ':' + (k || pageKey); }
+  function readDraft(k){ try { var x = JSON.parse(localStorage.getItem(draftKey(k)) || 'null'); return x && x.v === 1 ? x : null; } catch (e) { return null; } }
+  function clearDraft(k){ try { localStorage.removeItem(draftKey(k)); } catch (e) {} }
+  function hhmm(t){ var d = new Date(t); function p(x){ return (x < 10 ? '0' : '') + x; } return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function snapshot(){
+    return {v: 1, at: Date.now(), medium: $('pf-medium').value, date: $('pf-date').value, volume: $('pf-volume').value, fill: $('pf-fill').value,
+      bottles: $('pf-bottles').value, touched: pBottlesTouched, size: $('pf-size').getAttribute('data-value') || '',
+      phBefore: $('pf-ph-before').value, agent: $('pf-ph-agent').value, ph: $('pf-ph').value, meter: $('pf-ph-meter').checked,
+      by: $('pf-by').value, note: $('pf-note').value,
+      checks: [].map.call(pModal.querySelectorAll('[data-chk]:checked'), function(c){ return c.getAttribute('data-chk'); })};
+  }
+  var draftTimer = null;
+  function writeDraft(){
+    draftTimer = null;
+    if (!pageKey || saving || pModal.hidden) return;
+    try { localStorage.setItem(draftKey(), JSON.stringify(snapshot())); } catch (e) { $('pf-draft-state').textContent = 'บันทึกแบบร่างในเครื่องไม่ได้ (พื้นที่เบราว์เซอร์เต็มหรือถูกปิด)'; return; }
+    var t = new Date(); function p(x){ return (x < 10 ? '0' : '') + x; }
+    $('pf-draft-state').textContent = 'บันทึกแบบร่างอัตโนมัติแล้ว ' + p(t.getHours()) + ':' + p(t.getMinutes()) + ':' + p(t.getSeconds());
+  }
+  function queueDraft(){ if (draftTimer) clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 300); }
+  function flushDraft(){ if (draftTimer) { clearTimeout(draftTimer); writeDraft(); } }
+  ['input', 'change'].forEach(function(t){ $('lab-prep-form').addEventListener(t, queueDraft); });
+  $('pf-size').addEventListener('click', function(){ setTimeout(queueDraft, 0); });
+  window.addEventListener('pagehide', flushDraft);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') flushDraft(); });
+
+  function restore(d){
+    if (d.medium && byName(d.medium)) $('pf-medium').value = d.medium;
+    if (d.date) { $('pf-date').value = d.date; $('pf-date').dispatchEvent(new Event('change')); }
+    $('pf-volume').value = d.volume || ''; $('pf-fill').value = d.fill || '';
+    syncRecipe(); renderChecklist();
+    [].forEach.call(pModal.querySelectorAll('[data-chk]'), function(c){ c.checked = (d.checks || []).indexOf(c.getAttribute('data-chk')) >= 0; });
+    syncChecks();
+    $('pf-ph-before').value = d.phBefore || ''; $('pf-ph-agent').value = d.agent || 'none'; $('pf-ph').value = d.ph || ''; $('pf-ph-meter').checked = !!d.meter;
+    syncPh();
+    if (d.size && !pUsed) L.segSet($('pf-size'), d.size);
+    pBottlesTouched = !!d.touched; $('pf-bottles').value = d.bottles || ''; suggestBottles();
+    $('pf-by').value = d.by || ''; $('pf-note').value = d.note || '';
+  }
+  function showDraftBanner(d){
+    var b = $('pf-draft');
+    if (!d) { b.hidden = true; b.innerHTML = ''; return; }
+    b.hidden = false;
+    b.innerHTML = '<span>กู้คืนแบบร่างที่กรอกไว้ล่าสุด ' + esc(hhmm(d.at)) + ' — กรอกต่อได้เลย</span>' +
+      '<button type="button" class="btn" id="pf-draft-reset">เริ่มกรอกใหม่ (ลบแบบร่าง)</button>';
+    $('pf-draft-reset').addEventListener('click', function(){
+      if (!confirm('ลบแบบร่างที่กรอกไว้ แล้วเริ่มกรอกใหม่?')) return;
+      clearDraft(); var k = pageKey; pageKey = null; openPage(k, null);
+    });
+  }
+  function openPage(key, preset){
+    if (!canWrite()) { L.toast('บัญชีนี้ดูข้อมูลได้อย่างเดียว', true); location.replace('#media'); return; }
+    if (pageKey === key) return;          // เปิดอยู่แล้ว (เช่นข้อมูลโหลดใหม่) — ไม่ล้างสิ่งที่กรอกค้างไว้
+    var x = null;
+    if (key !== 'new') {
+      x = L.prepInfo()[key.slice(5)];
+      if (!x) { L.toast('ไม่พบรายการเตรียมอาหาร ' + key.slice(5), true); location.replace('#media'); return; }
+    }
+    pageKey = key;
+    openPrep(x);
+    var d = readDraft();
+    if (d) restore(d);
+    else if (preset && byName(preset) && !$('pf-medium').disabled) { $('pf-medium').value = preset; $('pf-medium').dispatchEvent(new Event('change')); }
+    showDraftBanner(d);
+    $('pf-draft-state').textContent = d ? 'แบบร่างล่าสุด ' + hhmm(d.at) : 'ระบบจะบันทึกแบบร่างให้อัตโนมัติเมื่อเริ่มกรอก';
+    window.scrollTo(0, 0);
+    (pUsed ? $('pf-volume') : $('pf-medium')).focus();
+  }
+  $('pf-cancel').addEventListener('click', function(){
+    var has = !!readDraft() || !!draftTimer;
+    if (has && !confirm('ยกเลิกการบันทึกนี้และลบแบบร่างที่กรอกไว้?')) return;
+    if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
+    clearDraft();
+    var back = pEditing ? '#prep/' + encodeURIComponent(pEditing.prep_id) : '#media';
+    pageKey = null; location.hash = back;
+  });
+  // หน้ารายการ: เตือนว่ามีแบบร่างค้าง
+  function syncDraftNote(){
+    var host = $('prep-draft-note');
+    if (!host) { $('med-stats').insertAdjacentHTML('afterend', '<div class="stale-banner lab-draft-banner" id="prep-draft-note" hidden></div>'); host = $('prep-draft-note'); }
+    var d = canWrite() ? readDraft('new') : null;
+    host.hidden = !d;
+    host.innerHTML = d ? '<span>มีแบบร่างการเตรียมอาหารที่ยังไม่บันทึก' + (d.medium ? ' — สูตร <b>' + esc(d.medium) + '</b>' : '') + ' (กรอกล่าสุด ' + esc(hhmm(d.at)) + ')</span>' +
+      '<a class="btn btn-primary" href="#prep-new">กรอกต่อ</a>' : '';
+  }
+
   window.pslMedia = {route: route};
   // lab.js อาจโหลดข้อมูลเสร็จและ route ไปก่อนไฟล์นี้โหลด — เปิดตรงที่ #media / #prep จึงต้อง render เองอีกครั้ง
-  if (L.data() && /^#(media(\/|$)|prep\/)/.test(location.hash)) route(location.hash);
+  if (L.data() && /^#(media(\/|$)|prep\/|prep-new(\/|$)|prep-edit\/)/.test(location.hash)) route(location.hash);
 })();

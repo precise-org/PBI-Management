@@ -66,7 +66,7 @@
   แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
 - **สถานะ Supabase (อัปเดต 2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` **รันบน Supabase จริงแล้ว** (Session Admin, ตรวจสิทธิ์แล้ว) —
-  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — `0034_lab_media_secret.sql` (Data Entry, สูตรอาหารเป็นความลับ) รันแล้ว — ไม่มี migration ค้าง — **เลขถัดไปคือ 0035**
+  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — `0034_lab_media_secret.sql` (Data Entry, สูตรอาหารเป็นความลับ) รันแล้ว — ไม่มี migration ค้าง — `0035_lab_varieties.sql` (Data Entry, ทะเบียนสายพันธุ์) รันแล้ว — **เลขถัดไปคือ 0036**
 - **`SUPABASE_ACCESS_TOKEN` ใน environment `chadapa` (ตั้งใหม่ 2026-11-05) เป็น token แบบจำกัดสิทธิ์:** `GET /v1/projects` ตอบ 403 (ไม่มี `projects_read`) แต่
   `POST /v1/projects/sqxmqbtcfszklbluvrhr/database/query` ใช้รัน SQL ได้ (ได้ role `postgres`) — ใช้ project ref ตรง ๆ ไม่ต้อง list project ก่อน;
   ส่ง body ด้วย `json.dumps` (ensure_ascii) ข้อความไทยกลายเป็น `\uXXXX` ใน JSON ซึ่งเป็น ASCII ตามกฎอยู่แล้ว (ทดสอบแล้วได้ข้อความไทยถูกต้อง);
@@ -2827,6 +2827,19 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   ได้รายการเดียว — ตอนบันทึกแถวนี้ส่งเป็น `p_data.base` เหมือนเดิม (ฐานข้อมูล/RPC ไม่เปลี่ยน) — **Type ↔ ขั้นตอน (ผู้ใช้กำหนด 2026-11-10): Initiation = ขั้นที่ 1–4, Multiplication = 5–9, Rooting = 10B** (Callus และขั้น 10A ไม่ผูก) —
   `PHASE_STEPS`/`phaseOfStep()` ใน lab.js: dropdown สูตรใน Modal สร้าง Lot/ย้ายขั้น กลุ่มแรก = "Type X · ตรงกับขั้นที่ N" (สูตรที่เคยใช้กับสายพันธุ์+ขั้นนี้อยู่บนสุด ต่อท้าย "เคยใช้"),
   กลุ่มสอง = "สูตรอื่น (Type ไม่ตรงขั้นนี้)" ยังเลือกได้ (ไม่บังคับ); ขั้นที่ไม่ผูก = แบบเดิม (เคยใช้/สูตรอื่น) — ป้าย Type ในหน้าตั้งสูตร/เตรียมอาหารต่อท้ายช่วงขั้น, ตารางตั้งสูตรแสดงช่วงขั้นใต้ Type
+- **ทะเบียนสายพันธุ์ + ตารางสูตรอาหาร + บันทึกการเตรียมเป็นหน้าเต็มพร้อมแบบร่าง (2026-11-10, ผู้ใช้สั่ง 3 ข้อ):**
+  (1) **แหล่งที่มาเป็นข้อมูลของสายพันธุ์** — ฟอร์มสร้าง Lot ไม่มีช่องแหล่งที่มาแล้ว (`#ln-variety-hint` บอกแหล่งที่มาจากทะเบียน, ส่ง `p_source: null`) —
+  `supabase/migrations/0035_lab_varieties.sql` (รันบน Supabase จริงแล้ว, สำรองใน scratchpad `live-0035/`): `rnd_varieties.origin` (ตั้งต้นจากรหัส Lot ที่มี; BO/DM69 ยังไม่มี Lot = ว่าง)/`note`/`updated_at`/`updated_by`,
+  `lab_create_lot` ใช้ `origin` ของสายพันธุ์ (p_source ใช้เฉพาะเมื่อสายพันธุ์ยังไม่มี origin; ไม่มีทั้งคู่ = error ให้หัวหน้ากำหนดก่อน), RPC `lab_save_variety(p_bu, p_old_code, p_data)` /
+  `lab_delete_variety(p_bu, p_code, p_reason)` ตรวจ `has_perm('lab_recipe')` — เปลี่ยนรหัส/ลบไม่ได้ถ้ามี Lot (ปิดใช้งานแทน), audit ทุกครั้ง — `rnd_varieties` อ่านสาธารณะ เขียนผ่าน RPC เท่านั้น (ถอน insert/update/delete ของ anon/authenticated)
+  — **เมนู "สายพันธุ์" (`#breeds`, `lab/varieties.js`)** ทุกคนที่เข้าหน้า LAB ดูได้ (รหัส/ชื่อ/แหล่งที่มา/Lot ใน LAB/ขวดคงเหลือ/Lot ทั้งหมด/สถานะ), ปุ่มเพิ่ม/แก้ไข/ลบ + modal `#lab-breed-modal`/`#lab-breeddel-modal` เฉพาะ `me.canRecipe`
+  — รายการประเทศ `ORIGINS` อยู่ใน lab.js (`originName()`) — เมนู "จำนวนขวดตามสายพันธุ์" (`#varieties`) เดิมยังอยู่
+  (2) **แท็บ "ตารางสูตรอาหาร"** ในเตรียมอาหารพืช (`#med-tab-table`, `renderTable()` ใน media.js): การ์ดต่อสูตรที่ใช้งาน เรียงตาม Type แล้วรหัส — สูตรพื้นฐาน, สารพร้อมปริมาณตามลิตรที่ใส่ (`#rtab-vol`, ค่าเริ่ม 1) + ต่อลิตร,
+  วุ้น "เติมหลังปรับ pH", pH, มล./ขวด, หมายเหตุ, ปุ่ม "เตรียมสูตรนี้" (`#prep-new/<รหัส>`) — ช่องค้นหา/ลิตรฟัง `input` เท่านั้น (ฟัง `change` แล้ว blur ตอนกดปุ่มในการ์ดทำให้วาดใหม่จนคลิกหาย)
+  (3) **บันทึกการเตรียมอาหารเป็นหน้าเต็ม `#lab-prep-edit` (ไม่ใช่ Modal แล้ว)** — `#prep-new`, `#prep-new/<สูตร>`, `#prep-edit/<เลขที่>` — ทุกการกรอก/ติ๊กบันทึก **แบบร่างใน localStorage อัตโนมัติ**
+  (`psl-lab-prep-draft:<อีเมล>:new|edit:<เลขที่>`, debounce 300 ms + ตอน pagehide/ซ่อนแท็บ/ออกจากหน้า) เก็บค่าทุกช่อง + เช็คลิสต์ที่ติ๊ก — เปิดหน้าใหม่กู้คืนเอง + แถบ "กู้คืนแบบร่าง … [เริ่มกรอกใหม่]",
+  หน้ารายการมีแถบ "มีแบบร่าง… [กรอกต่อ]" — ลบแบบร่างเมื่อบันทึกสำเร็จ (ไปหน้ารายละเอียดการเตรียม) หรือกด "ยกเลิก" (ถามยืนยัน) — ข้อมูลโหลดใหม่ไม่ล้างฟอร์มที่เปิดอยู่ (`pageKey`) —
+  แถบปุ่มล่าง sticky (สถานะแบบร่าง / ยกเลิก / "เตรียมเสร็จ บันทึก"), ช่องติ๊กใหญ่ขึ้นสำหรับแท็บเล็ต — `#lab-prep-modal` ลบแล้ว
 - **สูตรอาหารเป็นความลับ — เรียกด้วยรหัส M (2026-11-10, ผู้ใช้สั่ง + เลือก: ลับจริง / ทุกคนที่เข้าหน้า LAB ดูส่วนผสมได้ / สูตรที่ไม่มีรหัสได้ M62):**
   `supabase/migrations/0034_lab_media_secret.sql` (รันบน Supabase จริงแล้ว, สำรองใน scratchpad `live-0034/`): **`rnd_media.name` = รหัส M ทุกสูตร** (เดิมเป็นชื่อที่บอกส่วนผสม เช่น "MS + 1.5 mg/L BA…")
   — `rnd_lots.start_medium`/`rnd_moves.medium`/`rnd_media_preps.medium` เปลี่ยนตาม (FK preps → `on update cascade`), ชื่อเดิมเก็บใน `rnd_media.legacy_name` (แสดงเป็น "ชื่อเดิม" ในหน้ารายละเอียดสูตร)

@@ -2457,3 +2457,33 @@ button.ent-staff-row:hover, button.ent-staff-row:focus-visible{border-color:#256
 .ent-staff-empty{padding:12px 0; color:var(--ink-soft);}
 @media (max-width:600px){ .adm-gate.ent-staff-gate{margin:32px auto; padding:22px 16px 18px;} .ent-staff-row{min-height:72px; padding:12px;} }
 .ent-pin-input{text-align:center; letter-spacing:.5em; font-size:22px !important; padding-left:.5em;}
+
+/* ---------- LAB: ทะเบียนสายพันธุ์ (#breeds) / ตารางสูตรอาหาร / หน้าเต็มบันทึกการเตรียม + แบบร่าง (2026-11-10) — layout เท่านั้น ---------- */
+.lab-hint-warn{color:#9B2C2C;}
+.lab-br-filters{display:grid; grid-template-columns:minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap:10px;}
+.lab-rtab-filters{display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr) auto; gap:10px; align-items:center;}
+@media (max-width:760px){ .lab-br-filters, .lab-rtab-filters{grid-template-columns:1fr;} }
+.lab-rtab-vol{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft); white-space:nowrap;}
+.lab-rtab-vol input{width:90px; height:37px; padding:0 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; color:var(--ink); background:#fff;}
+.lab-rtab-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; padding:14px;}
+.lab-rtab-card{border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; display:flex; flex-direction:column; gap:8px;}
+.lab-rtab-card header{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.lab-rtab-code{font-size:17px; font-weight:700;}
+.lab-rtab-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column;}
+.lab-rtab-list li{display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:10px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+.lab-rtab-list li:last-child{border-bottom:0;}
+.lab-rtab-amt{text-align:right; white-space:nowrap;}
+.lab-rtab-perl{grid-column:1 / -1; font-size:11.5px; color:var(--ink-soft);}
+.lab-rtab-list li.is-base .lab-rtab-amt{font-weight:400; color:var(--ink-soft);}
+.lab-rtab-list li.lab-rtab-sep{display:block; font-size:11.5px; color:var(--ink-soft); padding-top:10px; border-bottom:0;}
+.lab-rtab-card footer{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; font-size:13px; color:var(--ink-soft); margin-top:auto; padding-top:6px; border-top:1px solid var(--line);}
+.lab-rtab-card footer b{color:var(--ink);}
+.lab-rtab-go{margin-left:auto; text-decoration:none;}
+.lab-rtab-note{margin:0; font-size:12.5px; color:var(--ink-soft);}
+.lab-draft-banner{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:14px;}
+.lab-prep-page .rr-panel-body{padding:18px;}
+.lab-prep-foot{position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 18px; background:#fff; border-top:1px solid var(--line); border-radius:0 0 10px 10px;}
+.lab-prep-foot .spacer{flex:1;}
+.lab-draft-state{font-size:12.5px; color:var(--ink-soft);}
+.lab-prep-page .lab-check-item{min-height:52px; font-size:15px;}
+.lab-prep-page .lab-check-item input{width:24px; height:24px;}

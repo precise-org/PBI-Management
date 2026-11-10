@@ -167,6 +167,9 @@
   function cycleNum(c){ return +(String(c || 'C0').slice(1)) || 0; }
   function planSize(k){ var m = PLAN[k] && /(\d+)\s*oz/i.exec(PLAN[k].stage || ''); return m ? m[1] + ' oz' : null; }
   function group(rows){ var m = {}; rows.forEach(function(r){ (m[r.lot_id] = m[r.lot_id] || []).push(r); }); return m; }
+  // แหล่งที่มาของสายพันธุ์ (rnd_varieties.origin, 0035) — ใช้ในรหัส Lot
+  var ORIGINS = [['TH', 'ไทย'], ['CN', 'จีน'], ['VN', 'เวียดนาม'], ['LA', 'ลาว'], ['MM', 'เมียนมา'], ['IN', 'อินเดีย'], ['ID', 'อินโดนีเซีย'], ['PH', 'ฟิลิปปินส์'], ['MY', 'มาเลเซีย'], ['TW', 'ไต้หวัน'], ['JP', 'ญี่ปุ่น']];
+  function originName(c){ var x = ORIGINS.filter(function(o){ return o[0] === c; })[0]; return c ? c + (x ? ' — ' + x[1] : '') : ''; }
   function varietyOf(code){ return (D.varieties || []).filter(function(x){ return x.code === code; })[0] || null; }
   function varietyName(code){ var v = varietyOf(code); return v ? (v.th_name || v.sci_name || code) : code; }
   function isNew(r){ return !!r.created_at; }   // บันทึกจากหน้า LAB (แถวเดิมจาก Excel ไม่มี created_at)
@@ -707,10 +710,11 @@
 
   function route(keepScroll){
     var m = /^#lot\/(.+)$/.exec(location.hash), dv = location.hash === '#deliveries', vr = location.hash === '#varieties';
-    var md = /^#(media(\/|$)|prep\/)/.test(location.hash);   // สูตรอาหาร + การเตรียมอาหาร — lab/media.js
+    var md = /^#(media(\/|$)|prep\/|prep-new(\/|$)|prep-edit\/)/.test(location.hash);   // สูตรอาหาร + การเตรียมอาหาร — lab/media.js
     var rc = location.hash === '#recipes';                     // ตั้งสูตรอาหาร — lab/recipes.js
-    $('lab-overview').hidden = !!m || dv || vr || md || rc; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
-    var navKey = md ? 'media' : rc ? 'recipes' : 'lots';
+    var br = location.hash === '#breeds';                      // ทะเบียนสายพันธุ์ — lab/varieties.js
+    $('lab-overview').hidden = !!m || dv || vr || md || rc || br; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
+    var navKey = md ? 'media' : rc ? 'recipes' : br ? 'breeds' : 'lots';
     [].forEach.call(document.querySelectorAll('[data-app-tab]'), function(t){
       var on = t.getAttribute('data-app-tab') === navKey;
       t.classList.toggle('is-active', on);
@@ -718,7 +722,8 @@
     });
     if (window.pslMedia) window.pslMedia.route(md ? location.hash : null);
     if (window.pslRecipes) window.pslRecipes.route(rc);
-    if (md || rc) CUR = null;
+    if (window.pslBreeds) window.pslBreeds.route(br);
+    if (md || rc || br) CUR = null;
     else if (m) renderLot(decodeURIComponent(m[1]));
     else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
     else if (vr) { CUR = null; renderVarieties(); }
@@ -729,7 +734,7 @@
   // ลิงก์กลับ Portal เฉพาะหน้าหลัก (ภาพรวม / เตรียมอาหารพืช / ตั้งสูตร) — หน้าย่อยมีปุ่มกลับของตัวเอง ให้เหลือปุ่มย้อนกลับปุ่มเดียว
   var portalOk = false;
   function syncPortalLink(){
-    var h = location.hash, top = h === '' || h === '#' || h === '#media' || h === '#recipes';
+    var h = location.hash, top = h === '' || h === '#' || h === '#media' || h === '#recipes' || h === '#breeds';
     $('lab-portal-link').hidden = !portalOk || !me || !top;
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
@@ -947,7 +952,7 @@
   function fillModalOptions(){
     $('ln-variety').innerHTML = opt('', '— เลือก —') + D.varieties.filter(function(v){ return v.active; })
       .sort(function(a, b){ return (a.th_name || a.sci_name).localeCompare(b.th_name || b.sci_name, 'th'); })
-      .map(function(v){ return opt(v.code, (v.th_name ? v.th_name + ' — ' : '') + v.sci_name + ' (' + v.code + ')'); }).join('');
+      .map(function(v){ return opt(v.code, (v.th_name ? v.th_name + ' — ' : '') + v.sci_name + ' (' + v.code + (v.origin ? ' · ' + v.origin : '') + ')'); }).join('');
     $('ln-step').innerHTML = STEPS.map(function(k){ return opt(k, stepTitle(k), k === '1'); }).join('');
     syncNewMedium();
   }
@@ -1060,9 +1065,13 @@
     preview();
   }
   function preview(){
-    var v = $('ln-variety').value, s = $('ln-source').value, d = $('ln-date').value;
+    // แหล่งที่มา = ของสายพันธุ์ในทะเบียน (0035) ไม่ต้องกรอกในฟอร์ม
+    var v = $('ln-variety').value, vv = varietyOf(v), s = vv && vv.origin, d = $('ln-date').value;
     $('ln-back').hidden = !d || d === today();
-    if (!v || !d) { $('ln-code').textContent = '–'; return; }
+    $('ln-variety-hint').innerHTML = !v ? 'แหล่งที่มามาจากทะเบียนสายพันธุ์ (เมนูสายพันธุ์)' :
+      s ? 'แหล่งที่มา: <b>' + esc(originName(s)) + '</b> (จากทะเบียนสายพันธุ์)' :
+      '<span class="lab-hint-warn">สายพันธุ์นี้ยังไม่ได้กำหนดแหล่งที่มา — ให้หัวหน้าห้องแล็ปกำหนดในเมนูสายพันธุ์ก่อน</span>';
+    if (!v || !d || !s) { $('ln-code').textContent = '–'; return; }
     var re = new RegExp('^' + v.replace(/[^A-Za-z0-9]/g, '') + '-' + s + '-[BS]-\\d{6}-(\\d+)$'), max = 0;
     D.lots.forEach(function(l){ var m = re.exec(l.lot_id); if (m) max = Math.max(max, +m[1]); });
     var seq = String(max + 1); while (seq.length < 3) seq = '0' + seq;
@@ -1100,7 +1109,7 @@
   function closeModal(){ modal.hidden = true; $('lab-new-btn').focus(); }
   $('lab-new-btn').addEventListener('click', openModal);
   $('ln-tissue').addEventListener('click', function(ev){ var b = ev.target.closest('[data-tissue]'); if (b) setTissue(b.getAttribute('data-tissue')); });
-  ['ln-variety', 'ln-source', 'ln-date'].forEach(function(id){ $(id).addEventListener('change', preview); $(id).addEventListener('input', preview); });
+  ['ln-variety', 'ln-date'].forEach(function(id){ $(id).addEventListener('change', preview); $(id).addEventListener('input', preview); });
   $('lab-new-form').addEventListener('input', function(){ $('ln-error').textContent = ''; });
   $('lab-new-form').addEventListener('change', function(){ $('ln-error').textContent = ''; });
   [].forEach.call(modal.querySelectorAll('[data-close]'), function(b){ b.addEventListener('click', closeModal); });
@@ -1108,7 +1117,8 @@
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !modal.hidden) closeModal(); });
   $('ln-save').addEventListener('click', function(){
     var v = $('ln-variety').value, d = $('ln-date').value, b = $('ln-bottles').value.trim();
-    var err = !v ? 'กรุณาเลือกสายพันธุ์' : !d ? 'กรุณาระบุวันที่เริ่มเพาะ' : d > today() ? 'วันที่เริ่มเพาะต้องไม่เกินวันนี้'
+    var vo = varietyOf(v);
+    var err = !v ? 'กรุณาเลือกสายพันธุ์' : !(vo && vo.origin) ? 'สายพันธุ์นี้ยังไม่ได้กำหนดแหล่งที่มา — ให้หัวหน้าห้องแล็ปกำหนดในเมนูสายพันธุ์ก่อน' : !d ? 'กรุณาระบุวันที่เริ่มเพาะ' : d > today() ? 'วันที่เริ่มเพาะต้องไม่เกินวันนี้'
       : !/^\d+$/.test(b) || +b <= 0 ? 'จำนวนขวดเริ่มต้นต้องเป็นจำนวนเต็มมากกว่า 0' : '';
     var ster = sterItems();
     if (!err) ster.some(function(it){
@@ -1123,7 +1133,7 @@
     if (err) return;
     var btn = $('ln-save'); btn.disabled = true; btn.textContent = 'กำลังสร้าง…';
     sb.rpc('lab_create_lot', {p_email: me.email, p_bu: BU, p_variety: v, p_tissue: tissue, p_start: d,
-      p_bottles: +b, p_medium: $('ln-medium').value || null, p_source: $('ln-source').value,
+      p_bottles: +b, p_medium: $('ln-medium').value || null, p_source: null,
       p_sterilization: ster.length ? ster.map(function(it){ return {chem: it.chem, conc: it.conc, minutes: +it.minutes}; }) : null,
       p_start_step: $('ln-step').value || '1', p_prep: $('ln-prep').value || null}).then(function(r){
       btn.disabled = false; btn.textContent = 'สร้าง Lot';
@@ -1138,7 +1148,7 @@
   window.pslLab = {
     data: function(){ return D; }, lots: function(){ return LOTS; }, me: function(){ return me; }, reload: function(){ return loadData(); },
     BU: BU, STEPS: STEPS, stepName: stepName, stepLabel: stepLabel, stepTitle: stepTitle, varietyName: varietyName, varietyOf: varietyOf,
-    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumUsedFor: mediumUsedFor, phaseOfStep: phaseOfStep,
+    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, ORIGINS: ORIGINS, originName: originName, mediumUsedFor: mediumUsedFor, phaseOfStep: phaseOfStep,
     today: today, intOf: intOf, dateField: dateField, segInit: segInit, segSet: segSet, prepInfo: prepInfo, stepLabelRaw: stepLabel
   };
 
