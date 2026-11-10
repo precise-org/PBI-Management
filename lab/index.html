@@ -228,7 +228,7 @@
         <div class="rr-panel-head">
           <div>
             <h2 class="rr-panel-title">สูตรไหนใช้กับสายพันธุ์อะไร ช่วงขั้นตอนใด</h2>
-            <p class="rr-panel-sub">ตัวเลข = ผลการใช้งานจริงจาก Lot ตามค่าที่เลือก — กดชื่อสูตรเพื่อดูรายละเอียด</p>
+            <p class="rr-panel-sub">ตัวเลข = ผลการใช้งานจริงจาก Lot ตามค่าที่เลือก — กดรหัสสูตรเพื่อดูรายละเอียด</p>
           </div>
         </div>
         <div class="rr-panel-filters lab-med-fit-filters">
@@ -330,14 +330,14 @@
           </div>
         </div>
         <div class="rr-panel-filters lab-prep-filters">
-          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="rcp-q" placeholder="ค้นหารหัส ชื่อสูตร หรือสาร" aria-label="ค้นหาสูตร"></label>
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="rcp-q" placeholder="ค้นหารหัสสูตร หรือสาร" aria-label="ค้นหาสูตร"></label>
           <select class="dept-focus-select psl-select" id="rcp-f-phase" aria-label="ช่วงที่ใช้"></select>
           <select class="dept-focus-select psl-select" id="rcp-f-status" aria-label="สถานะ"></select>
           <select class="dept-focus-select psl-select" id="rcp-f-ready" aria-label="ความครบของข้อมูล"></select>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-rcp-table">
-            <thead><tr><th>รหัส</th><th>ชื่อสูตร</th><th>ช่วงที่ใช้ (Type)</th><th>ส่วนประกอบ (ต่อลิตร)</th><th>pH</th><th>การเตรียม</th><th>สถานะ</th><th></th></tr></thead>
+            <thead><tr><th>รหัสสูตร</th><th>ช่วงที่ใช้ (Type)</th><th>สูตรพื้นฐาน</th><th>pH</th><th>การเตรียม</th><th>สถานะ</th><th></th></tr></thead>
             <tbody id="rcp-rows"></tbody>
           </table>
         </div>
@@ -683,10 +683,7 @@
         <span>สถานะ</span>
         <select class="dept-focus-select psl-select" id="rf-active"><option value="true">ใช้งาน (ผู้เตรียมเลือกได้)</option><option value="false">ปิดใช้งาน</option></select>
       </label>
-      <label class="adm-field lab-span">
-        <span>ชื่อสูตร <i class="lab-req">*</i></span>
-        <input type="text" id="rf-name" maxlength="160" placeholder="เช่น MS + 2.0 mg/L BA + 0.2 mg/L NAA" autocomplete="off">
-      </label>
+      
       <div class="adm-field lab-span" role="group" aria-labelledby="rf-ing-label">
         <span id="rf-ing-label">สารในสูตร (ความเข้มข้นต่อลิตร) — เรียงตามลำดับที่ต้องใส่ (วุ้นระบุด้านล่าง)</span>
         <div class="lab-med-row lab-ster-head" aria-hidden="true"><span>ประเภท</span><span>สาร</span><span>ต่อลิตร</span><span>หน่วย</span><span></span></div>

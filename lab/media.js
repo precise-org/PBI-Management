@@ -127,8 +127,7 @@
     var head = '<tr><th class="lab-med-matrix-name">สูตรอาหาร</th>' + STEPS.map(function(s){
       return '<th class="num" title="' + esc(L.stepTitle(s)) + '">' + esc(L.stepLabel(s)) + '</th>'; }).join('') + '</tr>';
     $('med-fit-body').innerHTML = '<table class="rr-data-table lab-med-matrix"><thead>' + head + '</thead><tbody>' + (rows.length ? rows.map(function(r){
-      return '<tr><td class="lab-med-matrix-name"><a class="adm-link" href="' + link(r.m.name) + '">' + esc(r.m.name) + '</a>' +
-        (r.m.code ? '<span class="lab-med-sub">รหัส ' + esc(r.m.code) + '</span>' : '') + '</td>' + r.cells.map(function(x){
+      return '<tr><td class="lab-med-matrix-name"><a class="adm-link" href="' + link(r.m.name) + '">' + esc(r.m.name) + '</a></td>' + r.cells.map(function(x){
         var tip = L.stepTitle(x.s) + (x.c.n ? ' · ใช้จริง ' + x.c.n + ' Lot, ขวดที่ผ่านมือ ' + n(x.c.inQty) +
           ', ปนเปื้อน ' + pct(x.c.contam, x.c.inQty) + (x.c.good ? ', อัตราขยาย ' + (Math.round(x.c.made / x.c.good * 100) / 100) + '×' : '') : '');
         return '<td class="num lab-med-cell' + (x.c.n ? ' is-used' : '') + '" title="' + esc(tip) + '">' + val(x.c) + '</td>';
@@ -153,7 +152,7 @@
     var lastPh = list.filter(function(r){ return r.ph != null; })[0], lastFill = list.filter(function(r){ return r.fill_ml != null; })[0];
     var left = list.reduce(function(t, r){ return t + Math.max(0, (P[r.prep_id] || {}).left || 0); }, 0);
     $('med-title').textContent = m.name;
-    $('med-meta').innerHTML = [m.code ? '<span>รหัส <b>' + esc(m.code) + '</b></span>' : '',
+    $('med-meta').innerHTML = [m.legacy_name ? '<span>ชื่อเดิม <b>' + esc(m.legacy_name) + '</b></span>' : '',
       m.phase ? '<span>ช่วงที่ใช้ <b>' + esc(m.phase) + '</b></span>' : '',
       '<span>สูตรพื้นฐาน <b>' + esc(m.base || 'ไม่ระบุ') + '</b></span>',
       m.source === 'recipe' ? '<span>ตั้งสูตรโดย <b>' + esc(m.created_by || '—') + '</b>' + (m.created_at ? ' · ' + L.dmy(m.created_at.slice(0, 10)) : '') + '</span>' :
@@ -254,7 +253,7 @@
       return '<tr class="lab-row' + (x.left <= 0 ? ' is-none' : '') + '" tabindex="0" data-prep="' + esc(r.prep_id) + '">' +
         '<td>' + L.dmy(r.prepared_on) + (r.backdated ? ' <span class="adm-dirty">ย้อนหลัง</span>' : '') + '</td>' +
         '<td><b>' + esc(r.prep_id) + '</b></td>' +
-        '<td><span class="lab-med-name">' + esc(r.medium) + '</span></td>' +
+        '<td><a class="adm-link lab-med-name" href="' + link(r.medium) + '">' + esc(r.medium) + '</a></td>' +
         '<td class="num">' + esc(num(r.volume_l)) + ' ลิตร</td>' +
         '<td class="num">' + n(r.bottles) + ' <span class="lab-med-muted">(' + esc(r.bottle_size) + ')</span></td>' +
         '<td class="num">' + (x.used ? n(x.used) : muted('—')) + '</td>' +
@@ -341,7 +340,7 @@
       if (x && y) return +x[1] - +y[1]; if (x) return -1; if (y) return 1;
       return a.name.localeCompare(b.name, 'en', {numeric: true});
     });
-    function o(m){ return opt(m.name, (m.code ? m.code + ' · ' : '') + m.name, m.name === keep); }
+    function o(m){ return opt(m.name, m.name + (m.base ? ' · ' + m.base : ''), m.name === keep); }
     var groups = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก'], ['', 'ยังไม่ระบุช่วงที่ใช้']];
     return opt('', '— เลือกสูตรอาหาร —', !keep) + groups.map(function(g){
       var xs = list.filter(function(m){ return (m.phase || '') === g[0]; });
@@ -395,7 +394,7 @@
     var m = byName($('pf-medium').value);
     if (!m) { $('pf-recipe').innerHTML = ''; $('pf-ph-range').textContent = ''; syncPh(); return; }
     var hasRange = m.ph_min != null && m.ph_max != null;
-    $('pf-recipe').innerHTML = [m.code ? '<span>รหัส <b>' + esc(m.code) + '</b></span>' : '',
+    $('pf-recipe').innerHTML = [
       m.phase ? '<span>ช่วงที่ใช้ <b>' + esc(m.phase) + '</b></span>' : '',
       '<span>สูตรพื้นฐาน <b>' + esc(m.base || 'ไม่ระบุ') + '</b></span>',
       hasRange ? '<span>pH ที่ยอมรับ <b>' + esc(num(m.ph_min)) + '–' + esc(num(m.ph_max)) + '</b>' + (m.ph != null ? ' (เป้าหมาย ' + esc(num(m.ph)) + ')' : '') + '</span>'

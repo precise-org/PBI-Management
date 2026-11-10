@@ -449,7 +449,7 @@
     $('lab-lot-meta').innerHTML = '<span>สายพันธุ์ ' + vname + '</span><span>ประเภท <b>' + esc(l.tissue_type) + '</b></span>' +
       '<span>เริ่มเพาะ <b>' + dmy(l.start_date) + '</b></span><span>ขั้นเริ่มต้น <b>ขั้นที่ ' + esc(stepLabel(l.start_step || '1')) + '</b></span>' +
       '<span>แหล่งที่มา <b>' + esc(l.source || '—') + '</b></span>' +
-      '<span>สูตรอาหารเริ่มต้น <b>' + esc(l.start_medium || 'ไม่มีข้อมูล') + '</b>' + (l.start_prep_id ? ' (' + esc(l.start_prep_id) + ')' : '') + '</span>' +
+      '<span>สูตรอาหารเริ่มต้น <b>' + (l.start_medium ? medLink(l.start_medium) : 'ไม่มีข้อมูล') + '</b>' + (l.start_prep_id ? ' (' + esc(l.start_prep_id) + ')' : '') + '</span>' +
       '<span>ผู้สร้าง Lot <b>' + esc(l.recorder || '—') + '</b>' + (l.created_at ? ' · ' + dmy(String(l.created_at).slice(0, 10)) : ' · ข้อมูลเดิม') + '</span>' +
       '<span class="is-full">ฟอกฆ่าเชื้อ ' + sterList(l) + '</span>' +
       (x.closure ? '<span>ปิด Lot <b>' + dmy(x.closure.closed_on) + '</b> · ' + esc(x.closure.result || '') + '</span>' : '');
@@ -489,7 +489,7 @@
       var bits = ['Cycle ' + esc(p.cycle), dmy(p.since)];
       if (plan) bits.push('<span' + (inStep > plan ? ' class="rr-due is-late"' : '') + '>' + n(inStep) + ' วัน จาก ' + plan + '</span>');
       else bits.push(n(inStep) + ' วัน' + (p.step === '10A' ? ' (ไม่มีกำหนดเปลี่ยนขั้น)' : ''));
-      if (p.medium) bits.push('สูตรอาหาร ' + esc(p.medium));
+      if (p.medium) bits.push('สูตรอาหาร ' + medLink(p.medium));
       var btns = [];
       if (me.canWrite && moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">' + (isRooting(p) ? 'เร่งราก' : 'ย้ายไปขั้นถัดไป') + '</button>');
       if (me.canWrite && canSubculture(p)) btns.push('<button type="button" class="btn" data-act="subculture" data-pos="' + i + '">ทำ Sub-Culture</button>');
@@ -575,19 +575,19 @@
     function push(r, when, ref, what, where, detail, who){
       E.push({ts: r.created_at || null, sort: (r.created_at || ref + 'T00:00:00'), ref: ref, what: what, where: where, detail: detail, who: who, back: !!r.backdated});
     }
-    push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ ' + stepLabel(l.start_step || '1'), n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + esc(l.start_medium) : '') +
+    push(l, null, l.start_date, 'สร้าง Lot', 'C0 · ขั้นที่ ' + stepLabel(l.start_step || '1'), n(l.start_bottles || 0) + ' ขวด' + (l.start_medium ? ' · ' + medLink(l.start_medium) : '') +
       (l.start_prep_id ? ' (' + esc(l.start_prep_id) + ')' : '') +
       (sterText(l) ? ' · ฟอกฆ่าเชื้อ: ' + esc(sterText(l)) : ''), l.recorder);
     (G.moves[x.id] || []).forEach(function(m){
       if (!isNew(m) && m.from_step == null && /^ยอดยกมา/.test(m.note || '')) {   // ยอดยกมาตอนเริ่มนับใหม่ (2026-10-09)
         push(m, null, m.moved_on, 'ยอดยกมา', esc(m.to_cycle || m.cycle) + ' · ' + (m.to_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(m.to_step)),
-          n(m.new_bottles || 0) + ' ขวด' + (m.medium ? ' · ' + esc(m.medium) : '') + ' · ' + esc(m.note), m.recorder);
+          n(m.new_bottles || 0) + ' ขวด' + (m.medium ? ' · ' + medLink(m.medium) : '') + ' · ' + esc(m.note), m.recorder);
         return;
       }
       var to = (m.to_cycle && m.to_cycle !== m.cycle ? m.to_cycle + ' · ' : '') + 'ขั้นที่ ' + stepLabel(m.to_step);
       push(m, null, m.moved_on, 'ย้ายขั้น', esc(m.cycle) + ' · ' + (m.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(m.from_step)) + ' → ' + (m.to_step == null ? 'ไม่ทราบขั้น' : esc(to)),
         (m.good_bottles != null ? n(m.good_bottles) + ' ขวด' + (m.good_size ? ' (' + esc(m.good_size) + ')' : '') : '—') + ' → ' +
-        (m.new_bottles != null ? n(m.new_bottles) + ' ขวด' + (m.new_size ? ' (' + esc(m.new_size) + ')' : '') : '—') + (m.medium ? ' · ' + esc(m.medium) : '') +
+        (m.new_bottles != null ? n(m.new_bottles) + ' ขวด' + (m.new_size ? ' (' + esc(m.new_size) + ')' : '') : '—') + (m.medium ? ' · ' + medLink(m.medium) : '') +
         (m.prep_id ? ' (' + esc(m.prep_id) + ')' : ''), m.recorder);
     });
     var lossGroups = {};
@@ -1004,6 +1004,8 @@
       return x.lot.variety_code === variety && x.positions.some(function(p){ return p.medium === name && p.step === step; });
     });
   }
+  // สูตรอาหารเรียกด้วยรหัส M (ส่วนผสมเป็นความลับ — migration 0034) กดรหัสเพื่อดูรายละเอียด
+  function medLink(name){ return '<a class="adm-link" href="#media/' + encodeURIComponent(name) + '">' + esc(name) + '</a>'; }
   function mediumOptions(variety, step, keep){
     var list = (D.media || []).filter(function(m){ return m.active !== false || m.name === keep; })
       .sort(function(a, b){ return a.name.localeCompare(b.name, 'en', {numeric: true}); });
@@ -1011,7 +1013,7 @@
     Object.keys(P).forEach(function(k){ var x = P[k]; if (x.left > 0) stock[x.prep.medium] = (stock[x.prep.medium] || 0) + x.left; });
     var rec = list.filter(function(m){ return mediumUsedFor(m.name, variety, step); });
     var rest = list.filter(function(m){ return rec.indexOf(m) < 0; });
-    function o(m){ return opt(m.name, m.name + (stock[m.name] ? ' · เตรียมไว้ ' + n(stock[m.name]) + ' ขวด' : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
+    function o(m){ return opt(m.name, m.name + (m.phase ? ' · ' + m.phase : '') + (stock[m.name] ? ' · เตรียมไว้ ' + n(stock[m.name]) + ' ขวด' : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
     var vName = variety ? varietyName(variety) : '';
     return opt('', '— ไม่ระบุ —', !keep) +
       (rec.length ? '<optgroup label="เคยใช้' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(o).join('') + '</optgroup>' +

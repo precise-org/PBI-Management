@@ -66,7 +66,7 @@
   แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
 - **สถานะ Supabase (อัปเดต 2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` **รันบน Supabase จริงแล้ว** (Session Admin, ตรวจสิทธิ์แล้ว) —
-  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — ไม่มี migration ค้าง — **เลขถัดไปคือ 0034**
+  `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — `0034_lab_media_secret.sql` (Data Entry, สูตรอาหารเป็นความลับ) รันแล้ว — ไม่มี migration ค้าง — **เลขถัดไปคือ 0035**
 - **`SUPABASE_ACCESS_TOKEN` ใน environment `chadapa` (ตั้งใหม่ 2026-11-05) เป็น token แบบจำกัดสิทธิ์:** `GET /v1/projects` ตอบ 403 (ไม่มี `projects_read`) แต่
   `POST /v1/projects/sqxmqbtcfszklbluvrhr/database/query` ใช้รัน SQL ได้ (ได้ role `postgres`) — ใช้ project ref ตรง ๆ ไม่ต้อง list project ก่อน;
   ส่ง body ด้วย `json.dumps` (ensure_ascii) ข้อความไทยกลายเป็น `\uXXXX` ใน JSON ซึ่งเป็น ASCII ตามกฎอยู่แล้ว (ทดสอบแล้วได้ข้อความไทยถูกต้อง);
@@ -2822,6 +2822,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — **เมนู "สูตรอาหาร" เปลี่ยนชื่อเป็น "เตรียมอาหารพืช" (ไอคอนบีกเกอร์) และลบแท็บ "รายการสูตรอาหาร" (ผู้ใช้สั่ง 2026-11-09 — รายการสูตรอยู่หน้าตั้งสูตร)** — `#media` เหลือแท็บ
   การเตรียมอาหาร / สรุปตามสายพันธุ์และขั้นตอน; หน้ารายละเอียดสูตร `#media/<ชื่อ>` ยังอยู่ (ลิงก์จากหน้าตั้งสูตร/เมทริกซ์/การเตรียม) ปุ่มกลับไป `#recipes` ถ้ามีสิทธิ์ตั้งสูตร ไม่งั้น `#media`
   — ทดสอบตรรกะในบล็อกที่ rollback กับฐานข้อมูลจริง (รหัส/ซ้ำ/pH นอกช่วง/ไม่ติ๊ก/แก้ส่วนผสมสูตรที่ใช้แล้ว/ลบ/ไม่มีสิทธิ์ 42501) + Playwright ด้วย supabase จำลอง (scratchpad `t-rcp/`)
+- **สูตรอาหารเป็นความลับ — เรียกด้วยรหัส M (2026-11-10, ผู้ใช้สั่ง + เลือก: ลับจริง / ทุกคนที่เข้าหน้า LAB ดูส่วนผสมได้ / สูตรที่ไม่มีรหัสได้ M62):**
+  `supabase/migrations/0034_lab_media_secret.sql` (รันบน Supabase จริงแล้ว, สำรองใน scratchpad `live-0034/`): **`rnd_media.name` = รหัส M ทุกสูตร** (เดิมเป็นชื่อที่บอกส่วนผสม เช่น "MS + 1.5 mg/L BA…")
+  — `rnd_lots.start_medium`/`rnd_moves.medium`/`rnd_media_preps.medium` เปลี่ยนตาม (FK preps → `on update cascade`), ชื่อเดิมเก็บใน `rnd_media.legacy_name` (แสดงเป็น "ชื่อเดิม" ในหน้ารายละเอียดสูตร)
+  — **`rnd_media`/`rnd_media_preps` anon อ่านไม่ได้แล้ว** อ่านได้เฉพาะ authenticated ที่ `lab_can_view()` = true (เจ้าหน้าที่ทีม LAB หรือบัญชีเว็บที่ active — เกณฑ์เดียวกับ `lab_whoami`)
+  — `lab_save_recipe` ไม่รับชื่อ: สูตรใหม่ name = code (M63, …), แก้ไขเปลี่ยนชื่อไม่ได้; ฟอร์มตั้งสูตรไม่มีช่องชื่อ — หน้า LAB แสดงรหัส M ทุกที่และเป็นลิงก์ไป `#media/<รหัส>`
+  (หน้ารายละเอียด Lot/ตำแหน่ง/Log/ตารางการเตรียม), ตารางตั้งสูตรไม่มีคอลัมน์ส่วนประกอบแล้ว (กดรหัสเข้าไปดู) — **ห้ามตั้งชื่อสูตรเป็นส่วนผสมอีก** —
+  ข้อมูลที่ยังมีชื่อส่วนผสมอยู่นอกขอบเขต Data Entry: `BU102/lot-actuals.js` (Excel, Report), `BU102/stage-details.js`/`process-plan.js` (เว็บหลัก) และ audit_log เก่า (Admin อ่านได้คนเดียว)
 - **⚠️ บัญชีเข้าระบบของเจ้าหน้าที่หายทั้งหมด → หน้า login ขึ้น "ยังไม่มีรายชื่อเจ้าหน้าที่" (พบ 2026-11-06, Session Admin กู้แล้ว):**
   แถว `lab_staff` ยังอยู่ครบ 3 คน แต่ผู้ใช้ใน `auth.users` ที่อีเมล `staff-…@labstaff.psl.invalid` ถูกลบหมด (หลัง 2026-11-05 10:41 UTC — บัญชีของโบ้ที่เพิ่มจากหน้า Planning เวลานั้นก็หาย)
   → FK `lab_staff.user_id … on delete set null` ทำให้ `user_id` ว่าง → `lab_login_list` (กรอง `user_id is not null`) คืนรายการว่าง — **หาตัวผู้ลบไม่ได้** (`auth.audit_log_entries` ว่าง,
