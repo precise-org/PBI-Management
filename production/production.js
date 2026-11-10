@@ -112,7 +112,7 @@
       $('pd-menu-name').textContent = me.name; $('pd-menu-sub').textContent = me.email;
       setShell(true);
       // ลิงก์กลับ Portal: โชว์เมื่อบัญชีนี้เข้า LAB ได้ด้วย (Portal มีให้เลือก 2 หน้า)
-      sb.rpc('lab_whoami', {p_bu: BU}).then(function(x){ $('pd-portal-link').hidden = !!x.error || !me; }, function(){});
+      sb.rpc('lab_whoami', {p_bu: BU}).then(function(x){ portalOk = !x.error && !!me; syncPortalLink(); }, function(){});
       $('pd-gate').hidden = true; $('pd-loading').hidden = true; $('pd-app').hidden = false;
       return loadData();
     }).catch(function(e){ showGate(errText(e)); });
@@ -407,7 +407,13 @@
     $('pd-overview').hidden = !!m; $('pd-batch').hidden = !m;
     if (m) renderBatch(decodeURIComponent(m[1]));
     else { CUR = null; renderStats(); renderPending(); renderBatches(); renderRejects(); }
+    syncPortalLink();
     if (!keepScroll) window.scrollTo(0, 0);
+  }
+  // ลิงก์กลับ Portal เฉพาะหน้าภาพรวม — หน้ารายละเอียด Batch มีปุ่มกลับของตัวเอง ให้เหลือปุ่มย้อนกลับปุ่มเดียว
+  var portalOk = false;
+  function syncPortalLink(){
+    $('pd-portal-link').hidden = !portalOk || !me || /^#batch\//.test(location.hash);
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
   $('pd-back-btn').addEventListener('click', function(){ location.hash = ''; });

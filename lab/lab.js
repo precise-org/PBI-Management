@@ -113,7 +113,7 @@
       $('lab-new-btn').hidden = !me.canWrite;
       setShell(true);
       // ลิงก์กลับ Portal: โชว์เมื่อบัญชีนี้เข้า Production ได้ด้วย (Portal มีให้เลือก 2 หน้า)
-      sb.rpc('prod_whoami', {p_bu: BU}).then(function(x){ $('lab-portal-link').hidden = !!x.error || !me; }, function(){});
+      sb.rpc('prod_whoami', {p_bu: BU}).then(function(x){ portalOk = !x.error && !!me; syncPortalLink(); }, function(){});
       $('lab-gate').hidden = true; $('lab-loading').hidden = true; $('lab-app').hidden = false;
       return loadData();
     }).catch(function(e){ showGate(errText(e)); });
@@ -723,7 +723,14 @@
     else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
     else if (vr) { CUR = null; renderVarieties(); }
     else { CUR = null; renderStats(); renderTable(); }
+    syncPortalLink();
     if (!keepScroll) window.scrollTo(0, 0);
+  }
+  // ลิงก์กลับ Portal เฉพาะหน้าหลัก (ภาพรวม / เตรียมอาหารพืช / ตั้งสูตร) — หน้าย่อยมีปุ่มกลับของตัวเอง ให้เหลือปุ่มย้อนกลับปุ่มเดียว
+  var portalOk = false;
+  function syncPortalLink(){
+    var h = location.hash, top = h === '' || h === '#' || h === '#media' || h === '#recipes';
+    $('lab-portal-link').hidden = !portalOk || !me || !top;
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
   $('lab-back-btn').addEventListener('click', function(){ location.hash = ''; });
