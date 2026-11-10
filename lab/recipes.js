@@ -8,7 +8,8 @@
   if (!L) return;
   var $ = function(id){ return document.getElementById(id); };
   var esc = L.esc, n = L.n, opt = L.opt;
-  var KINDS = [['pgr', 'สารควบคุมการเจริญเติบโต'], ['carbon', 'น้ำตาล'], ['vitamin', 'วิตามิน/สารอินทรีย์'], ['other', 'อื่นๆ']];  // วุ้นแยกช่องของตัวเอง
+  // 'base' = สูตรพื้นฐาน (MS ฯลฯ) อยู่ในรายการสารเดียวกัน แต่บันทึกลงช่อง base ของสูตร (ไม่ต้องใส่ปริมาณ) — ผู้ใช้สั่ง 2026-11-10
+  var KINDS = [['base', 'สูตรพื้นฐาน (เช่น MS)'], ['pgr', 'สารควบคุมการเจริญเติบโต'], ['carbon', 'น้ำตาล'], ['vitamin', 'วิตามิน/สารอินทรีย์'], ['other', 'อื่นๆ']];  // วุ้นแยกช่องของตัวเอง
   var PHASES = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก']];
   var DEFAULT_PH = [5.7, 5.8];   // ค่า pH ที่ LAB ควบคุม (ไฟล์ Medium) — ค่าเริ่มต้นของสูตรใหม่
   function phaseName(v){ var x = PHASES.filter(function(p){ return p[0] === v; })[0]; return x ? x[1] : ''; }
@@ -101,13 +102,13 @@
   $('lab-recipe-form').addEventListener('input', function(){ $('rf-error').textContent = ''; });
   function ingRow(i){
     i = i || {kind: 'pgr', unit: 'mg/L'};
-    var dis = locked ? ' disabled' : '';
+    var dis = locked ? ' disabled' : '', isBase = i.kind === 'base', nd = isBase ? ' disabled' : dis;
     return '<div class="lab-med-row"><select class="dept-focus-select psl-select" data-f="kind" aria-label="ประเภท"' + dis + '>' +
       KINDS.map(function(k){ return opt(k[0], k[1], k[0] === (i.kind || 'other')); }).join('') + '</select>' +
-      '<input type="text" maxlength="80" list="pf-chems" placeholder="ชื่อสาร" data-f="name" aria-label="ชื่อสาร" value="' + esc(i.name || '') + '"' + dis + '>' +
-      '<input type="number" min="0" step="any" inputmode="decimal" placeholder="0" data-f="amount" aria-label="ความเข้มข้นต่อลิตร" value="' + esc(num(i.amount)) + '"' + dis + '>' +
-      '<select class="dept-focus-select psl-select" data-f="unit" aria-label="หน่วย"' + dis + '>' +
-      (UNITS.indexOf(i.unit) < 0 && i.unit ? opt(i.unit, i.unit, true) : '') + UNITS.map(function(u){ return opt(u, u, u === i.unit); }).join('') + '</select>' +
+      '<input type="text" maxlength="80" list="' + (isBase ? 'pf-bases' : 'pf-chems') + '" placeholder="' + (isBase ? 'เช่น MS, 1/2MS' : 'ชื่อสาร') + '" data-f="name" aria-label="ชื่อสาร" value="' + esc(i.name || '') + '"' + dis + '>' +
+      '<input type="number" min="0" step="any" inputmode="decimal" placeholder="' + (isBase ? '—' : '0') + '" data-f="amount" aria-label="ความเข้มข้นต่อลิตร" value="' + (isBase ? '' : esc(num(i.amount))) + '"' + nd + '>' +
+      '<select class="dept-focus-select psl-select" data-f="unit" aria-label="หน่วย"' + nd + '>' +
+      (isBase ? opt('', '—', true) : (UNITS.indexOf(i.unit) < 0 && i.unit ? opt(i.unit, i.unit, true) : '') + UNITS.map(function(u){ return opt(u, u, u === i.unit); }).join('')) + '</select>' +
       '<button type="button" class="btn" data-del aria-label="ลบสารนี้"' + dis + '>✕</button></div>';
   }
   function items(){
@@ -123,34 +124,43 @@
     $('rf-code').value = m ? (m.code || '—') : nextCode();
     $('rf-code-hint').textContent = m ? (m.code ? 'รหัสสูตรเปลี่ยนไม่ได้' : 'สูตรเดิมที่ไม่มีในไฟล์ Medium — ไม่มีรหัส') : 'รหัสที่จะได้ (ยืนยันเมื่อบันทึก)';
     $('rf-phase').value = m ? (m.phase || '') : '';
-    $('rf-base').value = m ? (m.base || '') : 'MS';
     $('rf-ph').value = m && m.ph != null ? num(m.ph) : '';
     $('rf-ph-min').value = m ? (m.ph_min != null ? num(m.ph_min) : '') : DEFAULT_PH[0];
     $('rf-ph-max').value = m ? (m.ph_max != null ? num(m.ph_max) : '') : DEFAULT_PH[1]; $('rf-fill').value = m && m.fill_ml != null ? num(m.fill_ml) : '';
     $('rf-note').value = m ? (m.note || '') : ''; $('rf-active').value = m && m.active === false ? 'false' : 'true';
-    $('rf-base').disabled = locked; $('rf-ing-add').hidden = locked; $('rf-ing-lock').hidden = !locked;
+    $('rf-ing-add').hidden = locked; $('rf-ing-lock').hidden = !locked;
     var all = m ? (m.ingredients || []) : [], g = all.filter(function(i){ return i.kind === 'gel'; })[0];
     var list = all.filter(function(i){ return i.kind !== 'gel'; });
     $('rf-gel').value = g ? (g.name === 'Gellan gum' ? 'Gellan gum' : 'Agar') : (m ? '' : 'Agar');
     $('rf-gel-min').value = g ? num(g.amount) : (m ? '' : '6.5'); $('rf-gel-max').value = g && g.amount_max != null ? num(g.amount_max) : (m ? '' : '7');
     ['rf-gel', 'rf-gel-min', 'rf-gel-max'].forEach(function(id){ $(id).disabled = locked; });
-    $('rf-ing-rows').innerHTML = (list.length ? list : [null]).map(ingRow).join('');
+    var rows = (m ? (m.base ? [{kind: 'base', name: m.base}] : []) : [{kind: 'base', name: 'MS'}]).concat(list);
+    $('rf-ing-rows').innerHTML = (rows.length > (m ? 0 : 1) ? rows : rows.concat([null])).map(ingRow).join('');
     modal.hidden = false; $('rf-phase').focus();
   }
   $('rcp-new-btn').addEventListener('click', function(){ openRecipe(null); });
   $('rf-ing-add').addEventListener('click', function(){
     $('rf-ing-rows').insertAdjacentHTML('beforeend', ingRow()); $('rf-ing-rows').lastElementChild.querySelector('[data-f="name"]').focus();
   });
+  // เปลี่ยนประเภทเป็น/จาก "สูตรพื้นฐาน" → สลับช่องปริมาณ/หน่วย และรายการแนะนำชื่อ
+  $('rf-ing-rows').addEventListener('change', function(ev){
+    if (!ev.target.matches('[data-f="kind"]')) return;
+    var r = ev.target.closest('.lab-med-row'); function f(k){ return r.querySelector('[data-f="' + k + '"]').value; }
+    var row = {kind: f('kind'), name: f('name'), amount: f('amount'), unit: f('unit')};
+    r.outerHTML = ingRow(row);
+  });
   $('rf-ing-rows').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-del]'); if (!b) return;
     if ($('rf-ing-rows').children.length > 1) b.closest('.lab-med-row').remove(); else b.closest('.lab-med-row').outerHTML = ingRow();
   });
   $('rf-save').addEventListener('click', function(){
-    var base = $('rf-base').value.trim(), list = items(),
+    var all = items(), bases = all.filter(function(i){ return i.kind === 'base'; }),
+        list = all.filter(function(i){ return i.kind !== 'base'; }), base = bases.length ? bases[0].name : '',
         ph = $('rf-ph').value.trim(), lo = $('rf-ph-min').value.trim(), hi = $('rf-ph-max').value.trim(), fill = $('rf-fill').value.trim();
     var bad = list.filter(function(i){ return !i.name || !(+i.amount > 0); })[0];
     var phase = $('rf-phase').value, gel = $('rf-gel').value, gmin = $('rf-gel-min').value.trim(), gmax = $('rf-gel-max').value.trim();
     var err = !phase ? 'กรุณาเลือกช่วงที่ใช้สูตร (Type)' :
+      bases.length > 1 ? 'ระบุสูตรพื้นฐานได้รายการเดียว' : bases.length && !base ? 'กรุณาระบุชื่อสูตรพื้นฐาน' :
       gel && !(+gmin > 0) ? 'กรุณาระบุปริมาณวุ้น (g/L)' : gel && gmax && !(+gmax >= +gmin) ? 'ปริมาณวุ้นสูงสุดต้องไม่น้อยกว่าต่ำสุด' :
       bad ? (!bad.name ? 'กรุณาระบุชื่อสารให้ครบทุกแถว' : 'ความเข้มข้นของ ' + bad.name + ' ต้องเป็นตัวเลขมากกว่า 0') :
       !base && !list.length ? 'กรุณาระบุสูตรพื้นฐานหรือสารในสูตร' :

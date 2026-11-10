@@ -671,11 +671,6 @@
         <span class="hint" id="rf-code-hint">ระบบออกรหัสให้เมื่อบันทึก</span>
       </label>
       <label class="adm-field">
-        <span>สูตรพื้นฐาน</span>
-        <input type="text" id="rf-base" list="pf-bases" maxlength="40" placeholder="เช่น MS" autocomplete="off">
-        <datalist id="pf-bases"><option value="MS"></option><option value="1/2MS"></option><option value="3/4MS"></option><option value="WPM"></option><option value="B5"></option></datalist>
-      </label>
-      <label class="adm-field">
         <span>ช่วงที่ใช้สูตร (Type) <i class="lab-req">*</i></span>
         <select class="dept-focus-select psl-select" id="rf-phase"></select>
       </label>
@@ -685,7 +680,8 @@
       </label>
       
       <div class="adm-field lab-span" role="group" aria-labelledby="rf-ing-label">
-        <span id="rf-ing-label">สารในสูตร (ความเข้มข้นต่อลิตร) — เรียงตามลำดับที่ต้องใส่ (วุ้นระบุด้านล่าง)</span>
+        <span id="rf-ing-label">สารในสูตร (ความเข้มข้นต่อลิตร) — รวมสูตรพื้นฐาน (เช่น MS) เรียงตามลำดับที่ต้องใส่ (วุ้นระบุด้านล่าง)</span>
+        <datalist id="pf-bases"><option value="MS"></option><option value="1/2MS"></option><option value="3/4MS"></option><option value="WPM"></option><option value="B5"></option></datalist>
         <div class="lab-med-row lab-ster-head" aria-hidden="true"><span>ประเภท</span><span>สาร</span><span>ต่อลิตร</span><span>หน่วย</span><span></span></div>
         <div class="lab-loss-rows" id="rf-ing-rows"></div>
         <button type="button" class="adm-link lab-add-cause" id="rf-ing-add">+ เพิ่มสาร</button>
