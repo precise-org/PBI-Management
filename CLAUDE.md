@@ -2828,7 +2828,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — **`rnd_media`/`rnd_media_preps` anon อ่านไม่ได้แล้ว** อ่านได้เฉพาะ authenticated ที่ `lab_can_view()` = true (เจ้าหน้าที่ทีม LAB หรือบัญชีเว็บที่ active — เกณฑ์เดียวกับ `lab_whoami`)
   — `lab_save_recipe` ไม่รับชื่อ: สูตรใหม่ name = code (M63, …), แก้ไขเปลี่ยนชื่อไม่ได้; ฟอร์มตั้งสูตรไม่มีช่องชื่อ — หน้า LAB แสดงรหัส M ทุกที่และเป็นลิงก์ไป `#media/<รหัส>`
   (หน้ารายละเอียด Lot/ตำแหน่ง/Log/ตารางการเตรียม), ตารางตั้งสูตรไม่มีคอลัมน์ส่วนประกอบแล้ว (กดรหัสเข้าไปดู) — **ห้ามตั้งชื่อสูตรเป็นส่วนผสมอีก** —
-  ข้อมูลที่ยังมีชื่อส่วนผสมอยู่นอกขอบเขต Data Entry: `BU102/lot-actuals.js` (Excel, Report), `BU102/stage-details.js`/`process-plan.js` (เว็บหลัก) และ audit_log เก่า (Admin อ่านได้คนเดียว)
+  ข้อมูลที่ยังมีชื่อส่วนผสมอยู่นอกขอบเขต Data Entry: `BU102/lot-actuals.js` (Excel ของ Report — ไฟล์สาธารณะ, ~178 จุด) และ audit_log เก่า (Admin อ่านได้คนเดียว)
 - **⚠️ บัญชีเข้าระบบของเจ้าหน้าที่หายทั้งหมด → หน้า login ขึ้น "ยังไม่มีรายชื่อเจ้าหน้าที่" (พบ 2026-11-06, Session Admin กู้แล้ว):**
   แถว `lab_staff` ยังอยู่ครบ 3 คน แต่ผู้ใช้ใน `auth.users` ที่อีเมล `staff-…@labstaff.psl.invalid` ถูกลบหมด (หลัง 2026-11-05 10:41 UTC — บัญชีของโบ้ที่เพิ่มจากหน้า Planning เวลานั้นก็หาย)
   → FK `lab_staff.user_id … on delete set null` ทำให้ `user_id` ว่าง → `lab_login_list` (กรอง `user_id is not null`) คืนรายการว่าง — **หาตัวผู้ลบไม่ได้** (`auth.audit_log_entries` ว่าง,
