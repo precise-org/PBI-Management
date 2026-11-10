@@ -341,7 +341,7 @@
       return a.name.localeCompare(b.name, 'en', {numeric: true});
     });
     function o(m){ return opt(m.name, m.name + (m.base ? ' · ' + m.base : ''), m.name === keep); }
-    var groups = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก'], ['', 'ยังไม่ระบุช่วงที่ใช้']];
+    var groups = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น (ขั้นที่ 1–4)'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ (ขั้นที่ 5–9)'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก (ขั้นที่ 10B)'], ['', 'ยังไม่ระบุช่วงที่ใช้']];
     return opt('', '— เลือกสูตรอาหาร —', !keep) + groups.map(function(g){
       var xs = list.filter(function(m){ return (m.phase || '') === g[0]; });
       return xs.length ? '<optgroup label="' + esc(g[1]) + '">' + xs.map(o).join('') + '</optgroup>' : '';

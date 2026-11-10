@@ -10,8 +10,9 @@
   var esc = L.esc, n = L.n, opt = L.opt;
   // 'base' = สูตรพื้นฐาน (MS ฯลฯ) อยู่ในรายการสารเดียวกัน แต่บันทึกลงช่อง base ของสูตร (ไม่ต้องใส่ปริมาณ) — ผู้ใช้สั่ง 2026-11-10
   var KINDS = [['base', 'สูตรพื้นฐาน (เช่น MS)'], ['pgr', 'สารควบคุมการเจริญเติบโต'], ['carbon', 'น้ำตาล'], ['vitamin', 'วิตามิน/สารอินทรีย์'], ['other', 'อื่นๆ']];  // วุ้นแยกช่องของตัวเอง
-  var PHASES = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก']];
+  var PHASES = [['Initiation', 'Initiation · เพาะเลี้ยงเริ่มต้น (ขั้นที่ 1–4)'], ['Multiplication', 'Multiplication · เพิ่มปริมาณ (ขั้นที่ 5–9)'], ['Callus', 'Callus · ชักนำแคลลัส'], ['Rooting', 'Rooting · เร่งราก (ขั้นที่ 10B)']];
   var DEFAULT_PH = [5.7, 5.8];   // ค่า pH ที่ LAB ควบคุม (ไฟล์ Medium) — ค่าเริ่มต้นของสูตรใหม่
+  var STEP_RANGE = {Initiation: 'ขั้นที่ 1–4', Multiplication: 'ขั้นที่ 5–9', Rooting: 'ขั้นที่ 10B'};
   function phaseName(v){ var x = PHASES.filter(function(p){ return p[0] === v; })[0]; return x ? x[1] : ''; }
   function amt(i){ return num(i.amount) + (i.amount_max != null ? '–' + num(i.amount_max) : ''); }
   var UNITS = ['mg/L', 'g/L', 'mL/L'];
@@ -76,7 +77,7 @@
       return '<tr>' +
         '<td><a class="adm-link lab-med-name" href="#media/' + encodeURIComponent(m.name) + '"><b>' + esc(m.name) + '</b></a>' +
           (m.note ? '<span class="lab-med-sub">' + esc(m.note) + '</span>' : '') + '</td>' +
-        '<td>' + (m.phase ? esc(m.phase) : '<span class="lab-med-muted">ยังไม่ระบุ</span>') + '</td>' +
+        '<td>' + (m.phase ? esc(m.phase) + (STEP_RANGE[m.phase] ? '<div class="lab-med-muted">' + STEP_RANGE[m.phase] + '</div>' : '') : '<span class="lab-med-muted">ยังไม่ระบุ</span>') + '</td>' +
         '<td>' + (m.base ? esc(m.base) : '<span class="lab-med-muted">—</span>') + (ing.length ? '<span class="lab-med-sub">สาร ' + n(ing.length) + ' รายการ</span>' : '') + '</td>' +
         '<td>' + phText(m) + '</td>' +
         '<td>' + (list.length ? n(list.length) + ' ครั้ง' + (left ? '<span class="lab-med-sub">เหลือ ' + n(left) + ' ขวด</span>' : '') : '<span class="lab-med-muted">ยังไม่เคยเตรียม</span>') + '</td>' +

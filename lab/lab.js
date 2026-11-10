@@ -1006,18 +1006,35 @@
   }
   // สูตรอาหารเรียกด้วยรหัส M (ส่วนผสมเป็นความลับ — migration 0034) กดรหัสเพื่อดูรายละเอียด
   function medLink(name){ return '<a class="adm-link" href="#media/' + encodeURIComponent(name) + '">' + esc(name) + '</a>'; }
+  // Type ของสูตร ↔ ขั้น (ผู้ใช้กำหนด 2026-11-10) — Callus และขั้น 10A ไม่ผูกกับขั้นใด
+  var PHASE_STEPS = {Initiation: ['1','2','3','4'], Multiplication: ['5','6','7','8','9'], Rooting: ['10B']};
+  function phaseOfStep(step){
+    var k = Object.keys(PHASE_STEPS).filter(function(p){ return PHASE_STEPS[p].indexOf(String(step || '')) >= 0; })[0];
+    return k || '';
+  }
   function mediumOptions(variety, step, keep){
     var list = (D.media || []).filter(function(m){ return m.active !== false || m.name === keep; })
       .sort(function(a, b){ return a.name.localeCompare(b.name, 'en', {numeric: true}); });
     var P = prepInfo(), stock = {};
     Object.keys(P).forEach(function(k){ var x = P[k]; if (x.left > 0) stock[x.prep.medium] = (stock[x.prep.medium] || 0) + x.left; });
-    var rec = list.filter(function(m){ return mediumUsedFor(m.name, variety, step); });
-    var rest = list.filter(function(m){ return rec.indexOf(m) < 0; });
-    function o(m){ return opt(m.name, m.name + (m.phase ? ' · ' + m.phase : '') + (stock[m.name] ? ' · เตรียมไว้ ' + n(stock[m.name]) + ' ขวด' : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
+    var used = function(m){ return mediumUsedFor(m.name, variety, step); };
+    var ph = phaseOfStep(step);
+    function o(m, tag){ return opt(m.name, m.name + (m.phase ? ' · ' + m.phase : '') + (tag ? ' · ' + tag : '') + (stock[m.name] ? ' · เตรียมไว้ ' + n(stock[m.name]) + ' ขวด' : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
     var vName = variety ? varietyName(variety) : '';
+    if (ph){
+      // Type ตรงกับขั้น (Initiation 1–4 / Multiplication 5–9 / Rooting 10B) ขึ้นก่อน — สูตรที่เคยใช้กับสายพันธุ์+ขั้นนี้อยู่บนสุดของกลุ่ม
+      var fit = list.filter(function(m){ return m.phase === ph; });
+      fit = fit.filter(used).concat(fit.filter(function(m){ return !used(m); }));
+      var other = list.filter(function(m){ return m.phase !== ph; });
+      return opt('', '— ไม่ระบุ —', !keep) +
+        '<optgroup label="' + esc('Type ' + ph + ' · ตรงกับขั้นที่ ' + stepLabel(step)) + '">' + fit.map(function(m){ return o(m, used(m) ? 'เคยใช้' : ''); }).join('') + '</optgroup>' +
+        (other.length ? '<optgroup label="สูตรอื่น (Type ไม่ตรงขั้นนี้)">' + other.map(function(m){ return o(m, used(m) ? 'เคยใช้' : ''); }).join('') + '</optgroup>' : '');
+    }
+    var rec = list.filter(used);
+    var rest = list.filter(function(m){ return rec.indexOf(m) < 0; });
     return opt('', '— ไม่ระบุ —', !keep) +
-      (rec.length ? '<optgroup label="เคยใช้' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(o).join('') + '</optgroup>' +
-        '<optgroup label="สูตรอื่น">' + rest.map(o).join('') + '</optgroup>' : rest.map(o).join(''));
+      (rec.length ? '<optgroup label="เคยใช้' + esc((vName ? ' · ' + vName : '') + (step ? ' · ขั้นที่ ' + stepLabel(step) : '')) + '">' + rec.map(function(m){ return o(m); }).join('') + '</optgroup>' +
+        '<optgroup label="สูตรอื่น">' + rest.map(function(m){ return o(m); }).join('') + '</optgroup>' : rest.map(function(m){ return o(m); }).join(''));
   }
   function syncNewMedium(){ var el = $('ln-medium'); el.innerHTML = mediumOptions($('ln-variety').value, $('ln-step').value, el.value); syncNewPrep(); }
   function syncMoveMedium(keep){ var el = $('mv-medium'); el.innerHTML = mediumOptions(CUR && CUR.lot.variety_code, $('mv-to').value, keep == null ? el.value : keep); syncMovePrep(); }
@@ -1121,7 +1138,7 @@
   window.pslLab = {
     data: function(){ return D; }, lots: function(){ return LOTS; }, me: function(){ return me; }, reload: function(){ return loadData(); },
     BU: BU, STEPS: STEPS, stepName: stepName, stepLabel: stepLabel, stepTitle: stepTitle, varietyName: varietyName, varietyOf: varietyOf,
-    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumUsedFor: mediumUsedFor,
+    esc: esc, n: n, dmy: dmy, opt: opt, toast: toast, errText: errText, multiSelect: multiSelect, bindModal: bindModal, tile: tile, mediumUsedFor: mediumUsedFor, phaseOfStep: phaseOfStep,
     today: today, intOf: intOf, dateField: dateField, segInit: segInit, segSet: segSet, prepInfo: prepInfo, stepLabelRaw: stepLabel
   };
 
