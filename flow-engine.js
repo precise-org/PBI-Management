@@ -140,7 +140,8 @@
     save: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 2h8.6L14 4.4V13a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm2 1.2v2.9h5V3.2zm-.2 5.9v3.7h6.4V9.1z"/></svg>',
     caret: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     summary: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.5 5v8.2a1 1 0 01-1 1H4a1 1 0 01-1-1v-10.4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"/><path d="M9 2v3.2h3.3M5.5 8.5h5M5.5 11h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
-    download: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.2M5 6.8l3 3 3-3M3 11.5v1.5h10v-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+    download: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.2M5 6.8l3 3 3-3M3 11.5v1.5h10v-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    upload: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.8M5 5.5l3-3 3 3M3 11.5v1.5h10v-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
   };
   window.pslIcons = ICONS;
   function iconBtn(cls, act, icon, label, extra){
@@ -547,7 +548,7 @@
           iconBtn('box-icon qwp-icon is-red', 'box-delete', 'trash', 'ลบกล่องนี้')
         : iconBtn('box-icon qwp-icon is-blue info-btn', 'box-detail', 'doc', 'ดูรายละเอียด');
       box.appendChild(actions);
-      if (canEdit && n && n.detail_overrides) {
+      if (canEdit && n && n.detail_overrides && !n.detail_overrides.wiImport) {
         box.classList.add('is-edited');
         var badge = document.createElement('span');
         badge.className = 'edited-badge';
@@ -584,6 +585,11 @@
         b.classList.toggle('is-active', b.getAttribute('data-mode') === processMode);
       });
     }
+    // Export / Import WI (.xlsx) — editors in แก้ไข mode only (user, 2026-11-11)
+    ['process-wi-export-btn', 'process-wi-import-btn'].forEach(function(id){
+      var b = document.getElementById(id);
+      if (b) b.hidden = !canEdit;
+    });
     var save = document.getElementById('process-save-split');
     if (save) {
       save.hidden = !canEdit;
@@ -1596,6 +1602,9 @@
     return P[dept].summary || null;
   }
   function baseDetailFor(node){
+    // a box imported from a WI Excel file carries all of its own content — no reference
+    // fallback (otherwise blank fields would show another process's details by step number)
+    if (node.detail_overrides && node.detail_overrides.wiImport) return null;
     var dept = deptOfRole(node.role_id);
     var d = null;
     if (STAGE_DETAILS[node.id]) d = JSON.parse(JSON.stringify(STAGE_DETAILS[node.id]));
@@ -2025,11 +2034,423 @@
     m.dataset.nodeId = nodeId;
     document.getElementById('wi-body').innerHTML = html;
     document.getElementById('wi-edit-btn').hidden = !procCanEdit();
-    document.getElementById('wi-foot-note').textContent = n.detail_overrides && !isBlank(n.detail_overrides) ? 'มีการแก้ไขข้อมูลจากค่าตั้งต้น' : '';
+    document.getElementById('wi-foot-note').textContent = n.detail_overrides && n.detail_overrides.wiImport ? 'นำเข้าจากไฟล์ WI (Excel)'
+      : n.detail_overrides && !isBlank(n.detail_overrides) ? 'มีการแก้ไขข้อมูลจากค่าตั้งต้น' : '';
     m.hidden = false;
     document.body.style.overflow = 'hidden';
     document.getElementById('wi-body').scrollTop = 0;
   }
+  /* ---------- WI เป็นไฟล์ Excel (.xlsx) — Export / Import (ผู้ใช้สั่ง 2026-11-11) ----------
+     1 ไฟล์ = 1 ผังกระบวนการ: แผ่น "ผังกระบวนการ" (ข้อมูลหัว + วิธีใช้), "ขั้นตอน" (1 แถว = 1 กล่อง: รูปแบบ/พื้นที่/
+     แถวที่/บทบาท/ชื่อ + ข้อมูล WI ทุกหัวข้อ), "Input"/"Output" (หลายแถวต่อกล่อง อ้างด้วยรหัสกล่อง), "เส้นเชื่อม",
+     "บทบาท", "พื้นที่". Import = สร้างเป็นผังใหม่ (แท็บใหม่) เสมอ ไม่แตะผังเดิม — มีผลบนเว็บเมื่อกด "บันทึก".
+     หัวคอลัมน์จับคู่ด้วยข้อความก่อนวงเล็บ จึงเรียง/เพิ่ม/ลบคอลัมน์ได้ (WI เดิมกรอกลงเทมเพลตได้) — ใช้ได้เฉพาะโหมดแก้ไข */
+  var WI_XLSX_FORMAT = 'PSL-WI-1';
+  var WI_XLSX_LIB = ['XLSX', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
+  var WI_SHAPE_TH = { process: 'กระบวนการ', terminator: 'เริ่มต้น/สิ้นสุด', decision: 'ตัดสินใจ' };
+  // [key, header, width, profile (null = every BU), list = 1 line per item]
+  var WI_STEP_COLS = [
+    ['ref', 'รหัสกล่อง (ใช้อ้างในแผ่นอื่น)', 12], ['step', 'ขั้นที่ (ระบบนับให้เอง)', 10],
+    ['shape', 'รูปแบบ (กระบวนการ / เริ่มต้น/สิ้นสุด / ตัดสินใจ)', 16], ['zone', 'พื้นที่', 18],
+    ['row', 'แถวที่ (เลขเดียวกัน = ขั้นเดียวกัน)', 10], ['lane', 'บทบาท (เลน)', 20],
+    ['title', 'ชื่อบนกล่อง', 30], ['meta', 'ข้อมูลย่อบนกล่อง', 22], ['loopTag', 'แท็กสีม่วงบนกล่อง', 18],
+    ['doc', 'เลขที่เอกสาร', 14], ['dept', 'หน่วยงาน', 14], ['io.responsible', 'ผู้รับผิดชอบ', 18],
+    ['duration', 'ระยะเวลา (วัน)', 10, 'lab'], ['dayStart', 'เริ่มวันที่ (ของกระบวนการ)', 10, 'lab'],
+    ['formula', 'สูตรอาหาร / สูตรดิน', 20, 'lab'],
+    ['cycleTime', 'Cycle time', 14, 'factory'], ['capacity', 'กำลังการผลิต', 14, 'factory'], ['shift', 'กะทำงาน', 12, 'factory'],
+    ['steps', 'ขั้นตอนปฏิบัติงาน (1 บรรทัด = 1 ขั้น)', 50, null, true],
+    ['equipment.name', 'อุปกรณ์ / เครื่องจักร', 22], ['equipment.size', 'ขนาดภาชนะ / อุปกรณ์', 16],
+    ['layout', 'การจัดวาง / พื้นที่ทำงาน', 22], ['params', 'พารามิเตอร์ควบคุม (1 บรรทัด = 1 ค่า)', 30, null, true],
+    ['safety', 'ความปลอดภัย / PPE', 22], ['control', 'Control Item / KPI', 30],
+    ['qcSpec', 'เกณฑ์คุณภาพ Spec (1 บรรทัด = 1 เกณฑ์)', 26, null, true],
+    ['io.reject', 'ไม่ผ่านเกณฑ์ / ของเสีย', 26], ['io.record', 'แบบบันทึก / หลักฐาน', 22],
+    ['utilities', 'สาธารณูปโภค', 16, 'factory'], ['note', 'หมายเหตุ', 30]
+  ];
+  var WI_IN_COLS = [['ref', 'รหัสกล่อง', 12], ['step', 'ขั้นที่ (อ้างอิง)', 8], ['title', 'ชื่อกล่อง (อ้างอิง)', 26],
+    ['item', 'รายการ', 30], ['qty', 'จำนวน / สเปก', 26], ['criteria', 'เกณฑ์รับเข้า', 36], ['check', 'วิธีตรวจ / ผู้ตรวจ', 30]];
+  var WI_OUT_COLS = [['ref', 'รหัสกล่อง', 12], ['step', 'ขั้นที่ (อ้างอิง)', 8], ['title', 'ชื่อกล่อง (อ้างอิง)', 26],
+    ['item', 'รายการ', 30], ['qty', 'จำนวน / สเปก', 26], ['criteria', 'เกณฑ์ผ่าน', 36], ['to', 'ส่งต่อไป', 30]];
+  var WI_CONN_COLS = [['from', 'จากกล่อง (รหัส)', 14], ['to', 'ไปกล่อง (รหัส)', 14], ['label', 'ป้ายบนเส้น (เช่น 90%)', 16],
+    ['fromTitle', 'ชื่อกล่องต้นทาง (อ้างอิง)', 30], ['toTitle', 'ชื่อกล่องปลายทาง (อ้างอิง)', 30]];
+  var WI_ROLE_COLS = [['seq', 'ลำดับ', 8], ['name', 'ชื่อบทบาท (เลน)', 28], ['tag', 'Tag', 18]];
+  var WI_ZONE_COLS = [['seq', 'ลำดับ', 8], ['name', 'ชื่อพื้นที่', 28]];
+  // other header wordings accepted on import (an existing WI typed into the template)
+  var WI_HEAD_ALIAS = { 'รหัส': 'ref', 'เลน': 'lane', 'บทบาท': 'lane', 'ชื่อกระบวนการ': 'title', 'ชื่อขั้นตอน': 'title',
+    'ชื่อกล่อง': 'title', 'แถว': 'row', 'ลำดับแถว': 'row', 'ขั้นตอนปฏิบัติ': 'steps', 'ขั้นตอนย่อย': 'steps', 'อุปกรณ์': 'equipment.name',
+    'ผู้ตรวจ': 'check', 'วิธีตรวจ': 'check', 'ปลายทาง': 'to', 'จาก': 'from', 'ไป': 'to', 'ถึง': 'to', 'ป้าย': 'label' };
+  function wiColsFor(cols){
+    return cols.filter(function(c){ return !c[3] || c[3] === DETAIL_PROFILE; });
+  }
+  function wiHeadKey(h){ return String(h == null ? '' : h).replace(/\s*\(.*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+  function loadLibOnce(name, src){
+    if (window[name]) return Promise.resolve();
+    return new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function(){ reject(new Error('โหลดไลบรารี Excel ไม่ได้ — ตรวจการเชื่อมต่ออินเทอร์เน็ต')); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadXlsxLib(){ return loadLibOnce(WI_XLSX_LIB[0], WI_XLSX_LIB[1]); }
+
+  // a chart's boxes in reading order: Section (seq) → row → lane (Role seq) → slot; rowNo runs 1..N over the chart
+  function flowNodesInOrder(key){
+    var roleSeq = {};
+    ROLES.forEach(function(r){ roleSeq[r.id] = r.seq; });
+    var out = [], rowNo = 0;
+    ZONES.slice().sort(function(a, b){ return a.seq - b.seq; }).forEach(function(z){
+      var inZ = NODES.filter(function(n){ return n.zone_id === z.id && deptOfRole(n.role_id) === key; });
+      var rows = [];
+      inZ.forEach(function(n){ if (rows.indexOf(n.row_order) === -1) rows.push(n.row_order); });
+      rows.sort(function(a, b){ return a - b; }).forEach(function(ro){
+        rowNo++;
+        inZ.filter(function(n){ return n.row_order === ro; })
+          .sort(function(a, b){ return (roleSeq[a.role_id] - roleSeq[b.role_id]) || (a.slot - b.slot); })
+          .forEach(function(n){ out.push({ node: n, zone: z, row: rowNo }); });
+      });
+    });
+    return out;
+  }
+  // the Input/Output rows the WI document shows: the box's own rows if saved, else the automatic ones
+  function wiIoOf(n){
+    var d = richDetailFor(n) || {};
+    var io = d.io || {}, auto = wiDerivedIO(n, d);
+    return {
+      d: d,
+      inputs: (io.inputs && io.inputs.length) ? io.inputs : auto.inputs,
+      outputs: (io.outputs && io.outputs.length) ? io.outputs : auto.outputs
+    };
+  }
+  function wiStamp(now, withTime){
+    var p2 = function(x){ return (x < 10 ? '0' : '') + x; };
+    return withTime
+      ? p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes())
+      : now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
+  }
+  function wiFileKey(key){
+    return !key || key === 'main' ? 'Main' : (key.toUpperCase().replace(/[^A-Z0-9]+/g, '') || 'Flow');
+  }
+
+  function exportWiXlsx(){
+    var key = grid && grid.getAttribute('data-focus');
+    var meta = deptMeta(key);
+    if (!meta) return Promise.reject(new Error('ยังไม่ได้เลือกผังกระบวนการ'));
+    var list = flowNodesInOrder(key);
+    if (!list.length) return Promise.reject(new Error('ผังนี้ยังไม่มีกล่องให้ Export'));
+    return loadXlsxLib().then(function(){
+      var X = window.XLSX, now = new Date();
+      var refOf = {};
+      list.forEach(function(x, i){ refOf[x.node.id] = 'B' + (i < 9 ? '0' : '') + (i + 1); });
+      var stepCols = wiColsFor(WI_STEP_COLS);
+      var stepRows = [stepCols.map(function(c){ return c[1]; })];
+      var inRows = [WI_IN_COLS.map(function(c){ return c[1]; })];
+      var outRows = [WI_OUT_COLS.map(function(c){ return c[1]; })];
+      list.forEach(function(x){
+        var n = x.node, io = wiIoOf(n), d = io.d, ov = n.detail_overrides || {};
+        var role = roleById(n.role_id) || {};
+        var stepNo = stepKeyOf(n) || '';
+        var title = n.title || '';
+        var val = {
+          ref: refOf[n.id], step: stepNo, shape: WI_SHAPE_TH[n.shape] || n.shape, zone: x.zone.label, row: x.row,
+          lane: role.name || '', title: title, meta: n.meta_text || '', loopTag: d.loopTag || '',
+          // หน่วยงาน defaults to the chart's own name — only a typed-in one is worth carrying over
+          dept: ov.dept || ''
+        };
+        stepRows.push(stepCols.map(function(c){
+          if (c[0] in val) return val[c[0]];
+          var v = getPath(d, c[0]);
+          if (v == null) return '';
+          if (Array.isArray(v)) return v.filter(Boolean).join('\n');
+          return typeof v === 'object' ? '' : v;
+        }));
+        io.inputs.forEach(function(r){ inRows.push([refOf[n.id], stepNo, title, r.item || '', r.qty || '', r.criteria || '', r.check || '']); });
+        io.outputs.forEach(function(r){ outRows.push([refOf[n.id], stepNo, title, r.item || '', r.qty || '', r.criteria || '', r.to || '']); });
+      });
+      var connRows = [WI_CONN_COLS.map(function(c){ return c[1]; })];
+      CONNECTIONS.forEach(function(c){
+        if (!refOf[c.from_node_id] || !refOf[c.to_node_id]) return;
+        connRows.push([refOf[c.from_node_id], refOf[c.to_node_id], c.label || '',
+          (nodeById(c.from_node_id) || {}).title || '', (nodeById(c.to_node_id) || {}).title || '']);
+      });
+      var roleRows = [WI_ROLE_COLS.map(function(c){ return c[1]; })];
+      ROLES.filter(function(r){ return r.dept === key; }).sort(function(a, b){ return a.seq - b.seq; })
+        .forEach(function(r, i){ roleRows.push([i + 1, r.name || '', r.tag || '']); });
+      var zoneRows = [WI_ZONE_COLS.map(function(c){ return c[1]; })];
+      var usedZones = [];
+      list.forEach(function(x){ if (usedZones.indexOf(x.zone) === -1) usedZones.push(x.zone); });
+      usedZones.forEach(function(z, i){ zoneRows.push([i + 1, z.label || '']); });
+      var info = [
+        ['เอกสาร Work Instruction (WI) — ผังกระบวนการ', ''],
+        ['รูปแบบไฟล์', WI_XLSX_FORMAT],
+        ['BU', FLOW.bu || ''],
+        ['ชื่อผังกระบวนการ', meta.label],
+        ['เริ่มนับเลขขั้นที่', meta.firstStep],
+        ['Export เมื่อ', wiStamp(now, true)],
+        ['', ''],
+        ['วิธีใช้ไฟล์นี้', ''],
+        ['ขั้นตอน', '1 แถว = 1 กล่องในผัง — "แถวที่" เลขเดียวกัน = อยู่ขั้นเดียวกัน (คนละบทบาทวางข้างกัน / บทบาทเดียวกันวางคู่ได้สูงสุด 2 กล่อง) — "ขั้นที่" ระบบนับให้เองจากกล่องรูปแบบกระบวนการ'],
+        ['Input / Output', 'หลายแถวต่อกล่องได้ อ้างกล่องด้วย "รหัสกล่อง" จากแผ่นขั้นตอน — คอลัมน์ "(อ้างอิง)" ไว้อ่านอย่างเดียว ไม่ถูกนำเข้า'],
+        ['เส้นเชื่อม', 'ลูกศรจากกล่องหนึ่งไปอีกกล่อง อ้างด้วยรหัสกล่อง'],
+        ['บทบาท / พื้นที่', 'ลำดับของเลน และรายชื่อพื้นที่ — พื้นที่ที่ชื่อตรงกับพื้นที่ที่มีบนเว็บแล้วจะใช้ร่วมกัน'],
+        ['Import', 'ปุ่ม Import WI ในโหมดแก้ไขของหน้าผังกระบวนการ สร้างไฟล์นี้เป็น "ผังใหม่" (แท็บใหม่) — มีผลบนเว็บเมื่อกดบันทึก'],
+        ['ข้อความหลายบรรทัด', 'ในช่องเดียวกด Alt+Enter เพื่อขึ้นบรรทัดใหม่ (ขั้นตอนปฏิบัติงาน / พารามิเตอร์ / Spec = 1 บรรทัดต่อ 1 รายการ)']
+      ];
+      function sheet(rows, cols){
+        var ws = X.utils.aoa_to_sheet(rows);
+        ws['!cols'] = cols.map(function(c){ return { wch: c[2] || 14 }; });
+        return ws;
+      }
+      var wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, sheet(info, [[0, 0, 30], [0, 0, 110]]), 'ผังกระบวนการ');
+      X.utils.book_append_sheet(wb, sheet(stepRows, stepCols), 'ขั้นตอน');
+      X.utils.book_append_sheet(wb, sheet(inRows, WI_IN_COLS), 'Input');
+      X.utils.book_append_sheet(wb, sheet(outRows, WI_OUT_COLS), 'Output');
+      X.utils.book_append_sheet(wb, sheet(connRows, WI_CONN_COLS), 'เส้นเชื่อม');
+      X.utils.book_append_sheet(wb, sheet(roleRows, WI_ROLE_COLS), 'บทบาท');
+      X.utils.book_append_sheet(wb, sheet(zoneRows, WI_ZONE_COLS), 'พื้นที่');
+      // ASCII-only file name: BU102_WI_Main_2026-11-11.xlsx
+      X.writeFile(wb, (FLOW.bu || 'BU') + '_WI_' + wiFileKey(key) + '_' + wiStamp(now) + '.xlsx');
+    });
+  }
+  window.pslExportWiXlsx = exportWiXlsx;
+
+  // reads a WI workbook into {label, firstStep, roles, zones, boxes, conns, errors, warnings} — pure,
+  // nothing is changed until applyWiImport()
+  function parseWiWorkbook(wb, fileName){
+    var X = window.XLSX, errors = [], warnings = [];
+    function findSheet(names){
+      var keys = Object.keys(wb.Sheets);
+      for (var i = 0; i < names.length; i++) {
+        var want = names[i].toLowerCase();
+        var hit = keys.filter(function(k){ return k.trim().toLowerCase() === want; })[0];
+        if (hit) return wb.Sheets[hit];
+      }
+      return null;
+    }
+    function table(names, cols){
+      var ws = findSheet(names);
+      if (!ws) return null;
+      var aoa = X.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
+      if (!aoa.length) return [];
+      var dict = {};
+      cols.forEach(function(c){ dict[wiHeadKey(c[1])] = c[0]; });
+      var colKey = aoa[0].map(function(h){
+        var k = wiHeadKey(h);
+        if (!k) return null;
+        if (dict[k]) return dict[k];
+        var a = WI_HEAD_ALIAS[k];
+        return a && cols.some(function(c){ return c[0] === a; }) ? a : null;
+      });
+      return aoa.slice(1).map(function(r, i){
+        var o = { _row: i + 2 };
+        colKey.forEach(function(k, ci){
+          if (!k || o[k] != null && o[k] !== '') return;
+          o[k] = String(r[ci] == null ? '' : r[ci]).replace(/\r\n?/g, '\n').trim();
+        });
+        return o;
+      }).filter(function(o){ return Object.keys(o).some(function(k){ return k !== '_row' && o[k]; }); });
+    }
+    // header sheet: label in column A, value in column B
+    var info = {};
+    var infoWs = findSheet(['ผังกระบวนการ', 'ข้อมูล', 'info']);
+    if (infoWs) X.utils.sheet_to_json(infoWs, { header: 1, defval: '', raw: false }).forEach(function(r){
+      var k = wiHeadKey(r[0]);
+      if (k && info[k] == null) info[k] = String(r[1] == null ? '' : r[1]).trim();
+    });
+    var allStepCols = WI_STEP_COLS; // any BU's columns are read, whatever this page's profile
+    var steps = table(['ขั้นตอน', 'steps'], allStepCols);
+    if (!steps) { errors.push('ไม่พบแผ่นงาน "ขั้นตอน" — ใช้ไฟล์ที่ Export WI จากหน้านี้เป็นเทมเพลต'); return { errors: errors, warnings: warnings }; }
+    steps = steps.filter(function(s){
+      if (s.title) return true;
+      warnings.push('แผ่นขั้นตอน แถว ' + s._row + ': ไม่มีชื่อบนกล่อง — ข้าม');
+      return false;
+    });
+    if (!steps.length) { errors.push('แผ่นงาน "ขั้นตอน" ไม่มีกล่องที่มีชื่อเลย'); return { errors: errors, warnings: warnings }; }
+
+    var roleRows = table(['บทบาท', 'roles'], WI_ROLE_COLS) || [];
+    var zoneRows = table(['พื้นที่', 'zones'], WI_ZONE_COLS) || [];
+    var roles = [], zones = [];
+    function addUnique(arr, name, extra){
+      name = String(name || '').trim();
+      if (!name) return null;
+      var hit = arr.filter(function(x){ return x.name === name; })[0];
+      if (!hit) { hit = Object.assign({ name: name }, extra || {}); arr.push(hit); }
+      return hit;
+    }
+    roleRows.slice().sort(function(a, b){ return (parseFloat(a.seq) || 0) - (parseFloat(b.seq) || 0); })
+      .forEach(function(r){ addUnique(roles, r.name, { tag: r.tag || null }); });
+    zoneRows.slice().sort(function(a, b){ return (parseFloat(a.seq) || 0) - (parseFloat(b.seq) || 0); })
+      .forEach(function(z){ addUnique(zones, z.name); });
+
+    function parseShape(v){
+      v = String(v || '').trim().toLowerCase();
+      if (!v) return 'process';
+      if (/ตัดสินใจ|decision|เพชร/.test(v)) return 'decision';
+      if (/เริ่ม|สิ้นสุด|จบ|terminator|start|end/.test(v)) return 'terminator';
+      return 'process';
+    }
+    var refs = {}, boxes = [];
+    steps.forEach(function(s, i){
+      var ref = s.ref || ('ROW' + s._row);
+      if (refs[ref]) { errors.push('รหัสกล่อง "' + ref + '" ซ้ำ (แถว ' + refs[ref]._row + ' และ ' + s._row + ')'); return; }
+      var lane = addUnique(roles, s.lane || (roles[0] && roles[0].name) || 'ผู้ปฏิบัติงาน');
+      var zone = addUnique(zones, s.zone || (zones[0] && zones[0].name) || 'พื้นที่ปฏิบัติงาน');
+      var rowNum = parseFloat(s.row);
+      var ov = { wiImport: true };
+      allStepCols.forEach(function(c){
+        var k = c[0];
+        if (['ref', 'step', 'shape', 'zone', 'row', 'lane', 'title', 'meta'].indexOf(k) !== -1) return;
+        var v = s[k];
+        if (!v) return;
+        if (c[4]) v = v.split('\n').map(function(x){ return x.replace(/^\s*(?:\d+[.)]|[-•])\s*/, '').trim(); }).filter(Boolean);
+        else if ((k === 'duration' || k === 'dayStart') && /^-?\d+(?:\.\d+)?$/.test(v.replace(/,/g, ''))) v = parseFloat(v.replace(/,/g, ''));
+        setPath(ov, k, v);
+      });
+      var box = { ref: ref, _row: s._row, order: i, shape: parseShape(s.shape), title: s.title.slice(0, 200), meta: s.meta || null,
+        lane: lane, zone: zone, rowNum: isNaN(rowNum) ? null : rowNum, ov: ov };
+      refs[ref] = box;
+      boxes.push(box);
+    });
+    function ioRows(names, cols, field){
+      (table(names, cols) || []).forEach(function(r){
+        var box = refs[r.ref];
+        if (!box) { warnings.push('แผ่น ' + names[0] + ' แถว ' + r._row + ': ไม่พบรหัสกล่อง "' + (r.ref || '') + '" — ข้าม'); return; }
+        var row = {};
+        cols.forEach(function(c){ if (['ref', 'step', 'title'].indexOf(c[0]) === -1 && r[c[0]]) row[c[0]] = r[c[0]]; });
+        if (!Object.keys(row).length) return;
+        box.ov.io = box.ov.io || {};
+        (box.ov.io[field] = box.ov.io[field] || []).push(row);
+      });
+    }
+    ioRows(['Input'], WI_IN_COLS, 'inputs');
+    ioRows(['Output'], WI_OUT_COLS, 'outputs');
+    var conns = [], seen = {};
+    (table(['เส้นเชื่อม', 'connections'], WI_CONN_COLS) || []).forEach(function(r){
+      var a = refs[r.from], b = refs[r.to];
+      if (!a || !b) { warnings.push('แผ่นเส้นเชื่อม แถว ' + r._row + ': ไม่พบรหัสกล่อง "' + (!a ? r.from : r.to) + '" — ข้าม'); return; }
+      if (a === b || seen[a.ref + '>' + b.ref]) return;
+      seen[a.ref + '>' + b.ref] = 1;
+      conns.push({ from: a, to: b, label: r.label || null });
+    });
+    // rows: boxes with the same แถวที่ in the same Section share a row; no number = its own row
+    zones.forEach(function(z){
+      var inZ = boxes.filter(function(b){ return b.zone === z; });
+      var keyed = inZ.map(function(b){ return { b: b, k: b.rowNum != null ? b.rowNum : 1e9 + b.order }; })
+        .sort(function(p, q){ return p.k - q.k || p.b.order - q.b.order; });
+      var ro = -1, last = null;
+      keyed.forEach(function(p){
+        if (p.k !== last) { ro++; last = p.k; }
+        p.b.row_order = ro;
+      });
+      // at most 2 boxes per lane per row (a step-pair); a 3rd is an error
+      var count = {};
+      inZ.forEach(function(b){
+        var k = b.row_order + '|' + b.lane.name;
+        b.slot = count[k] || 0;
+        count[k] = b.slot + 1;
+        if (b.slot === 2) errors.push('พื้นที่ "' + z.name + '" แถวที่ ' + (b.rowNum != null ? b.rowNum : '-') + ' บทบาท "' + b.lane.name + '" มีกล่องเกิน 2 กล่อง (แถว ' + b._row + ')');
+      });
+    });
+    var label = (info[wiHeadKey('ชื่อผังกระบวนการ')] || String(fileName || '').replace(/\.[^.]+$/, '') || 'ผังจาก WI').slice(0, 80);
+    var fs = parseInt(info[wiHeadKey('เริ่มนับเลขขั้นที่')], 10);
+    return { label: label, firstStep: fs >= 1 && fs <= 99 ? fs : 1, roles: roles, zones: zones, boxes: boxes, conns: conns,
+      errors: errors, warnings: warnings };
+  }
+
+  function applyWiImport(p){
+    materializeFlows();
+    var key = newFlowKey();
+    var labels = flowList().map(function(f){ return f.label; });
+    var label = p.label;
+    for (var k = 1; labels.indexOf(label) !== -1; k++) label = p.label + ' (นำเข้า' + (k > 1 ? ' ' + k : '') + ')';
+    FLOWS.push({ key: key, label: label, seq: FLOWS.reduce(function(m, f){ return Math.max(m, f.seq); }, -1) + 1, first_step: p.firstStep });
+    p.roles.forEach(function(r, i){
+      var role = { id: nextRoleId(), dept: key, name: r.name.slice(0, 80), tag: r.tag || null, seq: i };
+      ROLES.push(role);
+      r.id = role.id;
+    });
+    var norm = function(s){ return String(s || '').replace(/\s+/g, ' ').trim(); };
+    p.zones.forEach(function(z){
+      var hit = ZONES.filter(function(x){ return norm(x.label) === norm(z.name); })[0];
+      if (!hit) {
+        hit = { id: nextZoneId(), label: z.name.slice(0, 80), seq: ZONES.length ? Math.max.apply(null, ZONES.map(function(x){ return x.seq; })) + 1 : 0 };
+        ZONES.push(hit);
+      }
+      z.id = hit.id;
+    });
+    var suffix = key.replace(/^f-/, '');
+    p.boxes.forEach(function(b, i){
+      b.id = 'node-wi-' + suffix + '-' + (i + 1);
+      NODES.push({ id: b.id, role_id: b.lane.id, zone_id: b.zone.id, row_order: b.row_order, slot: b.slot,
+        shape: b.shape, title: b.title, meta_text: b.meta, detail_overrides: b.ov });
+    });
+    p.conns.forEach(function(c, i){
+      CONNECTIONS.push({ id: 'conn-wi-' + suffix + '-' + (i + 1), from_node_id: c.from.id, to_node_id: c.to.id, label: c.label, route: null, label_dx: null });
+    });
+    markDirty();
+    window.setFocus(key);
+    return label;
+  }
+
+  function importWiXlsx(file){
+    if (!procCanEdit()) return Promise.reject(new Error('ต้องอยู่ในโหมดแก้ไขก่อน'));
+    return loadXlsxLib().then(function(){
+      return new Promise(function(resolve, reject){
+        var fr = new FileReader();
+        fr.onload = function(){ resolve(fr.result); };
+        fr.onerror = function(){ reject(new Error('อ่านไฟล์ไม่ได้')); };
+        fr.readAsArrayBuffer(file);
+      });
+    }).then(function(buf){
+      var wb;
+      try { wb = window.XLSX.read(new Uint8Array(buf), { type: 'array' }); }
+      catch (e) { throw new Error('ไฟล์นี้ไม่ใช่ไฟล์ Excel ที่อ่านได้'); }
+      var p = parseWiWorkbook(wb, file.name);
+      var warn = p.warnings.length ? '\n\nข้อควรทราบ (' + p.warnings.length + '):\n- ' + p.warnings.slice(0, 8).join('\n- ') +
+        (p.warnings.length > 8 ? '\n- … อีก ' + (p.warnings.length - 8) + ' รายการ' : '') : '';
+      if (p.errors.length) {
+        alert('นำเข้าไม่ได้ — แก้ไฟล์แล้วลองใหม่:\n- ' + p.errors.slice(0, 10).join('\n- ') + warn);
+        return null;
+      }
+      var newZones = p.zones.filter(function(z){
+        return !ZONES.some(function(x){ return String(x.label || '').replace(/\s+/g, ' ').trim() === z.name; });
+      }).length;
+      var procs = p.boxes.filter(function(b){ return b.shape === 'process'; }).length;
+      if (!confirm('นำเข้า WI เป็นผังใหม่ "' + p.label + '"?\n\n' +
+        'กล่อง ' + p.boxes.length + ' กล่อง (กระบวนการ ' + procs + ') · บทบาท ' + p.roles.length + ' · เส้นเชื่อม ' + p.conns.length +
+        (newZones ? ' · พื้นที่ใหม่ ' + newZones : '') +
+        '\nผังเดิมไม่ถูกแตะ — มีผลบนเว็บเมื่อกด "บันทึก" (ก่อนบันทึก รีเฟรชหน้าเพื่อยกเลิกได้)' + warn)) return null;
+      return applyWiImport(p);
+    });
+  }
+  window.pslImportWiXlsx = importWiXlsx;
+
+  // Export PDF's extra pages: every process box of the chart with what it takes in and hands on
+  // (the same Input/Output rows as its WI document)
+  function wiIoReportHtml(key){
+    var list = flowNodesInOrder(key).filter(function(x){ return x.node.shape === 'process'; });
+    if (!list.length) return '';
+    var meta = deptMeta(key);
+    var html = '<header class="wi-head"><div class="wi-head-top"><div>' +
+      '<span class="wi-kicker">Input / Output ของแต่ละกระบวนการ · ' + esc(FLOW.bu || '') + '</span>' +
+      '<h3 class="wi-title">' + esc(meta ? meta.label : '') + '</h3></div></div></header>';
+    list.forEach(function(x){
+      var n = x.node, io = wiIoOf(n);
+      var key2 = stepKeyOf(n);
+      var role = roleById(n.role_id) || {};
+      html += wiSection(key2 || '–', wiTitle(n.title) || n.title || '', [role.name, x.zone.label].filter(Boolean).join(' · '),
+        '<div class="wi-sub-k">Input — สิ่งที่รับเข้า</div>' +
+        wiTable([['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์รับเข้า', 'ยังไม่กำหนด']], io.inputs, 'ไม่มีรายการรับเข้า') +
+        '<div class="wi-sub-k">Output — ผลผลิตที่ส่งต่อ</div>' +
+        wiTable([['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์ผ่าน', 'ยังไม่กำหนด'], ['to', 'ส่งต่อไป', 'สิ้นสุดกระบวนการ']],
+          io.outputs, 'ไม่มีผลผลิตส่งต่อ'));
+    });
+    return html;
+  }
+  window.pslWiIoReportHtml = wiIoReportHtml;
+
   function closeBoxDetail(){
     document.getElementById('box-detail-overlay').hidden = true;
     document.body.style.overflow = '';
@@ -2312,7 +2733,8 @@
     d.shape = n.shape;
     editingNodeId = nodeId;
     document.getElementById('edit-node-id').textContent = nodeId;
-    document.getElementById('edit-reset-btn').hidden = !n.detail_overrides;
+    // a WI-imported box's content IS its detail_overrides — "คืนค่าเดิม" would wipe it, not restore anything
+    document.getElementById('edit-reset-btn').hidden = !n.detail_overrides || !!n.detail_overrides.wiImport;
 
     // a terminator (start/end) or decision box only ever needs its name + a basic
     // description — the Process-only groups (formula/steps/equipment/quantities/etc.) never
@@ -3381,6 +3803,39 @@
       summaryLink.innerHTML = (ICONS.summary || '') + '<span>สรุปกระบวนการ</span>';
       right.insertBefore(summaryLink, split);
     }
+    // Export WI / Import WI (.xlsx) — the whole chart as a WI workbook, and a WI workbook back
+    // into a NEW chart tab (never over an existing one). แก้ไข mode only — synced in syncProcessToolbar
+    function wiBtn(id, icon, text){
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.className = 'btn org-tool-btn'; b.hidden = true;
+      b.innerHTML = (ICONS[icon] || '') + '<span>' + text + '</span>';
+      right.insertBefore(b, split);
+      return b;
+    }
+    var wiExportBtn = wiBtn('process-wi-export-btn', 'download', 'Export WI');
+    wiExportBtn.title = 'ดาวน์โหลดผังที่เลือกเป็นไฟล์ Excel (WI) — แก้แล้ว Import กลับเป็นผังใหม่ได้';
+    var wiImportBtn = wiBtn('process-wi-import-btn', 'upload', 'Import WI');
+    wiImportBtn.title = 'นำเข้าไฟล์ Excel (WI) เป็นผังกระบวนการใหม่ — มีผลเมื่อกดบันทึก';
+    var wiFile = document.createElement('input');
+    wiFile.type = 'file'; wiFile.accept = '.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    wiFile.hidden = true; wiFile.id = 'process-wi-file';
+    right.appendChild(wiFile);
+    function busy(btn, text, run){
+      if (btn.disabled) return;
+      var lab = btn.querySelector('span'), orig = lab.textContent;
+      btn.disabled = true; lab.textContent = text;
+      run().catch(function(err){
+        console.error(orig + ' failed', err);
+        alert(orig + ' ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      }).then(function(){ btn.disabled = false; lab.textContent = orig; });
+    }
+    wiExportBtn.addEventListener('click', function(){ busy(wiExportBtn, 'กำลังสร้างไฟล์…', window.pslExportWiXlsx); });
+    wiImportBtn.addEventListener('click', function(){ wiFile.value = ''; wiFile.click(); });
+    wiFile.addEventListener('change', function(){
+      var f = wiFile.files && wiFile.files[0];
+      if (f) busy(wiImportBtn, 'กำลังอ่านไฟล์…', function(){ return window.pslImportWiXlsx(f); });
+    });
+
     exportBtn.addEventListener('click', function(){
       if (exportBtn.disabled) return;
       var label = exportBtn.querySelector('span');
@@ -3473,13 +3928,41 @@
         });
       }).then(function(cap){
         restore();
-        buildPdf(cap);
+        return captureIo().then(function(io){ buildPdf(cap, io); });
       }, function(err){
         restore();
         throw err;
       });
 
-      function buildPdf(cap){
+      // pages after the chart: each process box's Input/Output (user, 2026-11-11) — laid out
+      // off-screen as a WI-style document at A4-portrait width, sliced only between rows
+      function captureIo(){
+        var html = window.pslWiIoReportHtml ? window.pslWiIoReportHtml(grid.getAttribute('data-focus')) : '';
+        if (!html) return Promise.resolve(null);
+        var host = document.createElement('div');
+        host.className = 'wi-body wi-print';
+        host.style.width = '760px';
+        host.innerHTML = html;
+        document.body.appendChild(host);
+        return nextFrames().then(function(){
+          var hr = host.getBoundingClientRect(), blocks = [];
+          host.querySelectorAll('.wi-head, .wi-sec-head, .wi-sub-k, tr, .wi-empty').forEach(function(el){
+            var r = el.getBoundingClientRect();
+            if (!r.height) return;
+            // a process heading / "Input"/"Output" label never ends a page on its own
+            var extra = el.classList.contains('wi-sec-head') ? 110 : el.classList.contains('wi-sub-k') ? 60 : 0;
+            blocks.push({ top: r.top - hr.top, bottom: r.bottom - hr.top + extra });
+          });
+          var w = host.scrollWidth, h = host.scrollHeight;
+          var opts = { pixelRatio: Math.min(2, 30000 / Math.max(1, h)), backgroundColor: '#ffffff', width: w, height: h,
+            style: { position: 'static', left: 'auto', top: 'auto' } };
+          return window.htmlToImage.toCanvas(host, opts).catch(function(){
+            return window.htmlToImage.toCanvas(host, Object.assign({ skipFonts: true }, opts));
+          }).then(function(cv){ host.remove(); return { cv: cv, w: w, h: h, blocks: blocks }; });
+        }).catch(function(err){ host.remove(); throw err; });
+      }
+
+      function buildPdf(cap, io){
         var k = cap.src.width / cap.gridW;              // canvas px per CSS px
         var margin = 28, footerH = 30, titleH = 64, headGap = 8;
         var landscape = cap.gridW > 1300;
@@ -3504,6 +3987,24 @@
           slices.push([start, end]);
           start = end;
         }
+
+        // Input/Output pages: A4 portrait, cut only where no row/heading is split
+        var ioMargin = 24, ioFooter = 26, ioSlices = [], ioPageW = 0, ioPageH = 0;
+        if (io) {
+          ioPageW = io.w + ioMargin * 2; ioPageH = ioPageW * 297 / 210;
+          var ioCanCut = function(y){ return !io.blocks.some(function(b){ return y > b.top + 1 && y < b.bottom - 1; }); };
+          var ioCuts = io.blocks.map(function(b){ return Math.max(0, b.top - 4); }).filter(ioCanCut);
+          ioCuts.push(io.h);
+          var s0 = 0;
+          while (s0 < io.h - 1) {
+            var lim = s0 + ioPageH - ioMargin * 2 - ioFooter, bst = 0;
+            ioCuts.forEach(function(y){ if (y > s0 + 40 && y <= lim && y > bst) bst = y; });
+            var e0 = bst || Math.min(lim, io.h);
+            ioSlices.push([s0, e0]);
+            s0 = e0;
+          }
+        }
+        var totalPages = slices.length + ioSlices.length;
 
         var now = new Date();
         var stamp = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear() +
@@ -3541,10 +4042,26 @@
           ctx.font = '400 11px ' + fontStack;
           var fy = pageH - margin - 12;
           ctx.fillText((FLOW.bu || '') + ' · ' + procLabel + ' · Export ' + stamp, margin, fy);
-          var pg = 'หน้า ' + (i + 1) + '/' + slices.length;
+          var pg = 'หน้า ' + (i + 1) + '/' + totalPages;
           ctx.fillText(pg, pageW - margin - ctx.measureText(pg).width, fy);
           if (i) pdf.addPage();
           pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, mmW, mmH);
+        });
+        ioSlices.forEach(function(sl, j){
+          var ki = io.cv.width / io.w;
+          var c = document.createElement('canvas');
+          c.width = Math.round(ioPageW * ki); c.height = Math.round(ioPageH * ki);
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.scale(ki, ki);
+          ctx.drawImage(io.cv, 0, sl[0] * ki, io.cv.width, (sl[1] - sl[0]) * ki, ioMargin, ioMargin, io.w, sl[1] - sl[0]);
+          ctx.fillStyle = '#7A8896'; ctx.font = '400 10px Sarabun, Tahoma, sans-serif'; ctx.textBaseline = 'top';
+          var fy = ioPageH - ioMargin - 10;
+          ctx.fillText((FLOW.bu || '') + ' · ' + procLabel + ' · Input / Output · Export ' + stamp, ioMargin, fy);
+          var pg = 'หน้า ' + (slices.length + j + 1) + '/' + totalPages;
+          ctx.fillText(pg, ioPageW - ioMargin - ctx.measureText(pg).width, fy);
+          pdf.addPage('a4', 'portrait');
+          pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
         });
 
         var day = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
