@@ -1271,7 +1271,9 @@
   var VIEW_HOST = { plan:'planning', load:'planning', master:'planning', staff:'planning',
     dashboard:'mgmt', tasks:'mgmt', chemicals:'mgmt', lots:'mgmt', survival:'mgmt', delivery:'mgmt', schedule:'mgmt', kpi:'mgmt' };
   var VIEW_NAV = { lots:'dashboard', survival:'dashboard', delivery:'dashboard', schedule:'dashboard', kpi:'dashboard' };
-  function viewExists(v){ return !!v && !!document.getElementById((VIEW_HOST[v] || v) + '-view'); }
+  // เมนู Report ซ่อนไว้ก่อน (ผู้ใช้สั่ง 2026-11-11) — ปุ่มถูกคอมเมนต์ออกจาก index.html และ token เหล่านี้เปิดไม่ได้ (ลิงก์ #dashboard ฯลฯ ตกกลับไปเมนูแรก)
+  var PSL_HIDDEN_VIEWS = { dashboard:1, tasks:1, chemicals:1, lots:1, survival:1, delivery:1, schedule:1, kpi:1 };
+  function viewExists(v){ return !!v && !PSL_HIDDEN_VIEWS[v] && !!document.getElementById((VIEW_HOST[v] || v) + '-view'); }
   function showView(view, fromNav, fromHash){
     if (!viewExists(view)) return;
     var host = VIEW_HOST[view] || view, navKey = VIEW_NAV[view] || view;
