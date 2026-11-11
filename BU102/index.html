@@ -78,6 +78,19 @@
   pslLoadView('views/planning-view.html');
   pslLoadView('views/mgmt-view.html');
 </script>
+<script>
+  /* รีเฟรชแล้วอยู่เมนูเดิมทันที ไม่วาบไปเมนูแรกก่อน (2026-11-11): view ทั้งหมดเพิ่งถูกเขียนลง DOM ด้านบน (ก่อน engine โหลด)
+     จึงสลับ hidden/เมนูที่ใช้งานตาม #token ตรงนี้เลย — pslRestoreView() ท้ายหน้ายังทำงานต่อเหมือนเดิม (ตั้ง state ของ engine) */
+  (function(){
+    var t = (location.hash || '').replace(/^#/, '');
+    var H = { plan:'planning', load:'planning', master:'planning', staff:'planning' };
+    if (!H[t] && t !== 'process' && t !== 'cells') return;
+    var el = document.getElementById((H[t] || t) + '-view');
+    if (!el) return;
+    document.querySelectorAll('[id$="-view"]').forEach(function(v){ v.hidden = (v !== el); });
+    document.querySelectorAll('.app-nav-item[data-view]').forEach(function(b){ b.classList.toggle('is-active', b.getAttribute('data-view') === t); });
+  })();
+</script>
 
     </main>
   </div>
