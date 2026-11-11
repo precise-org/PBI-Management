@@ -302,7 +302,7 @@
     }).catch(function(e){ toast(errMsg(e), true); });
   });
 
-  // ---------- เจ้าหน้าที่ LAB / Production ย้ายไปหน้า Planning (BU102/planning.html#staff) แล้ว — ใช้ RPC plan_* ของ migration 0028 ----------
+  // ---------- เจ้าหน้าที่ LAB / Production ย้ายไปหน้า Planning (BU102/index.html#staff) แล้ว — ใช้ RPC plan_* ของ migration 0028 ----------
 
   // ---------- 4. ประวัติการแก้ไข ----------
   function auditRows(){

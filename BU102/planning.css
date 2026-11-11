@@ -1,6 +1,6 @@
-/* BU102 Planning (วางแผนการผลิต) — page styles; tokens --pl-* scoped to body.pl-page, rules scoped to main.pl-main / #pl-modal.
+/* BU102 Planning (วางแผนการผลิต) — page styles; tokens --pl-* scoped to #planning-view (embedded in the BU shell, 2026-11-11), rules scoped to .pl-main / #pl-modal (both live inside #planning-view).
    Generated from the Planning draft; shell (header/sidebar/mini-tab) uses the site components in style.css. */
-.pl-page{
+#planning-view{
   --pl-bg:#F4F6FA; --pl-paper:#FFFFFF; --pl-ink:#16243A; --pl-ink-soft:#5B6B80; --pl-line:#DCE3EC; --pl-line-soft:#EEF2F7;
   --pl-brand:#1B4F8A; --pl-accent:#2563EB; --pl-accent-soft:#EAF1FE; --pl-brand-text:#1A9AD6;
   --pl-in-bg:#FFFFFF; --pl-in-line:#DCE3EC; --pl-in-ink:#16243A; --pl-in-focus:#2563EB; /* ช่องกรอกมาตรฐานเดียวกันทุกช่อง: ขาว ขอบเทา (เลิกใช้สีเขียว 2026-11-06) */
@@ -10,7 +10,7 @@
   --pl-shadow:0 1px 2px rgba(22,36,58,.06),0 4px 14px rgba(22,36,58,.05);
   --pl-font-h:'Kanit','Sarabun',system-ui,sans-serif; --pl-font-b:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
-.pl-page .app-nav-item .cnt{margin-left:auto; font-size:11px; font-weight:700; border-radius:999px; padding:1px 7px; background:var(--pl-bad-soft); color:var(--pl-bad)}
+.app-sidebar .app-nav-item .cnt{margin-left:auto; font-size:11px; font-weight:700; border-radius:999px; padding:1px 7px; background:#FDECEA; color:#B42318}
 :is(.pl-main,#pl-modal) .page-head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 16px; margin-bottom:16px}
 :is(.pl-main,#pl-modal) .page-title{font-family:var(--pl-font-h); font-weight:600; font-size:22px; margin:0}
 :is(.pl-main,#pl-modal) .page-sub{color:var(--pl-ink-soft); font-size:13px; margin:4px 0 0}
@@ -210,9 +210,7 @@
 #pl-modal .modal-overlay{align-items:flex-start; padding:6vh 16px 16px}
 #pl-modal .modal-panel{padding:0; max-height:88vh; display:flex; flex-direction:column}
 #pl-modal .modal-head{margin:0; align-items:center}
-.pl-page .app-nav-item .cnt{margin-left:auto}
 .pl-main .legend{background:none; border:0; border-radius:0; padding:0; box-shadow:none}
-@media (max-width:760px){ .pl-page .app-main{width:100%; align-self:stretch;} }
 /* แถบสถานะแผนกลาง (Supabase) + หน้าก่อนโหลดแผน */
 .pl-main .pl-cloud{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--pl-ink); background:var(--pl-ok-soft); border-radius:8px; padding:6px 12px; margin-bottom:12px; line-height:1.5}
 .pl-main .pl-cloud .dot{width:7px; height:7px; border-radius:50%; background:var(--pl-ok); flex:none}
@@ -225,7 +223,7 @@
 /* ดูอย่างเดียว: ช่องที่ล็อกไม่ดูเหมือนช่องกรอก */
 :is(#pl-root,#pl-modal) :is(input,select):disabled:not([type=checkbox]){background:transparent; border-color:transparent; color:var(--pl-ink); opacity:1; cursor:default; box-shadow:none; appearance:none; -webkit-appearance:none; background-image:none}
 /* ===== หน้าแผน Batch ตามภาพผู้ใช้ (2026-11-06) — scope #pl-root ให้ชนะกฎ :is(.pl-main,#pl-modal) เดิม ===== */
-.pl-page{--pl-navy:#1E3A5F; --pl-chip-bg:#EAF1FB; --pl-chip-line:#BFD3F2; --pl-chip-ink:#1E4E8C; --pl-row-bg:#EEF3F9}
+#planning-view{--pl-navy:#1E3A5F; --pl-chip-bg:#EAF1FB; --pl-chip-line:#BFD3F2; --pl-chip-ink:#1E4E8C; --pl-row-bg:#EEF3F9}
 #pl-root .pl-crumb{display:flex; align-items:center; gap:6px; font-size:11.5px; letter-spacing:.06em; color:var(--pl-ink-soft); margin:2px 0 6px}
 #pl-root .pl-crumb svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8}
 #pl-root .pl-crumb .sep{opacity:.6}
@@ -298,7 +296,7 @@
 @media (max-width:800px){ #pl-root .sl1{box-shadow:6px 0 0 var(--pl-paper)} #pl-root .sl2{box-shadow:none} #pl-root .pl-mleg{margin-left:0} }
 /* ===== ตารางแผนการผลิตแบบการ์ดแยกขั้น ตามภาพผู้ใช้ (2026-11-06 รอบ 2) =====
    พื้นหลังเทาอ่อน, แต่ละขั้น (และคอลัมน์ Batch) เป็นการ์ดขาว/หัวกรมท่า คั่นด้วยช่องเทา 8px, ไม่มีเส้นแนวตั้งในการ์ด */
-.pl-page{--pl-grid-bg:#EEF2F7; --pl-gap:8px}
+#planning-view{--pl-grid-bg:#EEF2F7; --pl-gap:8px}
 #pl-root .gridwrap{background:var(--pl-grid-bg); border-color:var(--pl-line); padding:0 var(--pl-gap) var(--pl-gap) 0; scrollbar-width:thin; scrollbar-color:#B8C4D3 transparent}
 #pl-root .gridwrap::-webkit-scrollbar{height:8px; width:8px}
 #pl-root .gridwrap::-webkit-scrollbar-thumb{background:#B8C4D3; border-radius:4px}
@@ -339,7 +337,7 @@
 #pl-root .g tr.sub td.na{background:#F7F9FC}
 @media (max-width:800px){ #pl-root .g .sl1{box-shadow:var(--pl-gap) 0 0 var(--pl-grid-bg)} #pl-root .g .sl2{box-shadow:none} }
 /* ไม่มีกรอบรอบตาราง (ผู้ใช้สั่ง 2026-11-06): การ์ดวางบนพื้นหน้าเว็บตรงๆ ช่องคั่นเป็นสีพื้นหน้า การ์ดแรกชิดซ้าย */
-.pl-page{--pl-grid-bg:var(--pl-bg)}
+#planning-view{--pl-grid-bg:var(--pl-bg)}
 #pl-root .gridwrap{background:transparent; border:0; border-radius:0; box-shadow:none; padding:0}
 #pl-root .g .h1 th,#pl-root .g .h1 th.zone-out{padding-top:0}
 #pl-root table.g .sl0{border-left:0}

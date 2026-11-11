@@ -81,15 +81,13 @@ function dr(a,b){if(a==null)return '—'; if(b==null||a===b)return dt(a); var x=
 function dl(d){if(d==null)return '—'; var t=new Date(d*864e5); return t.getUTCDate()+' '+MON[t.getUTCMonth()]+' '+t.getUTCFullYear();}
 function pct(x){return x==null?'':String(Math.round(x*1000)/10)}
 function nm(i){var p=S.staff[i]; return p?(p.name||'ไม่มีชื่อ'):'?'}
-function recalc(){R=TC.simulate(S); save(); var bad=R.problems.length, c=$('navCnt'); c.hidden=!bad; c.textContent=bad;}
+function recalc(){R=TC.simulate(S); save(); var bad=R.problems.length, c=$('navCnt'); if(c){c.hidden=!bad; c.textContent=bad;}}
 function uid(){return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4)}
 
-/* navigation */
-function go(p){page=p; document.querySelectorAll('.app-nav-item').forEach(function(b){b.classList.toggle('is-active',b.dataset.page===p)}); closeNav(); render(); window.scrollTo(0,0); try{history.replaceState(null,'','#'+p)}catch(e){}}
-document.querySelectorAll('.app-nav-item').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.page)})});
-var navBtn=$('app-hamburger-btn'), navEl=$('app-sidebar-nav');
-function closeNav(){if(navEl){navEl.classList.remove('is-open'); if(navBtn) navBtn.setAttribute('aria-expanded','false');}}
-if(navBtn&&navEl){navBtn.addEventListener('click',function(e){e.stopPropagation(); navBtn.setAttribute('aria-expanded',navEl.classList.toggle('is-open')?'true':'false');}); document.addEventListener('click',function(e){if(navEl.classList.contains('is-open')&&!navEl.contains(e.target)&&!navBtn.contains(e.target)) closeNav();});}
+/* navigation — embedded in the BU shell (2026-11-11): the shell owns the menu, the hash and the mobile drawer; showView(page) calls pslPlanning.show(page) */
+function show(p){page=p; render();}
+function go(p){ if(window.showView) window.showView(p); else show(p); }
+window.pslPlanning={show:show, render:function(){render();}};
 function render(){ if(CLOUD.status!=='ready'){renderGate(); return;} if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan(); lockRO(); }
 function refresh(){recalc(); render();}
 
@@ -538,5 +536,5 @@ var dl0=document.createElement('datalist'); dl0.id='splist'; dl0.innerHTML=['Yin
 function boot(){ return loadCloud().then(loadAccounts); }
 var prevAuth=window.pslOnAuthChange; window.pslOnAuthChange=function(){ if(prevAuth) prevAuth(); boot(); };
 if(window.pslAuthReady) window.pslAuthReady.then(boot); else boot();
-var h0=(location.hash||'').slice(1); go(['plan','staff','load','master'].indexOf(h0)>=0?h0:'plan');
+render();
 })();

@@ -164,16 +164,14 @@
   var DASH_PAGES = { dashboard: 'Dashboard', lots: 'ล็อตทั้งหมด', survival: 'อัตราการรอด', delivery: 'การส่งมอบ', schedule: 'กำหนดเปลี่ยนขวด', kpi: 'KPI' };
   var MENU_PAGES = { tasks: 'งานทั้งหมด', staff: 'เจ้าหน้าที่', chemicals: 'สารเคมี' };
 
-  function parseHash(){
-    var h = (location.hash || '').replace(/^#/, '');
+  function parseHash(tok){
+    var h = (tok == null ? (location.hash || '') : String(tok)).replace(/^#/, '');
     if (/^staff-[a-z0-9]+$/.test(h)) return { page: 'staff', staffId: h.slice(6) };
     if (DASH_PAGES[h] || MENU_PAGES[h]) return { page: h, staffId: null };
     return { page: 'dashboard', staffId: null };
   }
-  function go(token){
-    if (('#' + token) === location.hash) route(); else location.hash = token;
-  }
-  window.addEventListener('hashchange', route);
+  // embedded in the BU shell (2026-11-11): the shell owns location.hash and the menu — showView(token) calls pslMgmt.show(token)
+  function go(token){ if (window.showView) window.showView(token); else show(token); }
 
   function D(){ return DEPTS[state.dept]; }
 
@@ -653,17 +651,16 @@
       b.classList.toggle('is-active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    document.title = (state.page === 'dashboard' ? 'Management Overview' : (DASH_PAGES[state.page] || MENU_PAGES[state.page])) + ' — BU102';
     renderKpiModal();
   }
-  function route(){
-    var p = parseHash(), changed = p.page !== state.page || p.staffId !== state.staffId;
+  function show(token, fresh){
+    if (fresh){ state.f = {}; state.pg = {}; }
+    var p = parseHash(token);
     state.page = p.page; state.staffId = p.staffId;
     render();
-    if (changed) window.scrollTo(0, 0);
-    if (window.pslCloseMobileMenu) window.pslCloseMobileMenu();
   }
   window.pslRenderMgmt = render;
+  window.pslMgmt = { show: show };
 
   // ---------------------------------------------------------------- events (delegated on #mg-root)
   var FILTERS = {
@@ -702,7 +699,7 @@
     } else if (t.hasAttribute('data-open-kpi')){
       document.getElementById('mg-kpi-modal').hidden = false;
     } else if (t.matches('tr[data-href]') && !e.target.closest('a')){
-      location.hash = t.getAttribute('data-href');
+      go(t.getAttribute('data-href').replace(/^#/, ''));
     }
   });
   // KPI modal close (✕ / ปิด / backdrop / Esc)
@@ -715,18 +712,5 @@
     if (e.key === 'Escape' && m && !m.hidden) m.hidden = true;
   });
 
-  // sidebar items + phone hamburger (this page has no flow-engine.js)
-  document.querySelectorAll('.app-nav-item[data-route]').forEach(function(b){
-    b.addEventListener('click', function(){ state.f = {}; state.pg = {}; go(b.getAttribute('data-route')); });
-  });
-  (function(){
-    var btn = document.getElementById('app-hamburger-btn'), nav = document.getElementById('app-sidebar-nav');
-    if (!btn || !nav) return;
-    function close(){ nav.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
-    window.pslCloseMobileMenu = close;
-    btn.addEventListener('click', function(e){ e.stopPropagation(); btn.setAttribute('aria-expanded', nav.classList.toggle('is-open') ? 'true' : 'false'); });
-    document.addEventListener('click', function(e){ if (nav.classList.contains('is-open') && !nav.contains(e.target) && !btn.contains(e.target)) close(); });
-  })();
-
-  route();
+  render();
 })();

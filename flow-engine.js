@@ -571,6 +571,7 @@
     if (window.pslRebuildPhaseTabs) window.pslRebuildPhaseTabs();
     renderReportOverview();
     if (window.pslRenderRndReport) window.pslRenderRndReport();
+    if (window.pslRenderMgmt) window.pslRenderMgmt(); // Management Report menus (BU102) — step names come from this chart
     if (window.pslCells) window.pslCells.refreshSteps(); // production-cells.js — step names/lanes come from this chart
   }
   window.pslProcessRender = render;
@@ -1263,15 +1264,34 @@
       setFocus(savedDept);
     })();
 
-  function showView(view){
+  // Menus that live inside the BU page (2026-11-11): Planning and Management Report are no longer separate pages/links.
+  // A menu = a hash token (#org #process #cells #plan #load #master #staff #dashboard #tasks #chemicals + the Report detail pages);
+  // several tokens share one container (#planning-view / #mgmt-view) and are drawn by that engine's show(token).
+  // The hash is kept in sync (replaceState) so a reload / shared link stays on the same menu instead of jumping back to the first one.
+  var VIEW_HOST = { plan:'planning', load:'planning', master:'planning', staff:'planning',
+    dashboard:'mgmt', tasks:'mgmt', chemicals:'mgmt', lots:'mgmt', survival:'mgmt', delivery:'mgmt', schedule:'mgmt', kpi:'mgmt' };
+  var VIEW_NAV = { lots:'dashboard', survival:'dashboard', delivery:'dashboard', schedule:'dashboard', kpi:'dashboard' };
+  function viewExists(v){ return !!v && !!document.getElementById((VIEW_HOST[v] || v) + '-view'); }
+  function showView(view, fromNav, fromHash){
+    if (!viewExists(view)) return;
+    var host = VIEW_HOST[view] || view, navKey = VIEW_NAV[view] || view;
     document.querySelectorAll('[id$="-view"]').forEach(function(el){
-      el.hidden = (el.id !== view + '-view');
+      el.hidden = (el.id !== host + '-view');
     });
     var btn = document.getElementById('report-nav-btn'); // older pages without the sidebar still have this
-    if (btn) btn.hidden = (view !== 'process');
+    if (btn) btn.hidden = (host !== 'process');
+    var navBtn = null;
     document.querySelectorAll('.app-nav-item[data-view]').forEach(function(el){
-      el.classList.toggle('is-active', el.getAttribute('data-view') === view);
+      var on = el.getAttribute('data-view') === navKey;
+      el.classList.toggle('is-active', on);
+      if (on) navBtn = el;
     });
+    // BU without the engine (BU101/103/104): the container holds an empty-state card — name it after the menu
+    var pend = document.querySelector('#' + host + '-view [data-pending-title]');
+    if (pend && navBtn) pend.textContent = navBtn.textContent.replace(/\s+/g, ' ').trim();
+    if (host === 'planning' && window.pslPlanning) window.pslPlanning.show(view);
+    if (host === 'mgmt' && window.pslMgmt) window.pslMgmt.show(view, !!fromNav);
+    if (!fromHash){ try { history.replaceState(null, '', '#' + view); } catch (e) {} }
     window.scrollTo(0,0);
     if (window.pslCloseMobileMenu) window.pslCloseMobileMenu();
     // a view that starts hidden renders its connector lines (if any) against zero-size,
@@ -1280,6 +1300,15 @@
     if (view === 'org' && window.pslOrg && window.pslOrg.redraw) requestAnimationFrame(window.pslOrg.redraw);
     if (view === 'process' && window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
   }
+  // reload / link opened with #token → open that menu (called by the last <script> of index.html, after Planning/Report engines are loaded)
+  window.pslRestoreView = function(){
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h && viewExists(h)) showView(h, false, true);
+  };
+  window.addEventListener('hashchange', function(){
+    var h = (location.hash || '').replace(/^#/, '');
+    if (viewExists(h)) showView(h, false, true);
+  });
 
   // small-screen "hamburger" toggle for the sidebar menu — the sidebar itself becomes a
   // dropdown panel at that width (see the max-width:760px rules in style.css)

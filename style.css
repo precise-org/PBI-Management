@@ -901,6 +901,7 @@ html body:has(.app-shell){ max-width:none; margin:0; padding:0; }
   position:sticky; top:var(--app-header-h,72px); align-self:flex-start; min-height:calc(100vh - var(--app-header-h,72px));
 }
 .app-nav-label{font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); padding:0 0 12px;}
+.app-nav-label.is-group{padding:18px 0 8px;} /* หัวกลุ่มเมนูที่ 2+ ในเมนูซ้าย (Planning / Report) — layout เท่านั้น */
 .app-nav-item{
   display:flex; align-items:center; gap:10px;
   font:inherit; font-size:13px; font-weight:500; text-align:left; cursor:pointer; text-decoration:none;
@@ -1923,7 +1924,7 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
    header + sidebar = .app-shell (shared); reuses .org-page-head/.org-page-title, .mini-tab-row, .kpi-dash-card,
    .rr-link-chip, .rr-panel*, .rr-data-table, .rr-pill, .stat-tile.rr-sum-tile, .psl-select, .lab-date-pick,
    .modal-overlay.rr-kpi-modal. Only what those don't cover lives here. ---------- */
-.mg-page .app-shell{--mg-ok:#16A34A; --mg-ok-soft:#E7F6EC; --mg-warn:#EA8C00; --mg-warn-soft:#FFF1E0; --mg-bad:#DC2626; --mg-bad-soft:#FDE8E8;}
+#mgmt-view{--mg-ok:#16A34A; --mg-ok-soft:#E7F6EC; --mg-warn:#EA8C00; --mg-warn-soft:#FFF1E0; --mg-bad:#DC2626; --mg-bad-soft:#FDE8E8;}
 .mg-crumb{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-soft); margin:2px 0 6px;}
 .mg-crumb a{color:var(--ink-soft); text-decoration:none;}
 .mg-crumb a:hover{color:var(--app-accent); text-decoration:underline;}
@@ -2074,7 +2075,6 @@ body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20
 .mg-person-card > div b{font-family:Kanit,sans-serif; font-size:18px;}
 .mg-person-card > div i{font-style:normal; font-size:13px; color:var(--ink-soft);}
 /* phone: .app-body becomes a column that sizes .app-main to its widest table — pin it to the screen so tables scroll inside their panels */
-@media (max-width:760px){ .mg-page .app-main{width:100%; align-self:stretch;} }
 @media (max-width:640px){
   .mg-proc-head, .mg-proc-row{grid-template-columns:44px minmax(0,1fr) 72px; padding-left:16px; padding-right:16px;}
   .mg-proc-head span:nth-child(n+3){display:none;}
