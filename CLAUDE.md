@@ -1273,8 +1273,11 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   BU102 main "Main Process (C0)"/c1–c3 "Cycle N" (first_step 6), BU101 main — BU ที่ยังไม่มีแถวใช้รายการในโค้ด (`PROCESS_DEPTS`) จนกว่าจะเพิ่ม/แก้แท็บครั้งแรก —
   `deptMeta()`/`deptOrder()`/`firstStepOf()` อ่านจาก `flowList()`; ไฟล์สำรองมี `flows` (ไฟล์เก่าไม่มี = คงรายการผังเดิม); Export PDF ใช้ชื่อแท็บ
 - **Export WI / Import WI เป็นไฟล์ Excel + หน้า Input/Output ใน Export PDF (2026-11-11, ผู้ใช้สั่ง + เลือก: เทมเพลต .xlsx / Import = สร้างผังใหม่ /
-  "Export Import WI ทำได้แค่ผู้มีสิทธิ์แก้ไข และปรับ Export PDF ให้มีรายละเอียดแต่ละกระบวนการมี Input Output อะไรบ้าง"):** ปุ่ม `#process-wi-export-btn` "Export WI" /
-  `#process-wi-import-btn` "Import WI" (`.btn.org-tool-btn`, ต่อจาก Export PDF ก่อนปุ่มบันทึก) **โชว์เฉพาะโหมดแก้ไข** (`syncProcessToolbar`) — ทุก BU (engine) — ไลบรารี
+  "Export Import WI ทำได้แค่ผู้มีสิทธิ์แก้ไข และปรับ Export PDF ให้มีรายละเอียดแต่ละกระบวนการมี Input Output อะไรบ้าง"):** **ปุ่ม Export รวมเป็น dropdown เดียว (ผู้ใช้สั่ง
+  2026-11-11 "ปุ่ม Export ให้อยู่รวมกัน แล้วเป็น Dropdown")** `#process-export-dd` > `#process-export-btn` "Export ▾" (`.btn.org-tool-btn`) + เมนู `#process-export-menu`
+  (`.proc-save-menu` เดียวกับเมนูของปุ่มบันทึก): "Export PDF (ผังกระบวนการ)" `#process-export-pdf` (ทุกคน) / "Export WI (Excel)" `#process-wi-export-btn` (เฉพาะโหมดแก้ไข) —
+  ระหว่างสร้างไฟล์ข้อความบนปุ่ม Export เปลี่ยนเป็น "กำลังสร้าง…"; ลำดับแถบ: Export ▾ / สรุปกระบวนการ / Import WI / บันทึก — `#process-wi-import-btn` "Import WI"
+  แยกเป็นปุ่มเดี่ยว **โชว์เฉพาะโหมดแก้ไข** (`syncProcessToolbar`) — ทุก BU (engine) — ไลบรารี
   SheetJS `xlsx@0.18.5` จาก jsdelivr โหลดตอนกดครั้งแรก (`loadXlsxLib()`) — **ไฟล์ 1 ไฟล์ = ผังที่เลือกอยู่ 1 ผัง** แผ่นงาน: "ผังกระบวนการ" (รูปแบบไฟล์ `PSL-WI-1`, BU, ชื่อผัง,
   เริ่มนับเลขขั้นที่, วิธีใช้), "ขั้นตอน" (1 แถว = 1 กล่อง: รหัสกล่อง B01…, ขั้นที่ [อ้างอิง], รูปแบบ, พื้นที่, แถวที่ [เลขเดียวกัน = ขั้นเดียวกัน], บทบาท, ชื่อ/ข้อมูลย่อ/แท็กสีม่วง
   + ข้อมูล WI ทุกหัวข้อตาม `WI_STEP_COLS` — LAB/โรงงานต่างกันตาม `detailProfile`, ช่องรายการ = 1 บรรทัดต่อ 1 รายการ), "Input"/"Output" (หลายแถวต่อกล่อง อ้างด้วยรหัสกล่อง —
