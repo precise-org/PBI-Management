@@ -510,7 +510,7 @@ function bars(el,D,f,team){
 
 /* ---------- master page ---------- */
 function renderMaster(){
-  var g=S.g, h='<div class="page-head"><div><h1 class="page-title">Master Data</h1><p class="page-sub">ค่าเดียวกับหัวตารางในหน้าแผน Batch — แก้ที่ไหนก็ได้ผลเหมือนกัน</p></div></div>';
+  var g=S.g, h='<div class="page-head"><div><h1 class="page-title">ค่ามาตรฐานการผลิต</h1><p class="page-sub">ค่าเดียวกับหัวตารางในหน้าแผน Batch — แก้ที่ไหนก็ได้ผลเหมือนกัน</p></div></div>';
   h+='<section class="panel"><div class="panel-head"><h2>ตั้งค่าทั่วไป</h2></div><div class="fgrid">'+
     '<label class="field"><span class="lab">วันทำงาน</span><select class="inp" data-g="work"><option value="all"'+(g.work==='all'?' selected':'')+'>ทุกวัน</option><option value="sun"'+(g.work==='sun'?' selected':'')+'>หยุดวันอาทิตย์</option><option value="satsun"'+(g.work==='satsun'?' selected':'')+'>หยุดเสาร์–อาทิตย์</option></select><span class="hint">วันหยุดไม่จัดงานย้าย แต่ยังนับวันหมดอายุ</span></label>'+
     '<label class="field"><span class="lab">% รอดเมื่อย้ายหลังวันหมดอายุ (ห้อง LAB)</span><span class="unitwrap"><input class="inp in num" type="number" step="any" data-g="lateSurv" value="'+pct(g.lateSurv)+'"><span class="u">%</span></span><span class="hint">นอก LAB แจ้งเตือนอย่างเดียว ไม่หักจำนวน</span></label>'+
