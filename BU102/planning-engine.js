@@ -44,7 +44,7 @@ var TC = (function () {
       M: M,
       g: { work: 'all', lateSurv: 0.6 },
       staff: defaultStaff(),
-      batches: [{ id: 'xx1', sp: 'Yingjiangensis', bottles: 2000, start: '2027-01-01', show: true }]
+      batches: [{ id: 'xx1', sp: 'Yingjiangensis', from: '1', bottles: 2000, start: '2027-01-01', show: true }]
     };
   }
 
@@ -86,7 +86,8 @@ var TC = (function () {
     function onLeave(p, d) { return p.lv.some(function (r) { return d >= r[0] && d <= r[1]; }); }
     B.forEach(function (b, i) {
       var q = Math.max(0, +b.bottles || 0); if (!q || !b.start) return;
-      Q['1'].push({ b: i, q: q, ready: toDay(b.start), exp: null, srcLab: false });
+      // b.from = stage where this batch enters (default '1'); runs on through every later stage
+      Q[BYK[b.from] ? b.from : '1'].push({ b: i, q: q, ready: toDay(b.start), exp: null, srcLab: false });
     });
     function emit(i, s, t, x, d) {
       var e = em[i][t] = em[i][t] || { exact: 0, sent: 0 };
