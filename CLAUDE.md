@@ -50,19 +50,48 @@
 **ยังซ่อนอยู่ในคอมเมนต์** ตามคำสั่งก่อนหน้า, เปิดกลับ = เอาคอมเมนต์ออก + ลบ token ออกจาก `PSL_HIDDEN_VIEWS`) → **ข้อมูลระบบ** (ค่ามาตรฐานการผลิต `master` — เดิมชื่อ Master Data, เปลี่ยน 2026-11-11 เพราะเป็นค่าตั้งต้นของการวางแผน Batch อย่างเดียว; ชื่อ "ข้อมูลหลัก" เก็บไว้ให้ master data จริงในอนาคต เช่น ข้อมูลตั้งต้นสารเคมี/รายชื่ออุปกรณ์ แตกเมนูย่อยในหมวดนี้ได้).
 เปลี่ยนเฉพาะป้ายเมนู/ลำดับ/หมวด — `data-view` token, id ของ view และพฤติกรรม `showView` ไม่เปลี่ยน; ชื่อหัวหน้าในแต่ละ view ยังเป็นชื่อเดิม (ผู้ใช้ยังไม่ได้สั่งให้เปลี่ยน)
 
-## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14, ขยายเป็น 4 ฝั่ง 2026-11-05, เป็น 6 ฝั่ง 2026-11-05)
+## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14, 6 ฝั่ง 2026-11-05, แตกเป็น Session ตามชื่อเมนูบนหน้าเว็บ 2026-11-12)
 
-งานแยกเป็น 6 Session (แท็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
+งานแยกเป็น 11 Session (แท็บ — แยกตามชื่อเมนูบนหน้าเว็บ + Report, Data Entry, Admin + โครงเว็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
 ถ้าคำสั่งข้ามไปอีกฝั่ง ให้บอกผู้ใช้ว่าควรไปสั่งที่แท็บไหน (ไม่ต้องทำแทน) — ถ้าจำเป็นต้องแก้ไฟล์ที่ใช้ร่วม ให้ถามผู้ใช้ก่อน
 
 | Session | ขอบเขตที่แก้ได้ |
 |---|---|
-| **เว็บหลัก** (แท็บ "PSL Micropropagation Process") | `index.html` (Portal), `BU101/`–`BU104/` (รวม `BU102/views/`, `BU102/index.html`, `BU102/stage-details.js`, `flow-data.js`, `actuals.js`, `process-summary.html`), `flow-engine.js`, `org-chart.js`, `production-cells.js`, SQL ของผังองค์กร/ผังกระบวนการ/กลุ่มการผลิต (`org_*`, `process_*`) |
-| **Planning** (แท็บ "PBI Process — Planning") | เมนู **แผน Batch / ภาระงาน / Master Data / เจ้าหน้าที่** (`#plan #load #master #staff`, เป็นเมนูในหน้า BU แล้ว — ดูหัวข้อ "เมนู Planning/Report อยู่ในหน้า BU เดียวกัน"): `BU102/planning.js`, `planning.css`, `planning-engine.js`, `BU102/views/planning-view.html` (+ placeholder `views/planning-view.html` ของ BU101/103/104), ปุ่มเมนูกลุ่ม "Planning" ใน `index.html` ทุก BU (แก้เฉพาะบรรทัดปุ่มของตัวเอง), CSS กลุ่ม `pl-*`, ตัวโค้ด SQL/RPC `plan_*` (ตัวเลข migration ขอจาก Data Entry) — `BU102/planning.html` เหลือเป็นหน้า redirect |
+| **โครงเว็บ/Shell** (แท็บ "PSL Micropropagation Process" — เดิมคือ "เว็บหลัก") | `index.html` (Portal), โครง `BU101/`–`BU104/index.html` (เมนูซ้าย/หัวหน้า/script tags ท้ายหน้า/early boot script/`pslLoadView`/ `pslLoadPlanning`), `showView`/`pslRestoreView`/hamburger ใน `flow-engine.js`, `BU101/103/104/views/*` ที่เป็น placeholder, `BU102/process-summary.html`, `STYLE-GUIDE.md` — **เพิ่ม/ลบ/เปลี่ยนชื่อเมนูซ้ายต้องมาสั่งที่แท็บนี้** |
+| **ผังองค์กร** (แท็บ "PBI Process — ผังองค์กร"; เมนู "ผังองค์กรระดับธุรกิจ" `#org`) | `org-chart.js`, `BU10X/views/org-view.html` (ทุก BU), ตาราง/RPC `org_*` (`publish_org_chart`, `org_meta`) |
+| **ผังกระบวนการ** (แท็บ "PBI Process — ผังกระบวนการ"; เมนู "กระบวนการทำงาน" `#process`) | ส่วนผัง Process ของ `flow-engine.js` (`render()`/ฟอร์มแก้ไข/WI/Export-Import WI/แท็บผัง), `BU10X/views/process-view.html` (ทุก BU), `BU10X/flow-data.js`, `BU102/stage-details.js`/`process-plan.js`/`actuals.js`, ตาราง/RPC `process_*` (`publish_process`, `process_flows`) |
+| **กลุ่มการผลิต** (แท็บ "PBI Process — กลุ่มการผลิต"; เมนู "หน่วยการผลิต" `#cells`, BU102) | `production-cells.js`, `BU102/views/cells-view.html`, ตาราง/RPC `process_cells` (`publish_process_cells`), CSS กลุ่ม `cl-*` |
+| **บุคลากร** (แท็บ "PBI Process — บุคลากร"; เมนู "บุคลากร" `#staff`) | ฟังก์ชัน `renderStaff`/`editAccount`/`syncStaff`/`loadAccounts` ใน `BU102/planning.js`, RPC `plan_staff_list`/`plan_save_staff`/`plan_set_staff_pin` (ตาราง `lab_staff` เป็นของ Admin — ดูข้อความ "ความเป็นเจ้าของที่ซ้อนกัน") |
+| **แผนการผลิต (Batch)** (แท็บ "PBI Process — แผนการผลิต"; เมนู `#plan`) | `BU102/planning-engine.js` (การคำนวณ), ฟังก์ชัน `renderPlan`/ตาราง Batch/ปัญหา ใน `BU102/planning.js`, `plan_state_*` RPC, CSS กลุ่ม `pl-*` ส่วนหน้าแผน |
+| **จัดการภาระงาน** (แท็บ "PBI Process — จัดการภาระงาน"; เมนู `#load`) | ฟังก์ชัน `renderLoad` ใน `BU102/planning.js` + ส่วนจัดงานลงคนใน `planning-engine.js` (ขอบเขตการคำนวณร่วมกับแท็บแผนการผลิต — แก้ `planning-engine.js` ต้องบอกอีกแท็บ) |
+| **ค่ามาตรฐานการผลิต** (แท็บ "PBI Process — ค่ามาตรฐานการผลิต"; เมนู `#master`) | ฟังก์ชัน `renderMaster`/`editStage`/ค่า `M` (Master) ใน `BU102/planning.js` |
 | **Report** (แท็บ "PBI Process — Report") | เมนู **Dashboard / งานทั้งหมด / สารเคมี** + หน้ารายละเอียด (`#dashboard #tasks #chemicals #lots #survival #delivery #schedule #kpi`, เป็นเมนูในหน้า BU แล้ว): `BU102/mgmt-report.js`, `BU102/views/mgmt-view.html` (+ placeholder ของ BU101/103/104), `report-rnd.js`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `BU102/tools/`, CSS กลุ่ม `rr-*`/`mg-*`, ปุ่มเมนูกลุ่ม "Report" ใน `index.html` ทุก BU (แก้เฉพาะบรรทัดปุ่มของตัวเอง) — `BU102/management-report.html` เหลือเป็นหน้า redirect |
 | **Data Entry** (แท็บ "PBI Process — Data Entry"; เดิมคือแท็บ "ProcessCap data entry forms" ฝั่งกรอกข้อมูล) | `lab/`, `production/`, `entry/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*` (ยกเว้น `lab_staff` และฟังก์ชัน `admin_*` ที่เป็นของ Admin), CSS กลุ่ม `lab-*`/`pd-*`/`ent-*` ท้าย `style.css` — **เป็นฝ่ายออกเลขลำดับ migration ให้ทุก Session** |
 | **Admin** (แท็บ "PBI Process — Admin") | `admin/` (index.html, admin.js), SQL ของ `app_*` (สิทธิ์/Role), `audit_log`, `lab_staff` และฟังก์ชัน `admin_*`, CSS กลุ่ม `adm-*` ท้าย `style.css` — รับผิดชอบการรัน migration 0028 และ 0029 (ถอนสิทธิ์ `admin_*` เดิม) |
 | **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `flow-engine.js` ส่วนที่ Report/Planning เรียกใช้ (เช่น `renderReportOverview`, `pslMainStages`), ตารางสิทธิ์ใน Admin ที่เกี่ยวกับสิทธิ์ของ Session อื่น (เช่น `plan_edit` — Admin เพิ่ม/แก้ได้แต่ต้องแจ้งเจ้าของสิทธิ์), `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
+
+**ตารางเมนู → แท็บที่ต้องสั่ง (ผู้ใช้สั่ง 2026-11-12: "แยกตามชื่อเมนูที่มีบนหน้าเว็บ เวลาสั่งจะได้เข้าไปสั่งถูก")**
+
+| เมนูบนหน้าเว็บ | token | แท็บที่ต้องสั่ง |
+|---|---|---|
+| ผังองค์กรระดับธุรกิจ | `#org` | PBI Process — ผังองค์กร |
+| กระบวนการทำงาน | `#process` | PBI Process — ผังกระบวนการ |
+| หน่วยการผลิต (BU102) | `#cells` | PBI Process — กลุ่มการผลิต |
+| บุคลากร | `#staff` | PBI Process — บุคลากร |
+| แผนการผลิต (Batch) | `#plan` | PBI Process — แผนการผลิต |
+| จัดการภาระงาน | `#load` | PBI Process — จัดการภาระงาน |
+| ค่ามาตรฐานการผลิต | `#master` | PBI Process — ค่ามาตรฐานการผลิต |
+| ภาพรวม (Dashboard) / รายงานปฏิบัติงาน / รายงานคลังสารเคมี (ซ่อนอยู่) | `#dashboard #tasks #chemicals` | PBI Process — Report |
+| หน้ากรอกข้อมูล LAB / Production (`/entry/ /lab/ /production/`) | — | PBI Process — Data Entry |
+| จัดการผู้ใช้ (`/admin/`) | — | PBI Process — Admin |
+| เมนูซ้าย/หัวหน้า/Portal/การเพิ่ม-ลบเมนู/ทุกอย่างที่ไม่อยู่ในเมนูข้างบน | — | PSL Micropropagation Process (โครงเว็บ/Shell) |
+
+- **แท็บ Planning เดิมแตกเป็น 4 แท็บตามเมนู (บุคลากร/แผนการผลิต/จัดการภาระงาน/ค่ามาตรฐานการผลิต)** — 4 เมนูนี้ยังใช้ไฟล์เดียวกัน (`BU102/planning.js`, `planning-engine.js`, `planning.css`) จึงต้อง **แก้เฉพาะฟังก์ชัน `render…` ของเมนูตัวเอง** + `git fetch codeberg pages` แล้ว merge ก่อนแก้/ก่อน push ทุกครั้ง; ส่วนที่ 4 เมนูใช้ร่วมกัน (`save()`/`loadCloud()`/`recalc()`/modal/`lockRO()`/state `S`/CSS token `--pl-*`) แก้ได้เมื่อแจ้งผู้ใช้ก่อน (ผู้ใช้ไปบอกแท็บอื่น); migration `plan_*` ขอเลขจาก Data Entry ตามเดิม
+- **ผังกระบวนการ/ผังองค์กร/กลุ่มการผลิตเคยอยู่แท็บเดียวกัน** — ไฟล์ที่แยกขาดอยู่แล้ว: `org-chart.js` (ผังองค์กร), `production-cells.js` (กลุ่มการผลิต); `flow-engine.js` ยังเป็นไฟล์ร่วม: แท็บผังกระบวนการแก้ได้ในส่วนผัง Process ทั้งหมด, ส่วน `showView`/`VIEW_HOST`/`PSL_HIDDEN_VIEWS`/hook เรียก `pslOrg`/`pslCells`/`pslPlanning`/`pslMgmt` เป็นของแท็บโครงเว็บ (ถ้าเมนูใดต้องแก้ ให้บอกผู้ใช้ไปสั่งแท็บโครงเว็บ)
+- **แท็บเมนูที่ยังไม่เคยเปิด** ให้ผู้ใช้กด + ในแอป ตั้งชื่อแท็บตามตารางด้านบนเป๊ะ แล้ววาง "ข้อความแรก" ด้านล่าง (ใช้ environment `chadapa`)
+
+**ข้อความแรกสำหรับแท็บเมนูใหม่ (วางทั้งก้อน แล้วแก้ชื่อเมนูในบรรทัดแรก):**
+> แท็บนี้ดูแลเมนู "<ชื่อเมนู>" ของเว็บ ProcessCap — 1) `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → `git fetch codeberg pages` (ใช้ `$CODEBERG_TOKEN`) → `git checkout -B pages codeberg/pages` 2) อ่าน `CLAUDE.md` ทั้งไฟล์ใหม่ (ฉบับตอนเปิด Session เป็นของเก่า) โดยเฉพาะหัวข้อ "วิธีสั่งงานแก้ UI/UX", "การแบ่ง Session" และหัวข้อของเมนูนี้ + `STYLE-GUIDE.md` 3) แก้ได้เฉพาะไฟล์ในแถวของแท็บนี้ในตาราง "การแบ่ง Session" — ถ้างานข้ามไปไฟล์ของเมนู/แท็บอื่นให้บอกผู้ใช้ว่าควรไปสั่งแท็บไหน 4) ก่อน push `git fetch codeberg pages` แล้ว merge ห้าม force push
 
 - **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session Data Entry เป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report/Admin)
   ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บ Data Entry หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว) — ทุก migration ต้องเขียน GRANT/REVOKE ตามกฎ GRANT ใน CLAUDE.md
