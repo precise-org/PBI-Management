@@ -1,5 +1,5 @@
 /* lab.js — หน้ากรอกข้อมูล LAB (/lab/) BU102
-   - เข้าระบบ: เลือกชื่อเจ้าหน้าที่ + รหัสพนักงาน 6 หลัก (../entry/staff-auth.js) → RPC lab_whoami บอกชื่อ/สิทธิ์
+   - เข้าระบบ: บัญชีเว็บ อีเมล + รหัสผ่าน (../entry/staff-auth.js — session เดียวกับหน้าหลัก) → RPC lab_whoami บอกชื่อ/สิทธิ์ (บันทึกได้ต้องมี Role lab_entry)
      RPC เขียนทุกตัวตรวจซ้ำว่าอีเมลที่ส่งไปเป็นของผู้ที่เข้าระบบอยู่จริง (migration 0021)
    - ภาพรวม: อ่าน rnd_* (public read) แล้วคำนวณสถานะของแต่ละ Lot ในเครื่อง
    - สร้าง Lot: RPC lab_create_lot (ระบบออกรหัส Lot ให้ฝั่งฐานข้อมูล)
@@ -97,7 +97,7 @@
     setShell(false);
     $('lab-loading').hidden = true; $('lab-app').hidden = true;
     staff.mountGate($('lab-gate'), {title: 'เข้าสู่ระบบจัดการห้องทดลอง', team: 'lab', bu: BU, message: msg,
-      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก',
+      intro: 'เข้าสู่ระบบด้วยบัญชีผู้ใช้ (อีเมลและรหัสผ่าน) — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
       onSignedIn: function(){ enter(); }});
   }
   function enter(){
@@ -119,6 +119,12 @@
     }).catch(function(e){ showGate(errText(e)); });
   }
   $('lab-switch-btn').addEventListener('click', function(){ staff.signOut('manual'); });
+  $('lab-profile-btn').addEventListener('click', function(){ closeUserMenu(); if (window.pslOpenProfile) window.pslOpenProfile(); });
+  // แก้ชื่อที่โปรไฟล์ → เปลี่ยนชื่อบนชิปผู้ใช้ทันที (ชื่อผู้บันทึกในประวัติฝั่งฐานข้อมูลใช้ชื่อใหม่อยู่แล้ว)
+  window.addEventListener('psl-profile-changed', function(ev){
+    var nm = ev.detail && ev.detail.display_name; if (!nm) return;
+    if (me) me.name = nm; $('lab-who-name').textContent = nm; $('lab-menu-name').textContent = nm;
+  });
   staff.onSignedOut(function(reason){
     document.querySelectorAll('.modal-overlay').forEach(function(m){ m.hidden = true; });
     location.hash = ''; showGate(staff.reasonText(reason));

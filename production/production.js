@@ -1,5 +1,5 @@
 /* production.js — หน้ากรอกข้อมูล Production (/production/) BU102
-   - เข้าระบบ: เลือกชื่อเจ้าหน้าที่ทีม Production + รหัสพนักงาน 6 หลัก (../entry/staff-auth.js) → RPC prod_whoami
+   - เข้าระบบ: บัญชีเว็บ อีเมล + รหัสผ่าน (../entry/staff-auth.js — session เดียวกับหน้าหลัก) → RPC prod_whoami (ต้องมี Role prod_entry)
    - ภาพรวม: ใบส่งมอบจาก R&D ที่ "รอ Production ยืนยันรับ" + ตาราง Batch (prod_batches) + ใบที่ตีกลับ
    - รับเข้า: เลือกได้หลายใบ (ข้าม Lot ได้) → RPC prod_receive เข้า Batch ใหม่ (PB-YYMM-NNN) หรือเติมเข้า Batch ที่มีอยู่
      1 ใบแบ่งรับได้หลายครั้ง/หลาย Batch (prod_receipts, migration 0022) — ใบที่รับไม่ครบเป็น "รับบางส่วน" จนรับครบ หรือผู้รับ "ปิดใบ"
@@ -100,7 +100,7 @@
     setShell(false);
     $('pd-loading').hidden = true; $('pd-app').hidden = true;
     staff.mountGate($('pd-gate'), {title: 'เข้าหน้ากรอกข้อมูล Production', team: 'prod', bu: BU, message: msg,
-      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
+      intro: 'เข้าสู่ระบบด้วยบัญชีผู้ใช้ (อีเมลและรหัสผ่าน) — ทุกการบันทึกจะเก็บชื่อของคุณเป็นผู้บันทึก',
       onSignedIn: function(){ enter(); }});
   }
   function enter(){
@@ -118,6 +118,11 @@
     }).catch(function(e){ showGate(errText(e)); });
   }
   $('pd-switch-btn').addEventListener('click', function(){ staff.signOut('manual'); });
+  $('pd-profile-btn').addEventListener('click', function(){ closeUserMenu(); if (window.pslOpenProfile) window.pslOpenProfile(); });
+  window.addEventListener('psl-profile-changed', function(ev){
+    var nm = ev.detail && ev.detail.display_name; if (!nm) return;
+    if (me) me.name = nm; $('pd-who-name').textContent = nm; $('pd-menu-name').textContent = nm;
+  });
   staff.onSignedOut(function(reason){
     document.querySelectorAll('.modal-overlay').forEach(function(m){ m.hidden = true; });
     location.hash = ''; showGate(staff.reasonText(reason));

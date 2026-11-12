@@ -12,10 +12,10 @@
 </script>
 </head>
 <body class="lab-page">
-<!-- หน้ากรอกข้อมูล LAB (BU102) — ลิงก์แยก /lab/ เข้าระบบด้วยการเลือกชื่อ + รหัสพนักงาน 6 หลัก (../entry/staff-auth.js)
+<!-- หน้ากรอกข้อมูล LAB (BU102) — ลิงก์แยก /lab/ เข้าระบบด้วยบัญชีเว็บ อีเมล + รหัสผ่าน (../entry/staff-auth.js — session เดียวกับหน้าหลัก)
      อ่านตาราง rnd_* (public read) · เขียนผ่าน RPC lab_* เท่านั้น
      Header + เมนูซ้ายใช้ class เดียวกับ app-header.js ของหน้าอื่น (ตามภาพผู้ใช้ 2026-10-20) แต่สร้างใน markup นี้เอง
-     เพราะผู้ใช้ของหน้านี้คือ session ของ staff-auth.js ไม่ใช่บัญชีของเว็บหลัก -->
+     (หน้านี้มี header ของตัวเอง ไม่ใช้ app-header.js) -->
 <div class="app-shell lab-shell">
   <header class="app-header">
     <div class="app-header-left">
@@ -31,6 +31,7 @@
         </button>
         <div class="app-user-menu" id="lab-user-menu" role="menu" hidden>
           <div class="app-user-menu-head"><b id="lab-menu-name"></b><span id="lab-menu-sub"></span></div>
+          <button type="button" role="menuitem" data-act="profile" id="lab-profile-btn">โปรไฟล์ของฉัน</button>
           <button type="button" role="menuitem" data-act="logout" id="lab-switch-btn">ออกจากระบบ</button>
         </div>
       </div>
@@ -50,7 +51,7 @@
 
   <!-- เข้าระบบ -->
   <div class="adm-card adm-gate" id="lab-loading"><p>กำลังโหลด…</p></div>
-  <!-- หน้า login: เลือกชื่อ + รหัสพนักงาน 6 หลัก — เนื้อหาสร้างโดย ../entry/staff-auth.js -->
+  <!-- หน้า login: อีเมล + รหัสผ่าน — เนื้อหาสร้างโดย ../entry/staff-auth.js -->
   <div class="adm-card adm-gate" id="lab-gate" hidden></div>
 
   <div id="lab-app" hidden>
@@ -839,6 +840,7 @@
     document.write('<script src="../test-mode.js' + bust + '"><\/script>');
     document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
     document.write('<script src="../entry/staff-auth.js' + bust + '"><\/script>');
+    document.write('<script src="../profile.js' + bust + '"><\/script>');
     document.write('<script src="../BU102/process-plan.js' + bust + '"><\/script>');
     document.write('<script src="lab.js' + bust + '"><\/script>');
     document.write('<script src="media.js' + bust + '"><\/script>');

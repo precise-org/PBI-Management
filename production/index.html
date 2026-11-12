@@ -15,7 +15,7 @@
 <!-- หน้ากรอกข้อมูล Production (BU102) — ลิงก์แยก /production/ ยืนยันตัวด้วยอีเมลอย่างเดียวแบบเดียวกับ /lab/
      ตรวจรับใบส่งมอบจาก R&D เข้าเป็น Batch / ตีกลับทั้งใบ — เขียนผ่าน RPC prod_* ใน supabase/migrations/0013_production_receive.sql เท่านั้น
      ใช้ component เดียวกับหน้า LAB (stat-tile/rr-panel/rr-data-table/rev-table/mini-tab/modal)
-     Header + เมนูซ้ายใช้ markup/class เดียวกับ ../lab/index.html (session ของ staff-auth.js ไม่ใช่บัญชีเว็บหลัก จึงไม่ใช้ app-header.js) -->
+     Header + เมนูซ้ายใช้ markup/class เดียวกับ ../lab/index.html (ไม่ใช้ app-header.js) -->
 <div class="app-shell lab-shell">
   <header class="app-header">
     <div class="app-header-left">
@@ -31,6 +31,7 @@
         </button>
         <div class="app-user-menu" id="pd-user-menu" role="menu" hidden>
           <div class="app-user-menu-head"><b id="pd-menu-name"></b><span id="pd-menu-sub"></span></div>
+          <button type="button" role="menuitem" data-act="profile" id="pd-profile-btn">โปรไฟล์ของฉัน</button>
           <button type="button" role="menuitem" data-act="logout" id="pd-switch-btn">ออกจากระบบ</button>
         </div>
       </div>
@@ -47,7 +48,7 @@
 
   <!-- เข้าระบบ -->
   <div class="adm-card adm-gate" id="pd-loading"><p>กำลังโหลด…</p></div>
-  <!-- หน้า login: เลือกชื่อ + รหัสพนักงาน 6 หลัก — เนื้อหาสร้างโดย ../entry/staff-auth.js -->
+  <!-- หน้า login: อีเมล + รหัสผ่าน — เนื้อหาสร้างโดย ../entry/staff-auth.js -->
   <div class="adm-card adm-gate" id="pd-gate" hidden></div>
 
   <div id="pd-app" hidden>
@@ -248,6 +249,7 @@
     document.write('<script src="../test-mode.js' + bust + '"><\/script>');
     document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
     document.write('<script src="../entry/staff-auth.js' + bust + '"><\/script>');
+    document.write('<script src="../profile.js' + bust + '"><\/script>');
     document.write('<script src="production.js' + bust + '"><\/script>');
   })();
 </script>

@@ -147,6 +147,16 @@
       <div class="adm-field">Role (เลือกได้หลาย Role)<div class="adm-checks" id="user-modal-roles"></div></div>
       <label class="adm-switch"><input type="checkbox" id="user-modal-active"> เปิดใช้งานบัญชีนี้</label>
       <div class="adm-error" id="user-modal-error"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <div class="adm-field">ตั้งรหัสผ่านใหม่ (เมื่อผู้ใช้ลืมรหัสผ่าน)
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="user-modal-pw" autocomplete="off" spellcheck="false" placeholder="อย่างน้อย 8 ตัวอักษร" style="flex:1;min-width:180px">
+          <button type="button" class="btn" id="user-modal-pw-gen">สุ่มรหัส</button>
+          <button type="button" class="btn" id="user-modal-pw-save">ตั้งรหัสผ่านใหม่</button>
+        </div>
+        <span class="hint">ผู้ใช้จะถูกออกจากระบบทุกเครื่อง — แจ้งรหัสนี้ให้ผู้ใช้ แล้วให้เข้าระบบและเปลี่ยนเป็นรหัสของตัวเองที่เมนู "โปรไฟล์ของฉัน"</span>
+      </div>
+      <div class="adm-error" id="user-modal-pw-msg"></div>
     </div>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="user-modal-save">บันทึก</button></div>
   </div>

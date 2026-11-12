@@ -6,8 +6,9 @@
    the "เข้าสู่ระบบ" button (#auth-btn — flow-engine.js still .click()s it to ask for a login) and the user
    menu (จัดการผู้ใช้ / ข้อมูล LAB / Production / ออกจากระบบ). flow-engine.js's applyEditorState() calls
    window.pslHeaderSync() on every auth change; pages without flow-engine.js use the pslOnAuthChange hook
-   set here. Name/position come from the my_profile() RPC (display_name, position, roles) — until that
-   RPC exists the header falls back to profiles.display_name (own row) / the e-mail. */
+   set here. Name/position come from the my_profile() RPC (display_name, position, roles; migration 0036) —
+   if the RPC is missing the header falls back to profiles.display_name (own row) / the e-mail.
+   The user menu also has "โปรไฟล์ของฉัน" (profile.js: edit display name / change own password). */
 (function(){
   var header = document.querySelector('.app-header');
   if (!header) return;
@@ -47,6 +48,7 @@
         '<div class="app-user-menu-head"><b class="app-user-menu-name"></b><span class="app-user-menu-email"></span></div>' +
         '<a role="menuitem" id="admin-link" href="' + esc(rootUrl('admin/')) + '" target="_blank" rel="noopener" hidden>จัดการผู้ใช้' + ICON.ext + '</a>' +
         '<a role="menuitem" id="entry-link" href="' + esc(rootUrl('entry/')) + '" target="_blank" rel="noopener" hidden>ข้อมูล LAB / Production' + ICON.ext + '</a>' +
+        '<button type="button" role="menuitem" data-act="profile">โปรไฟล์ของฉัน</button>' +
         '<button type="button" role="menuitem" data-act="logout">ออกจากระบบ</button>' +
       '</div>' +
     '</div>';
@@ -72,6 +74,15 @@
     closeMenu();
   });
   adminLink.addEventListener('click', closeMenu);
+  // โปรไฟล์ (แก้ชื่อที่แสดง / เปลี่ยนรหัสผ่านเอง) — หน้าต่างกลางอยู่ใน profile.js โหลดตอนกดครั้งแรก (ไม่ต้องแก้ทุกหน้าให้โหลดไฟล์นี้)
+  menu.querySelector('[data-act="profile"]').addEventListener('click', function(){
+    closeMenu();
+    if (window.pslOpenProfile) { window.pslOpenProfile(); return; }
+    var sc = document.createElement('script');
+    sc.src = rootUrl('profile.js') + ((location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '');
+    sc.onload = function(){ if (window.pslOpenProfile) window.pslOpenProfile(); };
+    document.head.appendChild(sc);
+  });
   menu.querySelector('[data-act="logout"]').addEventListener('click', function(){
     closeMenu();
     if (!window.pslLogout) return;
@@ -133,6 +144,11 @@
     refreshHeight();
   }
   window.pslHeaderSync = sync;
+  // แก้ชื่อที่โปรไฟล์แล้วให้หัวเว็บแสดงชื่อใหม่ทันที (profile.js เรียกหลังบันทึก)
+  window.pslReloadProfile = function(){
+    var email = window.pslCurrentUserEmail ? (window.pslCurrentUserEmail() || '') : '';
+    profileFor = null; loadProfile(email);
+  };
 
   // ---------- login dialog (created here so every page with the header can sign in) ----------
   var dlg = document.getElementById('auth-dialog');
@@ -143,7 +159,7 @@
     dlg.hidden = true;
     dlg.innerHTML =
       '<h3>เข้าสู่ระบบ</h3>' +
-      '<p class="side-dialog-note">ใช้บัญชีที่ admin สร้างให้ — สิทธิ์แก้ไขของแต่ละ BU ตั้งได้ในหน้าจัดการผู้ใช้</p>' +
+      '<p class="side-dialog-note">ใช้บัญชีที่ admin สร้างให้ — สิทธิ์แก้ไขของแต่ละ BU ตั้งได้ในหน้าจัดการผู้ใช้ · ลืมรหัสผ่าน? ติดต่อ Admin เพื่อตั้งรหัสใหม่ให้</p>' +
       '<label>อีเมล<input type="email" data-f="email" autocomplete="username" placeholder="email@precise.co.th"></label>' +
       '<label>รหัสผ่าน<input type="password" data-f="password" autocomplete="current-password"></label>' +
       '<span class="publish-status" data-auth-status></span>' +

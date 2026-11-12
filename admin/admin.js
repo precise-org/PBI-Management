@@ -174,12 +174,31 @@
     $('user-modal-name').value = editingUser.display_name || '';
     $('user-modal-active').checked = editingUser.is_active !== false;
     $('user-modal-error').textContent = '';
+    $('user-modal-pw').value = ''; $('user-modal-pw-msg').textContent = ''; $('user-modal-pw-msg').style.color = '';
     $('user-modal-roles').innerHTML = ROLES.length ? ROLES.map(function(r){
       return '<label class="adm-check"><input type="checkbox" value="' + esc(r.id) + '"' +
         ((editingUser.role_ids || []).indexOf(r.id) > -1 ? ' checked' : '') + '><span>' + esc(r.name) +
         '<small>' + esc(roleSummary(r.id)) + '</small></span></label>';
     }).join('') : '<span class="adm-muted">ยังไม่มี Role — สร้างที่เมนู "Role และสิทธิ์" ก่อน</span>';
     openModal('user-modal');
+  });
+  // ตั้งรหัสผ่านใหม่ให้ผู้ใช้ (ลืมรหัสผ่าน) — migration 0036 admin_set_user_password: ตรวจสิทธิ์ manage_users ฝั่งฐานข้อมูล, ตัด session เดิมทุกเครื่อง, บันทึก audit (ไม่เก็บตัวรหัส)
+  $('user-modal-pw-gen').addEventListener('click', function(){
+    var chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '', buf = new Uint32Array(10);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    for (var i = 0; i < buf.length; i++) out += chars.charAt(buf[i] % chars.length);
+    $('user-modal-pw').value = out;
+  });
+  $('user-modal-pw-save').addEventListener('click', function(){
+    var btn = this, pw = $('user-modal-pw').value, msg = $('user-modal-pw-msg');
+    msg.style.color = ''; msg.textContent = '';
+    if (pw.length < 8) { msg.textContent = 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'; return; }
+    if (!window.confirm('ตั้งรหัสผ่านใหม่ให้ ' + editingUser.email + ' ?\nผู้ใช้จะถูกออกจากระบบทุกเครื่องและต้องเข้าด้วยรหัสใหม่')) return;
+    busy(btn, true);
+    rpc('admin_set_user_password', { p_user: editingUser.user_id, p_password: pw }).then(function(){
+      busy(btn, false); msg.style.color = '#15803D';
+      msg.textContent = 'ตั้งรหัสผ่านใหม่แล้ว — แจ้งรหัส "' + pw + '" ให้ผู้ใช้ (หน้านี้จะไม่แสดงรหัสอีก)';
+    }).catch(function(e){ busy(btn, false); msg.textContent = errMsg(e); });
   });
   $('user-modal-save').addEventListener('click', function(){
     var btn = this, ids = [];

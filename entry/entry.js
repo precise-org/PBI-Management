@@ -1,5 +1,5 @@
 /* entry.js — Portal ผู้กรอกข้อมูล (/entry/) BU102
-   เข้าระบบด้วยการเลือกชื่อ + รหัสพนักงาน 6 หลัก (staff-auth.js) แล้วถาม lab_whoami / prod_whoami พร้อมกัน
+   เข้าระบบด้วยบัญชีเว็บ อีเมล + รหัสผ่าน (staff-auth.js) แล้วถาม lab_whoami / prod_whoami พร้อมกัน
    - เข้าได้หน้าเดียว (LAB หรือ Production อย่างใดอย่างหนึ่ง) → พาไปหน้านั้นเลย ไม่ต้องแสดง Portal
    - เข้าได้ทั้งสองหน้า → แสดงการ์ดให้เลือก; กดแล้วเปิดในแท็บเดิม (ไม่เปิดลิงก์ใหม่) — ใช้ session เดียวกัน ไม่ต้องเข้าใหม่
    หน้านี้ไม่เขียนข้อมูลใดๆ */
@@ -14,7 +14,7 @@
   function showGate(msg){
     $('ent-loading').hidden = true; $('ent-app').hidden = true;
     staff.mountGate($('ent-gate'), {title: 'เข้าสู่ Portal ผู้กรอกข้อมูล', team: null, bu: BU, message: msg,
-      intro: 'เลือกชื่อของคุณ แล้วใส่รหัสพนักงาน 6 หลัก — ถ้าเข้าได้หน้าเดียว ระบบพาไปหน้านั้นให้เลย',
+      intro: 'เข้าสู่ระบบด้วยบัญชีผู้ใช้ (อีเมลและรหัสผ่าน) — ถ้าเข้าได้หน้าเดียว ระบบพาไปหน้านั้นให้เลย',
       onSignedIn: function(){ enter(); }});
   }
   function check(rpc){
@@ -54,6 +54,8 @@
     $('ent-cards').innerHTML = h;
   }
   $('ent-switch-btn').addEventListener('click', function(){ staff.signOut('manual'); });
+  $('ent-profile-btn').addEventListener('click', function(){ if (window.pslOpenProfile) window.pslOpenProfile(); });
+  window.addEventListener('psl-profile-changed', function(ev){ var nm = ev.detail && ev.detail.display_name; if (nm) $('ent-who-name').textContent = nm; });
   staff.onSignedOut(function(reason){ showGate(staff.reasonText(reason)); });
   staff.ready().then(function(s){ if (s) enter(); else if ($('ent-gate').hidden) showGate(''); });
 })();

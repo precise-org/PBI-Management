@@ -356,7 +356,7 @@ function accNote(){
   var st=ACC.status;
   if(st==='ok') return '';
   if(st==='loading'||st==='idle') return '<div class="acc-note">กำลังโหลดรายชื่อเจ้าหน้าที่จากระบบ…</div>';
-  if(st==='signedout') return '<div class="acc-note">เข้าสู่ระบบ (ปุ่มมุมขวาบน) ด้วยบัญชีที่มีสิทธิ์ <b>แก้แผนการผลิต / จัดการเจ้าหน้าที่</b> เพื่อเพิ่มเจ้าหน้าที่ แก้อีเมล ชื่อ และรหัสพนักงาน — ตอนนี้แสดงรายชื่อที่จำไว้ในเบราว์เซอร์นี้</div>';
+  if(st==='signedout') return '<div class="acc-note">เข้าสู่ระบบ (ปุ่มมุมขวาบน) ด้วยบัญชีที่มีสิทธิ์ <b>แก้แผนการผลิต / จัดการเจ้าหน้าที่</b> เพื่อเพิ่มเจ้าหน้าที่ แก้อีเมล ชื่อ ตำแหน่ง และทีม — ตอนนี้แสดงรายชื่อที่จำไว้ในเบราว์เซอร์นี้</div>';
   if(st==='noperm') return '<div class="acc-note w">บัญชีนี้ยังไม่มีสิทธิ์ "แก้แผนการผลิต / จัดการเจ้าหน้าที่" ของ '+esc(BU)+' — ให้ Admin เพิ่ม Role "ผู้จัดการแผน" ให้ในหน้าจัดการผู้ใช้</div>';
   if(st==='missing') return '<div class="acc-note w">ฐานข้อมูลยังไม่พร้อม: ยังไม่ได้รัน migration 0028 (plan_staff) บน Supabase</div>';
   return '<div class="acc-note w">โหลดรายชื่อเจ้าหน้าที่ไม่สำเร็จ: '+esc(ACC.msg)+'</div>';
@@ -366,45 +366,42 @@ function editAccount(i,zone){
   var teams=oldEmail?(a.teams||[]):[(p?p.team:zone)==='out'?'prod':'lab'];
   var body='<div class="fgrid">'+
     '<label class="field"><span class="lab">ชื่อพนักงาน</span><input class="inp in" type="text" id="ac_name" maxlength="120" value="'+esc(p?p.name:'')+'"></label>'+
-    '<label class="field"><span class="lab">อีเมล</span><input class="inp in" type="email" id="ac_email" autocomplete="off" value="'+esc(oldEmail||'')+'" placeholder="name@precise.co.th"><span class="hint">ใช้ระบุตัวเจ้าหน้าที่และบันทึกในประวัติ (เข้าระบบด้วยชื่อ + รหัสพนักงาน)</span></label>'+
-    '<label class="field"><span class="lab">รหัสพนักงาน (6 หลัก)</span><input class="inp in" type="password" id="ac_pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"><span class="hint">'+(oldEmail?'ใช้เข้าหน้ากรอกข้อมูล · เว้นว่าง = ไม่เปลี่ยนรหัส':'ใช้เข้าหน้ากรอกข้อมูล · เว้นว่าง = 123456 (รหัสตั้งต้นช่วงทดสอบ)')+'</span></label>'+
+    '<label class="field"><span class="lab">อีเมล</span><input class="inp in" type="email" id="ac_email" autocomplete="off" value="'+esc(oldEmail||'')+'" placeholder="name@precise.co.th"><span class="hint">ใช้ระบุตัวเจ้าหน้าที่ในแผน — ไม่มีผลกับการเข้าระบบ (ต้องให้ Admin สร้างบัญชีเว็บ + กำหนด Role ให้อีเมลนี้)</span></label>'+
     '<label class="field"><span class="lab">ตำแหน่ง</span><input class="inp in" type="text" id="ac_pos" maxlength="80" value="'+esc(a.position||'')+'" placeholder="เช่น หัวหน้าห้องทดลอง"><span class="hint">เว้นว่าง = แสดงชื่อทีม</span></label>'+
-    '<div class="field"><span class="lab">ทีม</span><div class="chkrow"><label class="chip"><input type="checkbox" id="ac_lab"'+(teams.indexOf('lab')>=0?' checked':'')+'>LAB</label><label class="chip"><input type="checkbox" id="ac_prod"'+(teams.indexOf('prod')>=0?' checked':'')+'>Production</label></div><span class="hint">หน้ากรอกข้อมูลที่เข้าได้ · ในแผน LAB = ทีมห้อง LAB, Production = ทีมนอก LAB</span></div>'+
-    (oldEmail?'<div class="field"><span class="lab">สถานะ</span><label class="chip"><input type="checkbox" id="ac_active"'+(a.active!==false?' checked':'')+'>ใช้งานอยู่</label><span class="hint">ปิดใช้งาน = เข้าระบบไม่ได้ และไม่ถูกจัดงานในแผน</span></div>':'')+
-    '</div>'+(p&&!oldEmail?'<p class="note">ลงทะเบียน "'+esc(p.name)+'" เป็นเจ้าหน้าที่ในระบบ — ขั้นที่ทำได้ เวลา % และวันลาในแผนยังเหมือนเดิม</p>':'');
+    '<div class="field"><span class="lab">ทีม</span><div class="chkrow"><label class="chip"><input type="checkbox" id="ac_lab"'+(teams.indexOf('lab')>=0?' checked':'')+'>LAB</label><label class="chip"><input type="checkbox" id="ac_prod"'+(teams.indexOf('prod')>=0?' checked':'')+'>Production</label></div><span class="hint">ในแผน LAB = ทีมห้อง LAB, Production = ทีมนอก LAB (ไม่ผูกกับสิทธิ์เข้าระบบ)</span></div>'+
+    (oldEmail?'<div class="field"><span class="lab">สถานะ</span><label class="chip"><input type="checkbox" id="ac_active"'+(a.active!==false?' checked':'')+'>ใช้งานอยู่</label><span class="hint">ปิดใช้งาน = ไม่ถูกจัดงานในแผน</span></div>':'')+
+    '</div>'+(p&&!oldEmail?'<p class="note">ลงทะเบียน "'+esc(p.name)+'" เป็นเจ้าหน้าที่ในแผน — ขั้นที่ทำได้ เวลา % และวันลาในแผนยังเหมือนเดิม</p>':'');
   var title=oldEmail?'แก้ไขเจ้าหน้าที่':p?'ลงทะเบียนเจ้าหน้าที่':'เพิ่มเจ้าหน้าที่';
   openModal(title,body,function(){
-    var em=$('ac_email').value.trim().toLowerCase(), name=$('ac_name').value.trim(), pin=$('ac_pin').value.trim(), pos=$('ac_pos').value.trim(), tm=[];
+    var em=$('ac_email').value.trim().toLowerCase(), name=$('ac_name').value.trim(), pos=$('ac_pos').value.trim(), tm=[];
     if($('ac_lab').checked) tm.push('lab'); if($('ac_prod').checked) tm.push('prod');
     if(!name) return 'กรอกชื่อพนักงาน';
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return 'กรอกอีเมลให้ถูกต้อง';
-    if(pin&&!/^[0-9]{6}$/.test(pin)) return 'รหัสพนักงานต้องเป็นตัวเลข 6 หลัก';
     if(!tm.length) return 'เลือกทีมอย่างน้อย 1 ทีม';
     var active=$('ac_active')?$('ac_active').checked:true;
     return rpc('plan_save_staff',{p_bu:BU,p_old_email:oldEmail,p_email:em,p_name:name,p_position:pos,p_teams:tm,p_active:active}).then(function(){
-      // link the plan entry right away so a retry after a failed PIN does not try to insert again
+      // link the plan entry right away (loadAccounts below refreshes has_account from the web accounts)
       if(!p){p={id:uid(), name:name, team:teamOfAcct(tm), stages:stagesForTeams(tm), pct:100, speed:{}, leave:[]}; S.staff.push(p);}
       var nt=teamOfAcct(tm), teamsChanged=String((a.teams||[]).slice().sort())!==String(tm.slice().sort());
       if(oldEmail&&teamsChanged){p.team=nt; p.stages=stagesForTeams(tm); p.speed={};}
       else if(!oldEmail&&nt!==p.team){p.team=nt; p.stages=stagesForTeams(tm); p.speed={};}
-      p.email=em; p.name=name; p.off=!active; p.acct={position:pos, teams:tm, active:active, hasAccount:true};
+      p.email=em; p.name=name; p.off=!active; p.acct={position:pos, teams:tm, active:active, hasAccount:!!a.hasAccount};
       oldEmail=em; a=p.acct; save();
-      return pin?rpc('plan_set_staff_pin',{p_bu:BU,p_email:em,p_pin:pin}):null;
     }).then(function(){ loadAccounts(); return null; }, function(x){ loadAccounts(); return errText(x); });
   },oldEmail?'บันทึก':p?'ลงทะเบียน':'เพิ่มเจ้าหน้าที่');
 }
 function renderStaff(){
   var man=ACC.status==='ok';
-  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">เจ้าหน้าที่ LAB / Production ของ '+esc(BU)+' — เพิ่มและแก้อีเมล ชื่อ รหัสพนักงาน ได้ที่นี่ · ขั้นที่ทำได้ เวลา % ความเร็ว และวันลา ใช้จัดงานในแผน</p></div></div>'+accNote();
+  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">เจ้าหน้าที่ LAB / Production ของ '+esc(BU)+' — เพิ่มและแก้อีเมล ชื่อ ตำแหน่ง ทีม ได้ที่นี่ · รายชื่อนี้ใช้จัดงานในแผนเท่านั้น ไม่มีผลกับการเข้าระบบ (การเข้าระบบ/สิทธิ์ ให้ Admin สร้างบัญชีและกำหนด Role) · ขั้นที่ทำได้ เวลา % ความเร็ว และวันลา ใช้จัดงานในแผน</p></div></div>'+accNote();
   ['lab','out'].forEach(function(z){
     var list=S.staff.map(function(p,i){return {p:p,i:i}}).filter(function(x){return x.p.team===z});
     h+='<section class="panel"><div class="panel-head"><div><h2>'+(z==='lab'?'ทีมห้อง LAB':'ทีมนอก LAB (Production)')+' <span class="muted" style="font-weight:400">('+list.length+' คน)</span></h2><div class="sub">กดเลขขั้นเพื่อเปิด/ปิดว่าคนนี้ทำขั้นนั้นได้ · เวลา % = สัดส่วนเวลาที่ให้กับงานนี้ต่อวัน</div></div>'+
        (man?'<button class="btn primary" type="button" data-addp="'+z+'">'+ICON.plus+'เพิ่มเจ้าหน้าที่</button>':'')+'</div>'+
-       '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>บัญชี</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
+       '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>สถานะ</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
        (list.length?list.map(function(x){var p=x.p, i=x.i, a=p.acct||{}, u=personUtil(i), sp=Object.keys(p.speed||{}).filter(function(k){return +p.speed[k]>0}), lv=(p.leave||[]).filter(function(r){return r.from});
          var sub=p.email?esc((a.position||teamText(a.teams))+' · '+p.email):'ชื่อในแผนเท่านั้น';
-         var acc=p.email?(a.active===false?'<span class="pill mute">ปิดใช้งาน</span>':'<span class="pill ok">ใช้งาน</span>')+(a.hasAccount?'<span class="muted">มีรหัสพนักงานแล้ว</span>':'<span class="pill warn">ยังไม่มีบัญชีเข้าระบบ</span>'):'<span class="pill warn">ยังไม่ลงทะเบียน</span>';
-         var act=man?'<button class="linkbtn" type="button" data-pacc="'+i+'">'+(p.email?'แก้ไขบัญชี':'ลงทะเบียน')+'</button>':'';
+         var acc=p.email?(a.active===false?'<span class="pill mute">ปิดใช้งาน</span>':'<span class="pill ok">ใช้งาน</span>')+(a.hasAccount?'<span class="muted">มีบัญชีเข้าระบบแล้ว</span>':'<span class="pill warn">ยังไม่มีบัญชีเว็บ</span>'):'<span class="pill warn">ยังไม่ลงทะเบียน</span>';
+         var act=man?'<button class="linkbtn" type="button" data-pacc="'+i+'">'+(p.email?'แก้ไข':'ลงทะเบียน')+'</button>':'';
          return '<tr class="'+(p.off?'off':'')+'"><td><div class="pname">'+esc(p.name||'ไม่มีชื่อ')+'</div><div class="psub">'+sub+'</div></td>'+
          '<td><div class="acc">'+acc+act+'</div></td>'+
          '<td><div class="stchips">'+personStages(p).map(function(k){var on=(p.stages||[]).indexOf(k)>=0; return '<button type="button" class="stchip'+(on?' on':'')+'" data-tog="'+i+'.'+k+'" aria-pressed="'+on+'">'+k+'</button>'}).join('')+'</div></td>'+
