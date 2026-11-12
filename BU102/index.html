@@ -8,8 +8,6 @@
 <script>
   document.write('<link rel="stylesheet" href="../style.css' +
     ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
-  document.write('<link rel="stylesheet" href="planning.css' +
-    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
 </script>
 </head>
 <body>
@@ -76,7 +74,8 @@
   pslLoadView('views/org-view.html');
   pslLoadView('views/cells-view.html');
   pslLoadView('views/planning-view.html');
-  pslLoadView('views/mgmt-view.html');
+  // เมนู Report ซ่อนอยู่ → ไม่โหลด views/mgmt-view.html + mgmt-report.js (ลดขนาดหน้า) — เปิดเมนูกลับ = เอา comment ออกทั้ง 2 จุด
+  // pslLoadView('views/mgmt-view.html');
 </script>
 <script>
   /* รีเฟรชแล้วอยู่เมนูเดิมทันที ไม่วาบไปเมนูแรกก่อน (2026-11-11): view ทั้งหมดเพิ่งถูกเขียนลง DOM ด้านบน (ก่อน engine โหลด)
@@ -195,9 +194,45 @@
 <script>pslLoadScript('../flow-engine.js');</script>
 <script>pslLoadScript('../org-chart.js');</script>
 <script>pslLoadScript('../production-cells.js');</script>
-<script>pslLoadScript('planning-engine.js');</script>
-<script>pslLoadScript('planning.js');</script>
+<script>
+  /* Planning engine โหลดตอนใช้งาน (2026-11-12): planning.css + planning-engine.js + planning.js ~125 KB ไม่ถูกโหลดตอนเปิดหน้า
+     — โหลดเมื่อ (1) เปิดเมนู plan/load/master/staff (showView เรียก pslLoadPlanning) หรือรีเฟรชค้างอยู่เมนูพวกนี้ (pslRestoreView → showView)
+     (2) บัญชีที่เข้าระบบอยู่ โหลดทิ้งไว้เบื้องหลังหลังหน้าโหลดเสร็จ เพื่อให้ป้ายจำนวนปัญหาข้างเมนูแผน Batch (#navCnt) ขึ้นโดยไม่ต้องเปิดเมนู */
+  (function(){
+    var state = 0, waiters = []; // 0 = ยังไม่โหลด, 1 = กำลังโหลด, 2 = เสร็จ
+    function bust(u){ return pslBust ? u + '?v=' + Date.now() : u; }
+    function done(){ state = 2; var w = waiters; waiters = []; w.forEach(function(f){ try { f(); } catch (e) { console.error(e); } }); }
+    function addScript(src, next){
+      var el = document.createElement('script');
+      el.src = bust(src); el.async = false;
+      el.onload = next; el.onerror = function(){ console.error('load failed: ' + src); state = 0; waiters = []; };
+      document.head.appendChild(el);
+    }
+    window.pslLoadPlanning = function(cb){
+      if (state === 2) { if (cb) cb(); return; }
+      if (cb) waiters.push(cb);
+      if (state === 1) return;
+      state = 1;
+      var css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = bust('planning.css');
+      var n = 0; function step(){ if (++n === 2) done(); } // css + (engine → planning.js)
+      css.onload = css.onerror = step;
+      document.head.appendChild(css);
+      addScript('planning-engine.js', function(){ addScript('planning.js', step); });
+    };
+    window.addEventListener('load', function(){
+      var go = function(){
+        if (window.pslAuthReady) window.pslAuthReady.then(function(){
+          if (window.pslIsSignedIn && window.pslIsSignedIn()) window.pslLoadPlanning();
+        });
+      };
+      if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1500);
+    });
+  })();
+</script>
+<!-- เมนู Report ซ่อนอยู่ → ไม่โหลด mgmt-report.js (เปิดเมนูกลับ = เอา comment ออก พร้อม views/mgmt-view.html ด้านบน)
 <script>pslLoadScript('mgmt-report.js');</script>
+-->
 <script>if (window.pslRestoreView) pslRestoreView();</script>
 
 </body>

@@ -1291,7 +1291,10 @@
     // BU without the engine (BU101/103/104): the container holds an empty-state card — name it after the menu
     var pend = document.querySelector('#' + host + '-view [data-pending-title]');
     if (pend && navBtn) pend.textContent = navBtn.textContent.replace(/\s+/g, ' ').trim();
-    if (host === 'planning' && window.pslPlanning) window.pslPlanning.show(view);
+    if (host === 'planning'){
+      if (window.pslPlanning) window.pslPlanning.show(view);
+      else if (window.pslLoadPlanning) window.pslLoadPlanning(function(){ if (window.pslPlanning) window.pslPlanning.show(view); }); // BU102: โหลด Planning engine ตอนเปิดเมนูครั้งแรก
+    }
     if (host === 'mgmt' && window.pslMgmt) window.pslMgmt.show(view, !!fromNav);
     if (!fromHash){ try { history.replaceState(null, '', '#' + view); } catch (e) {} }
     window.scrollTo(0,0);
