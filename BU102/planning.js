@@ -202,22 +202,23 @@ function renderPlan(){
   var shortN=R.days.filter(function(o){return o.short&&Object.keys(o.short).some(function(k){return o.short[k].why==='people'})}).length;
   var lateN=R.problems.filter(function(p){return p.type==='late'}).length;
   var h='<div class="pl-crumb">'+ICON.flow+'<span>PLANNING</span><span class="sep">/</span><span>แผน Batch</span></div>'+
-     '<div class="page-head pl-plan-head"><div><h1 class="page-title">แผน Batch</h1><p class="page-sub">ใส่ Batch ด้านบน ระบบไล่ทุกขั้นไปทางขวา และจัดงานแต่ละวันลงเจ้าหน้าที่จริง</p></div>'+
+     '<div class="page-head pl-plan-head"><div><h1 class="page-title">แผน Batch</h1><p class="page-sub">ใส่ Batch และขั้นที่เริ่ม (เช่น ขวดที่เข้ามากลางกระบวนการ) ระบบไล่ต่อทุกขั้นไปทางขวาจนจบ และจัดงานแต่ละวันลงเจ้าหน้าที่จริง</p></div>'+
      '<div class="pl-headnote">'+(RO()?ICON.eye+'ดูอย่างเดียว — แก้ไม่ได้':ICON.edit+'แก้ไข Batch และค่า Master ได้ในหน้านี้')+'</div></div>';
   // batch list
   h+='<section class="panel"><div class="panel-head"><div><h2>รายการ Batch <span class="pill mute pl-count">'+S.batches.length+' Batch</span></h2><div class="sub">แก้ในช่องได้เลย · ติ๊ก "แสดง" เพื่อเลือก Batch ที่ดูในตาราง (ทุก Batch ยังใช้คนร่วมกันเสมอ)</div></div><button class="btn primary dark" type="button" id="addB">'+ICON.plus+'เพิ่ม Batch</button></div>'+
-     '<div class="tw"><table class="t batch-tbl"><thead><tr><th class="c">แสดง</th><th>Batch ID</th><th>สายพันธุ์</th><th class="r">ขวดเริ่มต้น</th><th>วันเริ่ม</th><th>ผลลัพธ์</th><th>ปัญหา</th><th></th></tr></thead><tbody>'+
+     '<div class="tw"><table class="t batch-tbl"><thead><tr><th class="c">แสดง</th><th>Batch ID</th><th>สายพันธุ์</th><th>เริ่มที่ขั้น</th><th class="r">จำนวนที่เข้า</th><th>วันเข้าขั้นตอน</th><th>ผลลัพธ์</th><th>ปัญหา</th><th></th></tr></thead><tbody>'+
      (S.batches.length?S.batches.map(function(b,i){var o=R.batches[i], pb=batchProblems(i), bad=pb.filter(function(p){return p.sev==='bad'}).length;
        return '<tr><td class="c"><input type="checkbox" data-b="'+i+'.show" '+(b.show===false?'':'checked')+' aria-label="แสดง '+esc(b.id)+'"></td>'+
        '<td><input class="inp in" type="text" data-b="'+i+'.id" value="'+esc(b.id)+'" aria-label="Batch ID"></td>'+
        '<td><input class="inp in" type="text" data-b="'+i+'.sp" value="'+esc(b.sp)+'" list="splist" aria-label="สายพันธุ์"></td>'+
-       '<td><input class="inp in num" type="number" min="0" step="1" data-b="'+i+'.bottles" value="'+esc(b.bottles)+'" aria-label="ขวดเริ่มต้น" style="width:110px"></td>'+
+       '<td><select class="inp in" data-b="'+i+'.from" aria-label="ขั้นตอนเริ่มต้น" style="width:190px">'+TC.STAGES.map(function(s){return '<option value="'+s.k+'"'+((b.from||'1')===s.k?' selected':'')+'>ขั้นที่ '+s.k+' — '+esc(s.name)+'</option>'}).join('')+'</select></td>'+
+       '<td><input class="inp in num" type="number" min="0" step="1" data-b="'+i+'.bottles" value="'+esc(b.bottles)+'" aria-label="จำนวนที่เข้าขั้นเริ่มต้น" style="width:110px"></td>'+
        '<td><input class="inp in" type="date" data-b="'+i+'.start" value="'+esc(b.start)+'" aria-label="วันเริ่ม" style="width:150px"></td>'+
        '<td class="res"><div class="r1">'+(o.bags>0?'ส่งมอบ <b>'+nf(Math.floor(o.bags))+'</b> ถุง · '+dl(o.readyFrom):'ยังไม่ถึงขั้นที่ 16')+'</div><div class="r2">แม่พันธุ์ '+nf(Math.round(o.stages['10A'].total-o.stages['10A'].lost))+' ขวด</div></td>'+
        '<td>'+(pb.length?'<span class="pill '+(bad?'bad':'warn')+'">'+pb.length+' จุด</span>':'<span class="pill ok">ปกติ</span>')+'</td>'+
-       '<td class="c"><button class="iconbtn danger" type="button" data-del="'+i+'" aria-label="ลบ Batch">'+ICON.del+'</button></td></tr>';}).join(''):'<tr><td colspan="8" class="empty">ยังไม่มี Batch — กด "เพิ่ม Batch"</td></tr>')+'</tbody></table></div></section>';
+       '<td class="c"><button class="iconbtn danger" type="button" data-del="'+i+'" aria-label="ลบ Batch">'+ICON.del+'</button></td></tr>';}).join(''):'<tr><td colspan="9" class="empty">ยังไม่มี Batch — กด "เพิ่ม Batch"</td></tr>')+'</tbody></table></div></section>';
   h+='<div class="cards">'+
-     card('Batch ที่แสดง', vb.length+'<small>Batch</small>', 'ขวดเริ่มต้นรวม '+nf(bottles)+' ขวด','')+
+     card('Batch ที่แสดง', vb.length+'<small>Batch</small>', 'จำนวนที่เข้ารวม '+nf(bottles)+' (นับที่ขั้นเริ่มของแต่ละ Batch)','')+
      card('แม่พันธุ์ขั้นที่ 10A', nf(Math.round(mother))+'<small>ขวด</small>', 'เก็บไว้กลับไปขั้นที่ 6','')+
      card('ส่งมอบเกษตรกร (ขั้นที่ 16)', nf(Math.floor(bags))+'<small>ถุง</small>', rf!=null?'ส่งมอบ '+dl(rf)+' – '+dl(rt):'ยังไม่ถึงขั้นที่ 16', bags>0?'good':'')+
      card('คาดว่าเสียจากย้ายไม่ทัน', nf(Math.round(lost))+'<small>ขวด</small>', (lateN?lateN+' จุดย้ายไม่ทัน':'ย้ายทันทุกจุด')+' · คนไม่พอ '+shortN+' วัน', lost>0?'bad':(shortN?'warn':'good'))+'</div>';
@@ -230,7 +231,7 @@ function renderPlan(){
   h+='<div class="gridwrap"><table class="g" id="grid">'+gridHead(st)+gridBody(st,vb)+'</table></div>';
   h+='<div class="legend"><span><i class="sw late"></i>ย้ายหลังวันหมดอายุ ในห้อง LAB (รอด '+Math.round(S.g.lateSurv*100)+'%)</span><span><i class="sw latew"></i>ย้ายหลังวันหมดอายุ นอก LAB (แจ้งเตือน)</span></div>';
   $('pl-root').innerHTML=h;
-  $('addB').addEventListener('click',function(){var n=S.batches.length+1, last=S.batches[S.batches.length-1]; S.batches.push({id:'xx'+n, sp:last?last.sp:'', bottles:last?last.bottles:2000, start:last?TC.fromDay(TC.toDay(last.start)+7):TC.fromDay(Math.floor(Date.now()/864e5)), show:true}); refresh();});
+  $('addB').addEventListener('click',function(){var n=S.batches.length+1, last=S.batches[S.batches.length-1]; S.batches.push({id:'xx'+n, sp:last?last.sp:'', from:last&&last.from?last.from:'1', bottles:last?last.bottles:2000, start:last?TC.fromDay(TC.toDay(last.start)+7):TC.fromDay(Math.floor(Date.now()/864e5)), show:true}); refresh();});
   if($('clrR')) $('clrR').addEventListener('click',function(){view.from='';view.to='';render();});
   var pt=$('probsTog'); if(pt) pt.addEventListener('click',function(){view.probsOpen=!view.probsOpen; render();});
   document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){gotoStage(b.dataset.goto)})});
@@ -366,8 +367,8 @@ function editAccount(i,zone){
   var teams=oldEmail?(a.teams||[]):[(p?p.team:zone)==='out'?'prod':'lab'];
   var body='<div class="fgrid">'+
     '<label class="field"><span class="lab">ชื่อพนักงาน</span><input class="inp in" type="text" id="ac_name" maxlength="120" value="'+esc(p?p.name:'')+'"></label>'+
-    '<label class="field"><span class="lab">อีเมล</span><input class="inp in" type="email" id="ac_email" autocomplete="off" value="'+esc(oldEmail||'')+'" placeholder="name@precise.co.th"><span class="hint">ใช้ระบุตัวเจ้าหน้าที่ในแผน — ไม่มีผลกับการเข้าระบบ (ต้องให้ Admin สร้างบัญชีเว็บ + กำหนด Role ให้อีเมลนี้)</span></label>'+
-    '<label class="field"><span class="lab">ตำแหน่ง</span><input class="inp in" type="text" id="ac_pos" maxlength="80" value="'+esc(a.position||'')+'" placeholder="เช่น หัวหน้าห้องทดลอง"><span class="hint">เว้นว่าง = แสดงชื่อทีม</span></label>'+
+    '<label class="field"><span class="lab">อีเมล (ไม่บังคับ)</span><input class="inp in" type="email" id="ac_email" autocomplete="off" value="'+esc(oldEmail||'')+'" placeholder="name@precise.co.th"><span class="hint">เว้นว่าง = เป็นรายชื่อในแผนเท่านั้น · ถ้าใส่ อีเมลใช้ระบุตัวเจ้าหน้าที่ในแผน ไม่มีผลกับการเข้าระบบ (ต้องให้ Admin สร้างบัญชีเว็บ + กำหนด Role ให้อีเมลนี้)'+(oldEmail?' · เจ้าหน้าที่ที่ลงทะเบียนแล้วต้องมีอีเมล':'')+'</span></label>'+
+    '<label class="field"><span class="lab">ตำแหน่ง</span><input class="inp in" type="text" id="ac_pos" maxlength="80" value="'+esc(a.position||(p&&p.position)||'')+'" placeholder="เช่น หัวหน้าห้องทดลอง"><span class="hint">เว้นว่าง = แสดงชื่อทีม</span></label>'+
     '<div class="field"><span class="lab">ทีม</span><div class="chkrow"><label class="chip"><input type="checkbox" id="ac_lab"'+(teams.indexOf('lab')>=0?' checked':'')+'>LAB</label><label class="chip"><input type="checkbox" id="ac_prod"'+(teams.indexOf('prod')>=0?' checked':'')+'>Production</label></div><span class="hint">ในแผน LAB = ทีมห้อง LAB, Production = ทีมนอก LAB (ไม่ผูกกับสิทธิ์เข้าระบบ)</span></div>'+
     (oldEmail?'<div class="field"><span class="lab">สถานะ</span><label class="chip"><input type="checkbox" id="ac_active"'+(a.active!==false?' checked':'')+'>ใช้งานอยู่</label><span class="hint">ปิดใช้งาน = ไม่ถูกจัดงานในแผน</span></div>':'')+
     '</div>'+(p&&!oldEmail?'<p class="note">ลงทะเบียน "'+esc(p.name)+'" เป็นเจ้าหน้าที่ในแผน — ขั้นที่ทำได้ เวลา % และวันลาในแผนยังเหมือนเดิม</p>':'');
@@ -376,9 +377,16 @@ function editAccount(i,zone){
     var em=$('ac_email').value.trim().toLowerCase(), name=$('ac_name').value.trim(), pos=$('ac_pos').value.trim(), tm=[];
     if($('ac_lab').checked) tm.push('lab'); if($('ac_prod').checked) tm.push('prod');
     if(!name) return 'กรอกชื่อพนักงาน';
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return 'กรอกอีเมลให้ถูกต้อง';
+    if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return 'กรอกอีเมลให้ถูกต้อง';
+    if(oldEmail&&!em) return 'เจ้าหน้าที่ที่ลงทะเบียนแล้วต้องมีอีเมล';
     if(!tm.length) return 'เลือกทีมอย่างน้อย 1 ทีม';
     var active=$('ac_active')?$('ac_active').checked:true;
+    if(!em){ /* ไม่มีอีเมล = รายชื่อในแผนเท่านั้น ไม่เรียก RPC */
+      var nt0=teamOfAcct(tm);
+      if(!p){p={id:uid(), name:name, team:nt0, stages:stagesForTeams(tm), pct:100, speed:{}, leave:[]}; S.staff.push(p);}
+      else if(nt0!==p.team){p.team=nt0; p.stages=stagesForTeams(tm); p.speed={};}
+      p.name=name; p.position=pos; save(); return null;
+    }
     return rpc('plan_save_staff',{p_bu:BU,p_old_email:oldEmail,p_email:em,p_name:name,p_position:pos,p_teams:tm,p_active:active}).then(function(){
       // link the plan entry right away (loadAccounts below refreshes has_account from the web accounts)
       if(!p){p={id:uid(), name:name, team:teamOfAcct(tm), stages:stagesForTeams(tm), pct:100, speed:{}, leave:[]}; S.staff.push(p);}
@@ -392,14 +400,14 @@ function editAccount(i,zone){
 }
 function renderStaff(){
   var man=ACC.status==='ok';
-  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">เจ้าหน้าที่ LAB / Production ของ '+esc(BU)+' — เพิ่มและแก้อีเมล ชื่อ ตำแหน่ง ทีม ได้ที่นี่ · รายชื่อนี้ใช้จัดงานในแผนเท่านั้น ไม่มีผลกับการเข้าระบบ (การเข้าระบบ/สิทธิ์ ให้ Admin สร้างบัญชีและกำหนด Role) · ขั้นที่ทำได้ เวลา % ความเร็ว และวันลา ใช้จัดงานในแผน</p></div></div>'+accNote();
+  var h='<div class="page-head"><div><h1 class="page-title">เจ้าหน้าที่</h1><p class="page-sub">เจ้าหน้าที่ LAB / Production ของ '+esc(BU)+' — เพิ่มและแก้ชื่อ (อีเมลไม่บังคับ) ตำแหน่ง ทีม ได้ที่นี่ · รายชื่อนี้ใช้จัดงานในแผนเท่านั้น ไม่มีผลกับการเข้าระบบ (การเข้าระบบ/สิทธิ์ ให้ Admin สร้างบัญชีและกำหนด Role) · ขั้นที่ทำได้ เวลา % ความเร็ว และวันลา ใช้จัดงานในแผน</p></div></div>'+accNote();
   ['lab','out'].forEach(function(z){
     var list=S.staff.map(function(p,i){return {p:p,i:i}}).filter(function(x){return x.p.team===z});
     h+='<section class="panel"><div class="panel-head"><div><h2>'+(z==='lab'?'ทีมห้อง LAB':'ทีมนอก LAB (Production)')+' <span class="muted" style="font-weight:400">('+list.length+' คน)</span></h2><div class="sub">กดเลขขั้นเพื่อเปิด/ปิดว่าคนนี้ทำขั้นนั้นได้ · เวลา % = สัดส่วนเวลาที่ให้กับงานนี้ต่อวัน</div></div>'+
        (man?'<button class="btn primary" type="button" data-addp="'+z+'">'+ICON.plus+'เพิ่มเจ้าหน้าที่</button>':'')+'</div>'+
        '<div class="tw"><table class="t staff-tbl"><thead><tr><th>ชื่อ</th><th>สถานะ</th><th>ขั้นที่ทำได้</th><th class="r">เวลา %</th><th>ความเร็ว / วันลา</th><th>งานในแผน</th><th></th></tr></thead><tbody>'+
        (list.length?list.map(function(x){var p=x.p, i=x.i, a=p.acct||{}, u=personUtil(i), sp=Object.keys(p.speed||{}).filter(function(k){return +p.speed[k]>0}), lv=(p.leave||[]).filter(function(r){return r.from});
-         var sub=p.email?esc((a.position||teamText(a.teams))+' · '+p.email):'ชื่อในแผนเท่านั้น';
+         var sub=p.email?esc((a.position||teamText(a.teams))+' · '+p.email):esc((p.position?p.position+' · ':'')+'ชื่อในแผนเท่านั้น');
          var acc=p.email?(a.active===false?'<span class="pill mute">ปิดใช้งาน</span>':'<span class="pill ok">ใช้งาน</span>')+(a.hasAccount?'<span class="muted">มีบัญชีเข้าระบบแล้ว</span>':'<span class="pill warn">ยังไม่มีบัญชีเว็บ</span>'):'<span class="pill warn">ยังไม่ลงทะเบียน</span>';
          var act=man?'<button class="linkbtn" type="button" data-pacc="'+i+'">'+(p.email?'แก้ไข':'ลงทะเบียน')+'</button>':'';
          return '<tr class="'+(p.off?'off':'')+'"><td><div class="pname">'+esc(p.name||'ไม่มีชื่อ')+'</div><div class="psub">'+sub+'</div></td>'+
