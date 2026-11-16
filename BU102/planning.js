@@ -88,7 +88,15 @@ function uid(){return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4)}
 function show(p){page=p; render();}
 function go(p){ if(window.showView) window.showView(p); else show(p); }
 window.pslPlanning={show:show, render:function(){render();}};
-function render(){ if(CLOUD.status!=='ready'){renderGate(); return;} if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan(); lockRO(); }
+var lastRendered=null;
+function render(){
+  if(CLOUD.status!=='ready'){renderGate(); return;}
+  // keep scroll position (grid + page) when re-rendering the same page, e.g. after saving a stage's Master values
+  var gw=document.querySelector('.gridwrap'), keep=(lastRendered===page)?{x:gw?gw.scrollLeft:0,y:gw?gw.scrollTop:0,px:window.pageXOffset,py:window.pageYOffset}:null;
+  if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan();
+  lockRO(); lastRendered=page;
+  if(keep){var g2=document.querySelector('.gridwrap'); if(g2){g2.scrollLeft=keep.x; g2.scrollTop=keep.y;} window.scrollTo(keep.px,keep.py);}
+}
 function refresh(){recalc(); render();}
 
 /* generic change handler */
