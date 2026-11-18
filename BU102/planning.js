@@ -236,7 +236,7 @@ function renderPlan(){
      card('คาดว่าเสียจากย้ายไม่ทัน', nf(Math.round(lost))+'<small>ขวด</small>', (lateN?lateN+' จุดย้ายไม่ทัน':'ย้ายทันทุกจุด')+' · คนไม่พอ '+shortN+' วัน', lost>0?'bad':(shortN?'warn':'good'))+'</div>';
   h+=probsHtml();
   h+=planViewTabs();
-  if(view.planView==='cal') h+=calHtml(vb); else {
+  if(view.planView==='cal') h+=calHtml(vb); else if(view.planView==='fix') h+='<div id="pl-fix-host"><p class="muted">กำลังโหลด…</p></div>'; else {
   h+='<div class="pl-sechead"><div><h2>ตารางแผนการผลิต</h2><div class="sub">ติดตามจำนวน วันย้าย และกำลังคนในแต่ละขั้น</div></div>'+
      '<div class="tgroup"><span class="tlabel">แถวรายวัน</span><span class="seg dark"><button type="button" data-all="0" class="'+(view.all?'':'on')+'">ย่อ</button><button type="button" data-all="1" class="'+(view.all?'on':'')+'">กางทุก Batch</button></span></div></div>';
   h+='<div class="toolbar"><div class="tgroup"><span class="tlabel">ช่วงเวลา</span><input class="inp" type="date" data-v="from" value="'+esc(view.from)+'" aria-label="ตั้งแต่"><span class="tlabel">ถึง</span><input class="inp" type="date" data-v="to" value="'+esc(view.to)+'" aria-label="ถึง">'+
@@ -257,8 +257,21 @@ function renderPlan(){
   wireCal();
 }
 /* ---------- calendar view of the plan (read-only; the table above stays the editing surface) ---------- */
+/* bridge for planning-solver.js (the "แก้ปัญหา" tab, lazy-loaded) */
+window.pslPlanBridge={S:function(){return S}, R:function(){return R}, canEdit:function(){return !RO()}, uid:uid, esc:esc, nf:nf, dl:dl,
+  applyOps:function(ops){ if(RO()||!window.pslSolver) return; window.pslSolver.applyOps(S,ops,uid); refresh(); }};
+var solverQ=null;
+function loadSolver(cb){
+  if(window.pslSolver) return cb();
+  if(solverQ){solverQ.push(cb); return;}
+  solverQ=[cb];
+  var sc=document.createElement('script'); sc.src='planning-solver.js?v='+Date.now();
+  sc.onload=function(){var q=solverQ; solverQ=null; q.forEach(function(f){f()});};
+  sc.onerror=function(){solverQ=null; var h=$('pl-fix-host'); if(h) h.innerHTML='<section class="panel"><div class="empty">โหลดส่วนแก้ปัญหาไม่สำเร็จ — ลองรีเฟรชหน้า</div></section>';};
+  document.head.appendChild(sc);
+}
 function planViewTabs(){
-  return '<div class="mini-tab-row" role="tablist"><button class="mini-tab" role="tab" data-pv="table" aria-selected="'+(view.planView!=='cal')+'">ตารางแผน</button><button class="mini-tab" role="tab" data-pv="cal" aria-selected="'+(view.planView==='cal')+'">ปฏิทิน</button></div>';
+  return '<div class="mini-tab-row" role="tablist"><button class="mini-tab" role="tab" data-pv="table" aria-selected="'+(view.planView!=='cal')+'">ตารางแผน</button><button class="mini-tab" role="tab" data-pv="cal" aria-selected="'+(view.planView==='cal')+'">ปฏิทิน</button><button class="mini-tab" role="tab" data-pv="fix" aria-selected="'+(view.planView==='fix')+'">แก้ปัญหา</button></div>';
 }
 function calData(vb){
   var map={}, lo=Infinity, hi=-Infinity, shortD={};
@@ -300,6 +313,7 @@ function calDetail(D,d){
 }
 function wireCal(){
   document.querySelectorAll('[data-pv]').forEach(function(b){b.addEventListener('click',function(){view.planView=b.dataset.pv; render();})});
+  if(view.planView==='fix'){ loadSolver(function(){ var h=$('pl-fix-host'); if(h&&window.pslSolver) window.pslSolver.mount(h); }); return; }
   if(view.planView!=='cal') return;
   var vb=visBatches(), D=calData(vb);
   function step(dm){view.calMonth+=dm; render();}

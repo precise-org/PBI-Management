@@ -378,3 +378,24 @@
 #pl-root .pl-cal-more{font-size:11px; color:var(--pl-ink-soft)}
 #pl-root .pl-cal .legend{margin-top:10px}
 @media (max-width:700px){ #pl-root .pl-cal-cell{min-height:72px} }
+
+/* ---------- plan page: "แก้ปัญหา" tab (pl-fix-*) ---------- */
+#pl-root .pl-fix-probs{margin:0}
+#pl-root .pl-fix-pick{display:flex; gap:10px; align-items:flex-start; cursor:pointer; width:100%}
+#pl-root .pl-fix-pick input{margin-top:3px}
+#pl-root .pl-fix-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:10px}
+#pl-root .pl-fix-lim{display:inline-flex; align-items:center; gap:6px; font-size:13px}
+#pl-root .pl-fix-lim .inp{width:78px}
+#pl-root .pl-fix-list{display:flex; flex-direction:column; gap:10px}
+#pl-root .pl-fix-item{display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center; border:1px solid var(--pl-line); border-radius:10px; padding:10px 12px}
+#pl-root .pl-fix-main{flex:1 1 380px; min-width:0}
+#pl-root .pl-fix-sub{font-size:13px; color:var(--pl-ink-soft); margin-top:3px}
+#pl-root .pl-fix-ops{font-size:12.5px; color:var(--pl-ink-soft); margin-top:3px}
+#pl-root .pl-fix-cmp th[scope=row]{text-align:left; white-space:nowrap; font-weight:600; color:var(--pl-ink-soft)}
+#pl-root .pl-fix-cmp td,#pl-root .pl-fix-cmp thead th{min-width:150px; vertical-align:top}
+#pl-root .pl-fix-best{background:var(--pl-accent-soft); font-weight:700}
+#pl-root .pl-fix-chg ul{margin:0; padding-left:16px; font-size:12.5px}
+#pl-root .pl-fix-btns{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+#pl-root .pl-fix-caps{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin-top:8px}
+#pl-root .pl-fix-caps label{display:flex; align-items:center; gap:6px; font-size:12.5px}
+#pl-root .pl-fix-caps .inp{width:70px}
