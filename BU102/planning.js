@@ -30,7 +30,8 @@ function loadCloud(quiet){
   if(!quiet){CLOUD.status='loading'; render(); cloudBar();}
   return rpc('plan_state_get',{p_bu:BU}).then(function(r){
     r=(r&&r[0])||{};
-    if(quiet&&CLOUD.status==='ready'&&r.version===CLOUD.version){CLOUD.canEdit=!!r.can_edit; cloudBar(); return;}
+    if(quiet&&CLOUD.status==='ready'&&r.version===CLOUD.version){var ce=!!r.can_edit, chg=ce!==CLOUD.canEdit; CLOUD.canEdit=ce; cloudBar(); if(chg) render(); return;}
+    if(quiet&&CLOUD.status==='ready'&&(dirty()||CLOUD.saving)){var ce2=!!r.can_edit, chg2=ce2!==CLOUD.canEdit; CLOUD.canEdit=ce2; cloudBar(); if(chg2) render(); return;} /* keep unsaved edits; conflict is caught on save */
     clearTimeout(CLOUD.timer); CLOUD.timer=null; CLOUD.conflict=false; CLOUD.err='';
     S=normalize(r.data?JSON.parse(JSON.stringify(r.data)):null);
     CLOUD.version=r.version||0; CLOUD.canEdit=!!r.can_edit; CLOUD.at=r.updated_at||null; CLOUD.by=r.updated_name||'';
@@ -546,7 +547,7 @@ function renderMaster(){
 
 S=TC.defaults(); R=TC.simulate(S);
 var dl0=document.createElement('datalist'); dl0.id='splist'; dl0.innerHTML=['Yingjiangensis','Dendrocalamus asper','Dendrocalamus giganteus','Bambusa beecheyana','Dendrocalamus sinicus'].map(function(x){return '<option value="'+x+'">'}).join(''); document.body.appendChild(dl0);
-function boot(){ return loadCloud().then(loadAccounts); }
+function boot(){ /* already loaded → refresh quietly (no "loading" screen, never overwrite unsaved edits) */ var q=CLOUD.status==='ready'; return loadCloud(q).then(q?function(){}:loadAccounts); }
 var prevAuth=window.pslOnAuthChange; window.pslOnAuthChange=function(){ if(prevAuth) prevAuth(); boot(); };
 if(window.pslAuthReady) window.pslAuthReady.then(boot); else boot();
 render();
