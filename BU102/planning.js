@@ -1,7 +1,7 @@
 /* BU102 Planning (วางแผนการผลิต) — UI. Engine: planning-engine.js (window.TC). Plan data is shared via Supabase (plan_state_get / plan_state_save, migration 0031). */
 (function(){
 var S, R, page='plan';
-var view={open:{}, all:false, from:'', to:'', only:false, probsOpen:false, loadTab:'people', month:null, onlyShort:false};
+var view={planView:'table', calMonth:null, calDay:null, open:{}, all:false, from:'', to:'', only:false, probsOpen:false, loadTab:'people', month:null, onlyShort:false};
 var ICON={edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',warn:'<svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.01"/></svg>',pin:'<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg>',flow:'<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.2v9.6M6 12h4a4 4 0 0 0 4-4V8M15.8 12H14"/></svg>'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -235,6 +235,8 @@ function renderPlan(){
      card('ส่งมอบเกษตรกร (ขั้นที่ 16)', nf(Math.floor(bags))+'<small>ถุง</small>', rf!=null?'ส่งมอบ '+dl(rf)+' – '+dl(rt):'ยังไม่ถึงขั้นที่ 16', bags>0?'good':'')+
      card('คาดว่าเสียจากย้ายไม่ทัน', nf(Math.round(lost))+'<small>ขวด</small>', (lateN?lateN+' จุดย้ายไม่ทัน':'ย้ายทันทุกจุด')+' · คนไม่พอ '+shortN+' วัน', lost>0?'bad':(shortN?'warn':'good'))+'</div>';
   h+=probsHtml();
+  h+=planViewTabs();
+  if(view.planView==='cal') h+=calHtml(vb); else {
   h+='<div class="pl-sechead"><div><h2>ตารางแผนการผลิต</h2><div class="sub">ติดตามจำนวน วันย้าย และกำลังคนในแต่ละขั้น</div></div>'+
      '<div class="tgroup"><span class="tlabel">แถวรายวัน</span><span class="seg dark"><button type="button" data-all="0" class="'+(view.all?'':'on')+'">ย่อ</button><button type="button" data-all="1" class="'+(view.all?'on':'')+'">กางทุก Batch</button></span></div></div>';
   h+='<div class="toolbar"><div class="tgroup"><span class="tlabel">ช่วงเวลา</span><input class="inp" type="date" data-v="from" value="'+esc(view.from)+'" aria-label="ตั้งแต่"><span class="tlabel">ถึง</span><input class="inp" type="date" data-v="to" value="'+esc(view.to)+'" aria-label="ถึง">'+
@@ -242,6 +244,7 @@ function renderPlan(){
      '<div class="tgroup pl-mleg"><i class="sw ms"></i>ค่า Master ของแต่ละขั้น · '+(RO()?'กดเพื่อดู':'กดเพื่อแก้')+'</div></div>';
   h+='<div class="gridwrap"><table class="g" id="grid">'+gridHead(st)+gridBody(st,vb)+'</table></div>';
   h+='<div class="legend"><span><i class="sw late"></i>ย้ายหลังวันหมดอายุ ในห้อง LAB (รอด '+Math.round(S.g.lateSurv*100)+'%)</span><span><i class="sw latew"></i>ย้ายหลังวันหมดอายุ นอก LAB (แจ้งเตือน)</span></div>';
+  }
   $('pl-root').innerHTML=h;
   $('addB').addEventListener('click',function(){var n=S.batches.length+1, last=S.batches[S.batches.length-1]; S.batches.push({id:'xx'+n, sp:last?last.sp:'', from:last&&last.from?last.from:'1', subEnd:last&&last.subEnd?last.subEnd:'9', bottles:last?last.bottles:2000, start:last?TC.fromDay(TC.toDay(last.start)+7):TC.fromDay(Math.floor(Date.now()/864e5)), show:true}); refresh();});
   if($('clrR')) $('clrR').addEventListener('click',function(){view.from='';view.to='';render();});
@@ -251,6 +254,62 @@ function renderPlan(){
   document.querySelectorAll('[data-caret]').forEach(function(b){b.addEventListener('click',function(){var i=b.dataset.caret; view.open[i]=!isOpen(i); render();})});
   document.querySelectorAll('[data-stage]').forEach(function(b){b.addEventListener('click',function(){editStage(b.dataset.stage)})});
   document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){armDelete(b,function(){S.batches.splice(+b.dataset.del,1); view.open={}; refresh();})})});
+  wireCal();
+}
+/* ---------- calendar view of the plan (read-only; the table above stays the editing surface) ---------- */
+function planViewTabs(){
+  return '<div class="mini-tab-row" role="tablist"><button class="mini-tab" role="tab" data-pv="table" aria-selected="'+(view.planView!=='cal')+'">ตารางแผน</button><button class="mini-tab" role="tab" data-pv="cal" aria-selected="'+(view.planView==='cal')+'">ปฏิทิน</button></div>';
+}
+function calData(vb){
+  var map={}, lo=Infinity, hi=-Infinity, shortD={};
+  vb.forEach(function(i){var bo=R.batches[i]; TC.STAGES.forEach(function(s){ bo.stages[s.k].rows.forEach(function(r){
+    (map[r.d]=map[r.d]||[]).push({b:i,k:s.k,q:r.q,lost:r.lost,late:r.lateQ,exp:r.exp,who:r.whoList||[],wq:r.who||{}});
+    if(r.d<lo)lo=r.d; if(r.d>hi)hi=r.d; }); }); });
+  R.days.forEach(function(o){ if(o.short&&Object.keys(o.short).some(function(k){return o.short[k].why==='people'})) shortD[o.d]=1; });
+  return {map:map,lo:lo,hi:hi,shortD:shortD};
+}
+function calHtml(vb){
+  var D=calData(vb);
+  if(!isFinite(D.lo)) return '<section class="panel pl-cal"><div class="empty">ยังไม่มีงานในแผน — เพิ่ม Batch หรือเลือกแสดง Batch ในรายการด้านบน</div></section>';
+  var t0=new Date(D.lo*864e5), t1=new Date(D.hi*864e5), m0=t0.getUTCFullYear()*12+t0.getUTCMonth(), m1=t1.getUTCFullYear()*12+t1.getUTCMonth();
+  if(view.calMonth==null||view.calMonth<m0||view.calMonth>m1) view.calMonth=m0;
+  var y=Math.floor(view.calMonth/12), m=view.calMonth%12, d0=Math.round(Date.UTC(y,m,1)/864e5), n=new Date(Date.UTC(y,m+1,0)).getUTCDate(), lead=new Date(d0*864e5).getUTCDay();
+  var h='<section class="panel pl-cal"><div class="panel-head"><div class="monthnav"><button class="iconbtn" type="button" id="cPrev" aria-label="เดือนก่อน" '+(view.calMonth<=m0?'disabled':'')+'>‹</button><b>'+MONF[m]+' '+y+'</b><button class="iconbtn" type="button" id="cNext" aria-label="เดือนถัดไป" '+(view.calMonth>=m1?'disabled':'')+'>›</button></div>'+
+    '<span class="muted" style="font-size:12.5px">ตัวเลขในช่อง = ขั้นที่มีงานย้ายเข้า · จำนวนรวมทุก Batch ที่แสดง · กดวันที่เพื่อดูรายละเอียด</span></div>';
+  h+='<div class="pl-cal-scroll"><div class="pl-cal-grid" role="grid">'+WD.map(function(w){return '<div class="pl-cal-wd" role="columnheader">'+w+'</div>'}).join('');
+  for(var k=0;k<lead;k++) h+='<div class="pl-cal-cell blank"></div>';
+  for(var k2=0;k2<n;k2++){
+    var d=d0+k2, it=D.map[d]||[], byK={};
+    it.forEach(function(x){var o=byK[x.k]=byK[x.k]||{q:0,late:0,lost:0,bs:[]}; o.q+=x.q; o.late+=x.late||0; o.lost+=x.lost||0; if(o.bs.indexOf(x.b)<0)o.bs.push(x.b);});
+    var ks=TC.STAGES.map(function(s){return s.k}).filter(function(k){return byK[k]}), cls='pl-cal-cell'+(TC.isWork(S.g,d)?'':' off')+(it.length?' has':'')+(view.calDay===d?' sel':'')+(D.shortD[d]?' short':'');
+    h+='<div class="'+cls+'" role="gridcell" tabindex="0" data-cald="'+d+'" aria-label="'+dl(d)+(it.length?' · '+ks.length+' ขั้นที่มีงาน':'')+'"><div class="pl-cal-no">'+(k2+1)+(D.shortD[d]?'<i class="pl-cal-dot" title="คนไม่พอ มีงานค้างไปวันถัดไป"></i>':'')+'</div>'+
+      ks.slice(0,4).map(function(k){var o=byK[k], c=o.lost>0.5?' lost':o.late>0.5?' late':''; return '<span class="pl-cal-chip'+c+'" title="ขั้นที่ '+k+' '+esc(TC.BYK[k].name)+' · '+nf(o.q)+' '+TC.BYK[k].unit+' · '+o.bs.map(function(i){return esc(S.batches[i].id||('Batch '+(i+1)))}).join(', ')+(o.lost>0.5?' · เสีย '+nf(o.lost):'')+'"><b>'+k+'</b> '+nf(o.q)+'</span>'}).join('')+
+      (ks.length>4?'<span class="pl-cal-more">+'+(ks.length-4)+' ขั้น</span>':'')+'</div>';
+  }
+  h+='</div></div><div class="legend"><span><i class="sw ms"></i>มีงานย้ายเข้า</span><span><i class="sw late"></i>ย้ายหลังวันหมดอายุ (มีขวดเสีย)</span><span><i class="sw latew"></i>ย้ายหลังวันหมดอายุ นอก LAB</span><span><i class="sw" style="background:var(--pl-off)"></i>วันหยุด</span><span><i class="pl-cal-dot"></i>คนไม่พอ</span></div></section>';
+  if(view.calDay!=null) h+=calDetail(D,view.calDay);
+  return h;
+}
+function calDetail(D,d){
+  var it=(D.map[d]||[]).slice().sort(function(a,b){return TC.BYK[a.k].i-TC.BYK[b.k].i||a.b-b.b});
+  var h='<section class="panel pl-cal-detail"><div class="panel-head"><h2>'+dl(d)+'</h2><span class="muted" style="font-size:12.5px">'+(TC.isWork(S.g,d)?'':'วันหยุด · ')+it.length+' รายการ</span></div>';
+  if(!it.length) return h+'<div class="empty">ไม่มีงานย้ายเข้าในวันนี้</div></section>';
+  h+='<div class="tw"><table class="t"><thead><tr><th>ขั้นตอน</th><th>Batch</th><th class="r">จำนวน</th><th class="r">เสีย</th><th>หมดอายุ</th><th>คน</th></tr></thead><tbody>'+
+    it.map(function(x){var s=TC.BYK[x.k], b=S.batches[x.b]; return '<tr><td><b>ขั้นที่ '+x.k+'</b> · '+esc(s.name)+'</td><td>'+esc(b.id||('Batch '+(x.b+1)))+'</td><td class="r">'+nf(x.q)+' '+s.unit+'</td><td class="r">'+(x.lost>0.5?'<span style="color:var(--pl-bad);font-weight:600">'+nf(x.lost)+'</span>':'—')+'</td><td>'+(x.exp!=null?dl(x.exp)+(x.late>0.5?' <span class="pill bad">เลยกำหนด</span>':''):'—')+'</td><td>'+(x.who.length?x.who.map(nm).map(esc).join(', '):'—')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+  return h;
+}
+function wireCal(){
+  document.querySelectorAll('[data-pv]').forEach(function(b){b.addEventListener('click',function(){view.planView=b.dataset.pv; render();})});
+  if(view.planView!=='cal') return;
+  var vb=visBatches(), D=calData(vb);
+  function step(dm){view.calMonth+=dm; render();}
+  if($('cPrev')) $('cPrev').addEventListener('click',function(){step(-1)});
+  if($('cNext')) $('cNext').addEventListener('click',function(){step(1)});
+  document.querySelectorAll('[data-cald]').forEach(function(c){
+    function pick(){var d=+c.dataset.cald; view.calDay=(view.calDay===d?null:d); render();}
+    c.addEventListener('click',pick);
+    c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault(); pick();}});
+  });
 }
 function card(k,v,s,cls){return '<div class="card '+(cls||'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
 function probsHtml(){
@@ -267,6 +326,7 @@ function probsHtml(){
     '<ul class="plist">'+(open?P:P.slice(0,1)).map(row).join('')+'</ul></div>';
 }
 function gotoStage(k){
+  view.planView='table';
   if(visStages().every(function(s){return s.k!==k})){view.only=false;} 
   render();
   var th=document.querySelector('#grid th[data-k="'+k+'"]'), gw=document.querySelector('.gridwrap'); if(!th||!gw) return;
