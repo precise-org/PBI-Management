@@ -163,12 +163,14 @@ function editStage(k){
   var body='<p class="note" style="margin:0 0 12px">'+(s.zone==='lab'?'ห้อง LAB':'นอก LAB')+' · ใช้กับทุก Batch</p><div class="fgrid">'+F.map(function(f){return numField('mf_'+f[0],f[1],f[2],f[4]?pct(M[f[0]]):M[f[0]],f[3])}).join('')+'</div>';
   if(hasStaff) body+='<div class="section-label">เจ้าหน้าที่ที่ทำขั้นนี้ได้</div><div class="pchips" id="pchips"></div><div style="margin-top:8px"><button class="btn sm" type="button" id="padd">'+ICON.plus+'เพิ่มคนใหม่ให้ขั้นนี้</button></div><div class="capnote" id="capnote"></div>';
   function cnt(){return Object.keys(sel).length+added.length;}
+  /* adding people raises "คนสูงสุดต่อวัน" to match (never lowers it — removing people keeps the limit you set) */
+  function bumpCap(){var el=$('mf_staff'); if(el&&(+el.value||0)<cnt()) el.value=cnt();}
   function drawStaff(){
     if(!hasStaff) return;
     var order=S.staff.map(function(p,i){return i}).sort(function(a,b){return (S.staff[a].team===s.zone?0:1)-(S.staff[b].team===s.zone?0:1)});
     $('pchips').innerHTML=order.map(function(i){var on=!!sel[i]; return '<button type="button" class="pchip'+(on?' on':'')+'" data-pc="'+i+'" aria-pressed="'+on+'">'+esc(S.staff[i].name||'ไม่มีชื่อ')+(S.staff[i].team!==s.zone?' <small>('+(S.staff[i].team==='lab'?'LAB':'นอก LAB')+')</small>':'')+'</button>'}).join('')+
       added.map(function(p,j){return '<button type="button" class="pchip on new" data-pn="'+j+'" title="กดเพื่อเอาออก">'+esc(p.name)+' ✕</button>'}).join('');
-    $('pchips').querySelectorAll('[data-pc]').forEach(function(b){b.addEventListener('click',function(){var i=+b.dataset.pc; if(sel[i]) delete sel[i]; else sel[i]=1; drawStaff();})});
+    $('pchips').querySelectorAll('[data-pc]').forEach(function(b){b.addEventListener('click',function(){var i=+b.dataset.pc; if(sel[i]) delete sel[i]; else {sel[i]=1; bumpCap();} drawStaff();})});
     $('pchips').querySelectorAll('[data-pn]').forEach(function(b){b.addEventListener('click',function(){added.splice(+b.dataset.pn,1); drawStaff();})});
     capNote();
   }
@@ -190,7 +192,7 @@ function editStage(k){
       added.forEach(function(p){S.staff.push(p)});
     }
   });
-  if(hasStaff){drawStaff(); $('mf_staff').addEventListener('input',capNote); $('padd').addEventListener('click',function(){newPerson(); drawStaff();});}
+  if(hasStaff){drawStaff(); $('mf_staff').addEventListener('input',capNote); $('padd').addEventListener('click',function(){newPerson(); bumpCap(); drawStaff();});}
 }
 
 /* ---------- plan page ---------- */
@@ -280,7 +282,7 @@ function gridHead(st){
   st.forEach(function(s){var c=colsOf(s.k);
     h1+='<th class="s0 e '+(s.zone==='out'?'zone-out':'')+'" colspan="'+c.length+'" data-k="'+s.k+'"><div class="sth"><span class="stno">'+s.k+'</span><span class="stt"><b>'+esc(s.name)+'</b><small>ขั้นที่ '+s.k+' · '+(s.zone==='out'?'นอก LAB':'ห้อง LAB')+'</small></span><button class="edit" type="button" data-stage="'+s.k+'" aria-label="แก้ค่า Master ขั้นที่ '+s.k+'" title="แก้ค่า Master">'+ICON.edit+'</button></div></th>';
     h2+='<th class="s0 e" colspan="'+c.length+'"><button class="mread" type="button" data-stage="'+s.k+'" aria-label="แก้ค่า Master ขั้นที่ '+s.k+'">'+mRead(s.k).map(function(x){return typeof x==='string'?'<span>'+esc(x)+'</span>':'<span class="w">'+esc(x.t)+'</span>'}).join('')+'</button></th>';
-    c.forEach(function(x,j){h3+='<th class="'+(j===0?'s0 ':'')+(j===c.length-1?'e ':'')+(x==='q'||x==='people'?'r':'')+'"'+(x==='exp'?' title="หมดอายุ = วันย้ายเข้าขั้นก่อนหน้า + Max"':x==='people'?' title="คน = ชื่อเจ้าหน้าที่ที่ระบบจัดให้"':'')+'>'+(x==='q'?'จำนวน ('+s.unit+')':x==='ready'?'ส่งมอบ (+'+(S.M['16'].days||0)+' วัน)':CL[x])+'</th>'});
+    c.forEach(function(x,j){h3+='<th class="'+(j===0?'s0 ':'')+(j===c.length-1?'e ':'')+(x==='q'||x==='people'?'r':'')+'"'+(x==='exp'?' title="หมดอายุ = วันย้ายเข้าขั้นก่อนหน้า + Max"':x==='people'?' title="คน = จำนวนคนสูงสุดที่ทำพร้อมกันในวันเดียว (ผลัดกัน = จำนวนคนทั้งหมดที่ผลัดเข้ามาทำตลอดช่วง) · แถวย่อยบอกชื่อ"':'')+'>'+(x==='q'?'จำนวน ('+s.unit+')':x==='ready'?'ส่งมอบ (+'+(S.M['16'].days||0)+' วัน)':CL[x])+'</th>'});
   });
   return '<thead>'+h1+'</tr>'+h2+'</tr>'+h3+'</tr></thead>';
 }
@@ -298,7 +300,7 @@ function gridBody(st,vb){
         if(c==='q'){v=x.rows.length?nf(x.total):'—'; if(x.lost>0.5)v+='<span class="lost" title="คาดว่าเสียจากย้ายไม่ทัน">เสีย '+nf(Math.round(x.lost))+'</span>'; else if(x.lateQ) v+='<span class="flag" title="ย้ายไม่ทัน '+nf(x.lateQ)+'">!</span>'; cls+=' r';}
         else if(c==='exp') v=dt(x.exp);
         else if(c==='move'){v=x.rows.length?dr(x.start,x.end)+'<small class="dd">'+x.rows.length+' วัน</small>':'—'; if(x.lateQ){cls+=' '+lateCls(s); tt='ย้ายไม่ทัน '+nf(x.lateQ)+' (ช้าสุด '+x.lateD+' วัน)';}}
-        else if(c==='people'){v=x.people?x.people+' คน':'—'; cls+=' r'; tt=Object.keys(x.who||{}).map(function(w){return nm(+w)+' '+nf(x.who[w])}).join(', ');}
+        else if(c==='people'){v=x.people?(x.peakPeople||x.people)+' คน'+(x.people>(x.peakPeople||0)?'<small class="dd">ผลัดกัน '+x.people+' คน</small>':''):'—'; cls+=' r'; tt=Object.keys(x.who||{}).map(function(w){return nm(+w)+' '+nf(x.who[w])}).join(', ');}
         else if(c==='to') v=x.rows.length?'10A '+nf(Math.round(x.to10A))+' / 10B '+nf(Math.round(x.to10B)):'—';
         else if(c==='ready') v=o.readyFrom!=null?ds(o.readyFrom)+' – '+ds(o.readyTo):'—';
         h+='<td class="'+cls+'"'+(tt?' title="'+esc(tt)+'"':'')+'>'+v+'</td>';
