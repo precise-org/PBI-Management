@@ -1615,7 +1615,15 @@
   // The Excel plan only describes the restructured flow (Main 15 steps + Cycle 1–3), which the
   // 0005 SQL seed lays down — until it has run (no Cycle roles in the data yet) Main still has
   // its old 16 steps, so the plan stays out rather than pinning ถุง 5 นิ้ว data on the 7-inch box.
-  function planReady(){ return ROLES.some(function(r){ return r.dept === 'c1'; }); }
+  // Also ready when Main's step 14 is the new 3-inch bag step — the Cycle roles may be gone from
+  // the data (flows renamed/removed), which must not hide the plan and its charts. (The old
+  // 16-step Main had 7-inch bags there; step 16 itself has no plan row either way.)
+  function planReady(){
+    if (ROLES.some(function(r){ return r.dept === 'c1'; })) return true;
+    return NODES.some(function(n){
+      return deptOfRole(n.role_id) === 'main' && n.shape === 'process' && stepKeyOf(n) === '14' && /3\s*นิ้ว/.test(n.title || '');
+    });
+  }
   function isFlowStart(node){
     if (node.shape !== 'terminator') return false;
     var dept = deptOfRole(node.role_id);

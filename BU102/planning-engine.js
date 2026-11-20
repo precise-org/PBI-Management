@@ -44,7 +44,7 @@ var TC = (function () {
       M: M,
       g: { work: 'all', lateSurv: 0.6 },
       staff: defaultStaff(),
-      batches: [{ id: 'xx1', sp: 'Yingjiangensis', bottles: 2000, start: '2027-01-01', show: true }]
+      batches: [{ id: 'xx1', sp: 'Yingjiangensis', from: '1', bottles: 2000, start: '2027-01-01', show: true }]
     };
   }
 
@@ -69,6 +69,14 @@ var TC = (function () {
     return f;
   }
 
+  // last Sub-culture stage of a batch ('5'..'9'): that stage hands over to 10A/10B exactly like stage 9 does.
+  // Stages after it are skipped for the batch. Invalid / earlier-than-start values fall back to '9'.
+  function subEndOf(b) {
+    var e = b && b.subEnd, f = b && b.from ? b.from : '1';
+    if (!(e === '5' || e === '6' || e === '7' || e === '8' || e === '9')) return '9';
+    if (BYK[f] && BYK[f].i <= BYK['9'].i && BYK[f].i > BYK[e].i) return '9';
+    return e;
+  }
   function run(S, thr) {
     var M = S.M, g = S.g, B = S.batches;
     var Q = {}; STAGES.forEach(function (s) { Q[s.k] = []; });
@@ -86,7 +94,8 @@ var TC = (function () {
     function onLeave(p, d) { return p.lv.some(function (r) { return d >= r[0] && d <= r[1]; }); }
     B.forEach(function (b, i) {
       var q = Math.max(0, +b.bottles || 0); if (!q || !b.start) return;
-      Q['1'].push({ b: i, q: q, ready: toDay(b.start), exp: null, srcLab: false });
+      // b.from = stage where this batch enters (default '1'); runs on through every later stage
+      Q[BYK[b.from] ? b.from : '1'].push({ b: i, q: q, ready: toDay(b.start), exp: null, srcLab: false });
     });
     function emit(i, s, t, x, d) {
       var e = em[i][t] = em[i][t] || { exact: 0, sent: 0 };
@@ -111,7 +120,7 @@ var TC = (function () {
       var ld = load[d] = load[d] || {}; ld[k] = (ld[k] || 0) + take;
       var f = outFactor(M, k);
       if (k === '16') { finals[p.b].push({ d: d, q: alive }); return; }
-      if (k === '9') {
+      if (k === subEndOf(B[p.b])) {
         var lim = thr ? thr[p.b] : Infinity, a = Math.max(0, Math.min(alive, lim - c9[p.b]));
         c9[p.b] += alive; r.to10A += a; r.to10B += alive - a;
         if (a > 0) emit(p.b, k, '10A', a * f, d);
@@ -227,6 +236,11 @@ var TC = (function () {
       if (!r.capable[s.k] && r.stuck[s.k] > 1e-6) P.push({ type: 'nobody', sev: 'bad', k: s.k, text: 'ขั้นที่ ' + s.k + ': ไม่มีเจ้าหน้าที่ที่ทำขั้นนี้ได้ — งาน ' + nf(r.stuck[s.k]) + ' ' + s.unit + ' ค้างอยู่' });
       else if (r.stuck[s.k] > 1e-6) P.push({ type: 'stuck', sev: 'bad', k: s.k, text: 'ขั้นที่ ' + s.k + ': มีงานค้างที่จัดลงวันไม่ได้ ' + nf(r.stuck[s.k]) + ' ' + s.unit });
     });
+    S.batches.forEach(function (b, i) {
+      var e = b.subEnd;
+      if ((e === '5' || e === '6' || e === '7' || e === '8') && subEndOf(b) !== e)
+        P.push({ type: 'subend', b: i, sev: 'warn', text: (b.id || ('Batch ' + (i + 1))) + ': เริ่มที่ขั้นที่ ' + (b.from || '1') + ' ซึ่งอยู่หลังขั้น Sub-culture สุดท้ายที่เลือก (ขั้นที่ ' + e + ') — ใช้ขั้นที่ 9 แทน' });
+    });
     r.capN = {};
     STAGES.forEach(function (s) {
       var n = (S.staff || []).filter(function (p) { return !p.off && (p.stages || []).indexOf(s.k) >= 0 && (p.pct == null || +p.pct > 0); }).length, cap = +S.M[s.k].staff;
@@ -239,6 +253,6 @@ var TC = (function () {
   }
   function nf(x) { return Math.round(x).toLocaleString('en-US'); }
 
-  return { STAGES: STAGES, BYK: BYK, NEXT: NEXT, PREV: PREV, MULT: MULT, defaults: defaults, simulate: simulate, toDay: toDay, fromDay: fromDay, isWork: isWork, outFactor: outFactor };
+  return { subEndOf: subEndOf, STAGES: STAGES, BYK: BYK, NEXT: NEXT, PREV: PREV, MULT: MULT, defaults: defaults, simulate: simulate, toDay: toDay, fromDay: fromDay, isWork: isWork, outFactor: outFactor };
 })();
 if (typeof module !== 'undefined') module.exports = TC;

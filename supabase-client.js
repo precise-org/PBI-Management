@@ -81,10 +81,17 @@
   var readyResolve;
   window.pslAuthReady = new Promise(function(resolve){ readyResolve = resolve; });
   var firstEvent = true;
+  // supabase-js re-fires SIGNED_IN / TOKEN_REFRESHED whenever a tab regains focus. Re-rendering every
+  // chart on those made the page flash after minimising/restoring the window — so only notify the
+  // page (pslOnAuthChange) when who is signed in, or what they may do, actually changed.
+  var lastKey = null;
   sb.auth.onAuthStateChange(function(_event, newSession){
     session = newSession;
     refreshRole().then(function(){
+      var key = (session && session.user ? session.user.id : '') + '|' + JSON.stringify(perms);
+      var changed = key !== lastKey; lastKey = key;
       if (firstEvent) { firstEvent = false; readyResolve(); }
+      else if (!changed) return;
       if (window.pslOnAuthChange) window.pslOnAuthChange();
     });
   });
