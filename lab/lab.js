@@ -1022,11 +1022,9 @@
   function mediumOptions(variety, step, keep){
     var list = (D.media || []).filter(function(m){ return m.active !== false || m.name === keep; })
       .sort(function(a, b){ return a.name.localeCompare(b.name, 'en', {numeric: true}); });
-    var P = prepInfo(), stock = {};
-    Object.keys(P).forEach(function(k){ var x = P[k]; if (x.left > 0) stock[x.prep.medium] = (stock[x.prep.medium] || 0) + x.left; });
     var used = function(m){ return mediumUsedFor(m.name, variety, step); };
     var ph = phaseOfStep(step);
-    function o(m, tag){ return opt(m.name, m.name + (m.phase ? ' · ' + m.phase : '') + (tag ? ' · ' + tag : '') + (stock[m.name] ? ' · เตรียมไว้ ' + n(stock[m.name]) + ' ขวด' : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
+    function o(m, tag){ return opt(m.name, m.name + (m.phase ? ' · ' + m.phase : '') + (tag ? ' · ' + tag : '') + (m.active === false ? ' (ปิดใช้งาน)' : ''), m.name === keep); }
     var vName = variety ? varietyName(variety) : '';
     if (ph){
       // Type ตรงกับขั้น (Initiation 1–4 / Multiplication 5–9 / Rooting 10B) ขึ้นก่อน — สูตรที่เคยใช้กับสายพันธุ์+ขั้นนี้อยู่บนสุดของกลุ่ม
