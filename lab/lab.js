@@ -14,13 +14,15 @@
   var BU = 'BU102';
   var PLAN = (window.PSL_PROCESS_PLAN && window.PSL_PROCESS_PLAN.main && window.PSL_PROCESS_PLAN.main.steps) || {};
   var STEPS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10A', '10B'];
-  // "ย้ายไปขั้นถัดไป" = ขั้นใดก็ได้ที่อยู่ถัดไปในลำดับนี้ (รวม 10A/10B — ผู้ใช้สั่ง 2026-10-12, migration 0017)
+  // ปุ่ม "ย้ายขั้น" ปุ่มเดียว (ผู้ใช้สั่ง 2026-11-25): ไปขั้นใดก็ได้ที่อยู่ถัดไปในลำดับนี้ (รวม 10A/10B, migration 0017)
+  //   + จากขั้นที่ 9/10A เลือก "ขั้นที่ 6 ของ Cycle ถัดไป" (Sub-Culture) ได้ในรายการเดียวกัน
   var LAB_ORDER = STEPS;
-  // "ทำ Sub-Culture" = จากขั้นที่ 9 หรือ 10A วนกลับขั้นที่ 6 ของ Cycle ถัดไป (สูงสุด C3)
+  // Sub-Culture = จากขั้นที่ 9 หรือ 10A วนกลับขั้นที่ 6 ของ Cycle ถัดไป (สูงสุด C3)
   var SUBCULTURE_STEPS = ['9', '10A'];
   var LAST_CYCLE = 3;
   var CLOSE_REASONS = ['ไม่สำเร็จ - ไม่ตรงพันธุ์', 'ยุติโดยหัวหน้างาน', 'อื่นๆ (ระบุในหมายเหตุ)'];
-  var DELIVER_STEPS = ['9', '10B'];
+  // ส่งมอบได้ตั้งแต่ขั้นที่ 6 (Sub#2) — ไม่ต้อง Sub ให้ถึงขั้นที่ 9 (ผู้ใช้สั่ง 2026-11-25)
+  var DELIVER_STEPS = ['6', '7', '8', '9', '10B'];
   var SIZES = ['4 oz', '8 oz', '12 oz'];
   var LOSS_TYPES = ['ปนเปื้อน - เชื้อรา', 'ปนเปื้อน - แบคทีเรีย', 'ปนเปื้อน - ไม่ระบุเชื้อ', 'ตาย / สีน้ำตาล',
     'ไม่เจริญเติบโต', 'ขวดแตก / อุบัติเหตุ', 'อื่นๆ (ระบุในหมายเหตุ)'];
@@ -482,12 +484,17 @@
   function canSubculture(p){ return SUBCULTURE_STEPS.indexOf(p.step) >= 0 && cycleNum(p.cycle) < LAST_CYCLE; }
   // ขั้นที่ 9 ไปต่อได้ทางเดียวคือเร่งราก (10B) — ผู้ใช้สั่ง 2026-10-14; วนเป็นแม่พันธุ์ใช้ "ทำ Sub-Culture"
   var ROOT_STEP = '10B';
-  function isRooting(p){ var t = moveTargets(p); return t.length === 1 && t[0].step === ROOT_STEP; }
   function moveTargets(p){
     if (p.step === '9') return [{step: ROOT_STEP, cycle: p.cycle}];
     var i = p.step == null ? -1 : LAB_ORDER.indexOf(p.step);
     if (p.step != null && i < 0) return [];
     return LAB_ORDER.slice(i + 1).map(function(k){ return {step: k, cycle: p.cycle}; });
+  }
+  // รายการปลายทางของปุ่ม "ย้ายขั้น" = ขั้นถัดไป + Sub-Culture (ขั้นที่ 6 Cycle ถัดไป) ถ้าทำได้
+  function allTargets(p){
+    var t = moveTargets(p);
+    if (canSubculture(p)) t = t.concat([{step: '6', cycle: 'C' + (cycleNum(p.cycle) + 1)}]);
+    return t;
   }
   function renderPositions(x){
     var t = today();
@@ -500,8 +507,7 @@
       else bits.push(n(inStep) + ' วัน' + (p.step === '10A' ? ' (ไม่มีกำหนดเปลี่ยนขั้น)' : ''));
       if (p.medium) bits.push('สูตรอาหาร ' + medLink(p.medium));
       var btns = [];
-      if (me.canWrite && moveTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">' + (isRooting(p) ? 'เร่งราก' : 'ย้ายไปขั้นถัดไป') + '</button>');
-      if (me.canWrite && canSubculture(p)) btns.push('<button type="button" class="btn" data-act="subculture" data-pos="' + i + '">ทำ Sub-Culture</button>');
+      if (me.canWrite && allTargets(p).length) btns.push('<button type="button" class="btn btn-primary" data-act="move" data-pos="' + i + '">ย้ายขั้น</button>');
       if (me.canWrite) btns.push('<button type="button" class="btn" data-act="loss" data-pos="' + i + '">บันทึกขวดเสีย</button>');
       if (me.canWrite && DELIVER_STEPS.indexOf(p.step) >= 0) btns.push('<button type="button" class="btn" data-act="deliver" data-pos="' + i + '">ส่งมอบ</button>');
       return '<article class="rr-panel lab-pos-card"><div class="lab-pos-main">' +
@@ -516,7 +522,6 @@
     var p = CUR.live[+b.getAttribute('data-pos')]; if (!p) return;
     var act = b.getAttribute('data-act');
     if (act === 'move') openMove(p, false);
-    else if (act === 'subculture') openMove(p, true);
     else if (act === 'loss') openLoss(p);
     else if (act === 'deliver') openDeliver(p);
   });
@@ -781,19 +786,18 @@
   }
 
   // ---------- Modal: ย้ายขั้นตอน ----------
-  var mvModal = $('lab-move-modal'), mvPos = null, mvSub = false, mvDateReset = dateField($('mv-date'));
+  var mvModal = $('lab-move-modal'), mvPos = null, mvDateReset = dateField($('mv-date'));
   bindModal(mvModal);
   segInit($('mv-good-size')); segInit($('mv-new-size'));
-  // sub = "ทำ Sub-Culture" (ขั้น 9 → ขั้นที่ 6 ของ Cycle ถัดไป) — ฟอร์มเดียวกับย้ายขั้น
-  function openMove(p, sub){
-    mvPos = p; mvSub = !!sub;
+  function openMove(p){
+    mvPos = p;
     $('lab-move-form').reset(); $('mv-error').textContent = '';
     $('lab-move-title').textContent = mvLabel();
     $('mv-save').textContent = mvLabel();
-    var targets = sub ? [{step: '6', cycle: 'C' + (cycleNum(p.cycle) + 1)}] : moveTargets(p);
+    var targets = allTargets(p);
     $('mv-to').innerHTML = targets.map(function(t, i){
       return opt(t.step, 'ขั้นที่ ' + stepLabel(t.step) + (stepName(t.step) ? ' — ' + stepName(t.step) : '') +
-        (t.cycle !== p.cycle ? ' (Cycle ' + t.cycle + ')' : ''), i === 0);
+        (t.cycle !== p.cycle ? ' (Sub-Culture → Cycle ' + t.cycle + ')' : ''), i === 0);
     }).join('');
     mvDateReset();
     $('mv-good').value = p.bottles; $('mv-good').max = p.bottles;
@@ -804,7 +808,7 @@
     syncMoveMedium(p.medium && D.media.some(function(m){ return m.name === p.medium; }) ? p.medium : '');
     mvModal.hidden = false; $('mv-to').focus();
   }
-  function mvLabel(){ return mvSub ? 'ทำ Sub-Culture' : mvPos && isRooting(mvPos) ? 'เร่งราก' : 'ย้ายขั้นตอน'; }
+  function mvLabel(){ return 'ย้ายขั้น'; }
   function syncMoveTarget(){ segSet($('mv-new-size'), planSize($('mv-to').value) || $('mv-good-size').getAttribute('data-value') || '8 oz'); }
   $('mv-to').addEventListener('change', function(){ syncMoveTarget(); syncMoveMedium(); });
   $('mv-save').addEventListener('click', function(){
