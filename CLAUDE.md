@@ -103,7 +103,8 @@
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
 - **สถานะ Supabase (อัปเดต 2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` **รันบน Supabase จริงแล้ว** (Session Admin, ตรวจสิทธิ์แล้ว) —
   `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — `0034_lab_media_secret.sql` (Data Entry, สูตรอาหารเป็นความลับ) รันแล้ว — ไม่มี migration ค้าง — `0035_lab_varieties.sql` (Data Entry, ทะเบียนสายพันธุ์) รันแล้ว — `0036_web_account_login.sql` (เข้าระบบหน้ากรอกข้อมูลด้วยบัญชีเว็บ ดูหัวข้อ "เข้าระบบหน้ากรอกข้อมูลด้วยบัญชีเว็บ" — ผู้ใช้สั่งให้ Session Planning ทำเอง 2026-11-12) — **เลขถัดไปคือ 0037**
-- **`SUPABASE_ACCESS_TOKEN` ใน environment `chadapa` (ตั้งใหม่ 2026-11-05) เป็น token แบบจำกัดสิทธิ์:** `GET /v1/projects` ตอบ 403 (ไม่มี `projects_read`) แต่
+- **`0037_admin_add_user_activate.sql` (Session Admin, ผู้ใช้อนุมัติเลข 2026-11-26) รันบน Supabase จริงแล้ว + Edge Function `admin-users` deploy แล้ว (ผู้ใช้ deploy เองใน Dashboard)** — ดูหัวข้อ "Admin เพิ่มผู้ใช้ที่หน้าเว็บ + เปิดใช้ครั้งแรก"
+- **`SUPABASE_ACCESS_TOKEN` ใน environment `chadapa` (ตั้งใหม่ 2026-11-05) เป็น token แบบจำกัดสิทธิ์ (ไม่มีสิทธิ์ Edge Functions — `GET /v1/projects/<ref>/functions` ตอบ 403 `edge_functions_read`; deploy function ผู้ใช้ทำเองใน Dashboard):** `GET /v1/projects` ตอบ 403 (ไม่มี `projects_read`) แต่
   `POST /v1/projects/sqxmqbtcfszklbluvrhr/database/query` ใช้รัน SQL ได้ (ได้ role `postgres`) — ใช้ project ref ตรง ๆ ไม่ต้อง list project ก่อน;
   ส่ง body ด้วย `json.dumps` (ensure_ascii) ข้อความไทยกลายเป็น `\uXXXX` ใน JSON ซึ่งเป็น ASCII ตามกฎอยู่แล้ว (ทดสอบแล้วได้ข้อความไทยถูกต้อง);
   API คืนผลเฉพาะ statement สุดท้ายของ query
@@ -2888,7 +2889,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   **บัญชีเจ้าหน้าที่ `@labstaff.psl.invalid` ถูก ban (ไม่ลบ) + ปิด profiles**, ตัด `lab_staff.user_id/login_email`; `lab_can_view`/`lab_resolve_email`/`prod_resolve_email`/`lab_whoami`/`prod_whoami` เหลือเส้นทางบัญชีเว็บ (position = ชื่อ Role จาก `my_roles_text()`);
   RPC `my_profile()`/`my_update_profile(text)` (ชื่อที่แสดง 1–80 ตัว) และ `admin_set_user_password(p_user, p_password)` (manage_users, ≥8 ตัว, bcrypt, ตัด session, audit) — `plan_staff_list.has_account` = มีบัญชีเว็บอีเมลตรงกัน —
   **`profile.js` (root)** `window.pslOpenProfile()` modal "โปรไฟล์ของฉัน": แก้ชื่อที่แสดง (ขึ้นเป็นผู้บันทึกในประวัติ), เปลี่ยนรหัสผ่านเอง (ยืนยันรหัสเดิมด้วย client ชั่วคราว แล้ว `updateUser`), อีเมลแก้เองไม่ได้ —
-  เมนู "โปรไฟล์ของฉัน" อยู่ในชิปผู้ใช้ของ `app-header.js` และเมนูผู้ใช้ของ /lab/ /production/ /entry/ — **ลืมรหัสผ่าน = ทางหลักทางเดียว:** Admin ตั้งรหัสใหม่ในหน้า Admin (กล่องแก้ไขผู้ใช้ → "ตั้งรหัสผ่านใหม่", มีปุ่มสุ่ม) แล้วผู้ใช้เข้าไปเปลี่ยนเองที่โปรไฟล์ (ไม่มีรีเซ็ตทางอีเมล/SMTP) —
+  เมนู "โปรไฟล์ของฉัน" อยู่ในชิปผู้ใช้ของ `app-header.js` และเมนูผู้ใช้ของ /lab/ /production/ /entry/ — **ลืมรหัสผ่าน = ทางหลักทางเดียว:** **[ล้าสมัยตั้งแต่ 0037 (2026-11-26): Admin ไม่ตั้งรหัสให้แล้ว — ใช้ "รีเซ็ตรหัสผ่าน" + หน้าเปิดใช้ครั้งแรก ดูหัวข้อ "Admin เพิ่มผู้ใช้ที่หน้าเว็บ + เปิดใช้ครั้งแรก"]** Admin ตั้งรหัสใหม่ในหน้า Admin (กล่องแก้ไขผู้ใช้ → "ตั้งรหัสผ่านใหม่", มีปุ่มสุ่ม) แล้วผู้ใช้เข้าไปเปลี่ยนเองที่โปรไฟล์ (ไม่มีรีเซ็ตทางอีเมล/SMTP) —
   หน้า Planning `#staff`: ไม่มีช่องรหัสพนักงาน, ป้าย "มีบัญชีเข้าระบบแล้ว"/"ยังไม่มีบัญชีเว็บ"/"ยังไม่ลงทะเบียน" — **ข้อความเก่าในเอกสารนี้เรื่อง "เลือกชื่อ + รหัสพนักงาน", `DEFAULT_PIN` 123456, trigger `lab_staff_account`, "ห้ามลบผู้ใช้ @labstaff", `plan_set_staff_pin`/ช่องรหัสพนักงานใน Planning ถูกแทนที่ด้วยหัวข้อนี้**
 - **เข้าหน้ากรอกข้อมูลด้วยบัญชีเว็บ ไม่ต้องเข้าระบบซ้ำ + ลิงก์ "ข้อมูล LAB / Production" ในหัวเว็บ (2026-11-05, Data Entry):**
   `entry/staff-auth.js` ใช้ session ของเจ้าหน้าที่ก่อน (`psl-staff-auth`) ถ้าไม่มีใช้ session ของเว็บหลัก (`window.sb`) — เข้าเว็บหลักอยู่แล้วเปิด `/lab/` `/production/` `/entry/` ได้ทันที
@@ -2960,6 +2961,26 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   `admin/admin.js` เพิ่มแถว `lab_recipe` ใน `PERM_DEFS` (ต่อจาก `lab_entry`, ติ๊กได้เฉพาะ BU ที่มี LAB = `LAB_BUS`) + `PERM_LABEL` — Role ตั้งต้น **"หัวหน้าห้องแล็ป"** = `lab_recipe` · BU102 + `lab_entry` · BU102
   (Session Admin สร้างด้วย SQL ตรง สำรองก่อนใน scratchpad `live-lab-recipe/`) — **`admin_delete_medium` (0026) ถูกถอนสิทธิ์แล้วใน 0033:** การลบสูตรอาหารย้ายไปเป็นสิทธิ์ `lab_recipe`
   (ปุ่มลบในหน้า `/lab/`, ต้องมีเหตุผล, ลบได้เฉพาะสูตรที่ยังไม่ถูกใช้) — `manage_users` อย่างเดียวลบสูตรไม่ได้แล้ว
+- **Admin เพิ่มผู้ใช้ที่หน้าเว็บ + เปิดใช้ครั้งแรก (ตั้งรหัสผ่านเอง) + รีเซ็ต + ปิดบัญชี — แบบระบบขอใช้งบประมาณ (precise-org/Budgeting) (2026-11-26, ผู้ใช้สั่ง; Session Admin):**
+  **ไม่ต้องสร้างบัญชีใน Supabase Dashboard แล้ว และ Admin ไม่เห็น/ไม่ตั้งรหัสผ่านให้ใคร** —
+  (1) หน้า Admin เมนู "ผู้ใช้" ปุ่ม `#user-new-btn` "+ เพิ่มผู้ใช้" → modal `#add-user-modal` (อีเมล, ชื่อที่แสดง, Role ไม่บังคับ) → Edge Function `admin-users` `{action:'create'}`
+  สร้างบัญชีด้วยรหัสสุ่มที่ไม่มีใครรู้ → สถานะ **"รอตั้งรหัสผ่าน"** (`profiles.password_set_at` = null, ป้าย `.kpi-dash-badge.adm-badge-wait`) + กล่อง `#users-notice` มีลิงก์ให้คัดลอกส่งผู้ใช้
+  (`/admin/activate.html?email=…`) (2) **`admin/activate.html` + `activate.js` "เปิดใช้ครั้งแรก"** (ไม่ต้องเข้าระบบ): RPC `admin_activation_status(email)` (anon; not_found/inactive/ready/has_password)
+  → ตั้งรหัสผ่านเอง (8–72 ตัว มีตัวอักษร+ตัวเลข ไม่ซ้ำอีเมล) → function `{action:'activate'}` จองสิทธิ์แบบอะตอมมิก ตั้งได้ครั้งเดียว → `pslLogin` เข้าระบบให้ —
+  ลิงก์ไปหน้านี้อยู่ในฟอร์มเข้าระบบของหน้า Admin (`.adm-activate-link`) และกล่องเข้าสู่ระบบของหัวเว็บ (`app-header.js`, ผู้ใช้อนุญาต) — **ฟอร์มของ `/lab/` `/production/` `/entry/` (`entry/staff-auth.js`, Data Entry) ยังไม่มีลิงก์**
+  (3) **ลืมรหัสผ่าน:** กล่องแก้ไขผู้ใช้ → ปุ่ม `#user-modal-reset` "รีเซ็ตรหัสผ่าน" → function `{action:'reset'}` ล้างรหัสเป็นค่าสุ่ม + ตัด session ทุกเครื่อง → ผู้ใช้ตั้งใหม่ที่หน้าเปิดใช้ครั้งแรก
+  (ช่อง "ตั้งรหัสผ่านใหม่" + `admin_set_user_password` ของ 0036 **ถอนสิทธิ์แล้ว** ไม่ลบฟังก์ชัน) — ผู้ใช้ยังเปลี่ยนรหัสเองได้ที่ "โปรไฟล์ของฉัน" (`profile.js`)
+  (4) **ปิดใช้งาน:** `admin_set_user` (เพิ่มกฎ "ปิดบัญชีของตัวเองไม่ได้") แล้ว admin.js เรียก function `{action:'sync_ban'}` → ban/ปลด ban ใน Supabase Auth ตาม `profiles.is_active` (เข้าระบบไม่ได้จริง)
+  — **ฐานข้อมูล `supabase/migrations/0037_admin_add_user_activate.sql` (รันบน Supabase จริงแล้ว 2026-11-26, dry-run แบบ rollback ก่อน, สำรอง profiles/ACL/นิยามเดิมใน scratchpad `live-0037/`):**
+  `profiles.password_set_at` (ค่าเริ่มต้น now() — บัญชีเดิม 6 คน = ตั้งแล้ว; บัญชีที่สร้างใน Dashboard ก็ถือว่าตั้งแล้ว) / `reset_at` / `created_by`, `admin_list_users` คืน `password_set_at`/`created_at`
+  (ไม่รวม `@labstaff.psl.invalid`), `admin_activation_status` (anon), **`admin_svc_*` = งานฐานข้อมูลของ function เรียกได้เฉพาะ service_role** (`admin_svc_log`/`after_create`/`after_reset`/
+  `claim_activation`/`finish_activation`/`profile_active`) — ตรวจแล้ว: anon เรียก `admin_list_users`/`admin_svc_*`/`admin_set_user_password` ได้ 42501, authenticated เรียก `admin_svc_*` ไม่ได้
+  — **Edge Function `supabase/functions/admin-users/index.ts`** (ดัดแปลงจาก `v2-admin-users` ของ Budgeting; ตรวจผู้เรียกด้วย `auth.getUser` + `has_perm('manage_users','*')` ของผู้ใช้เอง;
+  service_role key อยู่ในฟังก์ชันเท่านั้น ห้ามอยู่ในหน้าเว็บ) — **deploy:** Dashboard → Edge Functions → ชื่อ `admin-users` → วางไฟล์ → Deploy (ไม่ต้องตั้ง secret) — แก้ไฟล์แล้วต้อง deploy ซ้ำเอง
+  (token ของ Claude ไม่มีสิทธิ์ Edge Functions) — ตรวจหลัง deploy (anon, ไม่เปลี่ยนข้อมูล): create/reset → 403, รหัสอ่อน → 400, อีเมลไม่มี → 404, บัญชีตั้งรหัสแล้ว → 409
+  — ทดสอบ SQL + function ทุกกรณีกับ Postgres ในเครื่องที่ใช้นิยามจริง (supabase-js จำลอง) และหน้าเว็บด้วย Playwright; **การเพิ่ม/รีเซ็ต/ban กับ Supabase จริง ผู้ใช้ทดสอบเองด้วยบัญชี Admin**
+  — **ข้อควรรู้ (เหมือน Budgeting):** ใครรู้อีเมลที่ Admin เพิ่มไว้และเปิดใช้ก่อนเจ้าของ จะได้บัญชีไป → ส่งลิงก์ให้ผู้ใช้ทันทีหลังเพิ่ม, ถ้าผิดปกติให้ปิดใช้งาน/รีเซ็ต และดูประวัติ "เปิดใช้บัญชี";
+  หน้าเปิดใช้บอกได้ว่าอีเมลใดมีในระบบ — ลบบัญชียังต้องทำใน Dashboard (หน้า Admin มีแค่ปิดใช้งาน) — ชุดเดียวกันนี้แยกเป็น "Admin Kit" (zip) ให้ผู้ใช้เอาไปใช้กับแอพอื่นด้วย
 - **ส่งมอบไม่เกินขวดในขั้น + Production แบ่งรับ 1 ใบเข้าหลาย Batch / ทยอยรับคนละวัน (2026-10-20, ผู้ใช้สั่ง 2 ข้อ + เลือก "รับทยอยคนละวันได้" และ "เพิ่มเข้า Batch ที่มีอยู่แล้วได้ด้วย"):**
   (1) Modal ส่งมอบ (`/lab/`): ช่องจำนวนมี `max` + บรรทัด `#dl-avail` "ส่งได้สูงสุด N ขวด (ขวดที่อยู่ใน Cx · ขั้นที่ y ตอนนี้)", พิมพ์เกินแล้วขึ้นข้อความ + ปุ่มบันทึกกดไม่ได้ (ฐานข้อมูลตรวจซ้ำใน `lab_deliver` อยู่แล้ว)
   — ข้อความ error ต้องตั้งหลัง handler ของ `bindModal()` ที่ล้าง `.adm-error` ทุกครั้งที่พิมพ์ (ใช้ `setTimeout 0`)
