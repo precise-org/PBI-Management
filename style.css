@@ -2536,3 +2536,4 @@ a.adm-link{text-decoration:none;}
 #add-conn-dialog .conn-target-row label{display:flex; flex-direction:row; gap:8px; align-items:center; margin:0; font-weight:400; font-size:13px; line-height:1.35;}
 #add-conn-dialog .conn-target-row input[type=text]{padding:4px 6px; font-size:12px; margin:0;}
 #add-conn-dialog .conn-target-row input[type=checkbox]{width:auto; margin:0; flex:none;}
+.proc-table .pt-subhead{background:#E8EEF7; color:#1F4E8C; font-family:Kanit,sans-serif; font-weight:600; font-size:13.5px; padding:7px 12px; vertical-align:middle;}

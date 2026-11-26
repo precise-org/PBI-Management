@@ -442,24 +442,45 @@
         var boxes = rowNodes.map(function(n){
           return '<div class="lane-cell" data-dept="' + deptOfRole(n.role_id) + '" data-phase="' + z.id + '">' + nodeBoxHTML(n) + '</div>';
         }).join('');
-        var rolesHtml = canEdit
-          ? rowNodes.map(function(n){
-              var r = roleById(n.role_id);
-              return '<div class="pt-role-item"><input class="pt-role-in" list="pt-roles-dl" data-pt-role-node="' + n.id + '" value="' + esc(r ? r.name : '') +
-                '" placeholder="ผู้รับผิดชอบ" title="พิมพ์ชื่อบทบาท — ชื่อใหม่จะสร้างบทบาทให้เอง"></div>';
-            }).join('')
-          : roleIds.map(function(id){
-              var r = roleById(id);
-              return r ? '<div class="pt-role-item"><b>' + esc(r.name) + '</b>' + (r.tag ? '<span>' + esc(r.tag) + '</span>' : '') + '</div>' : '';
-            }).join('');
-        html += '<tr class="proc-row" data-phase="' + z.id + '" data-row="' + ro + '" style="' + vars + '">' +
-          '<td class="pt-no">' + esc(stepLabel) + (canEdit ? '<div class="pt-rowtools">' +
+        function roleHtmlFor(list){
+          return canEdit
+            ? list.map(function(n){
+                var r = roleById(n.role_id);
+                return '<div class="pt-role-item"><input class="pt-role-in" list="pt-roles-dl" data-pt-role-node="' + n.id + '" value="' + esc(r ? r.name : '') +
+                  '" placeholder="ผู้รับผิดชอบ" title="พิมพ์ชื่อบทบาท — ชื่อใหม่จะสร้างบทบาทให้เอง"></div>';
+              }).join('')
+            : (function(){
+                var ids = [];
+                list.forEach(function(n){ if (ids.indexOf(n.role_id) === -1) ids.push(n.role_id); });
+                return ids.map(function(id){
+                  var r = roleById(id);
+                  return r ? '<div class="pt-role-item"><b>' + esc(r.name) + '</b>' + (r.tag ? '<span>' + esc(r.tag) + '</span>' : '') + '</div>' : '';
+                }).join('');
+              })();
+        }
+        var noCell = function(span){
+          return '<td class="pt-no"' + (span > 1 ? ' rowspan="' + span + '"' : '') + '>' + esc(stepLabel) + (canEdit ? '<div class="pt-rowtools">' +
             iconBtn('lane-tool qwp-icon is-blue', 'row-up', 'caret', 'ย้ายทั้งแถวขึ้น', ' data-zone="' + z.id + '" data-row="' + ro + '"') +
-            iconBtn('lane-tool qwp-icon is-blue', 'row-down', 'caret', 'ย้ายทั้งแถวลง', ' data-zone="' + z.id + '" data-row="' + ro + '"') + '</div>' : '') + '</td>' +
-          '<td class="pt-chart"><div class="pt-flow">' + boxes + '</div></td>' +
-          '<td class="pt-role">' + rolesHtml + '</td>' +
-          ptCols().map(function(col){ return '<td class="pt-cell">' + ptCellHTML(col, procNodes, canEdit) + '</td>'; }).join('') +
-          '</tr>';
+            iconBtn('lane-tool qwp-icon is-blue', 'row-down', 'caret', 'ย้ายทั้งแถวลง', ' data-zone="' + z.id + '" data-row="' + ro + '"') + '</div>' : '') + '</td>';
+        };
+        var chartCell = function(span){
+          return '<td class="pt-chart"' + (span > 1 ? ' rowspan="' + span + '"' : '') + '><div class="pt-flow">' + boxes + '</div></td>';
+        };
+        var trAttr = ' data-phase="' + z.id + '" data-row="' + ro + '" style="' + vars + '"';
+        if (procNodes.length > 1) {
+          // ขั้นเดียวกันมีหลายกล่องงาน (เช่น 10A/10B) — แยกเป็นคู่แถวต่อกล่อง: แถวหัวข้อ (ชื่อกล่อง) + แถวรายละเอียดปกติ
+          var span = procNodes.length * 2;
+          procNodes.forEach(function(pn, pi){
+            html += '<tr class="proc-subhead"' + trAttr + '>' + (pi === 0 ? noCell(span) + chartCell(span) : '') +
+              '<td class="pt-subhead" colspan="7">' + esc(pn.title) + '</td></tr>';
+            html += '<tr class="proc-row"' + trAttr + '><td class="pt-role">' + roleHtmlFor([pn]) + '</td>' +
+              ptCols().map(function(col){ return '<td class="pt-cell">' + ptCellHTML(col, [pn], canEdit) + '</td>'; }).join('') + '</tr>';
+          });
+        } else {
+          html += '<tr class="proc-row"' + trAttr + '>' + noCell(1) + chartCell(1) +
+            '<td class="pt-role">' + roleHtmlFor(rowNodes) + '</td>' +
+            ptCols().map(function(col){ return '<td class="pt-cell">' + ptCellHTML(col, procNodes, canEdit) + '</td>'; }).join('') + '</tr>';
+        }
       });
       if (canEdit) {
         html += '<tr class="proc-add"><td colspan="9"><button type="button" class="lane-tool zone-add-proc" data-act="add-box" data-zone="' + z.id +
@@ -3436,7 +3457,7 @@
         var gridW = grid.scrollWidth, gridH = grid.scrollHeight;
         // boxes/bars a page break must not cut through
         var blocks = [];
-        grid.querySelectorAll('.proc-row, .proc-empty, .phase-head, .proc-thead, .zone-add, .zone-add-proc').forEach(function(el){
+        grid.querySelectorAll('.proc-row, .proc-subhead, .pt-chart, .proc-empty, .phase-head, .proc-thead, .zone-add, .zone-add-proc').forEach(function(el){
           var r = el.getBoundingClientRect();
           if (!r.height) return;
           // an area bar never ends a page on its own — keep it with (most of) its first row
