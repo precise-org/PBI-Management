@@ -189,8 +189,8 @@
                                : '<span class="adm-muted">ยังไม่มี Role — เข้าระบบได้แต่แก้อะไรไม่ได้</span>';
       return '<tr><td><b>' + esc(u.email) + '</b></td><td>' + (u.display_name ? esc(u.display_name) : '<span class="adm-muted">—</span>') +
         '</td><td>' + chips + '</td><td>' + badge(u) + '</td><td class="adm-muted" style="white-space:nowrap">' +
-        (u.last_sign_in_at ? fmtTime(u.last_sign_in_at) : 'ยังไม่เคยเข้า') + '</td><td><button type="button" class="adm-link" data-user="' +
-        esc(u.user_id) + '">กำหนด Role</button></td></tr>';
+        (u.last_sign_in_at ? fmtTime(u.last_sign_in_at) : 'ยังไม่เคยเข้า') + '</td><td><button type="button" class="btn" data-user="' +
+        esc(u.user_id) + '" aria-label="แก้ไข ' + esc(u.email) + '">แก้ไข</button></td></tr>';
     }).join('') : '<tr><td colspan="6" class="adm-empty">ไม่พบผู้ใช้</td></tr>';
   }
   $('users-search').addEventListener('input', renderUsers);
