@@ -597,8 +597,8 @@
         }).join('') + '</ul>';
       }
     } else if (f.type === 'list') {
-      if (v && v.length) body = '<' + (f.ordered ? 'ol' : 'ul') + ' class="' + (f.ordered ? 'pt-ol' : 'pt-ul') + '">' +
-        v.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</' + (f.ordered ? 'ol' : 'ul') + '>';
+      // ข้อความธรรมดา ไม่มีเลขข้อ/หัวข้อย่อย (ผู้ใช้สั่ง) — 1 บรรทัดที่กรอก = 1 บรรทัดที่แสดง
+      if (v && v.length) body = '<div class="pt-txt">' + esc(v.join('\n')) + '</div>';
     } else if (v) body = '<div class="pt-txt">' + esc(v) + '</div>';
     return body ? '<div class="pt-field">' + lab + body + '</div>' : '';
   }
