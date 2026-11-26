@@ -2008,22 +2008,6 @@
     return '<section class="wi-sec"><header class="wi-sec-head"><span class="wi-sec-no">' + no + '</span><div><h4>' + esc(title) + '</h4>' +
       (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div></header>' + body + '</section>';
   }
-  function wiDl(rows){
-    rows = rows.filter(function(r){ return r[1]; });
-    if (!rows.length) return '';
-    return '<dl class="wi-dl">' + rows.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>';
-  }
-  // table without the running-number column (definitions, revision history, sign-off)
-  function wiPlainTable(cols, rows){
-    return '<div class="wi-table-wrap"><table class="wi-table"><thead><tr>' +
-      cols.map(function(c){ return '<th>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      rows.map(function(r){
-        return '<tr>' + cols.map(function(c){
-          var v = r[c[0]];
-          return '<td>' + (v ? esc(v) : '<span class="wi-tbd">' + (c[2] || '—') + '</span>') + '</td>';
-        }).join('') + '</tr>';
-      }).join('') + '</tbody></table></div>';
-  }
   // "คำ = ความหมาย" lines → [{term, mean}] (a line without = / : is a term on its own)
   function wiDefRows(list){
     return (list || []).filter(Boolean).map(function(line){
@@ -2038,243 +2022,6 @@
       { role: 'ผู้ตรวจสอบ', name: sg.reviewed || '', date: sg.reviewedDate || '' },
       { role: 'ผู้อนุมัติ', name: sg.approved || '', date: sg.approvedDate || '' }
     ];
-  }
-  function wiModal(){
-    var m = document.getElementById('wi-modal');
-    if (m) return m;
-    m = document.createElement('div');
-    m.id = 'wi-modal';
-    m.className = 'modal-overlay wi-modal';
-    m.hidden = true;
-    m.innerHTML = '<div class="modal-panel wi-panel" role="dialog" aria-modal="true" aria-labelledby="wi-title">' +
-      '<div class="wi-body" id="wi-body"></div>' +
-      '<div class="wi-foot"><span class="wi-foot-note" id="wi-foot-note"></span><div class="wi-foot-btns">' +
-      '<button type="button" class="btn org-tool-btn" id="wi-export-btn">Export PDF</button>' +
-      '<button type="button" class="btn org-tool-btn" id="wi-edit-btn" hidden>แก้ไขข้อมูล</button>' +
-      '<button type="button" class="btn btn-primary" data-wi-close>ปิด</button></div></div></div>';
-    document.body.appendChild(m);
-    m.addEventListener('click', function(e){
-      if (e.target === m || e.target.closest('[data-wi-close]')) closeWiModal();
-    });
-    m.querySelector('#wi-export-btn').addEventListener('click', function(){
-      var btn = this;
-      btn.disabled = true; btn.textContent = 'กำลังสร้าง PDF…';
-      exportWiPdf(m.dataset.nodeId).catch(function(err){
-        console.error('WI export failed', err);
-        alert('สร้าง PDF ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
-      }).then(function(){ btn.disabled = false; btn.textContent = 'Export PDF'; });
-    });
-    m.querySelector('#wi-edit-btn').addEventListener('click', function(){
-      var id = m.dataset.nodeId; closeWiModal(); openEditModal(id);
-    });
-    return m;
-  }
-  // Export the open WI document as an A4 PDF: the document body is re-laid out off-screen at a
-  // fixed page width, rendered to canvas (html-to-image — the same libraries as the chart's
-  // Export PDF, loaded on first use) and sliced into pages only between rows/blocks, never
-  // through a line of text. Page header/footer text is drawn on canvas, so jsPDF needs no Thai font.
-  function exportWiPdf(nodeId){
-    var n = nodeById(nodeId);
-    var src = document.getElementById('wi-body');
-    if (!n || !src || !window.pslLoadExportLibs) return Promise.reject(new Error('ยังโหลดหน้าไม่เสร็จ'));
-    var PAGE_W = 760;
-    var host = document.createElement('div');
-    host.className = 'wi-body wi-print';
-    host.style.width = PAGE_W + 'px';
-    host.innerHTML = src.innerHTML;
-    Array.prototype.forEach.call(host.querySelectorAll('[data-wi-close]'), function(b){ b.remove(); });
-    document.body.appendChild(host);
-    function frames(){ return new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); }); }
-    return window.pslLoadExportLibs().then(frames).then(function(){
-      var hr = host.getBoundingClientRect();
-      var blocks = [];
-      host.querySelectorAll('.wi-head, .wi-sec-head, tr, li, dt, dd, p, .wi-sub-k, .wi-empty').forEach(function(el){
-        var r = el.getBoundingClientRect();
-        if (!r.height) return;
-        // a section heading never ends a page on its own
-        var extra = el.classList.contains('wi-sec-head') ? 70 : 0;
-        blocks.push({ top: r.top - hr.top, bottom: r.bottom - hr.top + extra });
-      });
-      var w = host.scrollWidth, h = host.scrollHeight;
-      // the copy sits off-screen; render it in place
-      var opts = { pixelRatio: 2, backgroundColor: '#ffffff', width: w, height: h, style: { position: 'static', left: 'auto', top: 'auto' } };
-      return window.htmlToImage.toCanvas(host, opts).catch(function(){
-        return window.htmlToImage.toCanvas(host, Object.assign({ skipFonts: true }, opts));
-      }).then(function(cv){ return { cv: cv, w: w, h: h, blocks: blocks }; });
-    }).then(function(cap){
-      host.remove();
-      var k = cap.cv.width / cap.w;
-      var margin = 24, footerH = 26;
-      var pageW = cap.w + margin * 2, pageH = pageW * 297 / 210;
-      function canCut(y){ return !cap.blocks.some(function(b){ return y > b.top + 1 && y < b.bottom - 1; }); }
-      var cuts = cap.blocks.map(function(b){ return Math.max(0, b.top - 4); }).filter(canCut);
-      cuts.push(cap.h);
-      var slices = [], start = 0;
-      while (start < cap.h - 1) {
-        var limit = start + pageH - margin * 2 - footerH, best = 0;
-        cuts.forEach(function(y){ if (y > start + 40 && y <= limit && y > best) best = y; });
-        var end = best || Math.min(limit, cap.h);
-        slices.push([start, end]);
-        start = end;
-      }
-      var p2 = function(x){ return (x < 10 ? '0' : '') + x; };
-      var now = new Date();
-      var stamp = p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
-      var key = stepKeyOf(n);
-      var flow = deptMeta(deptOfRole(n.role_id));
-      var label = 'Work Instruction' + (key ? ' · ขั้นที่ ' + key : '') + (flow ? ' · ' + flow.label : '');
-      var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      slices.forEach(function(sl, i){
-        var c = document.createElement('canvas');
-        c.width = Math.round(pageW * k); c.height = Math.round(pageH * k);
-        var ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.scale(k, k);
-        ctx.drawImage(cap.cv, 0, sl[0] * k, cap.cv.width, (sl[1] - sl[0]) * k, margin, margin, cap.w, sl[1] - sl[0]);
-        ctx.fillStyle = '#7A8896'; ctx.font = '400 10px Sarabun, Tahoma, sans-serif'; ctx.textBaseline = 'top';
-        var fy = pageH - margin - 10;
-        ctx.fillText((FLOW.bu || '') + ' · ' + label + ' · Export ' + stamp, margin, fy);
-        var pg = 'หน้า ' + (i + 1) + '/' + slices.length;
-        ctx.fillText(pg, pageW - margin - ctx.measureText(pg).width, fy);
-        if (i) pdf.addPage();
-        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
-      });
-      // ASCII-only file name: BU102_WI_Main_Step6_2026-10-22.pdf
-      var fk = deptOfRole(n.role_id) || 'main';
-      fk = fk === 'main' ? 'Main' : fk.toUpperCase().replace(/[^A-Z0-9]+/g, '');
-      var day = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
-      pdf.save((FLOW.bu || 'BU') + '_WI_' + fk + (key ? '_Step' + String(key).replace(/[^A-Za-z0-9]+/g, '') : '') + '_' + day + '.pdf');
-    }, function(err){ host.remove(); throw err; });
-  }
-  function closeWiModal(){
-    var m = document.getElementById('wi-modal');
-    if (!m || m.hidden) return false;
-    m.hidden = true;
-    document.body.style.overflow = '';
-    return true;
-  }
-
-  function openBoxDetail(nodeId){
-    var n = nodeById(nodeId);
-    if (!n) return;
-    var rich = richDetailFor(n);
-    var d = rich ? JSON.parse(JSON.stringify(rich)) : {};
-    var boxDept = deptOfRole(n.role_id);
-    if (!d.dept) d.dept = boxDept === 'prod' ? 'Production' : (deptMeta(boxDept) ? deptMeta(boxDept).short : 'R&D');
-    var factory = DETAIL_PROFILE === 'factory';
-    var key = stepKeyOf(n), plan = d.plan || null;
-    var io = d.io || {};
-    var auto = wiDerivedIO(n, d);
-    var ins = (io.inputs && io.inputs.length) ? io.inputs : auto.inputs;
-    var outs = (io.outputs && io.outputs.length) ? io.outputs : auto.outputs;
-    var isProc = n.shape === 'process';
-    var name = wiTitle(n.title) || wiTitle(d.title) || n.title || '';
-    var html = '';
-
-    // ---- head ----
-    html += '<header class="wi-head"><div class="wi-head-top"><div>' +
-      '<span class="wi-kicker">Work Instruction · ' + esc(FLOW.bu || '') + '</span>' +
-      '<h3 class="wi-title" id="wi-title">' + (key ? 'ขั้นที่ ' + esc(key) + ' — ' : '') + esc(name) + '</h3></div>' +
-      '<button type="button" class="modal-close-btn" data-wi-close aria-label="ปิด">✕</button></div>';
-    var meta = [
-      ['เลขที่เอกสาร', d.doc ? esc(d.doc) : '<span class="wi-tbd">ยังไม่ระบุ</span>'],
-      ['หน่วยงาน', '<span class="box-detail-dept ' + boxDetailDeptClass(d.dept) + '">' + esc(d.dept) + '</span>'],
-      ['ระยะเวลา', d.duration != null ? fmtNum(d.duration) + ' วัน' : (factory && d.cycleTime ? esc(d.cycleTime) : '')],
-      ['เริ่มวันที่', d.dayStart != null ? fmtNum(d.dayStart) + (plan && plan.cycle ? ' ของรอบ' : ' ของกระบวนการ') : ''],
-      ['ภาชนะ', vesselOf(plan) ? 'ขวด ' + esc(vesselOf(plan)) : (d.equipment && d.equipment.size ? esc(d.equipment.size) : '')],
-      [factory ? 'กำลังการผลิต' : 'สูตรอาหาร', factory ? esc(d.capacity || '') : esc(d.formula || '')],
-      ['ผู้รับผิดชอบ', esc(io.responsible || '')],
-      ['Rev.', esc(d.rev || '')],
-      ['วันที่บังคับใช้', esc(d.effectiveDate || '')]
-    ].filter(function(r){ return r[1]; });
-    html += '<div class="wi-meta">' + meta.map(function(r){ return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div></header>';
-
-    var no = 0;
-    // ---- 1–2. purpose / scope, definitions / references ----
-    var purpose = d.purpose || '', scope = d.scope || '';
-    if (isProc || purpose || scope) {
-      html += wiSection(++no, 'วัตถุประสงค์และขอบเขต', '', wiDl([
-        ['วัตถุประสงค์', purpose ? '<span class="wi-note">' + esc(purpose) + '</span>' : '<span class="wi-tbd">ยังไม่ระบุ</span>'],
-        ['ขอบเขต', scope ? '<span class="wi-note">' + esc(scope) + '</span>' : '<span class="wi-tbd">ยังไม่ระบุ</span>']
-      ]));
-    }
-    var defs = wiDefRows(d.definitions), refs = (d.references || []).filter(Boolean);
-    if (isProc || defs.length || refs.length) {
-      html += wiSection(++no, 'คำนิยามและเอกสารอ้างอิง', '',
-        '<div class="wi-sub-k">คำนิยาม</div>' + (defs.length ? wiPlainTable([['term', 'คำ'], ['mean', 'ความหมาย']], defs)
-          : '<p class="wi-empty">ยังไม่มีคำนิยาม — เพิ่มได้ที่ "แก้ไขข้อมูล"</p>') +
-        '<div class="wi-sub-k">เอกสารอ้างอิง</div>' + (refs.length ? '<ol class="wi-steps">' + refs.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'
-          : '<p class="wi-empty">ยังไม่มีเอกสารอ้างอิง</p>'));
-    }
-    // ---- 3. input ----
-    if (isProc || ins.length) {
-      html += wiSection(++no, 'Input — สิ่งที่รับเข้าขั้นตอน',
-        io.inputs && io.inputs.length ? '' : 'รายการและจำนวนตั้งต้นดึงจากเส้นเชื่อมในผังและแผนการผลิต' + (wiCriteriaFor(n) ? ' · เกณฑ์ตั้งต้นจากเป้า KPI (แก้ได้ในแก้ไขข้อมูล)' : ''),
-        wiTable([['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์รับเข้า', 'ยังไม่กำหนด'], ['check', 'วิธีตรวจ / ผู้ตรวจ', 'ยังไม่กำหนด']],
-          ins, 'ยังไม่มีเส้นเชื่อมเข้าขั้นนี้'));
-    }
-    // ---- 2. steps ----
-    if (isProc || (d.steps && d.steps.length)) {
-      var steps = (d.steps || []).filter(Boolean);
-      var body = steps.length
-        ? '<ol class="wi-steps">' + steps.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'
-        : '<p class="wi-empty">ยังไม่มีขั้นตอนปฏิบัติ — เพิ่มได้ที่ "แก้ไขข้อมูล"</p>';
-      var eq = d.equipment && d.equipment.name ? esc(d.equipment.name) + (d.equipment.size ? ' (' + esc(d.equipment.size) + ')' : '') : '';
-      var people = plan && plan.people != null ? esc(typeof plan.people === 'number' ? fmtPlanNum(plan.people) + ' คน' : plan.people) : '';
-      body += wiDl([
-        [factory ? 'เครื่องจักร/อุปกรณ์' : 'อุปกรณ์', eq],
-        [factory ? 'ไลน์ผลิต/พื้นที่' : 'การจัดวาง/พื้นที่', esc(d.layout || (plan && plan.equipment) || '')],
-        ['พารามิเตอร์ควบคุม', (d.params || []).length ? esc(d.params.join(' · ')) : ''],
-        ['กำลังคน', [people, plan && plan.hours != null ? esc(typeof plan.hours === 'number' ? fmtPlanNum(plan.hours) + ' ชม.' : plan.hours) : '',
-          plan && plan.station != null ? 'Station ' + esc(plan.station) : ''].filter(Boolean).join(' · ')],
-        [factory ? 'กะทำงาน' : '', factory ? esc(d.shift || '') : ''],
-        ['ความปลอดภัย/PPE', esc(d.safety || '')]
-      ]);
-      html += wiSection(++no, 'ขั้นตอนปฏิบัติงาน', '', body);
-    }
-    // ---- 3. output ----
-    if (isProc || outs.length) {
-      html += wiSection(++no, 'Output — ผลผลิตที่ส่งต่อ',
-        io.outputs && io.outputs.length ? '' : 'จำนวนตามแผนการผลิตของขั้นนี้ · ปลายทางจากเส้นเชื่อมในผัง',
-        wiTable([['item', 'รายการ'], ['qty', 'จำนวน / สเปก'], ['criteria', 'เกณฑ์ผ่าน', 'ยังไม่กำหนด'], ['to', 'ส่งต่อไป', 'สิ้นสุดกระบวนการ']],
-          outs, 'ขั้นนี้ไม่มีผลผลิตส่งต่อ'));
-    }
-    // ---- 4. control ----
-    var ctl = wiDl([
-      ['Control Item / KPI', esc(d.control || '')],
-      ['เกณฑ์คุณภาพ (Spec)', (d.qcSpec || []).length ? esc(d.qcSpec.join(' · ')) : ''],
-      ['ไม่ผ่านเกณฑ์ / ของเสีย', esc(io.reject || d.byproducts || '')],
-      ['แบบบันทึก / หลักฐาน', esc(io.record || '')],
-      ['สาธารณูปโภค', esc(d.utilities || '')]
-    ]);
-    if (isProc || ctl) html += wiSection(++no, 'จุดควบคุมและการจัดการ', '', ctl ||
-      '<p class="wi-empty">ยังไม่กำหนดจุดควบคุม — เพิ่มได้ที่ "แก้ไขข้อมูล"</p>');
-    // ---- 5. plan / notes ----
-    var extra = '';
-    if (plan) extra += '<div class="wi-sub-k">ข้อมูลตามแผนการผลิต (Excel)</div>' + planDetailHtml(plan);
-    if (d.summary) extra += '<div class="wi-sub-k">สรุปผลของรอบ (สรุป16-ตอน)</div>' + planSummaryHtml(d.summary);
-    if (d.note) extra += '<div class="wi-sub-k">หมายเหตุ</div><p class="wi-note">' + esc(d.note) + '</p>';
-    if (extra) html += wiSection(++no, 'ข้อมูลประกอบ', '', extra);
-    // ---- last. revision history + sign-off ----
-    var revs = (d.revHistory || []).filter(function(r){ return r && (r.rev || r.date || r.change || r.by); });
-    var sg = d.sign || {};
-    var signRows = wiSignRows(sg);
-    if (isProc || revs.length || signRows.some(function(r){ return r.name || r.date; })) {
-      html += wiSection(++no, 'ประวัติการแก้ไขและการลงนาม', '',
-        '<div class="wi-sub-k">ประวัติการแก้ไข</div>' + (revs.length ? wiPlainTable([['rev', 'Rev.'], ['date', 'วันที่'], ['change', 'รายการแก้ไข'], ['by', 'ผู้แก้ไข']], revs)
-          : '<p class="wi-empty">ยังไม่มีประวัติการแก้ไข</p>') +
-        '<div class="wi-sub-k">การลงนาม</div>' + wiPlainTable([['role', 'บทบาท'], ['name', 'ชื่อ — ตำแหน่ง', 'ยังไม่ระบุ'], ['date', 'วันที่', '—']], signRows));
-    }
-
-    var m = wiModal();
-    m.dataset.nodeId = nodeId;
-    document.getElementById('wi-body').innerHTML = html;
-    document.getElementById('wi-edit-btn').hidden = !procCanEdit();
-    document.getElementById('wi-foot-note').textContent = n.detail_overrides && n.detail_overrides.wiImport ? 'นำเข้าจากไฟล์ WI (Excel)'
-      : n.detail_overrides && !isBlank(n.detail_overrides) ? 'มีการแก้ไขข้อมูลจากค่าตั้งต้น' : '';
-    m.hidden = false;
-    document.body.style.overflow = 'hidden';
-    document.getElementById('wi-body').scrollTop = 0;
   }
   /* ---------- WI เป็นไฟล์ Excel (.xlsx) — Export / Import (ผู้ใช้สั่ง 2026-11-11) ----------
      1 ไฟล์ = 1 ผังกระบวนการ: แผ่น "ผังกระบวนการ" (ข้อมูลหัว + วิธีใช้), "ขั้นตอน" (1 แถว = 1 กล่อง: รูปแบบ/พื้นที่/
@@ -2953,7 +2700,6 @@
     if (e.key !== 'Escape') return;
     if (!document.getElementById('kebab-menu').hidden) { closeKebabMenu(); return; }
     if (!document.getElementById('edit-overlay').hidden) { closeEditModal(); return; }
-    if (closeWiModal()) return;
     var ov = document.getElementById('box-detail-overlay');
     if (!ov.hidden) closeBoxDetail();
   });
@@ -3169,7 +2915,6 @@
       b.addEventListener('click', function(){ closeKebabMenu(); handler(); });
       menu.appendChild(b);
     }
-    item('ดูรายละเอียด', function(){ openBoxDetail(nodeId); });
     item('แก้ไขข้อมูล', function(){ openEditModal(nodeId); });
     item('ย้ายตำแหน่ง (Role/Zone/ขั้นตอน)', function(){
       if (window.pslOpenMoveDialog) window.pslOpenMoveDialog(nodeId);
@@ -3557,7 +3302,6 @@
       if (!box) return;
       var nodeId = box.getAttribute('data-node-id');
       var act = btn.getAttribute('data-act');
-      if (act === 'box-detail') { openBoxDetail(nodeId); return; }
       if (!procCanEdit()) return;
       if (act === 'box-edit') openEditModal(nodeId);
       else if (act === 'box-connect') { if (window.pslOpenAddConnDialog) window.pslOpenAddConnDialog(nodeId); }
