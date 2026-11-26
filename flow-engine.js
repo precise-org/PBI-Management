@@ -727,7 +727,7 @@
       });
     }
     // Export / Import WI (.xlsx) — editors in แก้ไข mode only (user, 2026-11-11)
-    ['process-wi-export-btn', 'process-wi-import-btn'].forEach(function(id){
+    ['process-wi-import-btn'].forEach(function(id){
       var b = document.getElementById(id);
       if (b) b.hidden = !canEdit;
     });
@@ -4048,33 +4048,11 @@
       '</div>';
     right.appendChild(split);
 
-    // "Export ▾" — one button with a dropdown (user, 2026-11-11: "ปุ่ม Export ให้อยู่รวมกัน แล้วเป็น Dropdown"):
-    // Export PDF (everyone — a viewing/sharing action, the chart whose tab is selected) and Export WI
-    // (.xlsx, แก้ไข mode only — synced in syncProcessToolbar). The button reuses .org-tool-btn and the
-    // menu reuses the บันทึก split's .proc-save-menu (rule 7); wired here so every BU gets it.
-    var exportWrap = document.createElement('div');
-    exportWrap.id = 'process-export-dd';
-    exportWrap.style.cssText = 'position:relative; display:inline-flex;';
-    exportWrap.innerHTML =
-      '<button type="button" class="btn org-tool-btn" id="process-export-btn" aria-haspopup="true" aria-expanded="false">' +
-        (ICONS.download || '') + '<span>Export</span>' + (ICONS.caret || '▾') + '</button>' +
-      '<div class="proc-save-menu" id="process-export-menu" role="menu" hidden>' +
-        '<button type="button" role="menuitem" id="process-export-pdf">Export PDF (ผังกระบวนการ)</button>' +
-        '<button type="button" role="menuitem" id="process-wi-export-btn" hidden title="ดาวน์โหลดผังที่เลือกเป็นไฟล์ Excel (WI) — แก้แล้ว Import กลับเป็นผังใหม่ได้">Export WI (Excel)</button>' +
-      '</div>';
-    right.insertBefore(exportWrap, split);
-    var exportBtn = exportWrap.querySelector('#process-export-btn');
-    var exportMenu = exportWrap.querySelector('#process-export-menu');
-    function setExportMenu(open){
-      exportMenu.hidden = !open;
-      exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    exportBtn.addEventListener('click', function(e){
-      e.stopPropagation();
-      if (!exportBtn.disabled) setExportMenu(exportMenu.hidden);
-    });
-    document.addEventListener('click', function(e){ if (!exportMenu.hidden && !exportWrap.contains(e.target)) setExportMenu(false); });
-    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !exportMenu.hidden) setExportMenu(false); });
+    // "Export PDF" — ปุ่มเดียว (ผู้ใช้สั่ง 2026-11-26: เลิกใช้ Export WI จึงไม่ต้องเป็น dropdown) — ทุกคนกดได้
+    var exportBtn = document.createElement('button');
+    exportBtn.type = 'button'; exportBtn.id = 'process-export-btn'; exportBtn.className = 'btn org-tool-btn';
+    exportBtn.innerHTML = (ICONS.download || '') + '<span>Export PDF</span>';
+    right.insertBefore(exportBtn, split);
 
     // "สรุปกระบวนการ" (user's mockup 2026-10-16) — the old sidebar page "ข้อมูลกระบวนการ" moved to its own
     // page, opened in a new tab; only BUs whose flow-data.js names one (FLOW_CONFIG.summaryPage)
@@ -4107,13 +4085,8 @@
         alert(errName + ' ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
       }).then(function(){ btn.disabled = false; lab.textContent = orig; });
     }
-    exportMenu.querySelector('#process-export-pdf').addEventListener('click', function(){
-      setExportMenu(false);
+    exportBtn.addEventListener('click', function(){
       busy(exportBtn, 'กำลังสร้าง PDF…', 'สร้าง PDF', exportProcessPdf);
-    });
-    exportMenu.querySelector('#process-wi-export-btn').addEventListener('click', function(){
-      setExportMenu(false);
-      busy(exportBtn, 'กำลังสร้างไฟล์…', 'Export WI', window.pslExportWiXlsx);
     });
     wiImportBtn.addEventListener('click', function(){ wiFile.value = ''; wiFile.click(); });
     wiFile.addEventListener('change', function(){
