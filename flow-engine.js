@@ -559,7 +559,7 @@
     var d = richDetailFor(n) || {};
     return ptGet(d, f.path);
   }
-  function ptRowText(r){ return (r.item || '') + (r.qty ? ' | ' + r.qty : ''); }
+  function ptRowText(r){ return (r.item || '') + (r.qty || r.criteria ? ' | ' + (r.qty || '') : '') + (r.criteria ? ' | ' + r.criteria : ''); }
   function ptFieldHTML(n, f, canEdit, single){
     if (f.type === 'nodetitle') {
       if (!canEdit) return '';
@@ -576,7 +576,7 @@
       var text = f.type === 'rows' ? (v || []).map(ptRowText).join('\n') : f.type === 'list' ? (v || []).join('\n') : (v == null ? '' : String(v));
       var rowsN = Math.max(f.type === 'text' ? 2 : 3, Math.min(10, text.split('\n').length + 1));
       return '<div class="pt-field">' + lab + '<textarea class="pt-edit" data-pt-node="' + n.id + '" data-pt-path="' + f.path + '" data-pt-type="' + f.type +
-        '" rows="' + rowsN + '" placeholder="' + (f.type === 'rows' ? 'รายการ | จำนวน (1 บรรทัด = 1 รายการ)' : f.type === 'list' ? '1 บรรทัด = 1 ข้อ' : '') + '">' + esc(text) + '</textarea></div>';
+        '" rows="' + rowsN + '" placeholder="' + (f.type === 'rows' ? 'รายการ | จำนวน | เกณฑ์ (1 บรรทัด = 1 รายการ)' : f.type === 'list' ? '1 บรรทัด = 1 ข้อ' : '') + '">' + esc(text) + '</textarea></div>';
     }
     var body = '';
     if (f.type === 'num') {
@@ -629,7 +629,7 @@
       var cur = ptRows(n, kind);
       value = lines.map(function(x){ return x.trim(); }).filter(Boolean).map(function(ln, i){
         var parts = ln.split('|');
-        return Object.assign({}, cur[i] || {}, { item: parts[0].trim(), qty: parts.slice(1).join('|').trim() });
+        return Object.assign({}, cur[i] || {}, { item: parts[0].trim(), qty: (parts[1] || '').trim(), criteria: parts.slice(2).join('|').trim() });
       });
       // identical to what the chart/plan derives → not an override, keep following them
       if (rowsKey(value) === rowsKey(wiDerivedIO(n, richDetailFor(n) || {})[kind])) value = null;

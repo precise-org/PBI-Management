@@ -2523,3 +2523,4 @@ a.adm-link{text-decoration:none;}
 .pt-rowtools [data-act="row-up"] svg{transform:rotate(180deg);}
 .flow-grid .box-actions:empty{display:none;}
 #add-conn-dialog label[hidden]{display:none;}
+.flow-grid.is-table .shape-meta{display:none;}
