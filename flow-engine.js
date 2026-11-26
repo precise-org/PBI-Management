@@ -608,7 +608,7 @@
     var out = procNodes.map(function(n){
       var inner = col.fields.map(function(f){ return ptFieldHTML(n, f, canEdit); }).join('');
       if (!inner) return '';
-      return '<div class="pt-node">' + (multi ? '<span class="pt-node-k">' + esc(wiTitle(n.title) || n.title) + '</span>' : '') + inner + '</div>';
+      return '<div class="pt-node">' + (multi ? '<span class="pt-node-k">' + esc(n.title) + '</span>' : '') + inner + '</div>';
     }).join('');
     return out || '<span class="pt-empty">—</span>';
   }
