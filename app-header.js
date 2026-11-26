@@ -159,7 +159,8 @@
     dlg.hidden = true;
     dlg.innerHTML =
       '<h3>เข้าสู่ระบบ</h3>' +
-      '<p class="side-dialog-note">ใช้บัญชีที่ admin สร้างให้ — สิทธิ์แก้ไขของแต่ละ BU ตั้งได้ในหน้าจัดการผู้ใช้ · ลืมรหัสผ่าน? ติดต่อ Admin เพื่อตั้งรหัสใหม่ให้</p>' +
+      '<p class="side-dialog-note">ใช้บัญชีที่ admin เพิ่มให้ — <a href="' + rootUrl('admin/activate.html') + '">ผู้ใช้ใหม่: ตั้งรหัสผ่านครั้งแรก</a>' +
+        ' · ลืมรหัสผ่าน? ให้ Admin กด "รีเซ็ตรหัสผ่าน" แล้วตั้งรหัสใหม่เองที่ลิงก์เดียวกัน</p>' +
       '<label>อีเมล<input type="email" data-f="email" autocomplete="username" placeholder="email@precise.co.th"></label>' +
       '<label>รหัสผ่าน<input type="password" data-f="password" autocomplete="current-password"></label>' +
       '<span class="publish-status" data-auth-status></span>' +

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>เปิดใช้ครั้งแรก · ตั้งรหัสผ่าน</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body class="adm-page">
+<!-- หน้า "เปิดใช้ครั้งแรก" (migration 0037): ผู้ใช้ที่ Admin เพิ่มอีเมลไว้ / ถูกรีเซ็ตรหัสผ่าน ตั้งรหัสผ่านของตัวเอง -->
+
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a>
+      <span class="app-header-sep">/</span>
+      <span class="app-header-bu">เปิดใช้ครั้งแรก</span>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ขั้น 1: ตรวจอีเมล -->
+    <form class="adm-card adm-gate" id="act-email-form">
+      <h1>เปิดใช้ครั้งแรก / ตั้งรหัสผ่าน</h1>
+      <p>กรอกอีเมลที่ผู้ดูแลระบบเพิ่มไว้ให้คุณ แล้วตั้งรหัสผ่านของคุณเอง (ผู้ดูแลระบบไม่เห็นรหัสผ่านนี้) — ใช้ได้ทั้งบัญชีใหม่ และหลังผู้ดูแลระบบกด "รีเซ็ตรหัสผ่าน"</p>
+      <label class="adm-field">อีเมล<input type="email" id="act-email" autocomplete="username" placeholder="email@precise.co.th" required></label>
+      <div class="adm-error" id="act-email-error"></div>
+      <button type="submit" class="btn btn-primary" id="act-email-btn">ตรวจสอบอีเมล</button>
+    </form>
+
+    <!-- ขั้น 2: ตั้งรหัสผ่าน -->
+    <form class="adm-card adm-gate" id="act-pw-form" hidden>
+      <h1>ตั้งรหัสผ่าน</h1>
+      <p>พบอีเมลของคุณในระบบแล้ว — ตั้งรหัสผ่านของคุณเอง</p>
+      <label class="adm-field">อีเมล<input type="email" id="act-pw-email" autocomplete="username" readonly></label>
+      <label class="adm-field">รหัสผ่านใหม่<input type="password" id="act-pw" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+      <label class="adm-field">ยืนยันรหัสผ่านใหม่<input type="password" id="act-pw2" autocomplete="new-password" required></label>
+      <span class="adm-muted">อย่างน้อย 8 ตัวอักษร มีทั้งตัวอักษรและตัวเลข และไม่ซ้ำกับอีเมล</span>
+      <div class="adm-error" id="act-pw-error"></div>
+      <button type="submit" class="btn btn-primary" id="act-pw-btn">ตั้งรหัสผ่านและเข้าสู่ระบบ</button>
+      <button type="button" class="adm-link" id="act-back">← ใช้อีเมลอื่น</button>
+    </form>
+
+    <!-- เสร็จ / มีรหัสผ่านแล้ว -->
+    <div class="adm-card adm-gate" id="act-done" hidden>
+      <h1 id="act-done-title">เปิดใช้บัญชีเรียบร้อย</h1>
+      <p id="act-done-text"></p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn btn-primary" href="../index.html" style="text-decoration:none;">ไปหน้าหลัก</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  (function(){
+    var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="activate.js' + bust + '"><\/script>');
+  })();
+</script>
+</body>
+</html>

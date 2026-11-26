@@ -2471,3 +2471,12 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 .lab-draft-state{font-size:12.5px; color:var(--ink-soft);}
 .lab-prep-page .lab-check-item{min-height:52px; font-size:15px;}
 .lab-prep-page .lab-check-item input{width:24px; height:24px;}
+
+/* ---------- Admin: เพิ่มผู้ใช้ / รอตั้งรหัสผ่าน / หน้าเปิดใช้ครั้งแรก (migration 0037, Session Admin) ---------- */
+.kpi-dash-badge.adm-badge-wait{background:#FDF3DC; color:#8A5A00;}
+.adm-notice{margin:0 0 12px; padding:12px 14px; border:1px solid #F1D9A6; border-radius:10px; background:#FFF8E8; color:var(--ink); font-size:13px; line-height:1.6; overflow-wrap:anywhere;}
+.adm-notice a{color:var(--brand);}
+.adm-notice .adm-link{margin-left:4px;}
+.adm-gate .adm-link{align-self:flex-start;}
+a.adm-link{text-decoration:none;}
+.adm-field input[readonly]{background:var(--surface-2); color:var(--ink-soft);}

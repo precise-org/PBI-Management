@@ -40,6 +40,24 @@
     return sb.rpc(name, params).then(function(res){ if (res.error) throw res.error; return res.data; });
   }
   function select(q){ return q.then(function(res){ if (res.error) throw res.error; return res.data || []; }); }
+  // Edge Function admin-users (migration 0037): เพิ่มผู้ใช้ / รีเซ็ตรหัสผ่าน / ban — supabase-js แนบ token ของ Admin ให้เอง
+  var FN_NAME = 'admin-users';
+  function fn(body){
+    return sb.functions.invoke(FN_NAME, { body: body }).then(function(r){
+      if (!r.error) return r.data;
+      var res = r.error.context, status = res && res.status;
+      var parse = res && typeof res.json === 'function' ? res.json().catch(function(){ return null; }) : Promise.resolve(null);
+      return parse.then(function(j){
+        var msg = (j && j.message) || r.error.message || 'เกิดข้อผิดพลาด';
+        if (/requested function was not found/i.test(msg)) msg = 'ยังไม่ได้ติดตั้ง Edge Function "' + FN_NAME + '" ใน Supabase — แจ้งผู้ดูแลระบบ';
+        else if (!status) msg = 'ติดต่อ Edge Function "' + FN_NAME + '" ไม่ได้ — ตรวจว่า deploy แล้ว และอินเทอร์เน็ตใช้งานได้';
+        throw Object.assign(new Error(msg), { status: status });
+      });
+    });
+  }
+  // ที่อยู่เต็มของหน้า "เปิดใช้ครั้งแรก" (admin/activate.html) — หน้า Admin แสดงให้คัดลอกส่งผู้ใช้
+  var ACTIVATE_URL = new URL('activate.html', location.href).href.split('?')[0];
+  function activateLink(email){ return ACTIVATE_URL + '?email=' + encodeURIComponent(email); }
 
   var toastTimer;
   function toast(text, isError){
@@ -138,7 +156,18 @@
     var out = PERM_DEFS.filter(function(d){ return by[d[0]]; }).map(function(d){ return d[1] + ' (' + by[d[0]].sort().join(',') + ')'; });
     return out.length ? out.join(', ') : 'ยังไม่มีสิทธิ์';
   }
-  function badge(on){ return '<span class="kpi-dash-badge ' + (on ? 'is-ok' : 'is-check') + '">' + (on ? 'ใช้งาน' : 'ปิดใช้งาน') + '</span>'; }
+  function pending(u){ return u.is_active !== false && !u.password_set_at; }   // Admin เพิ่ม/รีเซ็ตแล้ว เจ้าของยังไม่ตั้งรหัสผ่าน
+  function badge(u){
+    if (u.is_active === false) return '<span class="kpi-dash-badge is-check">ปิดใช้งาน</span>';
+    if (pending(u)) return '<span class="kpi-dash-badge adm-badge-wait" title="รอเจ้าของอีเมลไปตั้งรหัสผ่านที่หน้าเปิดใช้ครั้งแรก">รอตั้งรหัสผ่าน</span>';
+    return '<span class="kpi-dash-badge is-ok">ใช้งาน</span>';
+  }
+  function showNotice(html){ var n = $('users-notice'); n.innerHTML = html; n.hidden = !html; }
+  function activateHint(email){
+    var url = activateLink(email);
+    return 'ส่งลิงก์นี้ให้เจ้าของอีเมลตั้งรหัสผ่านเองทันที: <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) +
+      '</a> <button type="button" class="adm-link" data-copy-activate="' + esc(url) + '">คัดลอกลิงก์</button>';
+  }
 
   // ---------- 1. ผู้ใช้ ----------
   function renderUsers(){
@@ -159,7 +188,7 @@
       var chips = names.length ? '<div class="adm-chips">' + names.map(function(n){ return '<span class="adm-chip">' + esc(n) + '</span>'; }).join('') + '</div>'
                                : '<span class="adm-muted">ยังไม่มี Role — เข้าระบบได้แต่แก้อะไรไม่ได้</span>';
       return '<tr><td><b>' + esc(u.email) + '</b></td><td>' + (u.display_name ? esc(u.display_name) : '<span class="adm-muted">—</span>') +
-        '</td><td>' + chips + '</td><td>' + badge(u.is_active !== false) + '</td><td class="adm-muted" style="white-space:nowrap">' +
+        '</td><td>' + chips + '</td><td>' + badge(u) + '</td><td class="adm-muted" style="white-space:nowrap">' +
         (u.last_sign_in_at ? fmtTime(u.last_sign_in_at) : 'ยังไม่เคยเข้า') + '</td><td><button type="button" class="adm-link" data-user="' +
         esc(u.user_id) + '">กำหนด Role</button></td></tr>';
     }).join('') : '<tr><td colspan="6" class="adm-empty">ไม่พบผู้ใช้</td></tr>';
@@ -174,7 +203,10 @@
     $('user-modal-name').value = editingUser.display_name || '';
     $('user-modal-active').checked = editingUser.is_active !== false;
     $('user-modal-error').textContent = '';
-    $('user-modal-pw').value = ''; $('user-modal-pw-msg').textContent = ''; $('user-modal-pw-msg').style.color = '';
+    $('user-modal-pw-msg').textContent = ''; $('user-modal-pw-msg').style.color = '';
+    $('user-modal-pw-state').textContent = editingUser.is_active === false ? '· บัญชีปิดใช้งาน'
+      : pending(editingUser) ? '· รอเจ้าของตั้งรหัสผ่าน' : '· เจ้าของตั้งรหัสผ่านแล้ว';
+    $('user-modal-reset').disabled = editingUser.is_active === false;
     $('user-modal-roles').innerHTML = ROLES.length ? ROLES.map(function(r){
       return '<label class="adm-check"><input type="checkbox" value="' + esc(r.id) + '"' +
         ((editingUser.role_ids || []).indexOf(r.id) > -1 ? ' checked' : '') + '><span>' + esc(r.name) +
@@ -182,32 +214,61 @@
     }).join('') : '<span class="adm-muted">ยังไม่มี Role — สร้างที่เมนู "Role และสิทธิ์" ก่อน</span>';
     openModal('user-modal');
   });
-  // ตั้งรหัสผ่านใหม่ให้ผู้ใช้ (ลืมรหัสผ่าน) — migration 0036 admin_set_user_password: ตรวจสิทธิ์ manage_users ฝั่งฐานข้อมูล, ตัด session เดิมทุกเครื่อง, บันทึก audit (ไม่เก็บตัวรหัส)
-  $('user-modal-pw-gen').addEventListener('click', function(){
-    var chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '', buf = new Uint32Array(10);
-    (window.crypto || window.msCrypto).getRandomValues(buf);
-    for (var i = 0; i < buf.length; i++) out += chars.charAt(buf[i] % chars.length);
-    $('user-modal-pw').value = out;
-  });
-  $('user-modal-pw-save').addEventListener('click', function(){
-    var btn = this, pw = $('user-modal-pw').value, msg = $('user-modal-pw-msg');
+  // รีเซ็ตรหัสผ่าน (ลืมรหัสผ่าน) — Edge Function ล้างรหัสเดิมเป็นค่าสุ่ม + ออกจากระบบทุกเครื่อง + บันทึกประวัติ (migration 0037)
+  // แล้วเจ้าของตั้งรหัสใหม่เองที่หน้าเปิดใช้ครั้งแรก — Admin ไม่ตั้ง/ไม่เห็นรหัสผ่าน (admin_set_user_password ของ 0036 ถอนสิทธิ์แล้ว)
+  $('user-modal-reset').addEventListener('click', function(){
+    var btn = this, msg = $('user-modal-pw-msg'), u = editingUser;
     msg.style.color = ''; msg.textContent = '';
-    if (pw.length < 8) { msg.textContent = 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'; return; }
-    if (!window.confirm('ตั้งรหัสผ่านใหม่ให้ ' + editingUser.email + ' ?\nผู้ใช้จะถูกออกจากระบบทุกเครื่องและต้องเข้าด้วยรหัสใหม่')) return;
-    busy(btn, true);
-    rpc('admin_set_user_password', { p_user: editingUser.user_id, p_password: pw }).then(function(){
-      busy(btn, false); msg.style.color = '#15803D';
-      msg.textContent = 'ตั้งรหัสผ่านใหม่แล้ว — แจ้งรหัส "' + pw + '" ให้ผู้ใช้ (หน้านี้จะไม่แสดงรหัสอีก)';
+    if (!window.confirm('รีเซ็ตรหัสผ่านของ ' + u.email + ' ?\nรหัสเดิมใช้ไม่ได้ทันทีและผู้ใช้ถูกออกจากระบบทุกเครื่อง — ต้องไปตั้งรหัสใหม่ที่หน้า "เปิดใช้ครั้งแรก"')) return;
+    busy(btn, true, 'กำลังรีเซ็ต…');
+    fn({ action: 'reset', user_id: u.user_id }).then(function(){
+      busy(btn, false); closeModal('user-modal');
+      toast('รีเซ็ตรหัสผ่านแล้ว'); showNotice('รีเซ็ตรหัสผ่านของ ' + esc(u.email) + ' แล้ว — ' + activateHint(u.email));
+      reloadAfterSave();
     }).catch(function(e){ busy(btn, false); msg.textContent = errMsg(e); });
   });
   $('user-modal-save').addEventListener('click', function(){
     var btn = this, ids = [];
     $('user-modal-roles').querySelectorAll('input:checked').forEach(function(c){ ids.push(c.value); });
+    var u = editingUser, active = $('user-modal-active').checked, activeChanged = active !== (u.is_active !== false);
     busy(btn, true);
-    rpc('admin_set_user', { p_user: editingUser.user_id, p_display_name: $('user-modal-name').value.trim(),
-                            p_active: $('user-modal-active').checked, p_role_ids: ids }).then(function(){
+    rpc('admin_set_user', { p_user: u.user_id, p_display_name: $('user-modal-name').value.trim(),
+                            p_active: active, p_role_ids: ids }).then(function(){
       busy(btn, false); closeModal('user-modal'); toast('บันทึกแล้ว'); reloadAfterSave();
+      // เปิด/ปิดใช้งาน: ให้ Auth ban/ปลด ban ตาม (ปิดแล้วเข้าระบบไม่ได้จริง ไม่ใช่แค่ไม่มีสิทธิ์)
+      if (activeChanged) fn({ action: 'sync_ban', user_id: u.user_id }).catch(function(e){
+        toast('บันทึกสถานะแล้ว แต่ปรับบัญชีใน Auth ไม่สำเร็จ: ' + errMsg(e), true);
+      });
     }).catch(function(e){ busy(btn, false); $('user-modal-error').textContent = errMsg(e); });
+  });
+
+  // ---------- เพิ่มผู้ใช้ (Edge Function: สร้างบัญชีที่ยังไม่มีรหัสผ่าน → เจ้าของเปิดใช้ครั้งแรกเอง) ----------
+  $('user-new-btn').addEventListener('click', function(){
+    $('add-user-email').value = ''; $('add-user-name').value = ''; $('add-user-error').textContent = '';
+    $('add-user-roles').innerHTML = ROLES.length ? ROLES.map(function(r){
+      return '<label class="adm-check"><input type="checkbox" value="' + esc(r.id) + '"><span>' + esc(r.name) +
+        '<small>' + esc(roleSummary(r.id)) + '</small></span></label>';
+    }).join('') : '<span class="adm-muted">ยังไม่มี Role — เพิ่มผู้ใช้ก่อนแล้วกำหนด Role ทีหลังได้</span>';
+    openModal('add-user-modal'); $('add-user-email').focus();
+  });
+  $('add-user-save').addEventListener('click', function(){
+    var btn = this, err = $('add-user-error'), email = $('add-user-email').value.trim().toLowerCase(), ids = [];
+    $('add-user-roles').querySelectorAll('input:checked').forEach(function(c){ ids.push(c.value); });
+    err.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'รูปแบบอีเมลไม่ถูกต้อง'; return; }
+    if (USERS.some(function(u){ return (u.email || '').toLowerCase() === email; })) { err.textContent = 'อีเมลนี้มีอยู่ในระบบแล้ว'; return; }
+    busy(btn, true, 'กำลังเพิ่ม…');
+    fn({ action: 'create', email: email, name: $('add-user-name').value.trim(), role_ids: ids }).then(function(){
+      busy(btn, false); closeModal('add-user-modal');
+      toast('เพิ่มผู้ใช้แล้ว'); showNotice('เพิ่ม ' + esc(email) + ' แล้ว — ' + activateHint(email));
+      reloadAfterSave();
+    }).catch(function(e){ busy(btn, false); err.textContent = errMsg(e); });
+  });
+  $('users-notice').addEventListener('click', function(e){
+    var b = e.target.closest('[data-copy-activate]'); if (!b) return;
+    var url = b.dataset.copyActivate, done = function(){ toast('คัดลอกลิงก์แล้ว'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function(){ window.prompt('คัดลอกลิงก์นี้', url); });
+    else window.prompt('คัดลอกลิงก์นี้', url);
   });
 
   // ---------- 2. Role และสิทธิ์ ----------

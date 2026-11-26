@@ -39,6 +39,7 @@
       <label class="adm-field">รหัสผ่าน<input type="password" id="adm-login-pass" autocomplete="current-password" required></label>
       <div class="adm-error" id="adm-login-error"></div>
       <button type="submit" class="btn btn-primary" id="adm-login-btn">เข้าสู่ระบบ</button>
+      <a class="adm-link adm-activate-link" href="activate.html">ผู้ใช้ใหม่ / ถูกรีเซ็ตรหัสผ่าน: ตั้งรหัสผ่านเอง →</a>
     </form>
 
     <div class="adm-card adm-gate" id="adm-denied" hidden>
@@ -61,8 +62,12 @@
 
       <!-- 1. ผู้ใช้ -->
       <section id="users-view">
-        <div class="org-page-head"><h1 class="org-page-title">ผู้ใช้</h1></div>
-        <p class="adm-info">บัญชีที่เข้าระบบด้วยอีเมล + รหัสผ่าน — สร้าง/ลบบัญชีใน Supabase Dashboard แล้วกำหนด Role ที่หน้านี้</p>
+        <div class="org-page-head">
+          <h1 class="org-page-title">ผู้ใช้</h1>
+          <button type="button" class="btn btn-primary" id="user-new-btn">+ เพิ่มผู้ใช้</button>
+        </div>
+        <p class="adm-info">เพิ่มอีเมลผู้ใช้ที่นี่ แล้วให้เจ้าของอีเมลไปที่หน้า "เปิดใช้ครั้งแรก" เพื่อตั้งรหัสผ่านเอง — Admin ไม่เห็นและไม่ตั้งรหัสผ่านให้ใคร</p>
+        <div class="adm-notice" id="users-notice" hidden></div>
         <div class="adm-toolbar">
           <input class="adm-search" type="search" id="users-search" placeholder="ค้นหาอีเมล / ชื่อ" aria-label="ค้นหาผู้ใช้">
           <select class="dept-focus-select psl-select" id="users-role-filter" aria-label="กรองตาม Role"></select>
@@ -148,17 +153,29 @@
       <label class="adm-switch"><input type="checkbox" id="user-modal-active"> เปิดใช้งานบัญชีนี้</label>
       <div class="adm-error" id="user-modal-error"></div>
       <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
-      <div class="adm-field">ตั้งรหัสผ่านใหม่ (เมื่อผู้ใช้ลืมรหัสผ่าน)
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input type="text" id="user-modal-pw" autocomplete="off" spellcheck="false" placeholder="อย่างน้อย 8 ตัวอักษร" style="flex:1;min-width:180px">
-          <button type="button" class="btn" id="user-modal-pw-gen">สุ่มรหัส</button>
-          <button type="button" class="btn" id="user-modal-pw-save">ตั้งรหัสผ่านใหม่</button>
-        </div>
-        <span class="hint">ผู้ใช้จะถูกออกจากระบบทุกเครื่อง — แจ้งรหัสนี้ให้ผู้ใช้ แล้วให้เข้าระบบและเปลี่ยนเป็นรหัสของตัวเองที่เมนู "โปรไฟล์ของฉัน"</span>
+      <div class="adm-field">รหัสผ่าน <span class="adm-muted" id="user-modal-pw-state"></span>
+        <div><button type="button" class="btn" id="user-modal-reset">รีเซ็ตรหัสผ่าน</button></div>
+        <span class="hint">ใช้เมื่อผู้ใช้ลืมรหัสผ่าน — ล้างรหัสเดิมและออกจากระบบทุกเครื่อง แล้วให้ผู้ใช้ไปตั้งรหัสใหม่เองที่หน้า "เปิดใช้ครั้งแรก"</span>
       </div>
       <div class="adm-error" id="user-modal-pw-msg"></div>
     </div>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="user-modal-save">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- modal: เพิ่มผู้ใช้ (Edge Function admin-users — migration 0037) -->
+<div class="modal-overlay" id="add-user-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="add-user-modal-title">
+    <div class="modal-head"><h3 id="add-user-modal-title">เพิ่มผู้ใช้</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
+    <div class="adm-form">
+      <label class="adm-field">อีเมล<input type="email" id="add-user-email" autocomplete="off" spellcheck="false" placeholder="email@precise.co.th"></label>
+      <label class="adm-field">ชื่อที่แสดง<input type="text" id="add-user-name" placeholder="ไม่บังคับ"></label>
+      <div class="adm-field">Role (เลือกได้หลาย Role · ไม่เลือกก็ได้ กำหนดทีหลังได้)<div class="adm-checks" id="add-user-roles"></div></div>
+      <span class="adm-muted">ระบบสร้างบัญชีโดยยังไม่มีรหัสผ่าน — เจ้าของอีเมลต้องไปที่หน้า "เปิดใช้ครั้งแรก" เพื่อตั้งรหัสผ่านเอง ควรแจ้งให้ทำทันที
+        (ใครรู้อีเมลนี้และเปิดใช้ก่อนจะได้บัญชีไป — ถ้าเกิดขึ้น ให้ปิดใช้งานหรือกดรีเซ็ตรหัสผ่าน)</span>
+      <div class="adm-error" id="add-user-error"></div>
+    </div>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="add-user-save">เพิ่มผู้ใช้</button></div>
   </div>
 </div>
 
