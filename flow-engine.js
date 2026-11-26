@@ -490,10 +490,9 @@
       actions.className = 'box-actions';
       actions.setAttribute('data-node-id-actions', nodeId);
       actions.innerHTML = canEdit
-        ? iconBtn('box-icon qwp-icon is-blue', 'box-move', 'lane', 'เปลี่ยนขั้นตอน / ตำแหน่ง') +
-          (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'link', 'เพิ่มเส้นเชื่อมจากกล่องนี้') : '') +
+        ? (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'edit', 'แก้ไข (รูปแบบสัญลักษณ์ / เส้นเชื่อม)') : '') +
           iconBtn('box-icon qwp-icon is-red', 'box-delete', 'trash', 'ลบกล่องนี้')
-        : iconBtn('box-icon qwp-icon is-blue info-btn', 'box-detail', 'doc', 'ดูรายละเอียด');
+        : ''; // ทั่วไป: ไม่มีปุ่มบนกล่องแล้ว — รายละเอียดอยู่ในคอลัมน์ข้างๆ
       box.appendChild(actions);
       if (canEdit && n && n.detail_overrides && !n.detail_overrides.wiImport) {
         box.classList.add('is-edited');
@@ -4796,12 +4795,40 @@
           if (i > -1 && ids[i + 1]) toSel.value = ids[i + 1];
         }
         connDlg.querySelector('[data-f="label"]').value = '';
+        // opened from a box's pencil: shape + (optional) new connection from this box in one dialog
+        var h3 = connDlg.querySelector('h3'), addBtn = connDlg.querySelector('[data-act="add"]');
+        var shapeLbl = connDlg.querySelector('[data-f-group="shape"]');
+        if (!shapeLbl) {
+          shapeLbl = document.createElement('label');
+          shapeLbl.setAttribute('data-f-group', 'shape');
+          shapeLbl.innerHTML = 'รูปแบบสัญลักษณ์<select data-f="shape">' + (window.pslShapeOptions || []).map(function(o){
+            return '<option value="' + o.value + '">' + esc(o.label) + '</option>';
+          }).join('') + '</select>';
+          h3.insertAdjacentElement('afterend', shapeLbl);
+        }
+        shapeLbl.hidden = !fromNodeId;
+        connDlg.dataset.fromNode = fromNodeId || '';
+        h3.textContent = fromNodeId ? 'แก้ไขกล่อง' : 'เพิ่มเส้นเชื่อม Process';
+        addBtn.textContent = fromNodeId ? 'บันทึก' : 'เพิ่มเส้นเชื่อม';
+        if (fromNodeId) {
+          var fn = nodeById(fromNodeId);
+          shapeLbl.querySelector('select').value = fn ? fn.shape : 'process';
+          var toSel2 = connDlg.querySelector('[data-f="to"]');
+          toSel2.insertAdjacentHTML('afterbegin', '<option value="">— ไม่เพิ่มเส้นเชื่อม —</option>');
+          toSel2.value = '';
+        }
         connDlg.hidden = false;
       };
       connDlg.querySelector('[data-act="cancel"]').addEventListener('click', function(){ connDlg.hidden = true; });
       connDlg.querySelector('[data-act="add"]').addEventListener('click', function(){
         var from = connDlg.querySelector('[data-f="from"]').value;
         var to = connDlg.querySelector('[data-f="to"]').value;
+        if (connDlg.dataset.fromNode) {
+          var bn = nodeById(connDlg.dataset.fromNode);
+          var nsh = connDlg.querySelector('[data-f="shape"]').value;
+          if (bn && nsh && nsh !== bn.shape) { bn.shape = nsh; markDirty(); render(); }
+          if (!to || to === from) { connDlg.hidden = true; return; }
+        }
         if (!from || !to || from === to) return;
         var label = connDlg.querySelector('[data-f="label"]').value.trim();
         if (window.pslAddConnection) window.pslAddConnection(from, to, label);

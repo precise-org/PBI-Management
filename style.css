@@ -2521,3 +2521,5 @@ a.adm-link{text-decoration:none;}
 .pt-edit-line{min-height:0; height:34px; resize:none;} .pt-edit-num{text-align:center;}
 .pt-rowtools{display:flex; flex-direction:column; gap:4px; align-items:center; margin-top:8px;}
 .pt-rowtools [data-act="row-up"] svg{transform:rotate(180deg);}
+.flow-grid .box-actions:empty{display:none;}
+#add-conn-dialog label[hidden]{display:none;}
