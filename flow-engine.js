@@ -726,11 +726,6 @@
         b.classList.toggle('is-active', b.getAttribute('data-mode') === processMode);
       });
     }
-    // Export / Import WI (.xlsx) — editors in แก้ไข mode only (user, 2026-11-11)
-    ['process-wi-import-btn'].forEach(function(id){
-      var b = document.getElementById(id);
-      if (b) b.hidden = !canEdit;
-    });
     var save = document.getElementById('process-save-split');
     if (save) {
       save.hidden = !canEdit;
@@ -4065,16 +4060,6 @@
       summaryLink.innerHTML = (ICONS.summary || '') + '<span>สรุปกระบวนการ</span>';
       right.insertBefore(summaryLink, split);
     }
-    // Import WI (.xlsx) — a WI workbook into a NEW chart tab (never over an existing one). แก้ไข mode only
-    var wiImportBtn = document.createElement('button');
-    wiImportBtn.type = 'button'; wiImportBtn.id = 'process-wi-import-btn'; wiImportBtn.className = 'btn org-tool-btn'; wiImportBtn.hidden = true;
-    wiImportBtn.innerHTML = (ICONS.upload || '') + '<span>Import WI</span>';
-    wiImportBtn.title = 'นำเข้าไฟล์ Excel (WI) เป็นผังกระบวนการใหม่ — มีผลเมื่อกดบันทึก';
-    right.insertBefore(wiImportBtn, split);
-    var wiFile = document.createElement('input');
-    wiFile.type = 'file'; wiFile.accept = '.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    wiFile.hidden = true; wiFile.id = 'process-wi-file';
-    right.appendChild(wiFile);
     // busy state shows on the toolbar button itself (Export ▾ / Import WI) while the file is made/read
     function busy(btn, text, errName, run){
       if (btn.disabled) return;
@@ -4087,11 +4072,6 @@
     }
     exportBtn.addEventListener('click', function(){
       busy(exportBtn, 'กำลังสร้าง PDF…', 'สร้าง PDF', exportProcessPdf);
-    });
-    wiImportBtn.addEventListener('click', function(){ wiFile.value = ''; wiFile.click(); });
-    wiFile.addEventListener('change', function(){
-      var f = wiFile.files && wiFile.files[0];
-      if (f) busy(wiImportBtn, 'กำลังอ่านไฟล์…', 'Import WI', function(){ return window.pslImportWiXlsx(f); });
     });
 
     // Libraries load only on the first click, so ordinary page views don't pay for them.
@@ -4172,39 +4152,11 @@
         });
       }).then(function(cap){
         restore();
-        return captureIo().then(function(io){ buildPdf(cap, io); });
+        buildPdf(cap, null); // ตารางผังอย่างเดียว — ภาคผนวก Input/Output ตัดออก (ผู้ใช้สั่ง 2026-11-26)
       }, function(err){
         restore();
         throw err;
       });
-
-      // pages after the chart: each process box's Input/Output (user, 2026-11-11) — laid out
-      // off-screen as a WI-style document at A4-portrait width, sliced only between rows
-      function captureIo(){
-        var html = window.pslWiIoReportHtml ? window.pslWiIoReportHtml(grid.getAttribute('data-focus')) : '';
-        if (!html) return Promise.resolve(null);
-        var host = document.createElement('div');
-        host.className = 'wi-body wi-print';
-        host.style.width = '760px';
-        host.innerHTML = html;
-        document.body.appendChild(host);
-        return nextFrames().then(function(){
-          var hr = host.getBoundingClientRect(), blocks = [];
-          host.querySelectorAll('.wi-head, .wi-sec-head, .wi-sub-k, tr, .wi-empty').forEach(function(el){
-            var r = el.getBoundingClientRect();
-            if (!r.height) return;
-            // a process heading / "Input"/"Output" label never ends a page on its own
-            var extra = el.classList.contains('wi-sec-head') ? 110 : el.classList.contains('wi-sub-k') ? 60 : 0;
-            blocks.push({ top: r.top - hr.top, bottom: r.bottom - hr.top + extra });
-          });
-          var w = host.scrollWidth, h = host.scrollHeight;
-          var opts = { pixelRatio: Math.min(2, 30000 / Math.max(1, h)), backgroundColor: '#ffffff', width: w, height: h,
-            style: { position: 'static', left: 'auto', top: 'auto' } };
-          return window.htmlToImage.toCanvas(host, opts).catch(function(){
-            return window.htmlToImage.toCanvas(host, Object.assign({ skipFonts: true }, opts));
-          }).then(function(cv){ host.remove(); return { cv: cv, w: w, h: h, blocks: blocks }; });
-        }).catch(function(err){ host.remove(); throw err; });
-      }
 
       function buildPdf(cap, io){
         var k = cap.src.width / cap.gridW;              // canvas px per CSS px
