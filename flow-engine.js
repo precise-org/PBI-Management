@@ -396,41 +396,37 @@
 
     var rolesVisible = ROLES.filter(function(r){ return !focus || r.dept === focus; })
       .slice().sort(function(a, b){ return a.dept === b.dept ? a.seq - b.seq : deptOrder(a.dept) - deptOrder(b.dept); });
-    var colOfRole = {};
-    rolesVisible.forEach(function(r, i){ colOfRole[r.id] = i + 2; });
-
+    var roleOrder = {};
+    rolesVisible.forEach(function(r, i){ roleOrder[r.id] = i; });
 
     var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
-    // ---- Role header row (row 1) — QWP mockup: outlined white boxes; in แก้ไข mode the step
-    // column's header cell becomes the dashed "+ เพิ่มบทบาท" button and every Role gets
-    // edit/delete icons. (+เพิ่มกล่อง/+เพิ่ม Section/+เพิ่มเส้นเชื่อม moved to their mockup spots:
-    // per-Section "+ เพิ่มกระบวนการ", the bottom "+ เพิ่มพื้นที่", and each box's connect icon.)
-    html += canEdit
-      ? '<button type="button" class="lane-tool lane-add lane-head lane-head-add" data-dept="' + (focus || 'main') + '" style="grid-row:1;grid-column:1;">' +
-          '<span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มบทบาท</span></button>'
-      : '<div class="lane-head lane-head-step" style="grid-row:1;grid-column:1;">ขั้นที่</div>';
-    rolesVisible.forEach(function(r){
-      html += '<div class="lane-head lane-head-' + r.dept + '" style="grid-row:1;grid-column:' + colOfRole[r.id] + ';" data-role-id="' + r.id + '">' +
-        '<span class="lane-head-name">' + esc(r.name) + '</span>' +
-        (r.tag ? '<span class="lane-head-tag">' + esc(r.tag) + '</span>' : '') +
-        (canEdit ? '<span class="lane-head-tools">' +
+    // ---- Role (ผู้รับผิดชอบ) management strip — แก้ไข mode only. In the table a Role is a column value
+    // (ผู้รับผิดชอบ), so adding / renaming / deleting Roles lives here instead of a lane header row ----
+    if (canEdit) {
+      html += '<div class="proc-roles"><span class="proc-roles-k">บทบาท (ผู้รับผิดชอบ)</span>';
+      rolesVisible.forEach(function(r){
+        html += '<div class="lane-head lane-head-' + r.dept + '" data-role-id="' + r.id + '">' +
+          '<span class="lane-head-name">' + esc(r.name) + '</span>' +
+          (r.tag ? '<span class="lane-head-tag">' + esc(r.tag) + '</span>' : '') +
+          '<span class="lane-head-tools">' +
           iconBtn('lane-tool qwp-icon is-blue', 'rename', 'edit', 'แก้ไข Role') +
           iconBtn('lane-tool qwp-icon is-red', 'remove', 'trash', 'ลบ Role นี้') +
-          '</span>' : '') +
-        '</div>';
-    });
-    var lastCol = rolesVisible.length + 1;
+          '</span></div>';
+      });
+      html += '<button type="button" class="lane-tool lane-add lane-head lane-head-add" data-dept="' + (focus || 'main') + '">' +
+        '<span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มบทบาท</span></button></div>';
+    }
 
-    // ---- zones, in seq order: tinted band + solid Section bar + content rows ----
+    // ---- the table: No. | ผังกระบวนการ | ผู้รับผิดชอบ | รายละเอียดขั้นตอน | Input | Output | จุดควบคุม | เอกสาร ----
+    html += '<table class="proc-table"><colgroup><col class="pt-c-no"><col class="pt-c-chart"><col class="pt-c-role">' +
+      '<col class="pt-c-detail"><col class="pt-c-in"><col class="pt-c-out"><col class="pt-c-ctl"><col class="pt-c-doc"></colgroup>' +
+      '<thead class="proc-thead"><tr><th>No.</th><th>ผังกระบวนการ</th><th>ผู้รับผิดชอบ</th><th>รายละเอียดขั้นตอนการปฏิบัติงาน</th>' +
+      '<th>Input</th><th>Output</th><th>จุดควบคุม / ข้อกำหนด</th><th>เอกสาร / แบบฟอร์มที่เกี่ยวข้อง</th></tr></thead><tbody>';
+
     var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
-    var globalRow = 2;
-    var rowOfZoneStep = {}; // "zoneId|row_order" -> global row number
-    var zoneBandsHtml = ''; // accumulated separately, prepended once at the end (see below) so
-    // every band paints behind ALL content regardless of which zone rendered first
-    // "ขั้นที่ N" is counted here, never typed — runs across every zone in this dept's flow (not
-    // reset per zone), since the visible sequence continues past a zone boundary (e.g. ขั้นที่ 10
-    // ends "ในห้อง LAB" and ขั้นที่ 11 opens "นอกห้อง LAB" immediately after, same counter)
+    // "ขั้นที่ N" is counted here, never typed — runs across every zone in this flow (not reset per
+    // zone). A row is a step only if it holds a process box; start/end/decision-only rows get no number
     var stepCounter = firstStepOf(focus) - 1; // a Cycle's own flow opens at ขั้นที่ 6
 
     zonesSorted.forEach(function(z, zi){
@@ -440,94 +436,57 @@
       nodesInZone.forEach(function(n){ if (distinctRows.indexOf(n.row_order) === -1) distinctRows.push(n.row_order); });
       distinctRows.sort(function(a, b){ return a - b; });
 
-      var zoneStartRow = globalRow;
-      html += '<div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="' + vars +
-        'grid-row:' + globalRow + ';grid-column:1 / -1;">' +
+      html += '<tr class="proc-zone"><td colspan="8"><div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="' + vars + '">' +
         '<span class="phase-head-title">' + esc(z.label) + '</span>' +
         (canEdit ? '<span class="phase-head-tools">' +
           iconBtn('lane-tool phase-tool qwp-icon is-light is-blue', 'rename-zone', 'edit', 'แก้ไขชื่อพื้นที่') +
           iconBtn('lane-tool phase-tool qwp-icon is-light is-red', 'remove-zone', 'trash', 'ลบพื้นที่นี้') +
           '</span>' : '') +
-        '</div>';
-      globalRow++;
-      var contentStartRow = globalRow;
+        '</div></td></tr>';
 
       if (!distinctRows.length) {
-        html += '<div class="zone-placeholder" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:2 / -1;">ยังไม่มีขั้นตอนในพื้นที่นี้</div>';
-        globalRow++;
-      } else {
-        distinctRows.forEach(function(ro){
-          rowOfZoneStep[z.id + '|' + ro] = globalRow;
-          // a row counts as a step only if it holds an actual process box — a row that's
-          // start/end (terminator) or decision-only never gets a number, and never advances
-          // the counter, so inserting a decision "between" two numbered steps (or moving a
-          // process box to a new row) can never shift or duplicate a number elsewhere
-          var rowNodes = nodesInZone.filter(function(n){ return n.row_order === ro; });
-          var stepLabel = '';
-          if (rowNodes.some(function(n){ return n.shape === 'process'; })) {
-            stepCounter++;
-            stepLabel = String(stepCounter);
-          }
-          html += '<div class="step-badge" data-phase="' + z.id + '" style="grid-row:' + globalRow + ';grid-column:1;">' + esc(stepLabel) + '</div>';
-          globalRow++;
-        });
+        html += '<tr class="proc-empty"><td colspan="8" data-phase="' + z.id + '">ยังไม่มีขั้นตอนในพื้นที่นี้</td></tr>';
       }
-      // thin separator lines down the Section body — one at the left edge of every lane
-      // (the first one also divides the step-number column from the first lane)
-      for (var c = 2; c <= lastCol; c++) {
-        html += '<div class="lane-sep" data-phase="' + z.id + '" style="' + vars + 'grid-row:' + contentStartRow + ' / ' + globalRow + ';grid-column:' + c + ';"></div>';
-      }
-      if (canEdit) {
-        html += '<button type="button" class="lane-tool zone-add-proc" data-act="add-box" data-zone="' + z.id + '" style="grid-row:' + globalRow +
-          ';grid-column:2 / -1;"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มกระบวนการ</span></button>';
-        globalRow++;
-      }
+      distinctRows.forEach(function(ro){
+        var rowNodes = nodesInZone.filter(function(n){ return n.row_order === ro; })
+          .sort(function(a, b){ return (roleOrder[a.role_id] - roleOrder[b.role_id]) || (a.slot - b.slot); });
+        var procNodes = rowNodes.filter(function(n){ return n.shape === 'process'; });
+        var stepLabel = '';
+        if (procNodes.length) { stepCounter++; stepLabel = String(stepCounter); }
+        var roleIds = [];
+        rowNodes.forEach(function(n){ if (roleIds.indexOf(n.role_id) === -1) roleIds.push(n.role_id); });
 
-      zoneBandsHtml += '<div class="phase-zone" data-zone="' + z.id + '" style="' + vars + 'grid-row:' + zoneStartRow + ' / ' + globalRow +
-        ';grid-column:1 / -1;"></div>';
+        var boxes = rowNodes.map(function(n){
+          return '<div class="lane-cell" data-dept="' + deptOfRole(n.role_id) + '" data-phase="' + z.id + '">' + nodeBoxHTML(n) + '</div>';
+        }).join('');
+        var rolesHtml = roleIds.map(function(id){
+          var r = roleById(id);
+          return r ? '<div class="pt-role-item"><b>' + esc(r.name) + '</b>' + (r.tag ? '<span>' + esc(r.tag) + '</span>' : '') + '</div>' : '';
+        }).join('');
+        html += '<tr class="proc-row" data-phase="' + z.id + '" data-row="' + ro + '" style="' + vars + '">' +
+          '<td class="pt-no">' + esc(stepLabel) + '</td>' +
+          '<td class="pt-chart"><div class="pt-flow">' + boxes + '</div></td>' +
+          '<td class="pt-role">' + rolesHtml + '</td>' +
+          ptCols().map(function(col){ return '<td class="pt-cell">' + ptCellHTML(col, procNodes, canEdit) + '</td>'; }).join('') +
+          '</tr>';
+      });
+      if (canEdit) {
+        html += '<tr class="proc-add"><td colspan="8"><button type="button" class="lane-tool zone-add-proc" data-act="add-box" data-zone="' + z.id +
+          '"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มกระบวนการ</span></button></td></tr>';
+      }
     });
-    html = zoneBandsHtml + html; // bands first in DOM order so they paint behind every box/head
+    html += '</tbody></table>';
 
     if (canEdit) {
-      html += '<button type="button" class="lane-tool zone-add" data-act="add-zone" style="grid-row:' + globalRow +
-        ';grid-column:1 / -1;"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มพื้นที่</span></button>';
+      html += '<button type="button" class="lane-tool zone-add" data-act="add-zone"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มพื้นที่</span></button>';
     }
 
-    // ---- node boxes ----
-    var doneNodeIds = {};
-    NODES.forEach(function(n){
-      if (doneNodeIds[n.id]) return;
-      if (focus && deptOfRole(n.role_id) !== focus) return;
-      var row = rowOfZoneStep[n.zone_id + '|' + n.row_order];
-      var col = colOfRole[n.role_id];
-      if (row == null || col == null) return; // orphaned reference (shouldn't happen with FKs) — skip rather than crash
-
-      var siblings = NODES.filter(function(m){
-        return m.role_id === n.role_id && m.zone_id === n.zone_id && m.row_order === n.row_order;
-      }).sort(function(a, b){ return a.slot - b.slot; });
-      siblings.forEach(function(s){ doneNodeIds[s.id] = true; });
-
-      var inner = siblings.length > 1
-        ? '<div class="step-pair">' + siblings.map(nodeBoxHTML).join('') + '</div>'
-        : nodeBoxHTML(siblings[0]);
-
-      html += '<div class="lane-cell" data-dept="' + deptOfRole(n.role_id) + '" data-phase="' + n.zone_id +
-        '" style="grid-row:' + row + ';grid-column:' + col + ';">' + inner + '</div>';
-    });
-
     grid.innerHTML = html;
-    grid.classList.add('is-qwp'); // scopes the QWP-mockup styling to Supabase-backed grids only
-
-    // ---- column widths: every lane the same width, never narrower than LANE_MIN px —
-    // when the lanes don't fit, .flow-scroll (the grid's wrapper) scrolls sideways instead of
-    // squeezing them. min-width = step column + lanes + one 16px column-gap per lane + 24px
-    // side padding ×2, so the 1fr tracks can only grow past LANE_MIN, never shrink below it.
-    var LANE_MIN = 400;
-    grid.style.display = 'grid';
-    var tracks = ['100px'];
-    rolesVisible.forEach(function(){ tracks.push('minmax(' + LANE_MIN + 'px,1fr)'); });
-    grid.style.gridTemplateColumns = tracks.join(' ');
-    grid.style.minWidth = (100 + rolesVisible.length * (LANE_MIN + 16) + 48) + 'px';
+    grid.classList.add('is-qwp'); // box / connector look shared with the earlier QWP style
+    grid.classList.add('is-table');
+    grid.style.display = '';
+    grid.style.gridTemplateColumns = '';
+    grid.style.minWidth = '';
 
     // ---- box icon row: ทั่วไป = the doc icon (ดูรายละเอียด); แก้ไข = edit / connect / move /
     // delete, straight on the box (QWP mockup — replaces the old ⓘ + kebab menu) ----
@@ -575,6 +534,104 @@
     if (window.pslCells) window.pslCells.refreshSteps(); // production-cells.js — step names/lanes come from this chart
   }
   window.pslProcessRender = render;
+
+  /* ---------- table cells (ผังกระบวนการแบบตาราง) — รายละเอียด / Input / Output / จุดควบคุม / เอกสาร ----------
+     อ่าน-เขียนจาก detail_overrides ของกล่อง Process เดียวกับฟอร์ม "แก้ไขข้อมูล" และเอกสาร WI (ไม่มี schema ใหม่):
+     steps · io.inputs / io.outputs (ตั้งต้นจากเส้นเชื่อม+แผน) · control, io.reject · doc, references, io.record.
+     โหมดแก้ไข: พิมพ์ในเซลล์ได้เลย (เก็บเป็นร่างในหน้า จนกด "บันทึก" ถึงขึ้นให้คนอื่นเห็น) */
+  function ptCols(){ return [
+    { key: 'steps', fields: [{ path: 'steps', type: 'list', ordered: true }] },
+    { key: 'in', fields: [{ path: 'io.inputs', type: 'rows', kind: 'inputs' }] },
+    { key: 'out', fields: [{ path: 'io.outputs', type: 'rows', kind: 'outputs' }] },
+    { key: 'ctl', fields: [{ path: 'control', type: 'text', label: 'จุดควบคุม / KPI' },
+      { path: 'io.reject', type: 'text', label: 'ไม่ผ่านเกณฑ์ / ของเสีย' }] },
+    { key: 'doc', fields: [{ path: 'doc', type: 'text', label: 'เลขที่เอกสาร' },
+      { path: 'references', type: 'list', label: 'เอกสารอ้างอิง' },
+      { path: 'io.record', type: 'text', label: 'แบบบันทึก / หลักฐาน' }] }
+  ]; }
+  function ptGet(obj, path){
+    return path.split('.').reduce(function(o, k){ return o == null ? o : o[k]; }, obj);
+  }
+  function ptSet(obj, path, value){
+    var parts = path.split('.'), o = obj;
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (!o[parts[i]] || typeof o[parts[i]] !== 'object') o[parts[i]] = {};
+      o = o[parts[i]];
+    }
+    o[parts[parts.length - 1]] = value;
+  }
+  // the rows a box shows right now: its own saved io rows, else the ones derived from the chart/plan
+  function ptRows(n, kind){
+    var d = richDetailFor(n) || {};
+    var own = d.io && d.io[kind];
+    return (own && own.length) ? own : wiDerivedIO(n, d)[kind];
+  }
+  function ptValue(n, f){
+    if (f.type === 'rows') return ptRows(n, f.kind);
+    var d = richDetailFor(n) || {};
+    return ptGet(d, f.path);
+  }
+  function ptRowText(r){ return (r.item || '') + (r.qty ? ' | ' + r.qty : ''); }
+  function ptFieldHTML(n, f, canEdit, single){
+    var v = ptValue(n, f);
+    var lab = f.label ? '<span class="pt-k">' + esc(f.label) + '</span>' : '';
+    if (canEdit) {
+      var text = f.type === 'rows' ? (v || []).map(ptRowText).join('\n') : f.type === 'list' ? (v || []).join('\n') : (v == null ? '' : String(v));
+      var rowsN = Math.max(f.type === 'text' ? 2 : 3, Math.min(10, text.split('\n').length + 1));
+      return '<div class="pt-field">' + lab + '<textarea class="pt-edit" data-pt-node="' + n.id + '" data-pt-path="' + f.path + '" data-pt-type="' + f.type +
+        '" rows="' + rowsN + '" placeholder="' + (f.type === 'rows' ? 'รายการ | จำนวน (1 บรรทัด = 1 รายการ)' : f.type === 'list' ? '1 บรรทัด = 1 ข้อ' : '') + '">' + esc(text) + '</textarea></div>';
+    }
+    var body = '';
+    if (f.type === 'rows') {
+      if (v && v.length) {
+        body = '<ul class="pt-ul">' + v.map(function(r){
+          return '<li>' + esc(r.item || '') + (r.qty ? ' <span class="pt-q">' + esc(r.qty) + '</span>' : '') +
+            (r.criteria ? ' <span class="pt-crit">เกณฑ์: ' + esc(r.criteria) + '</span>' : '') +
+            (r.to ? ' <span class="pt-to">→ ' + esc(r.to) + '</span>' : '') + '</li>';
+        }).join('') + '</ul>';
+      }
+    } else if (f.type === 'list') {
+      if (v && v.length) body = '<' + (f.ordered ? 'ol' : 'ul') + ' class="' + (f.ordered ? 'pt-ol' : 'pt-ul') + '">' +
+        v.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</' + (f.ordered ? 'ol' : 'ul') + '>';
+    } else if (v) body = '<div class="pt-txt">' + esc(v) + '</div>';
+    return body ? '<div class="pt-field">' + lab + body + '</div>' : '';
+  }
+  function ptCellHTML(col, procNodes, canEdit){
+    if (!procNodes.length) return '<span class="pt-empty">—</span>';
+    var multi = procNodes.length > 1;
+    var out = procNodes.map(function(n){
+      var inner = col.fields.map(function(f){ return ptFieldHTML(n, f, canEdit); }).join('');
+      if (!inner) return '';
+      return '<div class="pt-node">' + (multi ? '<span class="pt-node-k">' + esc(wiTitle(n.title) || n.title) + '</span>' : '') + inner + '</div>';
+    }).join('');
+    return out || '<span class="pt-empty">—</span>';
+  }
+  // typing in a cell — write into the box's detail_overrides (no re-render: the textarea keeps focus);
+  // nothing is visible to others until "บันทึก"
+  grid && grid.addEventListener('input', function(evt){
+    var ta = evt.target.closest ? evt.target.closest('.pt-edit') : null;
+    if (!ta || !procCanEdit()) return;
+    var n = nodeById(ta.getAttribute('data-pt-node'));
+    if (!n) return;
+    var path = ta.getAttribute('data-pt-path'), type = ta.getAttribute('data-pt-type');
+    var lines = ta.value.split('\n');
+    var ov = n.detail_overrides ? JSON.parse(JSON.stringify(n.detail_overrides)) : {};
+    var value;
+    if (type === 'list') value = lines.map(function(x){ return x.trim(); }).filter(Boolean);
+    else if (type === 'rows') {
+      var kind = path.split('.')[1];
+      var cur = ptRows(n, kind);
+      value = lines.map(function(x){ return x.trim(); }).filter(Boolean).map(function(ln, i){
+        var parts = ln.split('|');
+        return Object.assign({}, cur[i] || {}, { item: parts[0].trim(), qty: parts.slice(1).join('|').trim() });
+      });
+      // identical to what the chart/plan derives → not an override, keep following them
+      if (rowsKey(value) === rowsKey(wiDerivedIO(n, richDetailFor(n) || {})[kind])) value = null;
+    } else value = ta.value.replace(/\s+$/, '');
+    ptSet(ov, path, value);
+    n.detail_overrides = ov;
+    markDirty();
+  });
 
   // mode toggle + "บันทึก" split button live in the static .focus-bar (built once by the
   // dialogs IIFE further down) — render() just syncs their visibility to the current state
@@ -4298,7 +4355,7 @@
         var gridW = grid.scrollWidth, gridH = grid.scrollHeight;
         // boxes/bars a page break must not cut through
         var blocks = [];
-        grid.querySelectorAll('.lane-cell, .phase-head, .lane-head, .step-badge, .zone-add, .zone-add-proc').forEach(function(el){
+        grid.querySelectorAll('.proc-row, .proc-empty, .phase-head, .proc-thead, .zone-add, .zone-add-proc').forEach(function(el){
           var r = el.getBoundingClientRect();
           if (!r.height) return;
           // an area bar never ends a page on its own — keep it with (most of) its first row
@@ -4306,7 +4363,7 @@
           blocks.push({ top: r.top - gr.top, bottom: r.bottom - gr.top + extra });
         });
         var headBottom = 0;
-        grid.querySelectorAll('.lane-head').forEach(function(el){
+        grid.querySelectorAll('.proc-thead').forEach(function(el){
           headBottom = Math.max(headBottom, el.getBoundingClientRect().bottom - gr.top);
         });
         var ratio = Math.min(2, Math.sqrt(40e6 / Math.max(1, gridW * gridH)));

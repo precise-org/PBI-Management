@@ -773,6 +773,41 @@ body.is-process-edit .flow-grid.is-qwp .conn-label.is-hot{fill:#E8590C; font-wei
 .flow-grid.is-qwp .zone-add{margin:16px -8px 0;}
 .flow-grid.is-qwp .zone-add-proc:hover,
 .flow-grid.is-qwp .zone-add:hover{border-color:#2563EB;}
+
+/* ---------- ผังกระบวนการแบบตาราง (2026-11-26): No. | ผังกระบวนการ | ผู้รับผิดชอบ | รายละเอียด | Input | Output | จุดควบคุม | เอกสาร ---------- */
+.flow-grid.is-table{display:block; min-width:1560px; padding:0 0 24px;}
+.proc-table{width:100%; border-collapse:collapse; table-layout:fixed; background:var(--surface); font-family:Sarabun,sans-serif; font-size:13px; color:var(--ink);}
+.proc-table .pt-c-no{width:56px;} .proc-table .pt-c-chart{width:380px;} .proc-table .pt-c-role{width:120px;}
+.proc-table .pt-c-detail{width:21%;} .proc-table .pt-c-in{width:15%;} .proc-table .pt-c-out{width:15%;}
+.proc-table .pt-c-ctl{width:13%;} .proc-table .pt-c-doc{width:12%;}
+.proc-table th{background:#1F4E8C; color:#fff; font-family:Kanit,sans-serif; font-weight:600; font-size:13px; padding:10px 8px; border:1px solid #fff; text-align:center; line-height:1.3;}
+.proc-table td{border:1px solid var(--line); padding:10px 10px; vertical-align:top; line-height:1.5;}
+.proc-table .proc-zone td{padding:0; border:none;}
+.flow-grid.is-table .phase-head{margin:0; border-radius:0;}
+.proc-table .proc-empty td{text-align:center; color:var(--ink-soft); padding:18px; font-style:normal;}
+.proc-table .proc-add td{padding:8px 12px; border:none; background:var(--surface);}
+.proc-table .pt-no{text-align:center; font-family:Kanit,sans-serif; font-weight:600; font-size:15px; background:var(--zone-soft,#fff);}
+.proc-table .pt-chart{background:var(--zone-soft,#fff); padding:14px 14px 14px 30px;}
+.pt-flow{display:flex; flex-wrap:wrap; gap:18px; justify-content:center; align-items:stretch;}
+.pt-flow .lane-cell{padding:0; flex:1 1 150px; max-width:270px; display:flex; flex-direction:column; z-index:1;}
+.pt-flow .lane-cell > *{width:100%; box-sizing:border-box; margin:0;}
+.pt-role-item{margin-bottom:6px;} .pt-role-item b{display:block; font-family:Kanit,sans-serif; font-weight:500; font-size:13px;}
+.pt-role-item span{display:block; font-size:11px; color:var(--ink-soft);}
+.pt-node + .pt-node{margin-top:10px; padding-top:8px; border-top:1px dashed var(--line);}
+.pt-node-k{display:block; font-size:11px; font-weight:600; color:#1F4E8C; margin-bottom:3px;}
+.pt-field + .pt-field{margin-top:8px;}
+.pt-k{display:block; font-size:11px; font-weight:600; color:var(--ink-soft); margin-bottom:2px;}
+.pt-ol,.pt-ul{margin:0; padding-left:18px;} .pt-ul{list-style:disc;}
+.pt-ol li,.pt-ul li{margin-bottom:3px;}
+.pt-q{color:var(--ink-soft);} .pt-crit{display:block; font-size:11.5px; color:var(--ink-soft);} .pt-to{color:#1F4E8C;}
+.pt-txt{white-space:pre-wrap;} .pt-empty{color:#98A3B0;}
+.pt-edit{width:100%; box-sizing:border-box; min-height:58px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; font:inherit; color:var(--ink); resize:vertical;}
+.pt-edit:focus{outline:none; border-color:#2563EB; box-shadow:0 0 0 2px rgba(37,99,235,.18);}
+.proc-roles{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0;}
+.proc-roles-k{font-size:12px; font-weight:600; color:var(--ink-soft); margin-right:4px;}
+.flow-grid.is-table .proc-roles .lane-head{position:static; min-height:0; padding:6px 10px; flex-direction:row; align-items:center; gap:8px; width:auto;}
+.flow-grid.is-table .proc-roles .lane-head-add{background:transparent;}
+.flow-grid.is-table .zone-add{display:flex; margin:16px 0 0;}
 .flow-grid.is-qwp .qwp-icon:not(button){cursor:inherit;}
 
 /* the overlay SVG itself never takes clicks here — only its own paths/labels do (pointer-events
