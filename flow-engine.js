@@ -3006,7 +3006,6 @@
       { key:'formula', label:'สูตรอาหาร / สูตรดิน', type:'text' },
       REV_FIELD, EFFECTIVE_FIELD
     ]},
-    OBJ_GROUP, DEF_GROUP,
     { wi:1, title:'Input — สิ่งที่รับเข้าขั้นตอน', fields:[IO_IN_FIELD] },
     { wi:2, title:'ขั้นตอนปฏิบัติงาน', fields:[
       { key:'steps', label:'ขั้นตอนย่อย', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอน (เรียงตามลำดับที่ทำ)' },
@@ -3054,8 +3053,7 @@
       { key:'summary.days', label:'ระยะเวลา (วัน)', type:'number', basic:true },
       { key:'summary.months', label:'ระยะเวลา (เดือน)', type:'number', basic:true },
       { key:'summary.years', label:'ระยะเวลา (ปี)', type:'number', basic:true }
-    ]},
-    REV_GROUP, SIGN_GROUP
+    ]}
   ];
   // BU101 — pulp/fibre mill + packaging (FLOW_CONFIG.detailProfile = 'factory'): same WI
   // sections, but no bottles/varieties/media/Excel plan — throughput, machines, quality instead
@@ -3073,7 +3071,6 @@
       { key:'capacity', label:'กำลังการผลิต', type:'text', hint:'เช่น 20 ตัน/วัน' },
       REV_FIELD, EFFECTIVE_FIELD
     ]},
-    OBJ_GROUP, DEF_GROUP,
     { wi:1, title:'Input — สิ่งที่รับเข้าขั้นตอน', fields:[IO_IN_FIELD] },
     { wi:2, title:'ขั้นตอนปฏิบัติงาน', fields:[
       { key:'steps', label:'ขั้นตอนย่อย', type:'textarea', wide:true, list:true, hint:'1 บรรทัด = 1 ขั้นตอน (เรียงตามลำดับที่ทำ)' },
@@ -3092,8 +3089,7 @@
       { key:'io.record', label:'แบบบันทึก / หลักฐาน', type:'text' },
       { key:'utilities', label:'สาธารณูปโภค (น้ำ ไฟ ไอน้ำ)', type:'text' }
     ]},
-    NOTE_GROUP,
-    REV_GROUP, SIGN_GROUP
+    NOTE_GROUP
   ];
   // headings of the WI document sections (openBoxDetail) — the edit form uses the same ones
   // [title, sub, number shown] — the numbers match the WI document / Excel sheet (openBoxDetail, exportWiXlsx)
