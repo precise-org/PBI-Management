@@ -3808,9 +3808,27 @@
         if (fromNodeId) {
           var fn = nodeById(fromNodeId);
           shapeLbl.querySelector('select').value = fn ? fn.shape : 'process';
-          var toSel2 = connDlg.querySelector('[data-f="to"]');
-          toSel2.insertAdjacentHTML('afterbegin', '<option value="">— ไม่เพิ่มเส้นเชื่อม —</option>');
-          toSel2.value = '';
+        }
+        // opened from a box: every outgoing line at once — tick as many targets as needed (a decision
+        // needs 2+), each with its own text on the line; unticking an existing one removes that line
+        ['from', 'to', 'label'].forEach(function(k){ var el = connDlg.querySelector('[data-f="' + k + '"]'); if (el && el.closest('label')) el.closest('label').hidden = !!fromNodeId; });
+        var tg = connDlg.querySelector('.conn-targets');
+        if (!tg) {
+          tg = document.createElement('div');
+          tg.className = 'conn-targets';
+          shapeLbl.insertAdjacentElement('afterend', tg);
+        }
+        tg.hidden = !fromNodeId;
+        if (fromNodeId) {
+          tg.innerHTML = '<div class="conn-targets-k">เส้นเชื่อมออกจากกล่องนี้ (ติ๊กได้หลายกล่อง)</div>' +
+            NODES.filter(function(m){ return m.id !== fromNodeId && deptOfRole(m.role_id) === focus; }).sort(function(a, b){
+              var za = zoneById(a.zone_id), zb = zoneById(b.zone_id), ra = roleById(a.role_id), rb = roleById(b.role_id);
+              return ((za ? za.seq : 0) - (zb ? zb.seq : 0)) || (a.row_order - b.row_order) || ((ra ? ra.seq : 0) - (rb ? rb.seq : 0)) || (a.slot - b.slot);
+            }).map(function(m){
+              var c = CONNECTIONS.filter(function(x){ return x.from_node_id === fromNodeId && x.to_node_id === m.id; })[0];
+              return '<div class="conn-target-row"><label><input type="checkbox" data-conn-to="' + m.id + '"' + (c ? ' checked' : '') + '><span>' + esc(m.title) + '</span></label>' +
+                '<input type="text" data-conn-label="' + m.id + '" value="' + esc(c && c.label ? c.label : '') + '" placeholder="ข้อความบนเส้น เช่น 90%"></div>';
+            }).join('');
         }
         connDlg.hidden = false;
       };
@@ -3822,7 +3840,19 @@
           var bn = nodeById(connDlg.dataset.fromNode);
           var nsh = connDlg.querySelector('[data-f="shape"]').value;
           if (bn && nsh && nsh !== bn.shape) { bn.shape = nsh; markDirty(); render(); }
-          if (!to || to === from) { connDlg.hidden = true; return; }
+          var src = connDlg.dataset.fromNode;
+          connDlg.querySelectorAll('[data-conn-to]').forEach(function(cb){
+            var tid = cb.getAttribute('data-conn-to');
+            var lab = (connDlg.querySelector('[data-conn-label="' + tid + '"]').value || '').trim() || null;
+            var ex = CONNECTIONS.filter(function(x){ return x.from_node_id === src && x.to_node_id === tid; })[0];
+            if (cb.checked && !ex) CONNECTIONS.push({ id: 'conn-x' + Date.now().toString(36) + tid.slice(-4), from_node_id: src, to_node_id: tid, label: lab, route: null, label_dx: null });
+            else if (cb.checked && ex && (ex.label || null) !== lab) ex.label = lab;
+            else if (!cb.checked && ex) CONNECTIONS = CONNECTIONS.filter(function(x){ return x !== ex; });
+            else return;
+            markDirty();
+          });
+          if (window.pslRedrawConnectors) requestAnimationFrame(window.pslRedrawConnectors);
+          connDlg.hidden = true; return;
         }
         if (!from || !to || from === to) return;
         var label = connDlg.querySelector('[data-f="label"]').value.trim();

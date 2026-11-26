@@ -2529,3 +2529,10 @@ a.adm-link{text-decoration:none;}
 .pt-k{color:var(--ink); font-size:12px;}
 .pt-edit{line-height:1.55; font-size:13.5px; overflow:hidden;}
 .flow-grid.is-table .diamond-inner strong{font-size:14px; line-height:1.4; font-weight:500;}
+#add-conn-dialog .conn-targets[hidden]{display:none;}
+#add-conn-dialog .conn-targets{margin:6px 0 4px; max-height:46vh; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:8px 10px;}
+#add-conn-dialog .conn-targets-k{font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;}
+#add-conn-dialog .conn-target-row{display:grid; grid-template-columns:1fr 130px; gap:8px; align-items:center; padding:4px 0; border-top:1px solid var(--line);}
+#add-conn-dialog .conn-target-row label{display:flex; flex-direction:row; gap:8px; align-items:center; margin:0; font-weight:400; font-size:13px; line-height:1.35;}
+#add-conn-dialog .conn-target-row input[type=text]{padding:4px 6px; font-size:12px; margin:0;}
+#add-conn-dialog .conn-target-row input[type=checkbox]{width:auto; margin:0; flex:none;}
