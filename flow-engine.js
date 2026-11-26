@@ -401,27 +401,10 @@
 
     var html = CONNECTOR_OVERLAY_SHELL_HTML;
 
-    // ---- Role (ผู้รับผิดชอบ) management strip — แก้ไข mode only. In the table a Role is a column value
-    // (ผู้รับผิดชอบ), so adding / renaming / deleting Roles lives here instead of a lane header row ----
-    if (canEdit) {
-      html += '<div class="proc-roles"><span class="proc-roles-k">บทบาท (ผู้รับผิดชอบ)</span>';
-      rolesVisible.forEach(function(r){
-        html += '<div class="lane-head lane-head-' + r.dept + '" data-role-id="' + r.id + '">' +
-          '<span class="lane-head-name">' + esc(r.name) + '</span>' +
-          (r.tag ? '<span class="lane-head-tag">' + esc(r.tag) + '</span>' : '') +
-          '<span class="lane-head-tools">' +
-          iconBtn('lane-tool qwp-icon is-blue', 'rename', 'edit', 'แก้ไข Role') +
-          iconBtn('lane-tool qwp-icon is-red', 'remove', 'trash', 'ลบ Role นี้') +
-          '</span></div>';
-      });
-      html += '<button type="button" class="lane-tool lane-add lane-head lane-head-add" data-dept="' + (focus || 'main') + '">' +
-        '<span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มบทบาท</span></button></div>';
-    }
-
     // ---- the table: No. | ผังกระบวนการ | ผู้รับผิดชอบ | รายละเอียดขั้นตอน | Input | Output | จุดควบคุม | เอกสาร ----
     html += '<table class="proc-table"><colgroup><col class="pt-c-no"><col class="pt-c-chart"><col class="pt-c-role">' +
-      '<col class="pt-c-detail"><col class="pt-c-in"><col class="pt-c-out"><col class="pt-c-ctl"><col class="pt-c-doc"></colgroup>' +
-      '<thead class="proc-thead"><tr><th>No.</th><th>ผังกระบวนการ</th><th>ผู้รับผิดชอบ</th><th>รายละเอียดขั้นตอนการปฏิบัติงาน</th>' +
+      '<col class="pt-c-detail"><col class="pt-c-dur"><col class="pt-c-in"><col class="pt-c-out"><col class="pt-c-ctl"><col class="pt-c-doc"></colgroup>' +
+      '<thead class="proc-thead"><tr><th>No.</th><th>ผังกระบวนการ</th><th>ผู้รับผิดชอบ</th><th>รายละเอียดขั้นตอนการปฏิบัติงาน</th><th>ระยะเวลาที่ใช้</th>' +
       '<th>Input</th><th>Output</th><th>จุดควบคุม / ข้อกำหนด</th><th>เอกสาร / แบบฟอร์มที่เกี่ยวข้อง</th></tr></thead><tbody>';
 
     var zonesSorted = ZONES.slice().sort(function(a, b){ return a.seq - b.seq; });
@@ -436,7 +419,7 @@
       nodesInZone.forEach(function(n){ if (distinctRows.indexOf(n.row_order) === -1) distinctRows.push(n.row_order); });
       distinctRows.sort(function(a, b){ return a - b; });
 
-      html += '<tr class="proc-zone"><td colspan="8"><div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="' + vars + '">' +
+      html += '<tr class="proc-zone"><td colspan="9"><div class="phase-head" data-zone="' + z.id + '" data-zone-label="' + esc(z.label) + '" style="' + vars + '">' +
         '<span class="phase-head-title">' + esc(z.label) + '</span>' +
         (canEdit ? '<span class="phase-head-tools">' +
           iconBtn('lane-tool phase-tool qwp-icon is-light is-blue', 'rename-zone', 'edit', 'แก้ไขชื่อพื้นที่') +
@@ -445,7 +428,7 @@
         '</div></td></tr>';
 
       if (!distinctRows.length) {
-        html += '<tr class="proc-empty"><td colspan="8" data-phase="' + z.id + '">ยังไม่มีขั้นตอนในพื้นที่นี้</td></tr>';
+        html += '<tr class="proc-empty"><td colspan="9" data-phase="' + z.id + '">ยังไม่มีขั้นตอนในพื้นที่นี้</td></tr>';
       }
       distinctRows.forEach(function(ro){
         var rowNodes = nodesInZone.filter(function(n){ return n.row_order === ro; })
@@ -459,23 +442,32 @@
         var boxes = rowNodes.map(function(n){
           return '<div class="lane-cell" data-dept="' + deptOfRole(n.role_id) + '" data-phase="' + z.id + '">' + nodeBoxHTML(n) + '</div>';
         }).join('');
-        var rolesHtml = roleIds.map(function(id){
-          var r = roleById(id);
-          return r ? '<div class="pt-role-item"><b>' + esc(r.name) + '</b>' + (r.tag ? '<span>' + esc(r.tag) + '</span>' : '') + '</div>' : '';
-        }).join('');
+        var rolesHtml = canEdit
+          ? rowNodes.map(function(n){
+              var r = roleById(n.role_id);
+              return '<div class="pt-role-item"><input class="pt-role-in" list="pt-roles-dl" data-pt-role-node="' + n.id + '" value="' + esc(r ? r.name : '') +
+                '" placeholder="ผู้รับผิดชอบ" title="พิมพ์ชื่อบทบาท — ชื่อใหม่จะสร้างบทบาทให้เอง"></div>';
+            }).join('')
+          : roleIds.map(function(id){
+              var r = roleById(id);
+              return r ? '<div class="pt-role-item"><b>' + esc(r.name) + '</b>' + (r.tag ? '<span>' + esc(r.tag) + '</span>' : '') + '</div>' : '';
+            }).join('');
         html += '<tr class="proc-row" data-phase="' + z.id + '" data-row="' + ro + '" style="' + vars + '">' +
-          '<td class="pt-no">' + esc(stepLabel) + '</td>' +
+          '<td class="pt-no">' + esc(stepLabel) + (canEdit ? '<div class="pt-rowtools">' +
+            iconBtn('lane-tool qwp-icon is-blue', 'row-up', 'caret', 'ย้ายทั้งแถวขึ้น', ' data-zone="' + z.id + '" data-row="' + ro + '"') +
+            iconBtn('lane-tool qwp-icon is-blue', 'row-down', 'caret', 'ย้ายทั้งแถวลง', ' data-zone="' + z.id + '" data-row="' + ro + '"') + '</div>' : '') + '</td>' +
           '<td class="pt-chart"><div class="pt-flow">' + boxes + '</div></td>' +
           '<td class="pt-role">' + rolesHtml + '</td>' +
           ptCols().map(function(col){ return '<td class="pt-cell">' + ptCellHTML(col, procNodes, canEdit) + '</td>'; }).join('') +
           '</tr>';
       });
       if (canEdit) {
-        html += '<tr class="proc-add"><td colspan="8"><button type="button" class="lane-tool zone-add-proc" data-act="add-box" data-zone="' + z.id +
+        html += '<tr class="proc-add"><td colspan="9"><button type="button" class="lane-tool zone-add-proc" data-act="add-box" data-zone="' + z.id +
           '"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มกระบวนการ</span></button></td></tr>';
       }
     });
     html += '</tbody></table>';
+    if (canEdit) html += '<datalist id="pt-roles-dl">' + rolesVisible.map(function(r){ return '<option value="' + esc(r.name) + '">'; }).join('') + '</datalist>';
 
     if (canEdit) {
       html += '<button type="button" class="lane-tool zone-add" data-act="add-zone"><span class="qwp-icon is-blue">' + ICONS.plus + '</span><span>เพิ่มพื้นที่</span></button>';
@@ -498,12 +490,8 @@
       actions.className = 'box-actions';
       actions.setAttribute('data-node-id-actions', nodeId);
       actions.innerHTML = canEdit
-        ? iconBtn('box-icon qwp-icon is-blue', 'box-edit', 'edit', 'แก้ไขข้อมูล') +
-          // icon 2 = แก้ไขเลน/บทบาท (the move dialog: Role, position, shape), icon 3 = เส้นเชื่อม —
-          // per user's confirmation of the mockup's icon order
-          iconBtn('box-icon qwp-icon is-blue', 'box-move', 'lane', 'แก้ไขเลน / บทบาท / ตำแหน่ง') +
+        ? iconBtn('box-icon qwp-icon is-blue', 'box-move', 'lane', 'เปลี่ยนขั้นตอน / ตำแหน่ง') +
           (hasConnDialog ? iconBtn('box-icon qwp-icon is-blue', 'box-connect', 'link', 'เพิ่มเส้นเชื่อมจากกล่องนี้') : '') +
-          iconBtn('box-icon qwp-icon is-blue', 'box-duplicate', 'copy', 'วางสำเนากล่องนี้') +
           iconBtn('box-icon qwp-icon is-red', 'box-delete', 'trash', 'ลบกล่องนี้')
         : iconBtn('box-icon qwp-icon is-blue info-btn', 'box-detail', 'doc', 'ดูรายละเอียด');
       box.appendChild(actions);
@@ -540,7 +528,8 @@
      steps · io.inputs / io.outputs (ตั้งต้นจากเส้นเชื่อม+แผน) · control, io.reject · doc, references, io.record.
      โหมดแก้ไข: พิมพ์ในเซลล์ได้เลย (เก็บเป็นร่างในหน้า จนกด "บันทึก" ถึงขึ้นให้คนอื่นเห็น) */
   function ptCols(){ return [
-    { key: 'steps', fields: [{ path: 'steps', type: 'list', ordered: true }] },
+    { key: 'steps', fields: [{ path: '@title', type: 'nodetitle', label: 'ชื่อกล่อง' }, { path: 'steps', type: 'list', ordered: true }] },
+    { key: 'dur', fields: [{ path: 'duration', type: 'num' }] },
     { key: 'in', fields: [{ path: 'io.inputs', type: 'rows', kind: 'inputs' }] },
     { key: 'out', fields: [{ path: 'io.outputs', type: 'rows', kind: 'outputs' }] },
     { key: 'ctl', fields: [{ path: 'control', type: 'text', label: 'จุดควบคุม / KPI' },
@@ -573,8 +562,17 @@
   }
   function ptRowText(r){ return (r.item || '') + (r.qty ? ' | ' + r.qty : ''); }
   function ptFieldHTML(n, f, canEdit, single){
+    if (f.type === 'nodetitle') {
+      if (!canEdit) return '';
+      return '<div class="pt-field"><span class="pt-k">ชื่อกล่อง</span><input class="pt-edit pt-edit-line" data-pt-node="' + n.id +
+        '" data-pt-path="@title" data-pt-type="nodetitle" value="' + esc(n.title || '') + '"></div>';
+    }
     var v = ptValue(n, f);
     var lab = f.label ? '<span class="pt-k">' + esc(f.label) + '</span>' : '';
+    if (canEdit && f.type === 'num') {
+      return '<div class="pt-field"><input class="pt-edit pt-edit-line pt-edit-num" inputmode="decimal" data-pt-node="' + n.id + '" data-pt-path="duration" data-pt-type="num" value="' +
+        esc(v == null ? '' : v) + '" placeholder="วัน"></div>';
+    }
     if (canEdit) {
       var text = f.type === 'rows' ? (v || []).map(ptRowText).join('\n') : f.type === 'list' ? (v || []).join('\n') : (v == null ? '' : String(v));
       var rowsN = Math.max(f.type === 'text' ? 2 : 3, Math.min(10, text.split('\n').length + 1));
@@ -582,7 +580,9 @@
         '" rows="' + rowsN + '" placeholder="' + (f.type === 'rows' ? 'รายการ | จำนวน (1 บรรทัด = 1 รายการ)' : f.type === 'list' ? '1 บรรทัด = 1 ข้อ' : '') + '">' + esc(text) + '</textarea></div>';
     }
     var body = '';
-    if (f.type === 'rows') {
+    if (f.type === 'num') {
+      if (v != null && v !== '') body = '<div class="pt-txt">' + esc(v) + ' วัน</div>';
+    } else if (f.type === 'rows') {
       if (v && v.length) {
         body = '<ul class="pt-ul">' + v.map(function(r){
           return '<li>' + esc(r.item || '') + (r.qty ? ' <span class="pt-q">' + esc(r.qty) + '</span>' : '') +
@@ -614,10 +614,17 @@
     var n = nodeById(ta.getAttribute('data-pt-node'));
     if (!n) return;
     var path = ta.getAttribute('data-pt-path'), type = ta.getAttribute('data-pt-type');
+    if (type === 'nodetitle') {
+      n.title = ta.value; markDirty();
+      var bt = grid.querySelector('[data-node-id="' + n.id + '"] > strong, [data-node-id="' + n.id + '"] strong');
+      if (bt) bt.textContent = n.title;
+      return;
+    }
     var lines = ta.value.split('\n');
     var ov = n.detail_overrides ? JSON.parse(JSON.stringify(n.detail_overrides)) : {};
     var value;
-    if (type === 'list') value = lines.map(function(x){ return x.trim(); }).filter(Boolean);
+    if (type === 'num') { var num = parseFloat(ta.value.replace(/,/g, '')); value = isNaN(num) ? '' : num; }
+    else if (type === 'list') value = lines.map(function(x){ return x.trim(); }).filter(Boolean);
     else if (type === 'rows') {
       var kind = path.split('.')[1];
       var cur = ptRows(n, kind);
@@ -632,6 +639,58 @@
     n.detail_overrides = ov;
     markDirty();
   });
+
+  // typing a Role name in the ผู้รับผิดชอบ column — an existing name re-points the box, a new name creates the Role
+  grid && grid.addEventListener('change', function(evt){
+    var inp = evt.target.closest ? evt.target.closest('.pt-role-in') : null;
+    if (!inp || !procCanEdit()) return;
+    var n = nodeById(inp.getAttribute('data-pt-role-node'));
+    if (!n) return;
+    var name = inp.value.trim(), old = roleById(n.role_id);
+    if (!name) { inp.value = old ? old.name : ''; return; }
+    var dept = deptOfRole(n.role_id);
+    var role = ROLES.filter(function(r){ return r.dept === dept && r.name.toLowerCase() === name.toLowerCase(); })[0];
+    if (!role) {
+      var seqs = ROLES.filter(function(r){ return r.dept === dept; }).map(function(r){ return r.seq; });
+      role = { id: nextRoleId(), dept: dept, name: name, tag: null, seq: seqs.length ? Math.max.apply(null, seqs) + 1 : 0 };
+      ROLES.push(role);
+    }
+    if (role.id === n.role_id) return;
+    if (NODES.some(function(m){ return m !== n && m.zone_id === n.zone_id && m.row_order === n.row_order && m.role_id === role.id && m.slot === n.slot; })) {
+      alert('บทบาทนี้มีกล่องอยู่ในขั้นนี้แล้ว — เลือกบทบาทอื่น');
+      inp.value = old ? old.name : '';
+      return;
+    }
+    n.role_id = role.id;
+    // a Role nobody uses any more is just clutter now that Roles are typed in the column
+    ROLES = ROLES.filter(function(r){ return r.dept !== dept || NODES.some(function(m){ return m.role_id === r.id; }); });
+    markDirty(); render();
+  });
+  // move a whole step row (every box in it, its data travels with the boxes) up/down; past a Section edge it joins the next Section
+  grid && grid.addEventListener('click', function(evt){
+    var b = evt.target.closest ? evt.target.closest('[data-act="row-up"],[data-act="row-down"]') : null;
+    if (!b || !procCanEdit()) return;
+    evt.preventDefault(); evt.stopPropagation();
+    var focus = grid.getAttribute('data-focus'), up = b.getAttribute('data-act') === 'row-up';
+    var zid = b.getAttribute('data-zone'), ro = +b.getAttribute('data-row');
+    var mine = NODES.filter(function(n){ return deptOfRole(n.role_id) === focus; });
+    function rowsOf(z){ var r = []; mine.forEach(function(n){ if (n.zone_id === z && r.indexOf(n.row_order) < 0) r.push(n.row_order); }); return r.sort(function(a, c){ return a - c; }); }
+    var rows = rowsOf(zid), i = rows.indexOf(ro), j = i + (up ? -1 : 1);
+    var inRow = mine.filter(function(n){ return n.zone_id === zid && n.row_order === ro; });
+    if (j >= 0 && j < rows.length) {
+      var other = mine.filter(function(n){ return n.zone_id === zid && n.row_order === rows[j]; });
+      var tmp = rows[j];
+      other.forEach(function(n){ n.row_order = ro; });
+      inRow.forEach(function(n){ n.row_order = tmp; });
+    } else {
+      var zs = ZONES.slice().sort(function(a, c){ return a.seq - c.seq; }), zi = zs.map(function(z){ return z.id; }).indexOf(zid), nz = zs[zi + (up ? -1 : 1)];
+      if (!nz) return;
+      var rr = NODES.filter(function(n){ return n.zone_id === nz.id; }).map(function(n){ return n.row_order; });
+      inRow.forEach(function(n){ n.zone_id = nz.id; n.row_order = up ? (rr.length ? Math.max.apply(null, rr) + 1 : 0) : -1; });
+      renumberZone(nz.id); renumberZone(zid);
+    }
+    markDirty(); render();
+  }, true);
 
   // mode toggle + "บันทึก" split button live in the static .focus-bar (built once by the
   // dialogs IIFE further down) — render() just syncs their visibility to the current state
