@@ -2528,3 +2528,4 @@ a.adm-link{text-decoration:none;}
 .pt-title-edit:hover{background:#EEF4FF;} .pt-title-edit:focus{background:#fff; box-shadow:0 0 0 2px rgba(37,99,235,.35);}
 .pt-k{color:var(--ink); font-size:12px;}
 .pt-edit{line-height:1.55; font-size:13.5px; overflow:hidden;}
+.flow-grid.is-table .diamond-inner strong{font-size:14px; line-height:1.4; font-weight:500;}
