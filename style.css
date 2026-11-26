@@ -775,10 +775,10 @@ body.is-process-edit .flow-grid.is-qwp .conn-label.is-hot{fill:#E8590C; font-wei
 .flow-grid.is-qwp .zone-add:hover{border-color:#2563EB;}
 
 /* ---------- ผังกระบวนการแบบตาราง (2026-11-26): No. | ผังกระบวนการ | ผู้รับผิดชอบ | รายละเอียด | Input | Output | จุดควบคุม | เอกสาร ---------- */
-.flow-grid.is-table{display:block; min-width:1620px; padding:0 0 24px;}
+.flow-grid.is-table{display:block; min-width:1900px; padding:0 0 24px;}
 .proc-table{width:100%; border-collapse:collapse; table-layout:fixed; background:var(--surface); font-family:Sarabun,sans-serif; font-size:13px; color:var(--ink);}
 .proc-table .pt-c-no{width:56px;} .proc-table .pt-c-chart{width:470px;} .proc-table .pt-c-role{width:120px;}
-.proc-table .pt-c-detail{width:19%;} .proc-table .pt-c-dur{width:90px;} .proc-table .pt-c-in{width:15%;} .proc-table .pt-c-out{width:15%;}
+.proc-table .pt-c-detail{width:22%;} .proc-table .pt-c-dur{width:90px;} .proc-table .pt-c-in{width:17%;} .proc-table .pt-c-out{width:17%;}
 .proc-table .pt-c-ctl{width:13%;} .proc-table .pt-c-doc{width:12%;}
 .proc-table th{background:#1F4E8C; color:#fff; font-family:Kanit,sans-serif; font-weight:600; font-size:13px; padding:10px 8px; border:1px solid #fff; text-align:center; line-height:1.3;}
 .proc-table td{border:1px solid var(--line); padding:10px 10px; vertical-align:top; line-height:1.5;}
@@ -2524,3 +2524,12 @@ a.adm-link{text-decoration:none;}
 .flow-grid .box-actions:empty{display:none;}
 #add-conn-dialog label[hidden]{display:none;}
 .flow-grid.is-table .shape-meta{display:none;}
+
+.flow-grid.is-table .loop-badge,.flow-grid.is-table .edited-badge{display:none;}
+.flow-grid.is-table .pt-flow .shape-process,.flow-grid.is-table .pt-flow .shape-terminator{display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; flex:1; min-height:96px; padding:14px 14px 10px;}
+.flow-grid.is-table .pt-flow .shape-process > strong,.flow-grid.is-table .pt-flow .shape-terminator > strong{display:block; width:100%; text-align:center; font-size:14px; line-height:1.4;}
+.flow-grid.is-table .pt-flow .box-actions{margin-top:8px; padding-top:0; align-self:center; justify-content:center;}
+.pt-title-edit{outline:none; cursor:text; border-radius:4px; padding:2px 4px; min-width:40px;}
+.pt-title-edit:hover{background:#EEF4FF;} .pt-title-edit:focus{background:#fff; box-shadow:0 0 0 2px rgba(37,99,235,.35);}
+.pt-k{color:var(--ink); font-size:12px;}
+.pt-edit{line-height:1.55; font-size:13.5px; overflow:hidden;}

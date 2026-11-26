@@ -486,6 +486,10 @@
     grid.querySelectorAll('[data-node-id]').forEach(function(box){
       var nodeId = box.getAttribute('data-node-id');
       var n = nodeById(nodeId);
+      if (canEdit) {
+        var ttl = box.querySelector('strong');
+        if (ttl) { ttl.className = 'pt-title-edit'; ttl.setAttribute('contenteditable', 'plaintext-only'); ttl.setAttribute('spellcheck', 'false'); ttl.setAttribute('data-title-node', nodeId); }
+      }
       var actions = document.createElement('div');
       actions.className = 'box-actions';
       actions.setAttribute('data-node-id-actions', nodeId);
@@ -527,10 +531,10 @@
      steps · io.inputs / io.outputs (ตั้งต้นจากเส้นเชื่อม+แผน) · control, io.reject · doc, references, io.record.
      โหมดแก้ไข: พิมพ์ในเซลล์ได้เลย (เก็บเป็นร่างในหน้า จนกด "บันทึก" ถึงขึ้นให้คนอื่นเห็น) */
   function ptCols(){ return [
-    { key: 'steps', fields: [{ path: '@title', type: 'nodetitle', label: 'ชื่อกล่อง' }, { path: 'steps', type: 'list', ordered: true }] },
+    { key: 'steps', fields: [{ path: 'steps', type: 'list', ordered: true }] },
     { key: 'dur', fields: [{ path: 'duration', type: 'num' }] },
-    { key: 'in', fields: [{ path: 'io.inputs', type: 'rows', kind: 'inputs' }] },
-    { key: 'out', fields: [{ path: 'io.outputs', type: 'rows', kind: 'outputs' }] },
+    { key: 'in', fields: [{ path: 'io.inputs', type: 'plain', kind: 'inputs' }] },
+    { key: 'out', fields: [{ path: 'io.outputs', type: 'plain', kind: 'outputs' }] },
     { key: 'ctl', fields: [{ path: 'control', type: 'text', label: 'จุดควบคุม / KPI' },
       { path: 'io.reject', type: 'text', label: 'ไม่ผ่านเกณฑ์ / ของเสีย' }] },
     { key: 'doc', fields: [{ path: 'doc', type: 'text', label: 'เลขที่เอกสาร' },
@@ -556,6 +560,7 @@
   }
   function ptValue(n, f){
     if (f.type === 'rows') return ptRows(n, f.kind);
+    if (f.type === 'plain') return ptRows(n, f.kind).map(function(r){ return (r.item || '') + (r.qty ? ' ' + r.qty : ''); }).filter(Boolean).join('\n');
     var d = richDetailFor(n) || {};
     return ptGet(d, f.path);
   }
@@ -573,13 +578,15 @@
         esc(v == null ? '' : v) + '" placeholder="วัน"></div>';
     }
     if (canEdit) {
-      var text = f.type === 'rows' ? (v || []).map(ptRowText).join('\n') : f.type === 'list' ? (v || []).join('\n') : (v == null ? '' : String(v));
-      var rowsN = Math.max(f.type === 'text' ? 2 : 3, Math.min(10, text.split('\n').length + 1));
+      var text = f.type === 'plain' ? (v || '') : f.type === 'rows' ? (v || []).map(ptRowText).join('\n') : f.type === 'list' ? (v || []).join('\n') : (v == null ? '' : String(v));
+      var rowsN = Math.max(4, Math.min(14, text.split('\n').length + 1));
       return '<div class="pt-field">' + lab + '<textarea class="pt-edit" data-pt-node="' + n.id + '" data-pt-path="' + f.path + '" data-pt-type="' + f.type +
-        '" rows="' + rowsN + '" placeholder="' + (f.type === 'rows' ? 'รายการ | จำนวน | เกณฑ์ (1 บรรทัด = 1 รายการ)' : f.type === 'list' ? '1 บรรทัด = 1 ข้อ' : '') + '">' + esc(text) + '</textarea></div>';
+        '" rows="' + rowsN + '" placeholder="' + (f.type === 'list' ? 'พิมพ์ได้เลย (1 บรรทัด = 1 ข้อ)' : 'พิมพ์ได้เลย') + '">' + esc(text) + '</textarea></div>';
     }
     var body = '';
-    if (f.type === 'num') {
+    if (f.type === 'plain') {
+      if (v) body = '<div class="pt-txt">' + esc(v) + '</div>';
+    } else if (f.type === 'num') {
       if (v != null && v !== '') body = '<div class="pt-txt">' + esc(v) + ' วัน</div>';
     } else if (f.type === 'rows') {
       if (v && v.length) {
@@ -607,9 +614,19 @@
   }
   // typing in a cell — write into the box's detail_overrides (no re-render: the textarea keeps focus);
   // nothing is visible to others until "บันทึก"
+  grid && grid.addEventListener('keydown', function(evt){
+    if (evt.key === 'Enter' && evt.target.closest && evt.target.closest('[data-title-node]')) { evt.preventDefault(); evt.target.blur(); }
+  });
   grid && grid.addEventListener('input', function(evt){
+    var te = evt.target.closest ? evt.target.closest('[data-title-node]') : null;
+    if (te && procCanEdit()) {
+      var tn = nodeById(te.getAttribute('data-title-node'));
+      if (tn) { tn.title = te.textContent.replace(/\s+/g, ' '); markDirty(); }
+      return;
+    }
     var ta = evt.target.closest ? evt.target.closest('.pt-edit') : null;
     if (!ta || !procCanEdit()) return;
+    ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px';
     var n = nodeById(ta.getAttribute('data-pt-node'));
     if (!n) return;
     var path = ta.getAttribute('data-pt-path'), type = ta.getAttribute('data-pt-type');
@@ -624,6 +641,14 @@
     var value;
     if (type === 'num') { var num = parseFloat(ta.value.replace(/,/g, '')); value = isNaN(num) ? '' : num; }
     else if (type === 'list') value = lines.map(function(x){ return x.trim(); }).filter(Boolean);
+    else if (type === 'plain') {
+      var pk = path.split('.')[1];
+      var cur0 = ptValue(n, { type: 'plain', kind: pk });
+      var ls = lines.map(function(x){ return x.trim(); }).filter(Boolean);
+      value = ls.join('\n') === cur0 && !(n.detail_overrides && n.detail_overrides.io && n.detail_overrides.io[pk]) ? null : ls.map(function(x){ return { item: x }; });
+      var derived = wiDerivedIO(n, richDetailFor(n) || {})[pk].map(function(r){ return (r.item || '') + (r.qty ? ' ' + r.qty : ''); }).filter(Boolean).join('\n');
+      if (ls.join('\n') === derived) value = null;
+    }
     else if (type === 'rows') {
       var kind = path.split('.')[1];
       var cur = ptRows(n, kind);
