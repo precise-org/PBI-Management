@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Production · ภาพรวม</title>
+<title>Production · จัดการกล้าไผ่</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <script>
   document.write('<link rel="stylesheet" href="../style.css' +
@@ -39,8 +39,13 @@
   </header>
   <div class="app-body">
     <nav class="app-sidebar" id="pd-sidebar" aria-label="เมนูหน้ากรอกข้อมูล Production" hidden>
-      <span class="app-nav-label">Navigation</span>
-      <a class="app-nav-item is-active" href="#" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>ภาพรวม Production</span></a>
+      <span class="app-nav-label">จัดการกล้าไผ่</span>
+      <a class="app-nav-item" href="#" data-pd-nav="rnd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>รับจาก R&amp;D</span></a>
+      <a class="app-nav-item" href="#sup" data-pd-nav="sup"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h9v8h-9zM11.5 8.5h3.3l2.7 2.7v2.3h-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="6" cy="14.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="14.5" cy="14.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>รับจาก Supplier</span></a>
+      <a class="app-nav-item" href="#reg" data-pd-nav="reg"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3.8" cy="5" r="1" fill="currentColor"/><circle cx="3.8" cy="10" r="1" fill="currentColor"/><circle cx="3.8" cy="15" r="1" fill="currentColor"/></svg><span>ทะเบียนกล้าไผ่</span></a>
+      <span class="app-nav-label is-group">จัดการวัสดุปลูก</span>
+      <a class="app-nav-item" href="#stock" data-pd-nav="stock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z M3 6.5 10 10l7-3.5M10 10v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>สต็อกวัสดุ</span></a>
+      <a class="app-nav-item" href="#req" data-pd-nav="req"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 10h5M8 13.3h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>เบิกใช้วัสดุ</span></a>
     </nav>
 <main class="app-main lab-main">
   <!-- ลิงก์กลับ Portal ผู้กรอกข้อมูล — โชว์เฉพาะบัญชีที่เข้าได้ทั้ง LAB และ Production (มีสิทธิ์หน้าเดียวไม่มี Portal ให้กลับ) -->
@@ -52,11 +57,12 @@
   <div class="adm-card adm-gate" id="pd-gate" hidden></div>
 
   <div id="pd-app" hidden>
-    <!-- ภาพรวม Production -->
+    <!-- รับจาก R&D: ตรวจรับใบส่งมอบเข้าสต็อกรับเข้า แล้วตั้ง Batch (แบ่งแม่พันธุ์ / เร่งราก) -->
     <section id="pd-overview">
       <header class="org-page-head lab-head">
         <div>
-          <h1 class="org-page-title">ภาพรวม Production</h1>
+          <h1 class="org-page-title">รับจาก R&amp;D</h1>
+          <p class="lab-sec-sub">ตรวจรับใบส่งมอบจาก R&amp;D — ของที่ผ่านเกณฑ์เข้าสต็อกรับเข้า (ยังไม่เป็น Batch) แล้วตั้ง Batch ด้วยการแบ่งแม่พันธุ์ / เร่งราก</p>
         </div>
       </header>
 
@@ -67,12 +73,12 @@
         <div class="rr-panel-head">
           <div>
             <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D รอตรวจรับ</h2>
-            <p class="rr-panel-sub">ติ๊กเลือกใบที่ตรวจแล้ว (เลือกได้หลายใบ ข้าม Lot ได้) แล้วกด "รับเข้าเป็น Batch" — แบ่งรับทีละส่วนคนละวัน/คนละ Batch ได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" — ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
+            <p class="rr-panel-sub">ติ๊กเลือกใบที่จะตรวจรับ (เลือกได้หลายใบ) แล้วกด "ตรวจรับเข้าสต็อก" — แบ่งรับคนละวันได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" · ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
           </div>
           <div class="pd-head-actions">
             <span class="rr-panel-chip" id="pd-pending-count"></span>
             <button type="button" class="btn btn-primary lab-head-btn pd-receive-btn" id="pd-receive-btn" disabled>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">รับเข้าเป็น Batch</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">ตรวจรับเข้าสต็อก</span>
         </button>
           </div>
         </div>
@@ -95,45 +101,32 @@
         <div class="rr-panel-foot"><span id="pd-pending-shown"></span><span id="pd-selected"></span></div>
       </section>
 
-      <!-- Batch ของ Production / ใบที่ตีกลับ — รูปแบบเดียวกับ "เส้นทางตามขั้นตอน / Log การบันทึก" ของหน้ารายละเอียด Lot (LAB) -->
+      <!-- สต็อกรับเข้า (รอตั้ง Batch) / ใบที่ตีกลับ -->
       <div class="mini-tab-row rr-data-tabs" id="pd-tabs" role="tablist">
-        <button type="button" class="mini-tab" role="tab" data-tab="batches" aria-controls="pd-tab-batches" aria-selected="true" id="pd-batch-tab">ตาราง Batch กล้าไผ่</button>
-        <button type="button" class="mini-tab" role="tab" data-tab="rejects" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
+        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-stock" aria-selected="true" id="pd-stock-tab">สต็อกรับเข้า</button>
+        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
       </div>
-      <div id="pd-tab-batches">
-        <div class="lab-route-filters pd-route-filters">
-          <label class="lab-search">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <input type="search" id="pd-bq" placeholder="ค้นหารหัส Batch / Lot / สายพันธุ์" aria-label="ค้นหา Batch">
-          </label>
-          <select class="dept-focus-select psl-select" id="pd-bf-variety" aria-label="เลือกสายพันธุ์"></select>
-          <select class="dept-focus-select psl-select" id="pd-bf-month" aria-label="เดือนที่รับ"></select>
-        </div>
-        <div class="rr-panel lab-route"><div class="rr-panel-body" id="pd-batches-body"></div></div>
+      <div id="pd-tab-stock">
+        <section class="rr-panel">
+          <div class="rr-panel-head">
+            <div>
+              <h2 class="rr-panel-title">สต็อกรับเข้าจาก R&amp;D</h2>
+              <p class="rr-panel-sub">ของที่ผ่านเกณฑ์แล้วแต่ยังไม่ได้ตั้ง Batch — ติ๊กได้หลายรายการ (สายพันธุ์เดียวกัน) แล้วกด "แบ่งแม่พันธุ์ / เร่งราก" เพื่อตั้ง Batch · Batch ที่ตั้งแล้วจัดการต่อที่ทะเบียนกล้าไผ่</p>
+            </div>
+            <div class="pd-head-actions">
+              <button type="button" class="btn btn-primary lab-head-btn" id="pd-split-btn" disabled><span id="pd-split-label">แบ่งแม่พันธุ์ / เร่งราก → ตั้ง Batch</span></button>
+            </div>
+          </div>
+          <div class="rr-panel-body" id="pd-stock-body"></div>
+        </section>
       </div>
       <div id="pd-tab-rejects" hidden>
         <div class="rr-panel lab-route"><div class="rr-panel-body" id="pd-reject-body"></div></div>
       </div>
     </section>
 
-    <!-- รายละเอียด Batch -->
-    <section id="pd-batch" hidden>
-      <button type="button" class="adm-link lab-back" id="pd-back-btn">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปภาพรวม Production
-      </button>
-      <header class="org-page-head lab-head">
-        <div>
-          <h1 class="org-page-title" id="pd-batch-title"></h1>
-          <p class="lab-lot-meta" id="pd-batch-meta"></p>
-        </div>
-      </header>
-      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-batch-facts"></div>
-      <div class="lab-sec-head">
-        <h2 class="rnd-dash-title">ที่มาของ Batch</h2>
-        <p class="lab-sec-sub">การรับแต่ละครั้งที่เข้ามาใน Batch นี้ — ใบส่งมอบ 1 ใบอาจแบ่งรับหลายครั้งหรือหลาย Batch · ส่วนที่ไม่ได้รับของใบที่ปิดแล้ว นับเป็นของเสียตอนรับ</p>
-      </div>
-      <div class="rr-panel lab-route pd-batch-src"><div class="rr-panel-body" id="pd-batch-body"></div></div>
-    </section>
+    <!-- รับจาก Supplier / ทะเบียนกล้าไผ่ / รายละเอียด Batch / สต็อกวัสดุ / เบิกใช้วัสดุ — สร้างโดย nursery.js -->
+    <section id="pd-nursery" hidden></section>
   </div>
 </main>
   </div>
@@ -143,35 +136,34 @@
 <div class="modal-overlay" id="pd-recv-modal" hidden>
   <div class="modal-panel pd-recv-panel" role="dialog" aria-modal="true" aria-labelledby="pd-recv-title">
     <div class="modal-head lab-modal-head">
-      <h3 id="pd-recv-title">รับเข้า Batch</h3>
+      <h3 id="pd-recv-title">ตรวจรับเข้าสต็อก</h3>
       <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
     </div>
     <form class="lab-form-grid" id="pd-recv-form" novalidate>
-      <label class="adm-field">
-        <span>รับเข้า Batch <i class="lab-req">*</i></span>
-        <select class="dept-focus-select psl-select" id="rv-batch"></select>
-        <span class="hint" id="rv-batch-hint"></span>
-      </label>
       <label class="adm-field">
         <span>วันที่รับ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
         <input type="date" id="rv-date" required>
         <span class="hint">เลือกวันที่รับจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
       </label>
       <div class="adm-field lab-span" role="group" aria-labelledby="rv-items-label">
-        <span id="rv-items-label">จำนวนขวดที่รับครั้งนี้ <i class="lab-req">*</i></span>
+        <span id="rv-items-label">ผลตรวจรับครั้งนี้ (ขวด) <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
+      <label class="adm-field">
+        <span>สาเหตุที่ไม่ผ่านเกณฑ์ <i class="lab-req" id="rv-reason-req" hidden>*</i></span>
+        <select class="dept-focus-select psl-select" id="rv-reason"></select>
+      </label>
       <label class="adm-field lab-span">
         <span>หมายเหตุ</span>
         <input type="text" id="rv-note" autocomplete="off" placeholder="เช่น ขวดแตกระหว่างขนส่ง 2 ขวด">
       </label>
       <div class="lab-code-box">
         <b id="rv-summary"></b>
-        <span>รับได้ไม่เกินจำนวนที่รอรับ — รับไม่ครบแล้วไม่ติ๊ก "ปิดใบ" ใบจะรอรับส่วนที่เหลือในครั้งต่อไป · ติ๊ก "ปิดใบ" = ส่วนที่เหลือนับเป็นของเสียตอนรับ ไม่คืน R&amp;D (ถ้าไม่รับทั้งใบ ให้ปิดหน้านี้แล้วกด "ตีกลับ")</span>
+        <span>ผ่าน + ไม่ผ่านรวมไม่เกินที่รอรับ — ของที่ผ่านเข้าสต็อกรับเข้า (เลข RR-…) ยังไม่เป็น Batch · ไม่ผ่านเกณฑ์นับเป็นของเสียตอนรับ · ไม่ติ๊ก "ปิดใบ" ใบจะรอรับส่วนที่เหลือครั้งต่อไป (ไม่รับทั้งใบ ให้กด "ตีกลับ")</span>
       </div>
       <div class="adm-error lab-span" id="rv-error" role="alert"></div>
     </form>
-    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">รับเข้าเป็น Batch</button></div>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">บันทึกเข้าสต็อกรับเข้า</button></div>
   </div>
 </div>
 
@@ -251,6 +243,7 @@
     document.write('<script src="../entry/staff-auth.js' + bust + '"><\/script>');
     document.write('<script src="../profile.js' + bust + '"><\/script>');
     document.write('<script src="production.js' + bust + '"><\/script>');
+    document.write('<script src="nursery.js' + bust + '"><\/script>');
   })();
 </script>
 </body>

@@ -2420,6 +2420,27 @@ a.mini-tab{text-decoration:none; display:inline-block;}
 @media (max-width:600px){ .pd-recv-head, .pd-recv-row{grid-template-columns:minmax(0, 1fr) 48px 88px;} }
 .pd-batch-src{margin-top:18px;}
 .pd-head-actions{display:flex; align-items:center; gap:12px; flex:none;}
+/* Production นอกห้อง LAB (nursery.js, 0038) — layout เท่านั้น */
+.pd-head-actions{flex-wrap:wrap; justify-content:flex-end;}
+.pd-recv-head.pd-recv-3, .pd-recv-row.pd-recv-3{grid-template-columns:minmax(0, 1fr) 64px 120px 96px;}
+.pd-steps{list-style:none; margin:0 0 18px; padding:0; display:flex; flex-wrap:wrap; gap:6px;}
+.pd-steps li{flex:1 1 110px; min-width:0; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:12px; color:var(--ink-soft);}
+.pd-steps li b{display:block; font-size:15px; color:var(--ink);}
+.pd-steps li.is-done{background:#E3F6EC; border-color:#BDE5CC; color:#15803D;}
+.pd-steps li.is-done b{color:#15803D;}
+.pd-steps li.is-cur{background:var(--brand-soft); border-color:var(--brand); color:var(--brand); font-weight:600;}
+.pd-steps li.is-cur b{color:var(--brand);}
+.pd-note{margin:0 0 18px;}
+.pd-srcs{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;}
+.pd-src{display:inline-block; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:13px;}
+.pd-modal-info{margin:0; font-size:13px; color:var(--ink-soft);}
+.pd-modal-err{padding:0 22px;}
+.pd-audit{display:flex; flex-direction:column; gap:8px;}
+.pd-audit-row{display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr) auto auto; gap:8px; align-items:center;}
+.pd-audit-row input[type="text"]{min-width:0;}
+.pd-scan{display:flex; flex-direction:column; gap:8px;}
+.pd-scan video{width:100%; max-height:46vh; aspect-ratio:4/3; object-fit:cover; background:#0F172A; border-radius:10px;}
+@media (max-width:600px){ .pd-recv-head.pd-recv-3, .pd-recv-row.pd-recv-3{grid-template-columns:minmax(0, 1fr) 52px 84px 70px;} .pd-audit-row{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);} }
 @media (max-width:760px){ .rr-panel-head:has(.pd-head-actions){flex-direction:column;} .pd-head-actions{flex-wrap:wrap;} }
 
 /* ---------- .psl-multi — dropdown เลือกได้หลายค่า (ปุ่มใช้ .dept-focus-select.psl-select เดียวกับ dropdown ทั่วไป) ---------- */
