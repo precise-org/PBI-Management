@@ -23,7 +23,6 @@
   var LOTS = {}, VARS = {};
   var PEND = [], REJ = [], STOCK = [];
   var selected = {};       // ใบส่งมอบที่ติ๊ก: key "delivery_no|lot_id" → true
-  var picked = {};         // สต็อกรับเข้าที่ติ๊ก: prod_receipts.id → true
 
   // ---------- helpers ----------
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -190,7 +189,6 @@
       var bt = (D.sources || []).filter(function(x){ return x.receipt_id === r.id && x.qty > 0; }).map(function(x){ return x.batch_id; });
       return {r: r, left: Math.max(0, (+r.received || 0) - (used[r.id] || 0)), batches: bt.filter(function(b, i){ return bt.indexOf(b) === i; })};
     }).sort(function(a, b){ return a.r.received_on < b.r.received_on ? 1 : a.r.received_on > b.r.received_on ? -1 : b.r.id - a.r.id; });
-    var keepS = {}; STOCK.forEach(function(x){ if (picked[x.r.id] && x.left > 0) keepS[x.r.id] = true; }); picked = keepS;
   }
   // ใบที่ปิดแล้ว: ส่วนที่ส่งแต่ไม่ผ่านเกณฑ์/ไม่ได้รับ = เสียตอนรับ
   function lostOf(d){
@@ -297,40 +295,19 @@
   function renderStock(){
     var rows = STOCK.filter(function(x){ return x.left > 0 || x.batches.length; });
     $('pd-stock-tab').textContent = 'สต็อกรับเข้า (' + n(STOCK.filter(function(x){ return x.left > 0; }).length) + ')';
-    $('pd-stock-body').innerHTML = '<table class="rr-data-table lab-table pd-table"><thead><tr><th class="pd-check"></th><th>เลขที่รับ</th><th>วันที่รับ</th><th>ใบส่งมอบ / Lot</th><th>สายพันธุ์</th>' +
+    $('pd-stock-body').innerHTML = '<table class="rr-data-table lab-table pd-table"><thead><tr><th>เลขที่รับ</th><th>วันที่รับ</th><th>ใบส่งมอบ / Lot</th><th>สายพันธุ์</th>' +
       '<th class="num">ผ่านเกณฑ์</th><th class="num">ไม่ผ่าน</th><th class="num">คงเหลือ</th><th>Batch ที่ตั้งแล้ว</th><th>สถานะ</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function(x){
-        var r = x.r, on = !!picked[r.id], ok = x.left > 0;
-        return '<tr class="pd-row' + (on ? ' is-selected' : '') + '" data-rid="' + r.id + '">' +
-          '<td class="pd-check">' + (ok ? '<input type="checkbox" data-pick aria-label="เลือก ' + esc(r.intake_no) + '"' + (on ? ' checked' : '') + '>' : '') + '</td>' +
+        var r = x.r, ok = x.left > 0;
+        return '<tr data-rid="' + r.id + '">' +
           '<td><b>' + esc(r.intake_no) + '</b>' + (r.backdated ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(r.received_on) + '</td>' +
           '<td>' + esc(r.delivery_no) + '<span class="pd-sub">' + esc(r.lot_id) + '</span></td><td>' + esc(varietyName(r.lot_id)) + '</td>' +
           '<td class="num">' + n(r.received) + '</td><td class="num">' + (r.rejected ? n(r.rejected) + (r.reject_reason ? '<span class="pd-sub is-fail">' + esc(r.reject_reason) + '</span>' : '') : '—') + '</td>' +
           '<td class="num"><b>' + n(x.left) + '</b></td>' +
           '<td>' + (x.batches.length ? x.batches.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ') : '—') + '</td>' +
           '<td>' + (ok ? '<span class="rr-pill is-wip">รอตั้ง Batch</span>' : '<span class="rr-pill is-ok">ตั้ง Batch ครบแล้ว</span>') + '</td></tr>';
-      }).join('') : '<tr><td colspan="10"><div class="adm-empty">ยังไม่มีของในสต็อกรับเข้า — ตรวจรับใบส่งมอบด้านบนก่อน</div></td></tr>') + '</tbody></table>';
-    syncPicked();
+      }).join('') : '<tr><td colspan="9"><div class="adm-empty">ยังไม่มีของในสต็อกรับเข้า — ตรวจรับใบส่งมอบด้านบนก่อน</div></td></tr>') + '</tbody></table>';
   }
-  function pickedRows(){ return STOCK.filter(function(x){ return picked[x.r.id]; }); }
-  function syncPicked(){
-    var p = pickedRows(), b = p.reduce(function(s, x){ return s + x.left; }, 0);
-    $('pd-split-btn').disabled = !p.length;
-    $('pd-split-label').textContent = 'แบ่งแม่พันธุ์ / เร่งราก → ตั้ง Batch' + (p.length ? ' (' + n(p.length) + ' รายการ · ' + n(b) + ' ขวด)' : '');
-  }
-  $('pd-stock-body').addEventListener('click', function(ev){
-    if (ev.target.closest('a')) return;
-    var tr = ev.target.closest('tr[data-rid]'); if (!tr || !tr.querySelector('[data-pick]')) return;
-    var id = +tr.getAttribute('data-rid');
-    if (picked[id]) delete picked[id]; else picked[id] = true;
-    renderStock();
-  });
-  $('pd-split-btn').addEventListener('click', function(){
-    var p = pickedRows(); if (!p.length) return;
-    var v = p.map(function(x){ var l = lotOf(x.r.lot_id); return l ? l.variety_code : ''; });
-    if (v.some(function(x){ return x !== v[0]; })) { toast('เลือกรายการรับที่เป็นสายพันธุ์เดียวกันเท่านั้น', true); return; }
-    if (window.pslProdSplit) window.pslProdSplit(p);
-  });
   function renderRejects(){
 
     $('pd-reject-tab').textContent = 'ใบที่ตีกลับ (' + n(REJ.length) + ')';
