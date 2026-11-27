@@ -553,8 +553,8 @@
      โหมดแก้ไข: พิมพ์ในเซลล์ได้เลย (เก็บเป็นร่างในหน้า จนกด "บันทึก" ถึงขึ้นให้คนอื่นเห็น) */
   function ptCols(){ return [
     { key: 'steps', fields: [{ path: 'steps', type: 'list', ordered: true }] },
-    // BU โรงงาน (BU101) ระยะเวลาไม่ได้เป็นวัน — กรอกเป็นข้อความอิสระ (เก็บใน cycleTime) พร้อมหน่วยเอง; LAB เป็นตัวเลขวัน
-    { key: 'dur', fields: [DETAIL_PROFILE === 'factory' ? { path: 'cycleTime', type: 'line' } : { path: 'duration', type: 'num' }] },
+    // ระยะเวลา = ข้อความอิสระทุก BU (เก็บใน cycleTime) — ไม่บังคับหน่วย
+    { key: 'dur', fields: [{ path: 'cycleTime', type: 'line' }] },
     { key: 'in', fields: [{ path: 'io.inputs', type: 'plain', kind: 'inputs' }] },
     { key: 'out', fields: [{ path: 'io.outputs', type: 'plain', kind: 'outputs' }] },
     { key: 'ctl', fields: [{ path: 'control', type: 'text', label: 'จุดควบคุม / KPI' },
@@ -585,8 +585,11 @@
     if (f.type === 'plain') return ptRows(n, f.kind).map(function(r){ return (r.item || '') + (r.qty ? ' ' + r.qty : ''); }).filter(Boolean).join('\n');
     var d = richDetailFor(n) || {};
     var v0 = ptGet(d, f.path);
-    // โรงงาน (BU101) เดิมเก็บเวลาเป็นข้อความใน cycleTime — ยังแสดงถ้ายังไม่ได้กรอกระยะเวลาใหม่
-    if (f.path === 'duration' && (v0 == null || v0 === '') && d.cycleTime) return d.cycleTime;
+    // ระยะเวลาเป็นข้อความอิสระ (cycleTime) — ถ้ายังว่าง ใช้ค่าวันเดิม (duration) จากแผน/ข้อมูลเดิมเป็น "N วัน"
+    if (f.path === 'cycleTime' && (v0 == null || v0 === '')) {
+      var dv = ptGet(d, 'duration');
+      if (dv != null && dv !== '') return isNaN(parseFloat(dv)) || String(dv).trim() !== String(parseFloat(dv)) ? String(dv) : dv + ' วัน';
+    }
     return v0;
   }
   function ptRowText(r){ return (r.item || '') + (r.qty || r.criteria ? ' | ' + (r.qty || '') : '') + (r.criteria ? ' | ' + r.criteria : ''); }
