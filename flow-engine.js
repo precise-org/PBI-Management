@@ -553,7 +553,8 @@
      โหมดแก้ไข: พิมพ์ในเซลล์ได้เลย (เก็บเป็นร่างในหน้า จนกด "บันทึก" ถึงขึ้นให้คนอื่นเห็น) */
   function ptCols(){ return [
     { key: 'steps', fields: [{ path: 'steps', type: 'list', ordered: true }] },
-    { key: 'dur', fields: [{ path: 'duration', type: 'num' }] },
+    // BU โรงงาน (BU101) ระยะเวลาไม่ได้เป็นวัน — กรอกเป็นข้อความอิสระ (เก็บใน cycleTime) พร้อมหน่วยเอง; LAB เป็นตัวเลขวัน
+    { key: 'dur', fields: [DETAIL_PROFILE === 'factory' ? { path: 'cycleTime', type: 'line' } : { path: 'duration', type: 'num' }] },
     { key: 'in', fields: [{ path: 'io.inputs', type: 'plain', kind: 'inputs' }] },
     { key: 'out', fields: [{ path: 'io.outputs', type: 'plain', kind: 'outputs' }] },
     { key: 'ctl', fields: [{ path: 'control', type: 'text', label: 'จุดควบคุม / KPI' },
@@ -597,6 +598,10 @@
     }
     var v = ptValue(n, f);
     var lab = f.label ? '<span class="pt-k">' + esc(f.label) + '</span>' : '';
+    if (canEdit && f.type === 'line') {
+      return '<div class="pt-field"><input class="pt-edit pt-edit-line" data-pt-node="' + n.id + '" data-pt-path="' + f.path + '" data-pt-type="line" value="' +
+        esc(v == null ? '' : v) + '" placeholder="เช่น 2 ชม. / 30 นาที/รอบ"></div>';
+    }
     if (canEdit && f.type === 'num') {
       return '<div class="pt-field"><input class="pt-edit pt-edit-line pt-edit-num" inputmode="decimal" data-pt-node="' + n.id + '" data-pt-path="duration" data-pt-type="num" value="' +
         esc(v == null ? '' : v) + '" placeholder="วัน"></div>';
@@ -608,7 +613,9 @@
         '" rows="' + rowsN + '" placeholder="' + (f.type === 'list' ? 'พิมพ์ได้เลย (1 บรรทัด = 1 ข้อ)' : 'พิมพ์ได้เลย') + '">' + esc(text) + '</textarea></div>';
     }
     var body = '';
-    if (f.type === 'plain') {
+    if (f.type === 'line') {
+      if (v) body = '<div class="pt-txt">' + esc(v) + '</div>';
+    } else if (f.type === 'plain') {
       if (v) body = '<div class="pt-txt">' + esc(v) + '</div>';
     } else if (f.type === 'num') {
       if (v != null && v !== '') body = '<div class="pt-txt">' + esc(v) + (isNaN(+v) ? '' : ' วัน') + '</div>';
@@ -663,7 +670,8 @@
     var lines = ta.value.split('\n');
     var ov = n.detail_overrides ? JSON.parse(JSON.stringify(n.detail_overrides)) : {};
     var value;
-    if (type === 'num') { var num = parseFloat(ta.value.replace(/,/g, '')); value = isNaN(num) ? '' : num; }
+    if (type === 'line') value = ta.value.trim();
+    else if (type === 'num') { var num = parseFloat(ta.value.replace(/,/g, '')); value = isNaN(num) ? '' : num; }
     else if (type === 'list') value = lines.map(function(x){ return x.trim(); }).filter(Boolean);
     else if (type === 'plain') {
       var pk = path.split('.')[1];
