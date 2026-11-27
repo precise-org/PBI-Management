@@ -583,7 +583,10 @@
     if (f.type === 'rows') return ptRows(n, f.kind);
     if (f.type === 'plain') return ptRows(n, f.kind).map(function(r){ return (r.item || '') + (r.qty ? ' ' + r.qty : ''); }).filter(Boolean).join('\n');
     var d = richDetailFor(n) || {};
-    return ptGet(d, f.path);
+    var v0 = ptGet(d, f.path);
+    // โรงงาน (BU101) เดิมเก็บเวลาเป็นข้อความใน cycleTime — ยังแสดงถ้ายังไม่ได้กรอกระยะเวลาใหม่
+    if (f.path === 'duration' && (v0 == null || v0 === '') && d.cycleTime) return d.cycleTime;
+    return v0;
   }
   function ptRowText(r){ return (r.item || '') + (r.qty || r.criteria ? ' | ' + (r.qty || '') : '') + (r.criteria ? ' | ' + r.criteria : ''); }
   function ptFieldHTML(n, f, canEdit, single){
@@ -608,7 +611,7 @@
     if (f.type === 'plain') {
       if (v) body = '<div class="pt-txt">' + esc(v) + '</div>';
     } else if (f.type === 'num') {
-      if (v != null && v !== '') body = '<div class="pt-txt">' + esc(v) + ' วัน</div>';
+      if (v != null && v !== '') body = '<div class="pt-txt">' + esc(v) + (isNaN(+v) ? '' : ' วัน') + '</div>';
     } else if (f.type === 'rows') {
       if (v && v.length) {
         body = '<ul class="pt-ul">' + v.map(function(r){
