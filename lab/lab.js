@@ -488,7 +488,8 @@
     if (p.step === '9') return [{step: ROOT_STEP, cycle: p.cycle}];
     var i = p.step == null ? -1 : LAB_ORDER.indexOf(p.step);
     if (p.step != null && i < 0) return [];
-    return LAB_ORDER.slice(i + 1).map(function(k){ return {step: k, cycle: p.cycle}; });
+    // 10A ไม่ใช่ปลายทางของการย้ายขั้น (ผู้ใช้สั่ง 2026-11-27) — วนเป็นแม่พันธุ์ใช้ Sub-Culture → ขั้นที่ 6 รอบถัดไป
+    return LAB_ORDER.slice(i + 1).filter(function(k){ return k !== '10A'; }).map(function(k){ return {step: k, cycle: p.cycle}; });
   }
   // รายการปลายทางของปุ่ม "ย้ายขั้น" = ขั้นถัดไป + Sub-Culture (ขั้นที่ 6 Cycle ถัดไป) ถ้าทำได้
   function allTargets(p){
