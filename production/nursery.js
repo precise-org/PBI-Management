@@ -1,7 +1,7 @@
 /* nursery.js — Production นอกห้อง LAB (BU102): จัดการกล้าไผ่ + จัดการวัสดุปลูก (migration 0038)
    ใช้ window.pslProd จาก production.js (ข้อมูล/ผู้ใช้/helper) — production.js เรียก window.pslProdRoute(hash) ทุกครั้งที่เปิดหน้าของไฟล์นี้
    หน้า:  #sup         รับจาก Supplier — ตรวจรับเข้าสต็อกรับเข้า (RS-…) + รายการคงเหลือในคลัง
-          #reg         ทะเบียนกล้าไผ่ — ปุ่ม "นำกล้าเข้ากระบวนการ" ตั้ง Batch จากคลังรับเข้า (R&D → แม่พันธุ์/เร่งราก, Supplier → เปลี่ยนถุง) · Batch ทั้งหมด (แม่พันธุ์ / เร่งราก / เปลี่ยนถุง) · ติ๊กหลาย Batch บันทึกการดูแลพร้อมกัน · สแกน QR
+          #reg         ทะเบียนกล้าไผ่ — ปุ่ม "รับเข้ากระบวนการ" ตั้ง Batch จากคลังรับเข้า (R&D → แม่พันธุ์/เร่งราก, Supplier → เปลี่ยนถุง) · Batch ทั้งหมด (แม่พันธุ์ / เร่งราก / เปลี่ยนถุง) · ติ๊กหลาย Batch บันทึกการดูแลพร้อมกัน · สแกน QR
           #batch/<id>  รายละเอียด Batch — ย้ายขั้น / แบ่งไปเร่งราก (แม่พันธุ์) / ต้นตาย / ดูแล / ตรวจการเติบโต / ป้าย QR
           #stock       สต็อกวัสดุ (prod_materials + prod_material_moves)
           #req         เบิกใช้วัสดุ (prod_requisitions) — อนุมัติได้เฉพาะหัวหน้าการผลิต (prod_approve) แล้วตัดสต็อกทันที
@@ -108,7 +108,7 @@
         tile('รับเข้าเดือนนี้', n(month.reduce(function(s, i){ return s + i.sent_qty - i.rejected; }, 0)) + ' ต้น', n(month.length) + ' ครั้ง (ผ่านเกณฑ์)') +
         tile('ไม่ผ่านเกณฑ์เดือนนี้', n(month.reduce(function(s, i){ return s + i.rejected; }, 0)) + ' ต้น', 'นับเป็นของเสียตอนรับ',
              month.some(function(i){ return i.rejected; }) ? 'is-fail' : 'is-plain') + '</div>' +
-      panel('สต็อกรับเข้าจาก Supplier', 'รายการรับและคงเหลือในคลัง — นำไปตั้ง Batch ด้วยปุ่ม "นำกล้าเข้ากระบวนการ" ที่หน้าทะเบียนกล้าไผ่',
+      panel('สต็อกรับเข้าจาก Supplier', 'รายการรับและคงเหลือในคลัง — นำไปตั้ง Batch ด้วยปุ่ม "รับเข้ากระบวนการ" ที่หน้าทะเบียนกล้าไผ่',
         table('pd-table', '<th>เลขที่รับ</th><th>วันที่รับ</th><th>Supplier</th><th>สายพันธุ์</th><th class="num">มาส่ง</th><th class="num">ไม่ผ่าน</th><th class="num">คงเหลือ</th><th>Batch ที่ตั้งแล้ว</th><th>สถานะ</th>',
           rows, 'ยังไม่มีการรับกล้าจาก Supplier — กด "บันทึกรับกล้า"', 9),
         '<a class="btn lab-head-btn" href="#reg">ตั้ง Batch ที่ทะเบียนกล้าไผ่ →</a>' +
@@ -139,8 +139,7 @@
         '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td></tr>';
     });
     host.innerHTML = head('ทะเบียนกล้าไผ่', 'จุดเริ่มนำกล้าเข้ากระบวนการ — ตั้ง Batch จากคลังรับเข้า (R&amp;D / Supplier) แล้วกดรายการหรือสแกน QR ที่ป้าย Batch เพื่อทำกิจกรรม (ย้ายขั้น / ดูแล / ตรวจการเติบโต / ต้นตาย)',
-        '<button type="button" class="btn lab-head-btn" data-act="scan">' + ICON_SCAN + 'สแกน QR Batch</button>' +
-        '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch">' + ICON_PLUS + 'นำกล้าเข้ากระบวนการ (ตั้ง Batch)</button>') +
+        '<button type="button" class="btn lab-head-btn" data-act="scan">' + ICON_SCAN + 'สแกน QR Batch</button>') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
         tile('Batch ที่กำลังเลี้ยง', n(live.length) + ' Batch', 'มีคงเหลือมากกว่า 0') +
         tile('แม่พันธุ์', n(cnt('mother')) + ' Batch', n(live.filter(function(x){ return x.kind === 'mother'; }).reduce(function(s, x){ return s + x.left; }, 0)) + ' ขวด') +
@@ -152,8 +151,9 @@
           ['mother', 'root', 'bag', 'legacy'].map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
       panel('รายการ Batch', 'ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน (เช่น ให้น้ำทั้งโรงเรือน)',
         '<div id="nr-reg-table">' + table('pd-table', '<th class="pd-check"></th><th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th>',
-          rows, B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — กด "นำกล้าเข้ากระบวนการ" เพื่อตั้ง Batch จากคลังรับเข้า', 8) + '</div>',
-        '<button type="button" class="btn btn-primary lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>');
+          rows, B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — กด "รับเข้ากระบวนการ" เพื่อตั้ง Batch จากคลังรับเข้า', 8) + '</div>',
+        '<button type="button" class="btn lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>' +
+        '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch">' + ICON_PLUS + 'รับเข้ากระบวนการ</button>');
   }
 
   // ---------- หน้า: รายละเอียด Batch ----------
@@ -419,7 +419,8 @@
         .then(function(r){ return 'รับเข้าสต็อกแล้ว ' + r.intake_no + ' · ผ่านเกณฑ์ ' + n(sent - rej) + ' ต้น' + (r.backdated ? ' (บันทึกย้อนหลัง)' : ''); });
     });
   }
-  // ---------- นำกล้าเข้ากระบวนการ (ตั้ง Batch) — ปุ่มหลักของทะเบียนกล้าไผ่ ----------
+  // ---------- รับเข้ากระบวนการ (ตั้ง Batch) — ปุ่มหลักที่หัวตาราง Batch ของทะเบียนกล้าไผ่ ----------
+  // R&D: ใช้ขวดจากคลัง X ขวด → ตัดแยกเนื้อเยื่อได้ Y ขวด → เร่งราก (สูตรเร่งราก) + แม่พันธุ์ (สูตรเลี้ยงต้น) = Y (migration 0039)
   // คลังรับเข้า = ของที่ตรวจรับผ่านเกณฑ์แล้วแต่ยังไม่ได้นำไปตั้ง Batch
   function rndStock(){
     var used = {};
@@ -450,7 +451,7 @@
   }
   function openNewBatch(){
     var R = rndStock(), S = supStock();
-    var m = modal('nr-new-modal', 'นำกล้าเข้ากระบวนการ (ตั้ง Batch)', true);
+    var m = modal('nr-new-modal', 'รับเข้ากระบวนการ (ตั้ง Batch)', true);
     var srcOpt = [['rnd', 'กล้าไผ่จาก R&D (' + n(R.reduce(function(s, x){ return s + x.left; }, 0)) + ' ขวดในคลัง)'],
                   ['sup', 'ตุ้มตอนจาก Supplier (' + n(S.reduce(function(s, x){ return s + x.left; }, 0)) + ' ต้นในคลัง)']];
     var src = R.length || !S.length ? 'rnd' : 'sup', list = [];
@@ -466,14 +467,16 @@
       var err = bad || (sum < 1 ? 'ใส่จำนวนที่จะใช้จากคลังอย่างน้อย 1 รายการ' : '') || dateCheck('nb-date', min);
       var note = $('nb-note').value.trim() || null;
       if (src === 'rnd') {
-        var mo = intv('nb-mother') || 0, ro = intv('nb-root') || 0, lo = intv('nb-lost') || 0;
-        err = err || (!(mo >= 0 && ro >= 0 && lo >= 0) ? 'จำนวนต้องเป็นจำนวนเต็ม' : mo + ro < 1 ? 'ใส่จำนวนแม่พันธุ์หรือเร่งรากอย่างน้อย 1' :
-          mo + ro + lo !== sum ? 'แม่พันธุ์ + เร่งราก + เสีย (' + n(mo + ro + lo) + ') ต้องเท่ากับจำนวนที่ใช้จากคลัง (' + n(sum) + ')' : ro && !$('nb-medium').value ? 'กรุณาเลือกสูตรอาหารเร่งราก' : '');
+        var cut = intv('nb-cut'), mo = intv('nb-mother') || 0, ro = intv('nb-root') || 0;
+        err = err || (!(cut >= 1) ? 'กรุณาใส่จำนวนขวดที่ตัดแยกเนื้อเยื่อได้' : !(mo >= 0 && ro >= 0) ? 'จำนวนต้องเป็นจำนวนเต็ม' : mo + ro < 1 ? 'ใส่จำนวนเร่งรากหรือแม่พันธุ์อย่างน้อย 1' :
+          mo + ro !== cut ? 'เร่งราก + แม่พันธุ์ (' + n(mo + ro) + ') ต้องเท่ากับจำนวนที่ตัดแยกได้ (' + n(cut) + ')' :
+          ro && !$('nb-medium').value ? 'กรุณาเลือกสูตรอาหารเร่งราก' : mo && !$('nb-mmedium').value ? 'กรุณาเลือกสูตรอาหารเลี้ยงต้น (แม่พันธุ์)' : '');
         if (err) { fail(err); return; }
-        return rpc('prod_batch_from_rnd', {p_email: me().email, p_bu: BU, p_on: $('nb-date').value, p_mother: mo, p_root: ro, p_lost: lo,
-          p_medium: ro ? $('nb-medium').value : null, p_size: $('nb-size').value || null, p_note: note,
+        return rpc('prod_batch_from_rnd', {p_email: me().email, p_bu: BU, p_on: $('nb-date').value, p_mother: mo, p_root: ro,
+          p_medium: ro ? $('nb-medium').value : null, p_size: ro ? ($('nb-size').value || null) : null,
+          p_mother_medium: mo ? $('nb-mmedium').value : null, p_mother_size: mo ? ($('nb-msize').value || null) : null, p_note: note,
           p_sources: list.map(function(s, i){ return {receipt_id: s.id, qty: q[i]}; }).filter(function(x){ return x.qty > 0; })}).then(function(r){
-          return 'ตั้ง Batch แล้ว: ' + [r.mother ? r.mother + ' (แม่พันธุ์)' : '', r.root ? r.root + ' (เร่งราก)' : ''].filter(Boolean).join(', ');
+          return 'รับเข้ากระบวนการแล้ว: ' + [r.root ? r.root + ' (เร่งราก ' + n(ro) + ' ขวด)' : '', r.mother ? r.mother + ' (แม่พันธุ์ ' + n(mo) + ' ขวด)' : ''].filter(Boolean).join(', ');
         });
       }
       var lost = intv('nb-lost') || 0;
@@ -495,11 +498,15 @@
       var dyn = $('nb-dyn');
       if (!list.length) { dyn.innerHTML = '<p class="lab-span pd-modal-info">ไม่มีของในคลังรับเข้าของแหล่งนี้ — ' + (src === 'rnd' ? 'ตรวจรับใบส่งมอบที่หน้ารับจาก R&amp;D ก่อน' : 'บันทึกรับกล้าที่หน้ารับจาก Supplier ก่อน') + '</p>'; return; }
       dyn.innerHTML = srcRows(list, src === 'rnd' ? 'ขวด' : 'ต้น') + (src === 'rnd'
-        ? field('แม่พันธุ์ (ขวด) → Batch ใหม่ ขั้นที่ 6', num('nb-mother', 0, 0), {hint: 'ห้อง LAB ของ Production — Sub-culture ต่อ'}) +
-          field('เร่งราก (ขวด) → Batch ใหม่ ขั้นที่ 10B', num('nb-root', list.length === 1 ? list[0].left : 0, 0)) +
-          field('เสียตอนแบ่ง (ขวด)', num('nb-lost', 0, 0)) +
-          field('สูตรอาหารเร่งราก', '<select class="dept-focus-select psl-select" id="nb-medium">' + mediaOptions('Rooting') + '</select>', {id: 'nb-medium-f', hint: 'ต้องเลือกเมื่อมีจำนวนเร่งราก'}) +
-          field('ขนาดขวดเร่งราก', sel('nb-size', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), ''))
+        ? field('ตัดแยกเนื้อเยื่อได้ทั้งหมด (ขวด)', num('nb-cut', '', 1), {req: true, span: true, hint: 'จำนวนขวดหลังตัดแยก (มักมากกว่าขวดที่ใช้จากคลัง) — แล้วแบ่งเป็นเร่งราก + แม่พันธุ์'}) +
+          '<div class="lab-span lab-sec-sub pd-nb-sec">เร่งราก → Batch ใหม่ ขั้นที่ 10B</div>' +
+          field('จำนวน (ขวด)', num('nb-root', 0, 0)) +
+          field('สูตรอาหารเร่งราก', '<select class="dept-focus-select psl-select" id="nb-medium">' + mediaOptions('Rooting') + '</select>', {id: 'nb-medium-f'}) +
+          field('ขนาดขวด', sel('nb-size', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), ''), {id: 'nb-size-f'}) +
+          '<div class="lab-span lab-sec-sub pd-nb-sec">แม่พันธุ์ของ Production → Batch ใหม่ ขั้นที่ 6 (Sub-culture ต่อในห้อง LAB)</div>' +
+          field('จำนวน (ขวด)', num('nb-mother', 0, 0)) +
+          field('สูตรอาหารเลี้ยงต้น', '<select class="dept-focus-select psl-select" id="nb-mmedium">' + mediaOptions('Multiplication') + '</select>', {id: 'nb-mmedium-f'}) +
+          field('ขนาดขวด', sel('nb-msize', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), ''), {id: 'nb-msize-f'})
         : field('ขนาดถุง', sel('nb-step', [['14', 'ถุงดำ 3 นิ้ว (ขั้นที่ 14)'], ['15', 'ถุงดำ 5 นิ้ว (ขั้นที่ 15)']], '14'), {req: true}) +
           field('ตายตอนย้ายถุง (ต้น)', num('nb-lost', 0, 0)));
       sync();
@@ -508,9 +515,10 @@
       if (!list.length) return;
       var q = srcVals(list), sum = q.reduce(function(s, v){ return s + (v || 0); }, 0);
       if (src === 'rnd') {
-        var tot = (intv('nb-mother') || 0) + (intv('nb-root') || 0) + (intv('nb-lost') || 0);
-        $('nr-src-sum').textContent = 'ใช้จากคลังรวม ' + n(sum) + ' ขวด · แม่พันธุ์ + เร่งราก + เสีย = ' + n(tot) + (sum === tot ? ' ✓' : ' (ต้องเท่ากัน)');
-        $('nb-medium-f').hidden = !(intv('nb-root') > 0);
+        var cut = intv('nb-cut'), ro = intv('nb-root') || 0, mo = intv('nb-mother') || 0;
+        $('nr-src-sum').textContent = 'ใช้จากคลังรวม ' + n(sum) + ' ขวด' + (cut >= 1 ? ' → ตัดแยกได้ ' + n(cut) + ' ขวด · เร่งราก ' + n(ro) + ' + แม่พันธุ์ ' + n(mo) + ' = ' + n(ro + mo) + (ro + mo === cut ? ' ✓' : ' (ต้องเท่ากับ ' + n(cut) + ')') : '');
+        $('nb-medium-f').hidden = $('nb-size-f').hidden = !(ro > 0);
+        $('nb-mmedium-f').hidden = $('nb-msize-f').hidden = !(mo > 0);
       } else {
         $('nr-src-sum').textContent = 'ใช้จากคลังรวม ' + n(sum) + ' ต้น · เข้า Batch ' + n(Math.max(0, sum - (intv('nb-lost') || 0))) + ' ต้น';
       }
