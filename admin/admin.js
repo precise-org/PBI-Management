@@ -4,20 +4,38 @@
 (function(){
   var sb = window.sb;
   var BUS = ['BU101', 'BU102', 'BU103', 'BU104'];
-  var LAB_BUS = ['BU102'];  // BU ที่มี LAB ตอนนี้ — สิทธิ์ LAB ติ๊กได้เฉพาะคอลัมน์เหล่านี้
-  var PERM_DEFS = [
-    ['org_edit', 'แก้ผังองค์กร', 'ผังองค์กรระดับธุรกิจ'],
-    ['process_edit', 'แก้ผังกระบวนการ', 'ผังกระบวนการ (รวมรายละเอียดกล่อง)'],
-    ['lab_entry', 'กรอกข้อมูล LAB', 'บันทึก/แก้ไขข้อมูลในหน้า LAB (เข้าด้วยอีเมลของบัญชีได้)'],
-    ['lab_recipe', 'ตั้งสูตรอาหาร LAB', 'สร้าง/แก้/ลบสูตรอาหารในหน้า LAB (ลบได้เฉพาะสูตรที่ยังไม่มีการใช้)'],
-    ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production (เข้าด้วยอีเมลของบัญชีได้)'],
-    ['prod_approve', 'อนุมัติ Production (หัวหน้าการผลิต)', 'อนุมัติใบเบิกวัสดุปลูก / สารอาหารในหน้า Production'],
-    ['prod_soil_recipe', 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', 'ตั้ง/แก้/ลบสูตรดินในหน้า Production (เมนูสูตรดิน)'],
-    ['plan_edit', 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', 'แก้แผนในหน้าวางแผนการผลิต และเพิ่ม/แก้เจ้าหน้าที่ LAB/Production + ตั้งรหัสพนักงาน']
+  // สิทธิ์จัดกลุ่มตามเมนูของเว็บ — ทุกสิทธิ์ติ๊กได้ทุก BU (BU ที่ยังไม่มีหน้านั้นติ๊กไว้ล่วงหน้าได้ ผู้ใช้ตัดสินใจ 2026-11-30)
+  // [key, ชื่อ, คำอธิบาย] — key ต้องตรงกับที่ฐานข้อมูลตรวจ (has_perm) และ check constraint app_role_perms_perm_check
+  var PERM_GROUPS = [
+    { title: 'โครงสร้างองค์กร', perms: [
+      ['org_edit', 'แก้ผังองค์กร', 'ผังองค์กรระดับธุรกิจ'],
+      ['process_edit', 'แก้กระบวนการทำงาน', 'ผังกระบวนการ (รวมรายละเอียดกล่อง)'],
+      ['cells_edit', 'แก้หน่วยการผลิต', 'หน่วยการผลิต (กลุ่ม/เซลล์การผลิต)'],
+      ['staff_edit', 'จัดการบุคลากร', 'เพิ่ม/แก้รายชื่อบุคลากร LAB/Production ในหน้าบุคลากร']
+    ] },
+    { title: 'วางแผนและปฏิบัติการ', perms: [
+      ['plan_edit', 'แก้แผนการผลิต (Batch)', 'แก้แผนในหน้าแผนการผลิต'],
+      ['load_edit', 'จัดการภาระงาน', 'จัดงานลงคนในหน้าจัดการภาระงาน'],
+      ['master_edit', 'แก้ค่ามาตรฐานการผลิต', 'ค่ามาตรฐานของขั้นตอนในหน้าค่ามาตรฐานการผลิต']
+    ] },
+    { title: 'กรอกข้อมูล — LAB (R&D)', perms: [
+      ['lab_entry', 'กรอกข้อมูล LAB', 'บันทึก/แก้ไขข้อมูลในหน้า LAB (การเพาะพันธุ์, เตรียมอาหารพืช)'],
+      ['lab_recipe', 'ตั้งสูตรอาหาร LAB', 'สร้าง/แก้/ลบสูตรอาหารในหน้า LAB (ลบได้เฉพาะสูตรที่ยังไม่มีการใช้)'],
+      ['lab_variety', 'จัดการสายพันธุ์', 'เพิ่ม/แก้/ลบสายพันธุ์ในหน้า LAB (ลบได้เฉพาะสายพันธุ์ที่ยังไม่มี Lot)']
+    ] },
+    { title: 'กรอกข้อมูล — Production', perms: [
+      ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production'],
+      ['prod_approve', 'อนุมัติ Production (หัวหน้าการผลิต)', 'อนุมัติใบเบิกวัสดุปลูก / สารอาหารในหน้า Production'],
+      ['prod_soil_recipe', 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', 'ตั้ง/แก้/ลบสูตรดินในหน้า Production (เมนูสูตรดิน)']
+    ] }
   ];
+  var PERM_DEFS = [];
+  PERM_GROUPS.forEach(function(g){ g.perms.forEach(function(d){ PERM_DEFS.push(d); }); });
+  // สิทธิ์ที่แยกออกมาใหม่ (migration 0041) แต่ฝั่งตัวตรวจสิทธิ์ของแท็บเจ้าของเมนูยังใช้สิทธิ์เดิมอยู่ — ลบรายการออกเมื่อแท็บนั้นเปลี่ยนมาใช้สิทธิ์ใหม่แล้ว
+  var PENDING_ENFORCE = { cells_edit: 'process_edit', staff_edit: 'plan_edit', load_edit: 'plan_edit', master_edit: 'plan_edit', lab_variety: 'lab_recipe' };
   // lab_view เลิกใช้แล้ว (ทุกบัญชีดูหน้า LAB ได้) — คง label ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก
-  var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้ผังกระบวนการ', lab_entry: 'กรอกข้อมูล LAB', lab_recipe: 'ตั้งสูตรอาหาร LAB',
-                     lab_view: 'ดูข้อมูล LAB', prod_entry: 'กรอกข้อมูล Production', prod_approve: 'อนุมัติ Production (หัวหน้าการผลิต)', prod_soil_recipe: 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', plan_edit: 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', manage_users: 'จัดการผู้ใช้' };
+  var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้กระบวนการทำงาน', lab_entry: 'กรอกข้อมูล LAB', lab_recipe: 'ตั้งสูตรอาหาร LAB',
+                     lab_view: 'ดูข้อมูล LAB', cells_edit: 'แก้หน่วยการผลิต', staff_edit: 'จัดการบุคลากร', load_edit: 'จัดการภาระงาน', master_edit: 'แก้ค่ามาตรฐานการผลิต', lab_variety: 'จัดการสายพันธุ์', prod_entry: 'กรอกข้อมูล Production', prod_approve: 'อนุมัติ Production (หัวหน้าการผลิต)', prod_soil_recipe: 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', plan_edit: 'แก้แผนการผลิต (Batch)', manage_users: 'จัดการผู้ใช้' };
   var CAT_LABEL = { lab: 'ข้อมูล LAB', production: 'ข้อมูล Production', access: 'ผู้ใช้/Role' };
 
   var ROLES = [], PERMS = [], USERS = [], AUDIT = [];
@@ -291,18 +309,35 @@
     if (!r) return;
     $('role-name').textContent = r.name;
     $('role-count').textContent = 'ผู้ใช้ ' + usersInRole(r.id).length + ' คน';
-    var rows = PERM_DEFS.map(function(d){
-      return '<tr><td><b>' + d[1] + '</b><span>' + d[2] + '</span></td>' + BUS.map(function(bu){
-        var na = (d[0] === 'lab_entry' || d[0] === 'lab_recipe' || d[0] === 'prod_entry' || d[0] === 'prod_approve' || d[0] === 'prod_soil_recipe') && LAB_BUS.indexOf(bu) === -1;
-        var key = d[0] + '|' + bu;
-        return '<td>' + (na ? '<span class="adm-na" title="BU นี้ยังไม่มี LAB">—</span>'
-          : '<input type="checkbox" data-perm="' + key + '" aria-label="' + d[1] + ' ' + bu + '"' + (draft.has(key) ? ' checked' : '') + '>') + '</td>';
-      }).join('') + '</tr>';
+    var rows = [];
+    PERM_GROUPS.forEach(function(g, gi){
+      // แถวหัวกลุ่ม: ติ๊กทั้งกลุ่มของ BU นั้น (indeterminate = ติ๊กบางส่วน)
+      rows.push('<tr class="adm-group"><td>' + esc(g.title) + '</td>' + BUS.map(function(bu){
+        return '<td><input type="checkbox" data-group="' + gi + '|' + bu + '" aria-label="ติ๊กทั้งกลุ่ม ' + esc(g.title) + ' ' + bu + '" title="ติ๊ก/ยกเลิกทั้งกลุ่ม ' + bu + '"></td>';
+      }).join('') + '</tr>');
+      g.perms.forEach(function(d){
+        var note = PENDING_ENFORCE[d[0]] ? ' <em class="adm-pending">ตอนนี้ระบบยังตรวจด้วยสิทธิ์ "' + esc(PERM_LABEL[PENDING_ENFORCE[d[0]]] || PENDING_ENFORCE[d[0]]) + '" — รอแท็บเจ้าของเมนูเปลี่ยนมาใช้สิทธิ์นี้</em>' : '';
+        rows.push('<tr><td><b>' + esc(d[1]) + '</b><span>' + esc(d[2]) + note + '</span></td>' + BUS.map(function(bu){
+          var key = d[0] + '|' + bu;
+          return '<td><input type="checkbox" data-perm="' + key + '" aria-label="' + esc(d[1]) + ' ' + bu + '"' + (draft.has(key) ? ' checked' : '') + '></td>';
+        }).join('') + '</tr>');
+      });
     });
+    rows.push('<tr class="adm-group"><td colspan="5">ระบบ</td></tr>');
     rows.push('<tr><td><b>จัดการผู้ใช้</b><span>เข้าหน้า Admin นี้ (ทั้งระบบ ไม่แยก BU)</span></td><td colspan="4"><input type="checkbox" data-perm="manage_users|*" aria-label="จัดการผู้ใช้"' +
       (draft.has('manage_users|*') ? ' checked' : '') + '></td></tr>');
     $('matrix-body').innerHTML = rows.join('');
+    syncGroupBoxes();
     syncRoleDirty();
+  }
+  // สถานะช่องหัวกลุ่ม = ทุกช่องในกลุ่มของ BU นั้นติ๊กครบ / บางส่วน (indeterminate) / ไม่ติ๊ก
+  function syncGroupBoxes(){
+    $('matrix-body').querySelectorAll('input[data-group]').forEach(function(box){
+      var gi = +box.dataset.group.split('|')[0], bu = box.dataset.group.split('|')[1];
+      var keys = PERM_GROUPS[gi].perms.map(function(d){ return d[0] + '|' + bu; });
+      var n = keys.filter(function(k){ return draft.has(k); }).length;
+      box.checked = n === keys.length; box.indeterminate = n > 0 && n < keys.length;
+    });
   }
   function syncRoleDirty(){
     var d = isDirty();
@@ -311,9 +346,19 @@
     $('role-cancel-btn').disabled = !d;
   }
   $('matrix-body').addEventListener('change', function(e){
+    var g = e.target.dataset && e.target.dataset.group;
+    if (g) {   // ติ๊ก/ยกเลิกทั้งกลุ่มของ BU นั้น
+      var gi = +g.split('|')[0], bu = g.split('|')[1];
+      PERM_GROUPS[gi].perms.forEach(function(d){
+        var k = d[0] + '|' + bu;
+        if (e.target.checked) draft.add(k); else draft.delete(k);
+        var cb = $('matrix-body').querySelector('input[data-perm="' + k + '"]'); if (cb) cb.checked = e.target.checked;
+      });
+      syncGroupBoxes(); syncRoleDirty(); return;
+    }
     var k = e.target.dataset && e.target.dataset.perm; if (!k) return;
     if (e.target.checked) draft.add(k); else draft.delete(k);
-    syncRoleDirty();
+    syncGroupBoxes(); syncRoleDirty();
   });
   $('role-list').addEventListener('click', function(e){
     var b = e.target.closest('[data-role]'); if (!b || b.dataset.role === currentRoleId) return;
