@@ -11,11 +11,13 @@
     ['lab_entry', 'กรอกข้อมูล LAB', 'บันทึก/แก้ไขข้อมูลในหน้า LAB (เข้าด้วยอีเมลของบัญชีได้)'],
     ['lab_recipe', 'ตั้งสูตรอาหาร LAB', 'สร้าง/แก้/ลบสูตรอาหารในหน้า LAB (ลบได้เฉพาะสูตรที่ยังไม่มีการใช้)'],
     ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production (เข้าด้วยอีเมลของบัญชีได้)'],
+    ['prod_approve', 'อนุมัติ Production (หัวหน้าการผลิต)', 'อนุมัติใบเบิกวัสดุปลูก / สารอาหารในหน้า Production'],
+    ['prod_soil_recipe', 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', 'ตั้ง/แก้/ลบสูตรดินในหน้า Production (เมนูสูตรดิน)'],
     ['plan_edit', 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', 'แก้แผนในหน้าวางแผนการผลิต และเพิ่ม/แก้เจ้าหน้าที่ LAB/Production + ตั้งรหัสพนักงาน']
   ];
   // lab_view เลิกใช้แล้ว (ทุกบัญชีดูหน้า LAB ได้) — คง label ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก
   var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้ผังกระบวนการ', lab_entry: 'กรอกข้อมูล LAB', lab_recipe: 'ตั้งสูตรอาหาร LAB',
-                     lab_view: 'ดูข้อมูล LAB', prod_entry: 'กรอกข้อมูล Production', plan_edit: 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', manage_users: 'จัดการผู้ใช้' };
+                     lab_view: 'ดูข้อมูล LAB', prod_entry: 'กรอกข้อมูล Production', prod_approve: 'อนุมัติ Production (หัวหน้าการผลิต)', prod_soil_recipe: 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', plan_edit: 'แก้แผนการผลิต / จัดการเจ้าหน้าที่', manage_users: 'จัดการผู้ใช้' };
   var CAT_LABEL = { lab: 'ข้อมูล LAB', production: 'ข้อมูล Production', access: 'ผู้ใช้/Role' };
 
   var ROLES = [], PERMS = [], USERS = [], AUDIT = [];
@@ -291,7 +293,7 @@
     $('role-count').textContent = 'ผู้ใช้ ' + usersInRole(r.id).length + ' คน';
     var rows = PERM_DEFS.map(function(d){
       return '<tr><td><b>' + d[1] + '</b><span>' + d[2] + '</span></td>' + BUS.map(function(bu){
-        var na = (d[0] === 'lab_entry' || d[0] === 'lab_recipe' || d[0] === 'prod_entry') && LAB_BUS.indexOf(bu) === -1;
+        var na = (d[0] === 'lab_entry' || d[0] === 'lab_recipe' || d[0] === 'prod_entry' || d[0] === 'prod_approve' || d[0] === 'prod_soil_recipe') && LAB_BUS.indexOf(bu) === -1;
         var key = d[0] + '|' + bu;
         return '<td>' + (na ? '<span class="adm-na" title="BU นี้ยังไม่มี LAB">—</span>'
           : '<input type="checkbox" data-perm="' + key + '" aria-label="' + d[1] + ' ' + bu + '"' + (draft.has(key) ? ' checked' : '') + '>') + '</td>';
