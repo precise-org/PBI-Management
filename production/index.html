@@ -43,9 +43,15 @@
       <a class="app-nav-item" href="#" data-pd-nav="rnd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>รับจาก R&amp;D</span></a>
       <a class="app-nav-item" href="#sup" data-pd-nav="sup"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h9v8h-9zM11.5 8.5h3.3l2.7 2.7v2.3h-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="6" cy="14.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="14.5" cy="14.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>รับจาก Supplier</span></a>
       <a class="app-nav-item" href="#reg" data-pd-nav="reg"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3.8" cy="5" r="1" fill="currentColor"/><circle cx="3.8" cy="10" r="1" fill="currentColor"/><circle cx="3.8" cy="15" r="1" fill="currentColor"/></svg><span>ทะเบียนกล้าไผ่</span></a>
+      <span class="app-nav-label is-group">จัดการอาหารพืช</span>
+      <a class="app-nav-item" href="#chem" data-pd-nav="chem"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z M3 6.5 10 10l7-3.5M10 10v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>สต็อกสารอาหาร</span></a>
+      <a class="app-nav-item" href="#chemreq" data-pd-nav="chemreq"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 10h5M8 13.3h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>เบิกใช้สารอาหาร</span></a>
+      <a class="app-nav-item" href="#fprep" data-pd-nav="fprep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2.5h4M8.5 2.5v5L4 15.5a1.4 1.4 0 0 0 1.2 2h9.6a1.4 1.4 0 0 0 1.2-2L11.5 7.5v-5M6 12.5h8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>เตรียมอาหารพืช</span></a>
       <span class="app-nav-label is-group">จัดการวัสดุปลูก</span>
       <a class="app-nav-item" href="#stock" data-pd-nav="stock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z M3 6.5 10 10l7-3.5M10 10v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>สต็อกวัสดุ</span></a>
       <a class="app-nav-item" href="#req" data-pd-nav="req"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 10h5M8 13.3h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>เบิกใช้วัสดุ</span></a>
+      <a class="app-nav-item" href="#sprep" data-pd-nav="sprep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 8.5h13l-1.5 8h-10zM6 8.5c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5M8 12h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>เตรียมวัสดุปลูก</span></a>
+      <a class="app-nav-item" href="#soil" data-pd-nav="soil"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3.5h12v13H4zM7 7h6M7 10h6M7 13h3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>สูตรดิน</span></a>
     </nav>
 <main class="app-main lab-main">
   <!-- ลิงก์กลับ Portal ผู้กรอกข้อมูล — โชว์เฉพาะบัญชีที่เข้าได้ทั้ง LAB และ Production (มีสิทธิ์หน้าเดียวไม่มี Portal ให้กลับ) -->
@@ -244,6 +250,7 @@
     document.write('<script src="../profile.js' + bust + '"><\/script>');
     document.write('<script src="production.js' + bust + '"><\/script>');
     document.write('<script src="nursery.js' + bust + '"><\/script>');
+    document.write('<script src="plant.js' + bust + '"><\/script>');
   })();
 </script>
 </body>

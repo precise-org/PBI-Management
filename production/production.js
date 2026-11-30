@@ -105,7 +105,7 @@
   function enter(){
     return sb.rpc('prod_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
-      me = {email: r.data.email, name: r.data.name, canApprove: !!r.data.can_approve};
+      me = {email: r.data.email, name: r.data.name, canApprove: !!r.data.can_approve, canSoilRecipe: !!r.data.can_soil_recipe};
       // บรรทัดล่างของชิปผู้ใช้ = ตำแหน่งที่ Admin กรอก (ไม่กรอก = ชื่อทีม / บัญชีผู้ใช้)
       $('pd-who-name').textContent = me.name; $('pd-who-pos').textContent = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
       $('pd-menu-name').textContent = me.name; $('pd-menu-sub').textContent = me.email;
@@ -130,13 +130,15 @@
   // ---------- ข้อมูล ----------
   function loadData(){
     var T = ['rnd_varieties', 'rnd_lots', 'rnd_deliveries', 'prod_batches', 'prod_receipts', 'prod_supplier_intakes', 'prod_batch_sources',
-      'prod_batch_events', 'prod_materials', 'prod_requisitions', 'prod_material_moves', 'rnd_media'];
+      'prod_batch_events', 'prod_materials', 'prod_requisitions', 'prod_material_moves', 'rnd_media',
+      'prod_media_preps', 'prod_soil_recipes', 'prod_soil_preps'];
     var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
     })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
     return Promise.all(T.map(fetchAll).concat([names])).then(function(res){
       D = {varieties: res[0], lots: res[1], deliveries: res[2], batches: res[3], receipts: res[4], intakes: res[5], sources: res[6],
-           events: res[7], materials: res[8], requisitions: res[9], matMoves: res[10], media: res[11]};
+           events: res[7], materials: res[8], requisitions: res[9], matMoves: res[10], media: res[11],
+           mediaPreps: res[12], soilRecipes: res[13], soilPreps: res[14]};
       NAMES = res[T.length] || {};
       compute(); fillFilters(); route(true);
     }).catch(function(e){ toast('โหลดข้อมูลไม่สำเร็จ: ' + errText(e), true); });
@@ -321,11 +323,13 @@
   }
 
   // ---------- route ----------
-  // '' = รับจาก R&D (ไฟล์นี้) · #sup #reg #batch/<id> #stock #req = nursery.js
+  // '' = รับจาก R&D (ไฟล์นี้) · #sup #reg #batch/<id> #stock #req #chem #chemreq = nursery.js · #fprep… #sprep… #soil = plant.js
   function navKey(){
     var h = location.hash.replace(/^#/, '');
     if (/^batch\//.test(h)) return 'reg';
-    return ['sup', 'reg', 'stock', 'req'].indexOf(h) >= 0 ? h : 'rnd';
+    var m = /^(fprep|sprep)(-new|-edit)?(\/|$)/.exec(h);
+    if (m) return m[1];
+    return ['sup', 'reg', 'stock', 'req', 'chem', 'chemreq', 'soil'].indexOf(h) >= 0 ? h : 'rnd';
   }
   function route(keepScroll){
     var k = navKey();

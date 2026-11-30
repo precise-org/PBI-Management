@@ -23,6 +23,14 @@
   var AUDIT_DEFAULT = ['ความสูง', 'ระบบราก', 'จำนวนใบ', 'สีใบ / ความสมบูรณ์'];
   var SIZES = ['4 oz', '8 oz', '12 oz'];
   var D, B = [], BY = {}, SUP = [], MAT = [], REQ = [];
+  // ชนิด Item ในสต็อก (migration 0040): วัสดุปลูก / สารอาหาร — ตาราง/ใบเบิก/การอนุมัติชุดเดียวกัน
+  var MK = {
+    material: {noun: 'วัสดุ', full: 'วัสดุปลูก', stock: 'สต็อกวัสดุ', req: 'เบิกใช้วัสดุ', ph: 'เช่น SOIL-01', name: 'เช่น พีทมอส / แกลบดำ / ขุยมะพร้าว',
+               units: ['กก.', 'ถุง', 'ลิตร', 'กระสอบ', 'ใบ'], purpose: 'เช่น เตรียมดินถุง 3 นิ้ว', nav: 'stock'},
+    chem: {noun: 'สารอาหาร', full: 'สารอาหาร', stock: 'สต็อกสารอาหาร', req: 'เบิกใช้สารอาหาร', ph: 'เช่น MS-SALT / BA', name: 'เช่น MS salt / BA / NAA / น้ำตาล / Agar',
+           units: ['g', 'mg', 'kg', 'mL', 'L', 'ขวด'], purpose: 'เช่น เตรียมอาหารพืช สูตร M20', nav: 'chem'}
+  };
+  function kindOf(m){ return m && m.kind === 'chem' ? 'chem' : 'material'; }
   var regPick = {}, regF = {q: '', k: ''};
 
   // ---------- คำนวณ ----------
@@ -225,10 +233,12 @@
   }
 
   // ---------- หน้า: สต็อกวัสดุ ----------
-  function renderStock(){
-    var low = MAT.filter(function(x){ return x.m.active && x.left < +x.m.min_qty; });
-    var ym = today().slice(0, 7), mIn = D.matMoves.filter(function(m){ return m.kind === 'in' && (m.on_date || '').slice(0, 7) === ym; });
-    var rows = MAT.map(function(x){
+  function renderStock(kind){
+    var L = MK[kind], LIST = MAT.filter(function(x){ return kindOf(x.m) === kind; }), codes = {};
+    LIST.forEach(function(x){ codes[x.m.code] = true; });
+    var low = LIST.filter(function(x){ return x.m.active && x.left < +x.m.min_qty; });
+    var ym = today().slice(0, 7), mIn = D.matMoves.filter(function(m){ return codes[m.code] && m.kind === 'in' && (m.on_date || '').slice(0, 7) === ym; });
+    var rows = LIST.map(function(x){
       var m = x.m, isLow = x.left < +m.min_qty;
       return '<tr><td><b>' + esc(m.code) + '</b></td><td>' + esc(m.name) + (m.note ? '<span class="pd-sub">' + esc(m.note) + '</span>' : '') + '</td><td>' + esc(m.unit) + '</td>' +
         '<td class="num"><b>' + n(x.left) + '</b></td><td class="num">' + n(m.min_qty) + '</td>' +
@@ -236,26 +246,29 @@
         '<td class="pd-act">' + (m.active ? '<button type="button" class="adm-link" data-act="mat-in" data-code="' + esc(m.code) + '">+ รับเข้า</button> ' : '') +
           '<button type="button" class="adm-link" data-act="mat-edit" data-code="' + esc(m.code) + '">แก้ไข</button></td></tr>';
     });
-    var hist = D.matMoves.slice().sort(function(a, b){ return a.on_date < b.on_date ? 1 : a.on_date > b.on_date ? -1 : b.id - a.id; }).slice(0, 30).map(function(m){
+    var hist = D.matMoves.filter(function(m){ return codes[m.code]; }).sort(function(a, b){ return a.on_date < b.on_date ? 1 : a.on_date > b.on_date ? -1 : b.id - a.id; }).slice(0, 30).map(function(m){
       var mt = MAT.filter(function(x){ return x.m.code === m.code; })[0];
       return '<tr><td>' + dmy(m.on_date) + '</td><td>' + esc(m.code) + (mt ? ' · ' + esc(mt.m.name) : '') + '</td><td>' + (m.kind === 'out' ? 'เบิกใช้' + (m.req_no ? ' · ' + esc(m.req_no) : '') : m.kind === 'in' ? 'รับเข้า' : 'ยอดยกมา') + '</td>' +
         '<td class="num">' + (m.kind === 'out' ? '−' : '+') + n(m.qty) + '</td><td>' + esc(m.recorder || '—') + (m.note ? '<span class="lab-note">' + esc(m.note) + '</span>' : '') + '</td></tr>';
     });
-    host.innerHTML = head('สต็อกวัสดุ', 'ยอดคงเหลือวัสดุปลูกแบบเรียลไทม์ — สต็อกถูกตัดเมื่อใบเบิกได้รับอนุมัติ') +
+    host.innerHTML = head(L.stock, 'ยอดคงเหลือ' + L.full + 'แบบเรียลไทม์ — สต็อกถูกตัดเมื่อใบเบิกได้รับอนุมัติ') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
-        tile('รายการวัสดุ', n(MAT.filter(function(x){ return x.m.active; }).length) + ' รายการ', 'ที่ใช้งานอยู่') +
+        tile('รายการ' + L.noun, n(LIST.filter(function(x){ return x.m.active; }).length) + ' รายการ', 'ที่ใช้งานอยู่') +
         tile('ต่ำกว่าขั้นต่ำ', n(low.length) + ' รายการ', low.length ? low.slice(0, 3).map(function(x){ return esc(x.m.name); }).join(', ') : 'ทุกรายการปกติ', low.length ? 'is-fail' : 'is-plain') +
         tile('รับเข้าเดือนนี้', n(mIn.length) + ' ครั้ง', 'จากการกด "+ รับเข้า"') + '</div>' +
-      panel('สต็อกวัสดุปลูก', '', table('', '<th>รหัส</th><th>รายการ</th><th>หน่วย</th><th class="num">คงเหลือ</th><th class="num">ขั้นต่ำ</th><th>สถานะ</th><th></th>',
-        rows, 'ยังไม่มีรายการวัสดุ — กด "เพิ่มวัสดุ"', 7), '<button type="button" class="btn btn-primary lab-head-btn" data-act="mat-new">' + ICON_PLUS + 'เพิ่มวัสดุ</button>') +
-      panel('ความเคลื่อนไหวล่าสุด', '30 รายการล่าสุด', table('', '<th>วันที่</th><th>วัสดุ</th><th>รายการ</th><th class="num">จำนวน</th><th>ผู้บันทึก</th>', hist, 'ยังไม่มีความเคลื่อนไหว', 5));
+      panel(L.stock, '', table('', '<th>รหัส</th><th>รายการ</th><th>หน่วย</th><th class="num">คงเหลือ</th><th class="num">ขั้นต่ำ</th><th>สถานะ</th><th></th>',
+        rows, 'ยังไม่มีรายการ' + L.noun + ' — กด "เพิ่ม' + L.noun + '"', 7), '<button type="button" class="btn btn-primary lab-head-btn" data-act="mat-new" data-kind="' + kind + '">' + ICON_PLUS + 'เพิ่ม' + L.noun + '</button>') +
+      panel('ความเคลื่อนไหวล่าสุด', '30 รายการล่าสุด', table('', '<th>วันที่</th><th>' + L.noun + '</th><th>รายการ</th><th class="num">จำนวน</th><th>ผู้บันทึก</th>', hist, 'ยังไม่มีความเคลื่อนไหว', 5));
   }
 
   // ---------- หน้า: เบิกใช้วัสดุ ----------
-  function renderReq(){
-    var me = P.me(), pend = REQ.filter(function(r){ return r.status === 'รออนุมัติ'; });
-    var ym = today().slice(0, 7), ok = REQ.filter(function(r){ return r.status === 'อนุมัติแล้ว' && (r.decided_at || '').slice(0, 7) === ym; });
-    var rows = REQ.map(function(r){
+  function renderReq(kind){
+    var L = MK[kind], KM = {};
+    MAT.forEach(function(x){ if (kindOf(x.m) === kind) KM[x.m.code] = true; });
+    var RQ = REQ.filter(function(r){ return KM[r.code]; });
+    var me = P.me(), pend = RQ.filter(function(r){ return r.status === 'รออนุมัติ'; });
+    var ym = today().slice(0, 7), ok = RQ.filter(function(r){ return r.status === 'อนุมัติแล้ว' && (r.decided_at || '').slice(0, 7) === ym; });
+    var rows = RQ.map(function(r){
       var mt = MAT.filter(function(x){ return x.m.code === r.code; })[0];
       var st = r.status === 'รออนุมัติ' ? '<span class="rr-pill is-wip">รออนุมัติ</span>' : r.status === 'อนุมัติแล้ว' ? '<span class="rr-pill is-ok">อนุมัติแล้ว</span>' : '<span class="rr-pill is-fail">ไม่อนุมัติ</span>';
       return '<tr><td><b>' + esc(r.req_no) + '</b></td><td>' + dmy(r.requested_on) + '</td><td>' + esc(r.code) + (mt ? '<span class="pd-sub">' + esc(mt.m.name) + '</span>' : '') + '</td>' +
@@ -266,13 +279,13 @@
         '<td class="pd-act">' + (r.status === 'รออนุมัติ' && me && me.canApprove ? '<button type="button" class="adm-link" data-act="req-ok" data-req="' + esc(r.req_no) + '">อนุมัติ</button> ' +
           '<button type="button" class="adm-link is-danger" data-act="req-no" data-req="' + esc(r.req_no) + '">ไม่อนุมัติ</button>' : '') + '</td></tr>';
     });
-    host.innerHTML = head('เบิกใช้วัสดุ', 'สร้างใบเบิกแยกตามรายการวัสดุ — หัวหน้าการผลิตอนุมัติแล้วสต็อกถูกตัดทันที' + (me && me.canApprove ? '' : ' (บัญชีนี้สร้างใบเบิกได้ ไม่มีสิทธิ์อนุมัติ)')) +
+    host.innerHTML = head(L.req, 'สร้างใบเบิกแยกตามรายการ' + L.noun + ' — หัวหน้าการผลิตอนุมัติแล้วสต็อกถูกตัดทันที' + (me && me.canApprove ? '' : ' (บัญชีนี้สร้างใบเบิกได้ ไม่มีสิทธิ์อนุมัติ)')) +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
         tile('ใบเบิกรออนุมัติ', n(pend.length) + ' ใบ', me && me.canApprove ? 'กด "อนุมัติ" ในตาราง' : 'รอหัวหน้าการผลิตอนุมัติ', pend.length ? 'is-pending' : 'is-plain') +
         tile('อนุมัติเดือนนี้', n(ok.length) + ' ใบ', 'ตัดสต็อกแล้ว') +
-        tile('ใบเบิกทั้งหมด', n(REQ.length) + ' ใบ', '') + '</div>' +
-      panel('ใบเบิก', '', table('pd-table', '<th>เลขที่</th><th>วันที่</th><th>วัสดุ</th><th class="num">จำนวน</th><th>ใช้กับ Batch</th><th>วัตถุประสงค์</th><th>ผู้ขอ</th><th>สถานะ</th><th></th>',
-        rows, 'ยังไม่มีใบเบิก', 9), '<button type="button" class="btn btn-primary lab-head-btn" data-act="req-new">' + ICON_PLUS + 'สร้างใบเบิก</button>');
+        tile('ใบเบิกทั้งหมด', n(RQ.length) + ' ใบ', '') + '</div>' +
+      panel('ใบเบิก' + L.full, '', table('pd-table', '<th>เลขที่</th><th>วันที่</th><th>' + L.noun + '</th><th class="num">จำนวน</th><th>ใช้กับ Batch</th><th>วัตถุประสงค์</th><th>ผู้ขอ</th><th>สถานะ</th><th></th>',
+        rows, 'ยังไม่มีใบเบิก', 9), '<button type="button" class="btn btn-primary lab-head-btn" data-act="req-new" data-kind="' + kind + '">' + ICON_PLUS + 'สร้างใบเบิก</button>');
   }
 
   // ---------- route ----------
@@ -283,8 +296,11 @@
     if (m) renderBatch(decodeURIComponent(m[1]));
     else if (h === 'sup') renderSup();
     else if (h === 'reg') renderReg();
-    else if (h === 'stock') renderStock();
-    else if (h === 'req') renderReq();
+    else if (h === 'stock') renderStock('material');
+    else if (h === 'chem') renderStock('chem');
+    else if (h === 'req') renderReq('material');
+    else if (h === 'chemreq') renderReq('chem');
+    else if (window.pslProdPlant) window.pslProdPlant.route(h, host);
   };
   function rerender(){ if (!host.hidden) window.pslProdRoute(curHash); }
 
@@ -319,12 +335,13 @@
     else if (k === 'audit') openAudit(x);
     else if (k === 'loss') openLoss(x);
     else if (k === 'qr') printLabel(x);
-    else if (k === 'mat-new') openMaterial(null);
+    else if (k === 'mat-new') openMaterial(null, el.getAttribute('data-kind'));
     else if (k === 'mat-edit') openMaterial(el.getAttribute('data-code'));
     else if (k === 'mat-in') openMatIn(el.getAttribute('data-code'));
-    else if (k === 'req-new') openReq();
+    else if (k === 'req-new') openReq(el.getAttribute('data-kind'));
     else if (k === 'req-ok') decideReq(el.getAttribute('data-req'), true);
     else if (k === 'req-no') decideReq(el.getAttribute('data-req'), false);
+    else if (window.pslProdPlant) window.pslProdPlant.act(k, el);
   }
 
   // ---------- Modal ----------
@@ -396,6 +413,8 @@
     return hit || String(name || '').trim();
   }
   var me = function(){ return P.me(); };
+  window.pslProdUI = {modal: modal, show: show, field: field, txt: txt, sel: sel, head: head, panel: panel, table: table, rpc: rpc, dateF: dateF, dateCheck: dateCheck,
+    ICON_PLUS: ICON_PLUS, mat: function(){ return MAT; }, rerender: function(){ rerender(); }};
 
   // รับกล้าจาก Supplier
   function openSupIntake(){
@@ -633,28 +652,30 @@
   }
 
   // วัสดุ
-  function openMaterial(code){
+  function openMaterial(code, kind){
     var x = code ? MAT.filter(function(y){ return y.m.code === code; })[0] : null, mt = x ? x.m : {};
-    var m = modal('nr-mat-modal', x ? 'แก้ไขวัสดุ · ' + code : 'เพิ่มวัสดุปลูก');
-    show(m, field('รหัสวัสดุ', '<input type="text" id="mt-code" autocomplete="off" placeholder="เช่น SOIL-01"' + (x ? ' value="' + esc(mt.code) + '" readonly class="lab-readonly"' : '') + '>', {req: true}) +
-      field('ชื่อ', txt('mt-name', 'เช่น ดินผสมสูตร 1 / ไบโอชาร์ / เค้กโคลน', mt.name), {req: true}) +
-      field('หน่วย', txt('mt-unit', 'เช่น กก.', mt.unit, ['กก.', 'ถุง', 'ลิตร', 'กระสอบ', 'ใบ']), {req: true}) +
+    kind = x ? kindOf(mt) : (kind === 'chem' ? 'chem' : 'material');
+    var L = MK[kind];
+    var m = modal('nr-mat-modal', x ? 'แก้ไข' + L.noun + ' · ' + code : 'เพิ่ม' + L.full);
+    show(m, field('รหัส' + L.noun, '<input type="text" id="mt-code" autocomplete="off" placeholder="' + esc(L.ph) + '"' + (x ? ' value="' + esc(mt.code) + '" readonly class="lab-readonly"' : '') + '>', {req: true}) +
+      field('ชื่อ', txt('mt-name', L.name, mt.name), {req: true}) +
+      field('หน่วย', txt('mt-unit', 'เช่น ' + L.units[0], mt.unit, L.units), {req: true}) +
       field('สต็อกขั้นต่ำ', '<input type="number" id="mt-min" step="any" min="0" value="' + (x ? esc(mt.min_qty) : '0') + '">') +
       (x ? field('สถานะ', sel('mt-active', [['1', 'ใช้งาน'], ['0', 'ปิดใช้งาน']], mt.active ? '1' : '0')) :
         field('ยอดยกมา', '<input type="number" id="mt-open" step="any" min="0" value="0">', {hint: 'ยอดที่มีอยู่ตอนเริ่มใช้ระบบ'})) +
-      field('หมายเหตุ', txt('mt-note', '', mt.note), {span: true}), x ? 'บันทึก' : 'เพิ่มวัสดุ', function(fail){
+      field('หมายเหตุ', txt('mt-note', '', mt.note), {span: true}), x ? 'บันทึก' : 'เพิ่ม' + L.noun, function(fail){
       var c = $('mt-code').value.trim().toUpperCase(), mn = $('mt-min').value.trim(), op = x ? '0' : $('mt-open').value.trim();
-      var err = !/^[A-Z0-9][A-Z0-9_-]{0,19}$/.test(c) ? 'รหัสวัสดุใช้ตัวอักษรอังกฤษ ตัวเลข - _ ไม่เกิน 20 ตัว' : !$('mt-name').value.trim() ? 'กรุณาระบุชื่อวัสดุ' :
+      var err = !/^[A-Z0-9][A-Z0-9_-]{0,19}$/.test(c) ? 'รหัสใช้ตัวอักษรอังกฤษ ตัวเลข - _ ไม่เกิน 20 ตัว' : !$('mt-name').value.trim() ? 'กรุณาระบุชื่อ' :
         !$('mt-unit').value.trim() ? 'กรุณาระบุหน่วย' : !(+mn >= 0) ? 'สต็อกขั้นต่ำต้องไม่ติดลบ' : !(+op >= 0) ? 'ยอดยกมาต้องไม่ติดลบ' : '';
       if (err) { fail(err); return; }
       return rpc('prod_save_material', {p_email: me().email, p_bu: BU, p_old_code: x ? code : null, p_code: c, p_name: $('mt-name').value.trim(), p_unit: $('mt-unit').value.trim(),
-        p_min: +mn || 0, p_opening: +op || 0, p_active: x ? $('mt-active').value === '1' : true, p_note: $('mt-note').value.trim() || null})
-        .then(function(r){ return (x ? 'บันทึกวัสดุ ' : 'เพิ่มวัสดุ ') + r.code + ' แล้ว'; });
+        p_min: +mn || 0, p_opening: +op || 0, p_active: x ? $('mt-active').value === '1' : true, p_note: $('mt-note').value.trim() || null, p_kind: kind})
+        .then(function(r){ return (x ? 'บันทึก' : 'เพิ่ม') + L.noun + ' ' + r.code + ' แล้ว'; });
     });
   }
   function openMatIn(code){
     var x = MAT.filter(function(y){ return y.m.code === code; })[0]; if (!x) return;
-    var m = modal('nr-matin-modal', 'รับวัสดุเข้าสต็อก · ' + code);
+    var m = modal('nr-matin-modal', 'รับ' + MK[kindOf(x.m)].noun + 'เข้าสต็อก · ' + code);
     show(m, '<p class="lab-span pd-modal-info">' + esc(x.m.name) + ' · คงเหลือ ' + n(x.left) + ' ' + esc(x.m.unit) + '</p>' + dateF('mi-date') +
       field('จำนวน (' + esc(x.m.unit) + ')', '<input type="number" id="mi-qty" step="any" min="0">', {req: true}) + field('หมายเหตุ', txt('mi-note', 'เช่น เลขที่ใบส่งของ'), {span: true}), 'รับเข้า', function(fail){
       var q = +$('mi-qty').value;
@@ -664,20 +685,21 @@
         .then(function(r){ return 'รับ ' + code + ' เข้าสต็อกแล้ว · คงเหลือ ' + n(r.left); });
     });
   }
-  function openReq(){
-    var act = MAT.filter(function(x){ return x.m.active; });
-    if (!act.length) { P.toast('ยังไม่มีรายการวัสดุ — เพิ่มที่หน้าสต็อกวัสดุก่อน', true); return; }
+  function openReq(kind){
+    kind = kind === 'chem' ? 'chem' : 'material';
+    var L = MK[kind], act = MAT.filter(function(x){ return x.m.active && kindOf(x.m) === kind; });
+    if (!act.length) { P.toast('ยังไม่มีรายการ' + L.noun + ' — เพิ่มที่หน้า' + L.stock + 'ก่อน', true); return; }
     var live = B.filter(function(x){ return x.kind !== 'legacy' && x.left > 0; });
-    var m = modal('nr-req-modal', 'สร้างใบเบิกวัสดุ');
-    show(m, dateF('rq-date') + field('วัสดุ', sel('rq-code', [['', '— เลือกวัสดุ —']].concat(act.map(function(x){ return [x.m.code, x.m.code + ' · ' + x.m.name + ' (เหลือ ' + n(x.left) + ' ' + x.m.unit + ')']; })), ''), {req: true}) +
+    var m = modal('nr-req-modal', 'สร้างใบเบิก' + L.full);
+    show(m, dateF('rq-date') + field(L.noun, sel('rq-code', [['', '— เลือก' + L.noun + ' —']].concat(act.map(function(x){ return [x.m.code, x.m.code + ' · ' + x.m.name + ' (เหลือ ' + n(x.left) + ' ' + x.m.unit + ')']; })), ''), {req: true}) +
       field('จำนวนเบิก', '<input type="number" id="rq-qty" step="any" min="0">', {req: true}) +
       field('ใช้กับ Batch', sel('rq-batch', [['', '— ไม่ระบุ —']].concat(live.map(function(x){ return [x.id, x.id + ' · ' + (KIND[x.kind] || KIND.legacy)[0] + ' · ' + vName(x.b.variety) + ' · ' + stepText(x.step, x.cycle)]; })), '')) +
-      field('ล็อตผสมดิน', txt('rq-mix')) + field('วัตถุประสงค์', txt('rq-purpose', 'เช่น เปลี่ยนถุง 3 นิ้ว')), 'สร้างใบเบิก', function(fail){
+      (kind === 'material' ? field('ล็อตผสมดิน', txt('rq-mix')) : '') + field('วัตถุประสงค์', txt('rq-purpose', L.purpose), {span: kind === 'chem'}), 'สร้างใบเบิก', function(fail){
       var q = +$('rq-qty').value;
-      var err = dateCheck('rq-date') || (!$('rq-code').value ? 'กรุณาเลือกวัสดุ' : !(q > 0) ? 'จำนวนเบิกต้องมากกว่า 0' : '');
+      var err = dateCheck('rq-date') || (!$('rq-code').value ? 'กรุณาเลือก' + L.noun : !(q > 0) ? 'จำนวนเบิกต้องมากกว่า 0' : '');
       if (err) { fail(err); return; }
       return rpc('prod_request_material', {p_email: me().email, p_bu: BU, p_code: $('rq-code').value, p_qty: q, p_batch: $('rq-batch').value || null,
-        p_mix_lot: $('rq-mix').value.trim() || null, p_purpose: $('rq-purpose').value.trim() || null, p_on: $('rq-date').value})
+        p_mix_lot: $('rq-mix') ? $('rq-mix').value.trim() || null : null, p_purpose: $('rq-purpose').value.trim() || null, p_on: $('rq-date').value})
         .then(function(r){ return 'สร้างใบเบิก ' + r.req_no + ' แล้ว — รอหัวหน้าการผลิตอนุมัติ'; });
     });
   }
