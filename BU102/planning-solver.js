@@ -238,7 +238,7 @@ function compareSection(){
     row('วันที่คนไม่พอ',function(m){return m.shortN},-1,function(v){return v})+
     row('คนที่เพิ่ม',function(m){return m.people-ST.base.people},0,function(v){return v?'+'+v+' คน':'—'})+
     '<tr><th scope="row">สิ่งที่เปลี่ยน</th>'+cols.map(function(c){return '<td class="pl-fix-chg">'+(c.ops.length?'<ul>'+c.ops.map(function(o){return '<li>'+descOp(o)+'</li>'}).join('')+'</ul>':'<span class="muted">—</span>')+'</td>'}).join('')+'</tr>'+
-    '<tr><th scope="row"></th>'+cols.map(function(c){return '<td>'+(c.sc?'<div class="pl-fix-btns"><button class="btn sm" type="button" data-fedit="'+c.id+'">แก้เอง</button>'+(B.canEdit()?'<button class="btn sm primary dark" type="button" data-fuse="'+c.id+'">ใช้กับแผนจริง</button>':'')+'<button class="iconbtn danger" type="button" data-fdel="'+c.id+'" aria-label="ลบทางเลือก '+c.id+'">✕</button></div>':'')+'</td>'}).join('')+'</tr>'+
+    '<tr><th scope="row"></th>'+cols.map(function(c){return '<td>'+(c.sc?'<div class="pl-fix-btns"><button class="btn sm" type="button" data-fedit="'+c.id+'">แก้เอง</button>'+(B.canEdit()?(B.canApply(c.sc.ops)?'<button class="btn sm primary dark" type="button" data-fuse="'+c.id+'">ใช้กับแผนจริง</button>':'<button class="btn sm" type="button" disabled title="ต้องมีสิทธิ์: '+esc(B.missingPerms(c.sc.ops).join(', '))+'">ใช้กับแผนจริง</button>'):'')+'<button class="iconbtn danger" type="button" data-fdel="'+c.id+'" aria-label="ลบทางเลือก '+c.id+'">✕</button></div>':'')+'</td>'}).join('')+'</tr>'+
     '</tbody></table></div></section>';
   return h;
 }
@@ -276,7 +276,7 @@ function wire(){
   host.querySelectorAll('[data-fedit]').forEach(function(b){b.addEventListener('click',function(){ST.editing=b.dataset.fedit; rerender(); var e=host.querySelector('.pl-fix-edit'); if(e) e.scrollIntoView({behavior:'smooth',block:'nearest'});});});
   host.querySelectorAll('[data-fdel]').forEach(function(b){b.addEventListener('click',function(){ST.scen=ST.scen.filter(function(s){return s.id!==b.dataset.fdel}); if(ST.editing===b.dataset.fdel) ST.editing=null; rerender();});});
   host.querySelectorAll('[data-fuse]').forEach(function(b){b.addEventListener('click',function(){
-    var sc=ST.scen.filter(function(s){return s.id===b.dataset.fuse})[0]; if(!sc||!B.canEdit()) return;
+    var sc=ST.scen.filter(function(s){return s.id===b.dataset.fuse})[0]; if(!sc||!B.canApply(sc.ops)) return;
     if(!sc.ops.length){alert('ทางเลือกนี้ยังไม่มีการเปลี่ยนแปลง'); return;}
     var txt=sc.ops.map(function(o){return '• '+descOp(o).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}).join('\n');
     if(!confirm('จะนำการเปลี่ยนแปลงต่อไปนี้ไปใช้กับแผนจริง (บันทึกอัตโนมัติ):\n\n'+txt+'\n\nต้องการดำเนินการต่อหรือไม่?')) return;

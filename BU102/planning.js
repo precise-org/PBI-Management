@@ -7,9 +7,17 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 /* plan data = 1 row per BU in Supabase (plan_state, migration 0031). Read: any signed-in account. Write: plan_edit (auto-save). */
 function normalize(o){if(!(o&&o.M&&o.batches&&o.staff)) return TC.defaults(); var d=TC.defaults(); Object.keys(d.M).forEach(function(k){o.M[k]=Object.assign({},d.M[k],o.M[k]||{})}); o.g=Object.assign({},d.g,o.g||{}); delete o.M['16'].days; o.staff.forEach(function(p){var a=p.stages||(p.stages=[]); if(a.indexOf('14')>=0){['15','16'].forEach(function(k){if(a.indexOf(k)<0)a.push(k)})}}); return o;}
-var CLOUD={status:'idle', version:0, canEdit:false, savedJson:null, saving:false, timer:null, conflict:false, err:'', at:null, by:''};
+var CLOUD={status:'idle', version:0, canEdit:false, canPlan:false, canLoad:false, canMaster:false, canStaff:false, savedJson:null, saving:false, timer:null, conflict:false, err:'', at:null, by:''};
 var SAVE_DELAY=2000;
 function RO(){return CLOUD.status!=='ready'||!CLOUD.canEdit;}
+/* per-section permissions (migration plan_state_perm_split): can_edit = may save at all; plan_state_save then checks the part that changed —
+   batches → plan_edit, M/g → master_edit, staff workload → load_edit, staff roster → staff_edit|load_edit. Older DB (no can_plan…) → fall back to can_edit. */
+function setCan(r){
+  var e=!!r.can_edit; CLOUD.canEdit=e;
+  function f(v){return v==null?e:!!v;}
+  CLOUD.canPlan=f(r.can_plan); CLOUD.canLoad=f(r.can_load); CLOUD.canMaster=f(r.can_master); CLOUD.canStaff=f(r.can_staff);
+}
+function canKey(){return [CLOUD.canEdit,CLOUD.canPlan,CLOUD.canLoad,CLOUD.canMaster,CLOUD.canStaff].join();}
 function dirty(){return CLOUD.status==='ready'&&CLOUD.canEdit&&JSON.stringify(S)!==CLOUD.savedJson;}
 function save(){ if(RO()||CLOUD.conflict) return; clearTimeout(CLOUD.timer); if(!dirty()){cloudBar(); return;} CLOUD.timer=setTimeout(doSave,SAVE_DELAY); cloudBar(); }
 function doSave(){
@@ -26,15 +34,15 @@ function doSave(){
   });
 }
 function loadCloud(quiet){
-  if(!window.sb||!signedIn()){CLOUD.status='signedout'; CLOUD.canEdit=false; render(); cloudBar(); return Promise.resolve();}
+  if(!window.sb||!signedIn()){CLOUD.status='signedout'; setCan({}); render(); cloudBar(); return Promise.resolve();}
   if(!quiet){CLOUD.status='loading'; render(); cloudBar();}
   return rpc('plan_state_get',{p_bu:BU}).then(function(r){
     r=(r&&r[0])||{};
-    if(quiet&&CLOUD.status==='ready'&&r.version===CLOUD.version){var ce=!!r.can_edit, chg=ce!==CLOUD.canEdit; CLOUD.canEdit=ce; cloudBar(); if(chg) render(); return;}
-    if(quiet&&CLOUD.status==='ready'&&(dirty()||CLOUD.saving)){var ce2=!!r.can_edit, chg2=ce2!==CLOUD.canEdit; CLOUD.canEdit=ce2; cloudBar(); if(chg2) render(); return;} /* keep unsaved edits; conflict is caught on save */
+    if(quiet&&CLOUD.status==='ready'&&r.version===CLOUD.version){var k0=canKey(); setCan(r); cloudBar(); if(canKey()!==k0) render(); return;}
+    if(quiet&&CLOUD.status==='ready'&&(dirty()||CLOUD.saving)){var k1=canKey(); setCan(r); cloudBar(); if(canKey()!==k1) render(); return;} /* keep unsaved edits; conflict is caught on save */
     clearTimeout(CLOUD.timer); CLOUD.timer=null; CLOUD.conflict=false; CLOUD.err='';
     S=normalize(r.data?JSON.parse(JSON.stringify(r.data)):null);
-    CLOUD.version=r.version||0; CLOUD.canEdit=!!r.can_edit; CLOUD.at=r.updated_at||null; CLOUD.by=r.updated_name||'';
+    CLOUD.version=r.version||0; setCan(r); CLOUD.at=r.updated_at||null; CLOUD.by=r.updated_name||'';
     CLOUD.savedJson=JSON.stringify(S); CLOUD.status='ready';
     if(!quiet) view.open={};
     refresh(); cloudBar();
@@ -72,6 +80,22 @@ function lockRO(){
   document.querySelectorAll('#pl-root [data-stage]').forEach(function(el){ if(/^แก้(ค่า|ทั้งหมด)$/.test(el.textContent.trim())) el.textContent='ดู'; else if(el.classList.contains('edit')){el.innerHTML=ICON.eye; el.setAttribute('aria-label','ดูค่า Master ขั้นที่ '+el.dataset.stage); el.title='ดูค่า Master';} });
   document.querySelectorAll('#addB,#reset,#pl-root [data-del],#pl-root [data-tog],#pl-root [data-addp],#pl-root [data-pacc],#pl-root [data-pdel]').forEach(function(el){el.hidden=true;});
 }
+/* section-level lock for people who may save, but not every part of the plan (server enforces the same rules in plan_state_save) */
+function lockPerm(){
+  if(RO()) return;
+  if(!CLOUD.canPlan){
+    document.querySelectorAll('#pl-root [data-b]').forEach(function(el){ if(!/\.show$/.test(el.dataset.b||'')) el.disabled=true; });
+    document.querySelectorAll('#addB,#pl-root [data-del]').forEach(function(el){el.hidden=true;});
+  }
+  if(!CLOUD.canMaster){
+    document.querySelectorAll('#pl-root [data-stage]').forEach(function(el){ if(/^แก้(ค่า|ทั้งหมด)$/.test(el.textContent.trim())) el.textContent='ดู'; else if(el.classList.contains('edit')){el.innerHTML=ICON.eye; el.setAttribute('aria-label','ดูค่า Master ขั้นที่ '+el.dataset.stage); el.title='ดูค่า Master (ไม่มีสิทธิ์แก้ค่ามาตรฐานการผลิต)';} });
+  }
+}
+function headNote(){
+  if(RO()) return ICON.eye+'ดูอย่างเดียว — แก้ไม่ได้';
+  var a=[]; if(CLOUD.canPlan) a.push('Batch'); if(CLOUD.canMaster) a.push('ค่า Master');
+  return a.length?ICON.edit+'แก้ไข '+a.join(' และ ')+' ได้ในหน้านี้':ICON.eye+'ดูอย่างเดียวในหน้านี้ — แก้ได้เฉพาะส่วนที่มีสิทธิ์';
+}
 window.addEventListener('beforeunload',function(e){ if(dirty()||CLOUD.saving){ doSave(); e.preventDefault(); e.returnValue=''; } });
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&CLOUD.status==='ready'&&!dirty()&&!CLOUD.saving) loadCloud(true); });
 function nf(x){if(x==null||isNaN(x))return '—'; var r=Math.round(x); return Math.abs(x-r)<0.05?r.toLocaleString('en-US'):(Math.round(x*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});}
@@ -95,7 +119,7 @@ function render(){
   // keep scroll position (grid + page) when re-rendering the same page, e.g. after saving a stage's Master values
   var gw=document.querySelector('.gridwrap'), keep=(lastRendered===page)?{x:gw?gw.scrollLeft:0,y:gw?gw.scrollTop:0,px:window.pageXOffset,py:window.pageYOffset}:null;
   if(page==='master') renderMaster(); else if(page==='load') renderLoad(); else if(page==='staff') renderStaff(); else renderPlan();
-  lockRO(); lastRendered=page;
+  lockRO(); lockPerm(); lastRendered=page;
   if(keep){var g2=document.querySelector('.gridwrap'); if(g2){g2.scrollLeft=keep.x; g2.scrollTop=keep.y;} window.scrollTo(keep.px,keep.py);}
 }
 function refresh(){recalc(); render();}
@@ -105,6 +129,7 @@ document.addEventListener('change',function(e){
   var t=e.target, v;
   if(t.closest('#pl-modal')) return;
   if(RO()&&(t.dataset.m||t.dataset.g||t.dataset.p||(t.dataset.b&&!/\.show$/.test(t.dataset.b)))){render(); return;}
+  if(!RO()&&!CLOUD.canPlan&&t.dataset.b&&!/\.show$/.test(t.dataset.b)){render(); return;}
   if(t.dataset.m){var p=t.dataset.m.split('.'); v=t.value===''?null:+t.value; if(p[2]==='p'&&v!=null)v=v/100; S.M[p[0]][p[1]]=v; refresh(); return;}
   if(t.dataset.g){v=t.dataset.g==='lateSurv'?+t.value/100:t.value; S.g[t.dataset.g]=v; refresh(); return;}
   if(t.dataset.b){var q=t.dataset.b.split('.'), b=S.batches[+q[0]]; b[q[1]]=q[1]==='bottles'?Math.max(0,+t.value||0):(q[1]==='show'?t.checked:t.value); refresh(); return;}
@@ -214,7 +239,7 @@ function renderPlan(){
   var lateN=R.problems.filter(function(p){return p.type==='late'}).length;
   var h='<div class="pl-crumb">'+ICON.flow+'<span>PLANNING</span><span class="sep">/</span><span>แผน Batch</span></div>'+
      '<div class="page-head pl-plan-head"><div><h1 class="page-title">แผน Batch</h1><p class="page-sub">ใส่ Batch และขั้นที่เริ่ม (เช่น ขวดที่เข้ามากลางกระบวนการ) ระบบไล่ต่อทุกขั้นไปทางขวาจนจบ และจัดงานแต่ละวันลงเจ้าหน้าที่จริง</p></div>'+
-     '<div class="pl-headnote">'+(RO()?ICON.eye+'ดูอย่างเดียว — แก้ไม่ได้':ICON.edit+'แก้ไข Batch และค่า Master ได้ในหน้านี้')+'</div></div>';
+     '<div class="pl-headnote">'+headNote()+'</div></div>';
   // batch list
   h+='<section class="panel"><div class="panel-head"><div><h2>รายการ Batch <span class="pill mute pl-count">'+S.batches.length+' Batch</span></h2><div class="sub">แก้ในช่องได้เลย · ติ๊ก "แสดง" เพื่อเลือก Batch ที่ดูในตาราง (ทุก Batch ยังใช้คนร่วมกันเสมอ)</div></div><button class="btn primary dark" type="button" id="addB">'+ICON.plus+'เพิ่ม Batch</button></div>'+
      '<div class="tw"><table class="t batch-tbl"><thead><tr><th class="c">แสดง</th><th>Batch ID</th><th>สายพันธุ์</th><th>เริ่มที่ขั้น</th><th title="Sub-culture ทำถึงรอบไหนแล้วแยกไป 10A/10B — ขั้นหลังจากนั้นของ Batch นี้ถูกข้าม">Sub-culture ถึง</th><th class="r">จำนวนที่เข้า</th><th>วันเข้าขั้นตอน</th><th>ผลลัพธ์</th><th>ปัญหา</th><th></th></tr></thead><tbody>'+
@@ -241,7 +266,7 @@ function renderPlan(){
      '<div class="tgroup"><span class="tlabel">แถวรายวัน</span><span class="seg dark"><button type="button" data-all="0" class="'+(view.all?'':'on')+'">ย่อ</button><button type="button" data-all="1" class="'+(view.all?'on':'')+'">กางทุก Batch</button></span></div></div>';
   h+='<div class="toolbar"><div class="tgroup"><span class="tlabel">ช่วงเวลา</span><input class="inp" type="date" data-v="from" value="'+esc(view.from)+'" aria-label="ตั้งแต่"><span class="tlabel">ถึง</span><input class="inp" type="date" data-v="to" value="'+esc(view.to)+'" aria-label="ถึง">'+
      '<label class="chip"><input type="checkbox" data-v="only" '+(view.only?'checked':'')+'>เฉพาะขั้นที่มีงานในช่วงนี้</label>'+(rangeOn()?'<button class="btn sm" type="button" id="clrR">ล้างช่วง</button>':'')+'</div>'+
-     '<div class="tgroup pl-mleg"><i class="sw ms"></i>ค่า Master ของแต่ละขั้น · '+(RO()?'กดเพื่อดู':'กดเพื่อแก้')+'</div></div>';
+     '<div class="tgroup pl-mleg"><i class="sw ms"></i>ค่า Master ของแต่ละขั้น · '+((RO()||!CLOUD.canMaster)?'กดเพื่อดู':'กดเพื่อแก้')+'</div></div>';
   h+='<div class="gridwrap"><table class="g" id="grid">'+gridHead(st)+gridBody(st,vb)+'</table></div>';
   h+='<div class="legend"><span><i class="sw late"></i>ย้ายหลังวันหมดอายุ ในห้อง LAB (รอด '+Math.round(S.g.lateSurv*100)+'%)</span><span><i class="sw latew"></i>ย้ายหลังวันหมดอายุ นอก LAB (แจ้งเตือน)</span></div>';
   }
@@ -258,8 +283,17 @@ function renderPlan(){
 }
 /* ---------- calendar view of the plan (read-only; the table above stays the editing surface) ---------- */
 /* bridge for planning-solver.js (the "แก้ปัญหา" tab, lazy-loaded) */
-window.pslPlanBridge={S:function(){return S}, R:function(){return R}, canEdit:function(){return !RO()}, uid:uid, esc:esc, nf:nf, dl:dl,
-  applyOps:function(ops){ if(RO()||!window.pslSolver) return; window.pslSolver.applyOps(S,ops,uid); refresh(); }};
+function missingPerms(ops){
+  var m={}; (ops||[]).forEach(function(o){
+    if(o.op==='batch'&&!CLOUD.canPlan) m['แก้แผนการผลิต (Batch)']=1;
+    else if(o.op==='cap'&&!CLOUD.canMaster) m['แก้ค่ามาตรฐานการผลิต']=1;
+    else if(o.op==='tick'&&!CLOUD.canLoad) m['จัดการภาระงาน']=1;
+    else if(o.op==='newpeople'&&!(CLOUD.canLoad||CLOUD.canStaff)) m['จัดการภาระงาน หรือจัดการเจ้าหน้าที่']=1;
+  }); return Object.keys(m);
+}
+function canApplyOps(ops){return !RO()&&!missingPerms(ops).length;}
+window.pslPlanBridge={S:function(){return S}, R:function(){return R}, canEdit:function(){return !RO()}, canApply:canApplyOps, missingPerms:missingPerms, uid:uid, esc:esc, nf:nf, dl:dl,
+  applyOps:function(ops){ if(RO()||!canApplyOps(ops)||!window.pslSolver) return; window.pslSolver.applyOps(S,ops,uid); refresh(); }};
 var solverQ=null;
 function loadSolver(cb){
   if(window.pslSolver) return cb();

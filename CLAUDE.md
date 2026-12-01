@@ -3022,6 +3022,13 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   Role เดิมถือทั้งสิทธิ์เดิมและใหม่ จึงสลับตัวตรวจทีละแท็บได้โดยไม่มีใครใช้งานไม่ได้ระหว่างทาง. งานส่งต่อ: **cells_edit** → RLS `process_cells`/`process_cell_meta` (เดิม `has_perm('process_edit')`) + `production-cells.js` (`pslCanEditProcess`) [แท็บกลุ่มการผลิต];
   **staff_edit** → `plan_assert_editor` ของ `plan_staff_list`/`plan_save_staff` + `canManage()` ใน planning.js [แท็บบุคลากร]; **load_edit** / **master_edit** → `plan_state_save` ตรวจ plan_edit ทั้งก้อน (ภาระงาน/ค่ามาตรฐานอยู่ใน plan_state เดียวกัน) ต้องแยกตรวจตามส่วนที่แก้ [แท็บจัดการภาระงาน / ค่ามาตรฐานการผลิต / แผนการผลิต];
   **lab_variety** → `lab_save_variety`/`lab_delete_variety` (เดิม `has_perm('lab_recipe')`) + `lab/varieties.js` [แท็บ Data Entry]
+- **`plan_state_save` ตรวจสิทธิ์ตามส่วนที่แก้ (Session แผนการผลิต, 2026-12-01, ตามงานส่งต่อจาก 0041) — ฝั่งหน้าเว็บขึ้นแล้ว, SQL ร่างรอเลข migration จาก Data Entry (ยังไม่รันบน Supabase):**
+  กติกา: `batches` → `plan_edit` · `M`+`g` → `master_edit` · `staff` ขั้นที่ทำได้/% เวลา/ความเร็ว/วันลา → `load_edit` · `staff` เพิ่ม-ลบคน/ชื่อ/อีเมล/ทีม/ใช้งาน → `staff_edit` หรือ `load_edit`
+  (หน้าเจ้าหน้าที่เขียนรายชื่อลง plan_state ด้วย; เปลี่ยนทีมทำให้ขั้นที่ทำได้ถูกรีเซ็ตจึงนับเป็นรายชื่อ) · key อื่น → `plan_edit` · แถวแรกของ BU ต้องมีครบ plan+load+master — เทียบ M/g เฉพาะ key ที่มีทั้งสองฝั่ง
+  (หน้าเว็บเติมค่าตั้งต้นใหม่ใน M ตอนโหลด ไม่ควรนับเป็นการแก้ของคนที่แก้แค่ Batch) — `plan_state_get` คืน `can_edit` (= มีอย่างน้อยหนึ่งสิทธิ์) + `can_plan/can_load/can_master/can_staff`
+  — หน้าเว็บ (`planning.js`): `CLOUD.canPlan/canLoad/canMaster/canStaff` ตั้งใน `setCan(r)` (DB เก่าไม่มีคอลัมน์ = ใช้ `can_edit` แทน); `lockPerm()` ล็อกเฉพาะส่วนของหน้าแผน (ช่อง Batch, ปุ่มเพิ่ม/ลบ Batch, ปุ่มแก้ค่า Master → ดู) —
+  **หน้า Master/ภาระงาน/เจ้าหน้าที่ ยังเปิดช่องแก้ตาม `can_edit` (ฝั่งหน้าเว็บของแท็บเหล่านั้นให้เปลี่ยนมาใช้ `CLOUD.canMaster`/`CLOUD.canLoad`/`CLOUD.canStaff` ของตัวเอง)** — ถ้าแก้ส่วนที่ไม่มีสิทธิ์ เซิร์ฟเวอร์ปฏิเสธพร้อมข้อความว่าขาดสิทธิ์อะไร (ขึ้นในแถบ "บันทึกไม่สำเร็จ") —
+  แท็บ "แก้ปัญหา": ปุ่ม "ใช้กับแผนจริง" ตรวจสิทธิ์ตามชนิดการเปลี่ยน (Batch→plan, เพดานคน→master, ให้คนช่วย→load, เพิ่มคนใหม่→load/staff)
 - **ส่งมอบไม่เกินขวดในขั้น + Production แบ่งรับ 1 ใบเข้าหลาย Batch / ทยอยรับคนละวัน (2026-10-20, ผู้ใช้สั่ง 2 ข้อ + เลือก "รับทยอยคนละวันได้" และ "เพิ่มเข้า Batch ที่มีอยู่แล้วได้ด้วย"):**
   (1) Modal ส่งมอบ (`/lab/`): ช่องจำนวนมี `max` + บรรทัด `#dl-avail` "ส่งได้สูงสุด N ขวด (ขวดที่อยู่ใน Cx · ขั้นที่ y ตอนนี้)", พิมพ์เกินแล้วขึ้นข้อความ + ปุ่มบันทึกกดไม่ได้ (ฐานข้อมูลตรวจซ้ำใน `lab_deliver` อยู่แล้ว)
   — ข้อความ error ต้องตั้งหลัง handler ของ `bindModal()` ที่ล้าง `.adm-error` ทุกครั้งที่พิมพ์ (ใช้ `setTimeout 0`)
