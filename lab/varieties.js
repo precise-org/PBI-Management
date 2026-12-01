@@ -1,5 +1,5 @@
 /* varieties.js — หน้า "สายพันธุ์" (#breeds) ใน /lab/ — ทะเบียนสายพันธุ์ไผ่ (migration 0035, ผู้ใช้สั่ง 2026-11-10)
-   - ทุกคนที่เข้าหน้า LAB ดูได้ — เพิ่ม/แก้ไข/ลบ ได้เฉพาะสิทธิ์ lab_recipe (หัวหน้าห้องแล็ป) เหมือนหน้าตั้งสูตรอาหาร (ฐานข้อมูลตรวจซ้ำ)
+   - ทุกคนที่เข้าหน้า LAB ดูได้ — เพิ่ม/แก้ไข/ลบ ได้เฉพาะสิทธิ์ lab_variety (จัดการสายพันธุ์) (ฐานข้อมูลตรวจซ้ำ)
    - แหล่งที่มาเป็นข้อมูลของสายพันธุ์ ใช้ออกรหัส Lot ตอนสร้าง Lot (ฟอร์มสร้าง Lot ไม่ต้องกรอกแหล่งที่มาแล้ว)
    - สายพันธุ์ที่มี Lot แล้ว: เปลี่ยนรหัสไม่ได้ ลบไม่ได้ (ปิดใช้งานแทน)
    - โหลดหลัง lab.js (ใช้ window.pslLab) — lab.js เรียก window.pslBreeds.route(on) ทุกครั้งที่ route */
@@ -9,7 +9,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var esc = L.esc, n = L.n, opt = L.opt;
   function rpc(name, args){ return (window.pslStaff ? window.pslStaff.client : window.sb).rpc(name, args); }
-  function canEdit(){ var me = L.me(); return !!(me && me.canRecipe); }
+  function canEdit(){ var me = L.me(); return !!(me && me.canVariety); }
   function list(){ return (L.data().varieties || []).slice(); }
   function stats(){
     var S = {};
