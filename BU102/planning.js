@@ -446,7 +446,7 @@ function personUtil(i){var pl=R.pload[i]||{}, ks=Object.keys(pl), sum=0; ks.forE
    An S.staff entry with .email is linked to a real account (name/team/active come from the database);
    entries without .email are names that exist only in this plan (samples / "คนใหม่") until registered. */
 var BU=(window.FLOW_CONFIG&&window.FLOW_CONFIG.bu)||'BU102', ACC={status:'idle', list:[], msg:''};
-function canManage(){return !!(window.pslCan&&window.pslCan('plan_edit',BU));}
+function canManage(){return !!(window.pslCan&&window.pslCan('staff_edit',BU));}
 function signedIn(){return !!(window.pslIsSignedIn&&window.pslIsSignedIn());}
 function teamOfAcct(t){return (t||[]).indexOf('lab')>=0?'lab':'out';}
 function stagesForTeams(t){t=t||[]; var a=[]; if(t.indexOf('lab')>=0)a=a.concat(zoneStages('lab')); if(t.indexOf('prod')>=0)a=a.concat(zoneStages('out')); return a;}
@@ -477,8 +477,8 @@ function accNote(){
   var st=ACC.status;
   if(st==='ok') return '';
   if(st==='loading'||st==='idle') return '<div class="acc-note">กำลังโหลดรายชื่อเจ้าหน้าที่จากระบบ…</div>';
-  if(st==='signedout') return '<div class="acc-note">เข้าสู่ระบบ (ปุ่มมุมขวาบน) ด้วยบัญชีที่มีสิทธิ์ <b>แก้แผนการผลิต / จัดการเจ้าหน้าที่</b> เพื่อเพิ่มเจ้าหน้าที่ แก้อีเมล ชื่อ ตำแหน่ง และทีม — ตอนนี้แสดงรายชื่อที่จำไว้ในเบราว์เซอร์นี้</div>';
-  if(st==='noperm') return '<div class="acc-note w">บัญชีนี้ยังไม่มีสิทธิ์ "แก้แผนการผลิต / จัดการเจ้าหน้าที่" ของ '+esc(BU)+' — ให้ Admin เพิ่ม Role "ผู้จัดการแผน" ให้ในหน้าจัดการผู้ใช้</div>';
+  if(st==='signedout') return '<div class="acc-note">เข้าสู่ระบบ (ปุ่มมุมขวาบน) ด้วยบัญชีที่มีสิทธิ์ <b>จัดการบุคลากร</b> เพื่อเพิ่มเจ้าหน้าที่ แก้อีเมล ชื่อ ตำแหน่ง และทีม — ตอนนี้แสดงรายชื่อที่จำไว้ในเบราว์เซอร์นี้</div>';
+  if(st==='noperm') return '<div class="acc-note w">บัญชีนี้ยังไม่มีสิทธิ์ "จัดการบุคลากร" ของ '+esc(BU)+' — ให้ Admin กำหนดสิทธิ์ "จัดการบุคลากร" ให้ในหน้าจัดการผู้ใช้</div>';
   if(st==='missing') return '<div class="acc-note w">ฐานข้อมูลยังไม่พร้อม: ยังไม่ได้รัน migration 0028 (plan_staff) บน Supabase</div>';
   return '<div class="acc-note w">โหลดรายชื่อเจ้าหน้าที่ไม่สำเร็จ: '+esc(ACC.msg)+'</div>';
 }
