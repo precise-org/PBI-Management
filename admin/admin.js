@@ -32,7 +32,7 @@
   var PERM_DEFS = [];
   PERM_GROUPS.forEach(function(g){ g.perms.forEach(function(d){ PERM_DEFS.push(d); }); });
   // สิทธิ์ที่แยกออกมาใหม่ (migration 0041) แต่ฝั่งตัวตรวจสิทธิ์ของแท็บเจ้าของเมนูยังใช้สิทธิ์เดิมอยู่ — ลบรายการออกเมื่อแท็บนั้นเปลี่ยนมาใช้สิทธิ์ใหม่แล้ว
-  var PENDING_ENFORCE = { cells_edit: 'process_edit', staff_edit: 'plan_edit', load_edit: 'plan_edit', master_edit: 'plan_edit', lab_variety: 'lab_recipe' };
+  var PENDING_ENFORCE = { cells_edit: 'process_edit', staff_edit: 'plan_edit', load_edit: 'plan_edit', master_edit: 'plan_edit' };
   // lab_view เลิกใช้แล้ว (ทุกบัญชีดูหน้า LAB ได้) — คง label ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก
   var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้กระบวนการทำงาน', lab_entry: 'กรอกข้อมูล LAB', lab_recipe: 'ตั้งสูตรอาหาร LAB',
                      lab_view: 'ดูข้อมูล LAB', cells_edit: 'แก้หน่วยการผลิต', staff_edit: 'จัดการบุคลากร', load_edit: 'จัดการภาระงาน', master_edit: 'แก้ค่ามาตรฐานการผลิต', lab_variety: 'จัดการสายพันธุ์', prod_entry: 'กรอกข้อมูล Production', prod_approve: 'อนุมัติ Production (หัวหน้าการผลิต)', prod_soil_recipe: 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', plan_edit: 'แก้แผนการผลิต (Batch)', manage_users: 'จัดการผู้ใช้' };
