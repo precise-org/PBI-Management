@@ -1,8 +1,8 @@
 /* production-cells.js — เมนู "กลุ่มการผลิต" (Cell > Flow > Flexible) ของหน้า BU
    ข้อมูลอยู่ใน Supabase: process_cells (1 แถวต่อ Cell) + process_cell_meta (เป้าหมายส่งมอบ/วันที่อัพเดต)
    — migration 0019_production_cells.sql. No-op ถ้าหน้าไม่มี #cells-view.
-   ต้องโหลดหลัง flow-engine.js: ใช้ pslLoadChartData / pslMainStages / pslSaveModal / pslCanEditProcess
-   สิทธิ์แก้ไข = process_edit ของ BU นี้ (สิทธิ์เดียวกับผังกระบวนการ) + สวิตช์ ทั่วไป/แก้ไข แบบหน้าอื่น
+   ต้องโหลดหลัง flow-engine.js: ใช้ pslLoadChartData / pslMainStages / pslSaveModal / pslCan('cells_edit')
+   สิทธิ์แก้ไข = cells_edit ของ BU นี้ (แยกจาก process_edit ตั้งแต่ migration 0041/0042) + สวิตช์ ทั่วไป/แก้ไข แบบหน้าอื่น
    แก้ในหน้า = ร่างในเครื่อง จนกว่าจะกด "บันทึก" (publish_process_cells เขียนทับทั้งก้อนของ BU) */
 (function(){
   var view = document.getElementById('cells-view');
@@ -26,7 +26,7 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
   function fmt(n){ return Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
   function has(v){ return v !== null && v !== undefined && v !== '' && !isNaN(Number(v)); }
-  function canEditBU(){ return !!(window.pslCanEditProcess && window.pslCanEditProcess()); }
+  function canEditBU(){ return !!(window.pslCan && window.pslCan('cells_edit', BU)); }
   function canEdit(){ return canEditBU() && mode === 'edit'; }
   function keyNum(k){ return parseInt(k, 10) + (/B$/.test(k) ? 0.2 : /A$/.test(k) ? 0.1 : 0); }
   function color(i){ return PALETTE[i % PALETTE.length]; }
