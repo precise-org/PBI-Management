@@ -526,7 +526,7 @@
           field('จำนวน (ขวด)', num('nb-mother', 0, 0)) +
           field('สูตรอาหารเลี้ยงต้น', '<select class="dept-focus-select psl-select" id="nb-mmedium">' + mediaOptions('Multiplication') + '</select>', {id: 'nb-mmedium-f'}) +
           field('ขนาดขวด', sel('nb-msize', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), ''), {id: 'nb-msize-f'})
-        : field('ขนาดถุง', sel('nb-step', [['14', 'ถุงดำ 3 นิ้ว (ขั้นที่ 14)'], ['15', 'ถุงดำ 5 นิ้ว (ขั้นที่ 15)']], '14'), {req: true}) +
+        : field('ขนาดถุง', sel('nb-step', [['15', 'ถุงดำ 5 นิ้ว (ขั้นที่ 15)']], '15'), {req: true}) +
           field('ตายตอนย้ายถุง (ต้น)', num('nb-lost', 0, 0)));
       sync();
     }
