@@ -13,7 +13,9 @@
   var $ = function(id){ return document.getElementById(id); };
   var host = $('pd-nursery');
   var KIND = {mother: ['แม่พันธุ์', 'is-wip'], root: ['เร่งราก', 'is-ok'], bag: ['เปลี่ยนถุง', ''], legacy: ['ข้อมูลทดสอบเดิม', 'is-none']};
-  var STEPS = {mother: ['6', '7', '8', '9'], root: ['10B', '11', '12', '13', '14', '15'], bag: ['14', '15']};
+  var STEPS = {mother: ['6', '7', '8', '9'], root: ['10B', '11', '12', '13', '14', '15'], bag: ['15']};
+  // เปลี่ยนถุง = ขั้นที่ 15 ทีเดียว (ผู้ใช้สั่ง 2026-12-02); Batch เก่าที่ค้างขั้นที่ 14 ยังแสดง/ย้ายต่อได้
+  function stepsOf(x){ return x.kind === 'bag' && x.step === '14' ? ['14', '15'] : STEPS[x.kind]; }
   var STEP_NAME = {'6': 'Sub-culture #2', '7': 'Sub-culture #3', '8': 'Sub-culture #4', '9': 'Sub-culture #5', '10B': 'เร่งราก (Rooting)',
     '11': 'ปรับอุณหภูมิ / เตรียม Hardening', '12': 'ล้างราก + แช่ยากันเชื้อรา', '13': 'ลงตะกร้า / เข้า Greenhouse',
     '14': 'ถุงดำ 3 นิ้ว', '15': 'ถุงดำ 5 นิ้ว'};
@@ -166,7 +168,7 @@
 
   // ---------- หน้า: รายละเอียด Batch ----------
   function stepsBar(x){
-    var st = STEPS[x.kind]; if (!st) return '';
+    var st = stepsOf(x); if (!st) return '';
     var i = st.indexOf(x.step), list = st.concat(x.kind === 'mother' ? [] : ['FG']);
     return '<ol class="pd-steps" aria-label="ขั้นตอนของ Batch">' + list.map(function(k, j){
       var cls = j < i ? 'is-done' : j === i ? 'is-cur' : '';
@@ -553,7 +555,7 @@
 
   // ย้ายขั้นของ Batch
   function moveTargets(x){
-    var st = STEPS[x.kind] || [], i = st.indexOf(x.step), out = [];
+    var st = stepsOf(x) || [], i = st.indexOf(x.step), out = [];
     if (i < 0) return out;
     if (x.kind === 'mother') {
       if (i < st.length - 1) out.push({to: st[i + 1], label: 'ขั้นที่ ' + st[i + 1] + ' · ' + STEP_NAME[st[i + 1]]});
