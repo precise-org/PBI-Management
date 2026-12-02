@@ -13,12 +13,12 @@
   var $ = function(id){ return document.getElementById(id); };
   var host = $('pd-nursery');
   var KIND = {mother: ['แม่พันธุ์', 'is-wip'], root: ['เร่งราก', 'is-ok'], bag: ['เปลี่ยนถุง', ''], legacy: ['ข้อมูลทดสอบเดิม', 'is-none']};
-  var STEPS = {mother: ['6', '7', '8', '9'], root: ['10B', '11', '12', '13', '14', '15'], bag: ['15']};
+  var STEPS = {mother: ['6', '7', '8', '9'], root: ['10B', '11', '12', '13', '14', '15', 'FG'], bag: ['15', 'FG']};
   // เปลี่ยนถุง = ขั้นที่ 15 ทีเดียว (ผู้ใช้สั่ง 2026-12-02); Batch เก่าที่ค้างขั้นที่ 14 ยังแสดง/ย้ายต่อได้
-  function stepsOf(x){ return x.kind === 'bag' && x.step === '14' ? ['14', '15'] : STEPS[x.kind]; }
+  function stepsOf(x){ return x.kind === 'bag' && x.step === '14' ? ['14', '15', 'FG'] : STEPS[x.kind]; }
   var STEP_NAME = {'6': 'Sub-culture #2', '7': 'Sub-culture #3', '8': 'Sub-culture #4', '9': 'Sub-culture #5', '10B': 'เร่งราก (Rooting)',
     '11': 'ปรับอุณหภูมิ / เตรียม Hardening', '12': 'ล้างราก + แช่ยากันเชื้อรา', '13': 'ลงตะกร้า / เข้า Greenhouse',
-    '14': 'ถุงดำ 3 นิ้ว', '15': 'ถุงดำ 5 นิ้ว'};
+    '14': 'ถุงดำ 3 นิ้ว', '15': 'ถุงดำ 5 นิ้ว', 'FG': 'พร้อมส่ง (Finished Goods)'};
   var LOSS_CAUSES = ['เหี่ยว / แห้ง', 'โรค / เชื้อรา', 'แมลง', 'ปนเปื้อน', 'รากเสีย', 'อื่นๆ (ระบุในหมายเหตุ)'];
   var SUP_REASONS = ['ต้นเล็ก / แคระ', 'โรค / แมลง', 'รากเสีย', 'ไม่ตรงพันธุ์', 'อื่นๆ (ระบุในหมายเหตุ)'];
   var CARE_TOPICS = ['การให้น้ำ', 'การให้ปุ๋ย', 'ฮอร์โมน', 'กำจัดวัชพืช', 'พ่นยาป้องกันโรค/แมลง', 'พรางแสง'];
@@ -41,7 +41,7 @@
     if (V[v]) return V[v].th_name || V[v].sci_name || v;
     return v;
   }
-  function stepText(k, cyc){ return k ? 'ขั้นที่ ' + k + (cyc && cyc !== 'C0' ? ' · ' + cyc : '') : '—'; }
+  function stepText(k, cyc){ return k === 'FG' ? 'FG · พร้อมส่ง' : k ? 'ขั้นที่ ' + k + (cyc && cyc !== 'C0' ? ' · ' + cyc : '') : '—'; }
   function compute(){
     D = P.data();
     var ev = {}, src = {}, kids = {};
@@ -146,7 +146,7 @@
         '<td class="pd-check">' + (ok ? '<input type="checkbox" data-pick aria-label="เลือก ' + esc(x.id) + '"' + (on ? ' checked' : '') + '>' : '') + '</td>' +
         '<td><b>' + esc(x.id) + '</b></td><td>' + kindPill(x.kind) + '</td><td>' + esc(vName(x.b.variety)) + '</td>' +
         '<td>' + dmy(x.b.received_on) + '</td><td>' + (x.kind === 'legacy' ? '—' : esc(stepText(x.step, x.cycle)) + '<span class="pd-sub">' + esc(STEP_NAME[x.step] || '') + ' · ' + n(daysSince(x.since)) + ' วัน</span>') + '</td>' +
-        '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td></tr>';
+        '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td><td class="num">' + (ok && x.kind !== 'mother' && x.step !== 'FG' ? '<button type="button" class="btn lab-head-btn" data-act="to-fg" data-batch-id="' + esc(x.id) + '">เปลี่ยนเป็น FG</button>' : '') + '</td></tr>';
     });
     host.innerHTML = head('ทะเบียนกล้าไผ่', 'จุดเริ่มนำกล้าเข้ากระบวนการ — ตั้ง Batch จากคลังรับเข้า (R&amp;D / Supplier) แล้วกดรายการหรือสแกน QR ที่ป้าย Batch เพื่อทำกิจกรรม (ย้ายขั้น / ดูแล / ตรวจการเติบโต / ต้นตาย)',
         '<button type="button" class="btn lab-head-btn" data-act="scan">' + ICON_SCAN + 'สแกน QR Batch</button>') +
@@ -160,8 +160,8 @@
         '<select class="dept-focus-select psl-select" id="nr-k" aria-label="ประเภท Batch">' + opt('', 'ประเภท: ทั้งหมด', !regF.k) + opt('active', 'ประเภท: กำลังเลี้ยง', regF.k === 'active') +
           ['mother', 'root', 'bag', 'legacy'].map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
       panel('รายการ Batch', 'ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน (เช่น ให้น้ำทั้งโรงเรือน)',
-        '<div id="nr-reg-table">' + table('pd-table', '<th class="pd-check"></th><th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th>',
-          rows, B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — กด "รับเข้ากระบวนการ" เพื่อตั้ง Batch จากคลังรับเข้า', 8) + '</div>',
+        '<div id="nr-reg-table">' + table('pd-table', '<th class="pd-check"></th><th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th><th></th>',
+          rows, B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — กด "รับเข้ากระบวนการ" เพื่อตั้ง Batch จากคลังรับเข้า', 9) + '</div>',
         '<button type="button" class="btn lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>' +
         '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch">' + ICON_PLUS + 'รับเข้ากระบวนการ</button>');
   }
@@ -169,10 +169,10 @@
   // ---------- หน้า: รายละเอียด Batch ----------
   function stepsBar(x){
     var st = stepsOf(x); if (!st) return '';
-    var i = st.indexOf(x.step), list = st.concat(x.kind === 'mother' ? [] : ['FG']);
+    var i = st.indexOf(x.step), list = st;
     return '<ol class="pd-steps" aria-label="ขั้นตอนของ Batch">' + list.map(function(k, j){
       var cls = j < i ? 'is-done' : j === i ? 'is-cur' : '';
-      return '<li class="' + cls + '"' + (j === i ? ' aria-current="step"' : '') + '><b>' + (k === 'FG' ? 'FG' : k) + '</b><span>' + (k === 'FG' ? 'พร้อมส่ง (ครบขั้น 15)' : esc(STEP_NAME[k] || '')) + '</span></li>';
+      return '<li class="' + cls + '"' + (j === i ? ' aria-current="step"' : '') + '><b>' + (k === 'FG' ? 'FG' : k) + '</b><span>' + esc(STEP_NAME[k] || '') + '</span></li>';
     }).join('') + '</ol>';
   }
   function eventRow(e, unit){
@@ -332,6 +332,7 @@
     else if (k === 'scan') openScan();
     else if (k === 'care-many') openCare(Object.keys(regPick));
     else if (k === 'move') openMove(x);
+    else if (k === 'to-fg') openMove(BY[el.getAttribute('data-batch-id')], 'FG');
     else if (k === 'split-root') openSplitRoot(x);
     else if (k === 'care') openCare([x.id]);
     else if (k === 'audit') openAudit(x);
@@ -562,16 +563,17 @@
       var c = +(String(x.cycle || 'C0').replace(/\D/g, '') || 0);
       if (x.step === '9' && c < 3) out.push({to: '6', label: 'Sub-culture → ขั้นที่ 6 รอบถัดไป (C' + (c + 1) + ')'});
     } else {
-      st.slice(i + 1).forEach(function(k){ out.push({to: k, label: 'ขั้นที่ ' + k + ' · ' + STEP_NAME[k]}); });
+      st.slice(i + 1).forEach(function(k){ out.push({to: k, label: k === 'FG' ? 'FG · พร้อมส่ง (เปลี่ยนเป็น Finished Goods)' : 'ขั้นที่ ' + k + ' · ' + STEP_NAME[k]}); });
     }
     return out;
   }
-  function openMove(x){
+  function openMove(x, pre){
     var tg = moveTargets(x); if (!tg.length) return;
+    var preTo = pre && tg.some(function(t){ return t.to === pre; }) ? pre : tg[0].to;
     var mo = x.kind === 'mother';
     var m = modal('nr-move-modal', 'ย้ายขั้น · ' + x.id);
     show(m, '<p class="lab-span pd-modal-info">ตอนนี้ ' + esc(stepText(x.step, x.cycle)) + ' · คงเหลือ ' + n(x.left) + ' ' + esc(x.unit) + ' — ย้ายทั้ง Batch</p>' +
-      dateF('mv-date', x.since) + field('ไปขั้น', sel('mv-to', tg.map(function(t){ return [t.to, t.label]; }), tg[0].to), {req: true}) +
+      dateF('mv-date', x.since) + field('ไปขั้น', sel('mv-to', tg.map(function(t){ return [t.to, t.label]; }), preTo), {req: true}) +
       field('ตายระหว่างย้าย (' + esc(x.unit) + ')', num('mv-lost', 0, 0, x.left)) +
       (mo ? field('ขวดที่ได้ในขั้นใหม่', num('mv-got', x.left, 1), {req: true, hint: 'Sub-culture ขวดเพิ่มได้'}) +
         field('สูตรอาหาร', '<select class="dept-focus-select psl-select" id="mv-medium">' + mediaOptions('Multiplication') + '</select>', {req: true}) +
@@ -583,7 +585,7 @@
       if (err) { fail(err); return; }
       return rpc('prod_move_batch', {p_email: me().email, p_bu: BU, p_batch: x.id, p_on: $('mv-date').value, p_to: $('mv-to').value, p_got: got, p_lost: lost,
         p_medium: mo ? $('mv-medium').value : null, p_size: mo ? ($('mv-size').value || null) : null, p_note: $('mv-note').value.trim() || null})
-        .then(function(r){ return x.id + ' ย้ายไปขั้นที่ ' + r.step + (r.cycle && r.cycle !== 'C0' ? ' (' + r.cycle + ')' : '') + ' แล้ว · ' + n(r.left) + ' ' + x.unit; });
+        .then(function(r){ return x.id + (r.step === 'FG' ? ' เปลี่ยนเป็น FG (พร้อมส่ง)' : ' ย้ายไปขั้นที่ ' + r.step) + (r.cycle && r.cycle !== 'C0' ? ' (' + r.cycle + ')' : '') + ' แล้ว · ' + n(r.left) + ' ' + x.unit; });
     });
   }
   function openSplitRoot(x){
