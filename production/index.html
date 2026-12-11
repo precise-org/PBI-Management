@@ -63,12 +63,12 @@
   <div class="adm-card adm-gate" id="pd-gate" hidden></div>
 
   <div id="pd-app" hidden>
-    <!-- รับจาก R&D: ตรวจรับใบส่งมอบเข้าสต็อกรับเข้า แล้วตั้ง Batch (แบ่งแม่พันธุ์ / เร่งราก) -->
+    <!-- รับจาก R&D: ตรวจรับใบส่งมอบ + ตัดแยกเนื้อเยื่อ (แบ่งแม่พันธุ์ / เร่งราก) เป็น Batch ในขั้นตอนเดียว -->
     <section id="pd-overview">
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">รับจาก R&amp;D</h1>
-          <p class="lab-sec-sub">ตรวจรับใบส่งมอบจาก R&amp;D — ของที่ผ่านเกณฑ์เข้าสต็อกรับเข้า (ยังไม่เป็น Batch) แล้วตั้ง Batch ด้วยการแบ่งแม่พันธุ์ / เร่งราก</p>
+          <p class="lab-sec-sub">รับใบส่งมอบจาก R&amp;D เข้าเป็น Batch ทันที — ตรวจรับ (ผ่าน / ไม่ผ่านเกณฑ์) แล้วแบ่งแม่พันธุ์ / เร่งรากในขั้นตอนเดียว</p>
         </div>
       </header>
 
@@ -79,12 +79,12 @@
         <div class="rr-panel-head">
           <div>
             <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D รอตรวจรับ</h2>
-            <p class="rr-panel-sub">ติ๊กเลือกใบที่จะตรวจรับ (เลือกได้หลายใบ) แล้วกด "ตรวจรับเข้าสต็อก" — แบ่งรับคนละวันได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" · ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
+            <p class="rr-panel-sub">ติ๊กเลือกใบที่จะรับ (เลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน) แล้วกด "รับเข้าเป็น Batch" — แบ่งรับคนละวันได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" · ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
           </div>
           <div class="pd-head-actions">
             <span class="rr-panel-chip" id="pd-pending-count"></span>
             <button type="button" class="btn btn-primary lab-head-btn pd-receive-btn" id="pd-receive-btn" disabled>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">ตรวจรับเข้าสต็อก</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pd-receive-label">รับเข้าเป็น Batch</span>
         </button>
           </div>
         </div>
@@ -107,20 +107,20 @@
         <div class="rr-panel-foot"><span id="pd-pending-shown"></span><span id="pd-selected"></span></div>
       </section>
 
-      <!-- สต็อกรับเข้า (รอตั้ง Batch) / ใบที่ตีกลับ -->
+      <!-- ประวัติการรับเข้า / ใบที่ตีกลับ -->
       <div class="mini-tab-row rr-data-tabs" id="pd-tabs" role="tablist">
-        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-stock" aria-selected="true" id="pd-stock-tab">สต็อกรับเข้า</button>
+        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-stock" aria-selected="true" id="pd-stock-tab">ประวัติการรับเข้า</button>
         <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
       </div>
       <div id="pd-tab-stock">
         <section class="rr-panel">
           <div class="rr-panel-head">
             <div>
-              <h2 class="rr-panel-title">สต็อกรับเข้าจาก R&amp;D</h2>
-              <p class="rr-panel-sub">ของที่ผ่านเกณฑ์แล้วแต่ยังไม่ได้ตั้ง Batch — นำไปแบ่งแม่พันธุ์ / เร่งราก ด้วยปุ่ม "รับเข้ากระบวนการ" ที่หน้าทะเบียนกล้าไผ่</p>
+              <h2 class="rr-panel-title">ประวัติการรับเข้าจาก R&amp;D</h2>
+              <p class="rr-panel-sub">การรับแต่ละครั้งและ Batch ที่ตั้งจากการรับนั้น — รับเข้าแล้วเป็น Batch ทันที</p>
             </div>
             <div class="pd-head-actions">
-              <a class="btn lab-head-btn" href="#reg">ตั้ง Batch ที่ทะเบียนกล้าไผ่ →</a>
+              <a class="btn lab-head-btn" href="#reg">ไปทะเบียนกล้าไผ่ →</a>
             </div>
           </div>
           <div class="rr-panel-body" id="pd-stock-body"></div>
@@ -142,7 +142,7 @@
 <div class="modal-overlay" id="pd-recv-modal" hidden>
   <div class="modal-panel pd-recv-panel" role="dialog" aria-modal="true" aria-labelledby="pd-recv-title">
     <div class="modal-head lab-modal-head">
-      <h3 id="pd-recv-title">ตรวจรับเข้าสต็อก</h3>
+      <h3 id="pd-recv-title">รับเข้าเป็น Batch</h3>
       <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
     </div>
     <form class="lab-form-grid" id="pd-recv-form" novalidate>
@@ -155,6 +155,18 @@
         <span id="rv-items-label">ผลตรวจรับครั้งนี้ (ขวด) <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
+      <div id="rv-cut-sec" class="lab-span pd-cut-sec" role="group" aria-label="ตัดแยกเนื้อเยื่อ">
+        <div class="lab-sec-sub pd-nb-sec">ตัดแยกเนื้อเยื่อ — ขวดที่ผ่านเกณฑ์ใช้ทั้งหมด แล้วแบ่งเป็น Batch ใหม่</div>
+        <div class="lab-form-grid">
+          <label class="adm-field"><span>เร่งราก → Batch ขั้นที่ 10B (ขวด)</span><input type="number" id="rv-root" min="0" step="1" inputmode="numeric" value="0"></label>
+          <label class="adm-field" id="rv-root-f" hidden><span>สูตรอาหารเร่งราก <i class="lab-req">*</i></span><select class="dept-focus-select psl-select" id="rv-medium"></select></label>
+          <label class="adm-field" id="rv-rsize-f" hidden><span>ขนาดขวด (เร่งราก)</span><select class="dept-focus-select psl-select" id="rv-rsize"></select></label>
+          <label class="adm-field"><span>แม่พันธุ์ → Batch ขั้นที่ 6 (ขวด)</span><input type="number" id="rv-mother" min="0" step="1" inputmode="numeric" value="0"></label>
+          <label class="adm-field" id="rv-mother-f" hidden><span>สูตรอาหารเลี้ยงต้น <i class="lab-req">*</i></span><select class="dept-focus-select psl-select" id="rv-mmedium"></select></label>
+          <label class="adm-field" id="rv-msize-f" hidden><span>ขนาดขวด (แม่พันธุ์)</span><select class="dept-focus-select psl-select" id="rv-msize"></select></label>
+        </div>
+        <p class="pd-modal-info">จำนวนขวดหลังตัดแยก (มักมากกว่าขวดที่รับ) — เร่งราก + แม่พันธุ์ รวมอย่างน้อย 1 · 1 Batch = สายพันธุ์เดียว (ใบที่เลือกต้องเป็นสายพันธุ์เดียวกัน)</p>
+      </div>
       <label class="adm-field">
         <span>สาเหตุที่ไม่ผ่านเกณฑ์ <i class="lab-req" id="rv-reason-req" hidden>*</i></span>
         <select class="dept-focus-select psl-select" id="rv-reason"></select>
@@ -165,11 +177,11 @@
       </label>
       <div class="lab-code-box">
         <b id="rv-summary"></b>
-        <span>ผ่าน + ไม่ผ่านรวมไม่เกินที่รอรับ — ของที่ผ่านเข้าสต็อกรับเข้า (เลข RR-…) ยังไม่เป็น Batch · ไม่ผ่านเกณฑ์นับเป็นของเสียตอนรับ · ไม่ติ๊ก "ปิดใบ" ใบจะรอรับส่วนที่เหลือครั้งต่อไป (ไม่รับทั้งใบ ให้กด "ตีกลับ")</span>
+        <span>ผ่าน + ไม่ผ่านรวมไม่เกินที่รอรับ — ของที่ผ่านเกณฑ์เป็น Batch ทันที (เลขรับ RR-… เก็บเป็นประวัติ) · ไม่ผ่านเกณฑ์นับเป็นของเสียตอนรับ · ไม่ติ๊ก "ปิดใบ" ใบจะรอรับส่วนที่เหลือครั้งต่อไป (ไม่รับทั้งใบ ให้กด "ตีกลับ")</span>
       </div>
       <div class="adm-error lab-span" id="rv-error" role="alert"></div>
     </form>
-    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">บันทึกเข้าสต็อกรับเข้า</button></div>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">รับเข้าเป็น Batch</button></div>
   </div>
 </div>
 

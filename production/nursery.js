@@ -1,7 +1,7 @@
 /* nursery.js — Production นอกห้อง LAB (BU102): จัดการกล้าไผ่ + จัดการวัสดุปลูก (migration 0038)
    ใช้ window.pslProd จาก production.js (ข้อมูล/ผู้ใช้/helper) — production.js เรียก window.pslProdRoute(hash) ทุกครั้งที่เปิดหน้าของไฟล์นี้
-   หน้า:  #sup         รับจาก Supplier — ตรวจรับเข้าสต็อกรับเข้า (RS-…) + รายการคงเหลือในคลัง
-          #reg         ทะเบียนกล้าไผ่ — ปุ่ม "รับเข้ากระบวนการ" ตั้ง Batch จากคลังรับเข้า (R&D → แม่พันธุ์/เร่งราก, Supplier → เปลี่ยนถุง) · Batch ทั้งหมด (แม่พันธุ์ / เร่งราก / เปลี่ยนถุง) · ติ๊กหลาย Batch บันทึกการดูแลพร้อมกัน · สแกน QR
+   หน้า:  #sup         รับจาก Supplier — "รับกล้าเข้าเป็น Batch" (prod_receive_supplier, 0046: ตรวจรับ RS-… + ตั้ง Batch เปลี่ยนถุงทันที) + ประวัติการรับ
+          #reg         ทะเบียนกล้าไผ่ — (การรับจาก R&D อยู่ที่ production.js: prod_receive_rnd) · ปุ่ม "นำของค้างเข้า Batch" เฉพาะของที่ค้างในคลังก่อน 0046 · Batch ทั้งหมด (แม่พันธุ์ / เร่งราก / เปลี่ยนถุง) · ติ๊กหลาย Batch บันทึกการดูแลพร้อมกัน · สแกน QR
           #batch/<id>  รายละเอียด Batch — ย้ายขั้น / แบ่งไปเร่งราก (แม่พันธุ์) / ต้นตาย / ดูแล / ตรวจการเติบโต / ป้าย QR
           #stock       สต็อกวัสดุ (prod_materials + prod_material_moves)
           #req         เบิกใช้วัสดุ (prod_requisitions) — อนุมัติได้เฉพาะหัวหน้าการผลิต (prod_approve) แล้วตัดสต็อกทันที
@@ -101,28 +101,29 @@
   function renderSup(){
     var ym = today().slice(0, 7), month = D.intakes.filter(function(i){ return (i.received_on || '').slice(0, 7) === ym; });
     var stockLeft = SUP.reduce(function(s, x){ return s + x.left; }, 0);
+    var mb = {}; SUP.forEach(function(x){ if ((x.i.received_on || '').slice(0, 7) === ym) x.batches.forEach(function(b){ mb[b] = 1; }); });
+    var monthBatches = Object.keys(mb).length;
     var rows = SUP.map(function(x){
       var i = x.i, ok = x.left > 0;
       return '<tr data-intake="' + esc(i.intake_no) + '">' +
         '<td><b>' + esc(i.intake_no) + '</b>' + (i.backdated ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(i.received_on) + '</td>' +
         '<td>' + esc(i.supplier) + '</td><td>' + esc(vName(i.variety)) + '</td><td class="num">' + n(i.sent_qty) + '</td>' +
         '<td class="num">' + (i.rejected ? n(i.rejected) + (i.reject_reason ? '<span class="pd-sub is-fail">' + esc(i.reject_reason) + '</span>' : '') : '—') + '</td>' +
-        '<td class="num"><b>' + n(x.left) + '</b></td>' +
         '<td>' + (x.batches.length ? x.batches.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ') : '—') + '</td>' +
-        '<td>' + (ok ? '<span class="rr-pill is-wip">รอตั้ง Batch</span>' : '<span class="rr-pill is-ok">ตั้ง Batch ครบแล้ว</span>') + '</td></tr>';
+        '<td>' + (ok ? '<span class="rr-pill is-wip">ค้างในคลัง ' + n(x.left) + ' ต้น</span>' : x.batches.length ? '<span class="rr-pill is-ok">เข้า Batch แล้ว</span>' : '<span class="rr-pill is-none">ไม่ผ่านทั้งหมด</span>') + '</td></tr>';
     });
     var me = P.me();
-    host.innerHTML = head('รับจาก Supplier', 'ตรวจรับกล้าจาก Supplier — ของที่ผ่านเกณฑ์เข้าสต็อกรับเข้า (ยังไม่เป็น Batch) · ตั้ง Batch (เปลี่ยนถุง) ที่หน้าทะเบียนกล้าไผ่') +
+    host.innerHTML = head('รับจาก Supplier', 'รับกล้าจาก Supplier เข้าเป็น Batch ทันที — ตรวจรับ (ผ่าน / ไม่ผ่านเกณฑ์) แล้วเปลี่ยนเป็นถุงดำ 5 นิ้ว (ขั้นที่ 15) ในขั้นตอนเดียว') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
-        tile('สต็อกรับเข้ารอตั้ง Batch', n(stockLeft) + ' ต้น', n(SUP.filter(function(x){ return x.left > 0; }).length) + ' รายการรับ') +
+        tile('Batch ที่ตั้งจากการรับเดือนนี้', n(monthBatches) + ' Batch', stockLeft ? 'ยังมีของค้างจากก่อนหน้านี้ ' + n(stockLeft) + ' ต้น — นำเข้า Batch ที่ทะเบียนกล้าไผ่' : 'รับแล้วเป็น Batch ทันที') +
         tile('รับเข้าเดือนนี้', n(month.reduce(function(s, i){ return s + i.sent_qty - i.rejected; }, 0)) + ' ต้น', n(month.length) + ' ครั้ง (ผ่านเกณฑ์)') +
         tile('ไม่ผ่านเกณฑ์เดือนนี้', n(month.reduce(function(s, i){ return s + i.rejected; }, 0)) + ' ต้น', 'นับเป็นของเสียตอนรับ',
              month.some(function(i){ return i.rejected; }) ? 'is-fail' : 'is-plain') + '</div>' +
-      panel('สต็อกรับเข้าจาก Supplier', 'รายการรับและคงเหลือในคลัง — นำไปตั้ง Batch ด้วยปุ่ม "รับเข้ากระบวนการ" ที่หน้าทะเบียนกล้าไผ่',
-        table('pd-table', '<th>เลขที่รับ</th><th>วันที่รับ</th><th>Supplier</th><th>สายพันธุ์</th><th class="num">มาส่ง</th><th class="num">ไม่ผ่าน</th><th class="num">คงเหลือ</th><th>Batch ที่ตั้งแล้ว</th><th>สถานะ</th>',
-          rows, 'ยังไม่มีการรับกล้าจาก Supplier — กด "บันทึกรับกล้า"', 9),
-        '<a class="btn lab-head-btn" href="#reg">ตั้ง Batch ที่ทะเบียนกล้าไผ่ →</a>' +
-        '<button type="button" class="btn btn-primary lab-head-btn" data-act="sup-new">' + ICON_PLUS + 'บันทึกรับกล้า</button>');
+      panel('ประวัติการรับจาก Supplier', 'การรับแต่ละครั้งและ Batch ที่ตั้งจากการรับนั้น',
+        table('pd-table', '<th>เลขที่รับ</th><th>วันที่รับ</th><th>Supplier</th><th>สายพันธุ์</th><th class="num">มาส่ง</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>สถานะ</th>',
+          rows, 'ยังไม่มีการรับกล้าจาก Supplier — กด "รับกล้าเข้าเป็น Batch"', 8),
+        '<a class="btn lab-head-btn" href="#reg">ไปทะเบียนกล้าไผ่ →</a>' +
+        '<button type="button" class="btn btn-primary lab-head-btn" data-act="sup-new">' + ICON_PLUS + 'รับกล้าเข้าเป็น Batch</button>');
     if (!me) return;
   }
 
@@ -136,6 +137,7 @@
     });
   }
   function renderReg(){
+    var leftover = rndStock().length + supStock().length;   // ของค้างในคลังรับเข้าจากก่อน 0046 (ตั้ง Batch ด้วยฟอร์มเดิม)
     var live = B.filter(function(x){ return x.left > 0 && x.kind !== 'legacy'; });
     var cnt = function(k){ return live.filter(function(x){ return x.kind === k; }).length; };
     var picked = Object.keys(regPick);
@@ -148,7 +150,7 @@
         '<td>' + dmy(x.b.received_on) + '</td><td>' + (x.kind === 'legacy' ? '—' : esc(stepText(x.step, x.cycle)) + '<span class="pd-sub">' + esc(STEP_NAME[x.step] || '') + ' · ' + n(daysSince(x.since)) + ' วัน</span>') + '</td>' +
         '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td><td class="num">' + (ok && x.kind !== 'mother' && x.step !== 'FG' ? '<button type="button" class="btn lab-head-btn" data-act="to-fg" data-batch-id="' + esc(x.id) + '">เปลี่ยนเป็น FG</button>' : '') + '</td></tr>';
     });
-    host.innerHTML = head('ทะเบียนกล้าไผ่', 'จุดเริ่มนำกล้าเข้ากระบวนการ — ตั้ง Batch จากคลังรับเข้า (R&amp;D / Supplier) แล้วกดรายการหรือสแกน QR ที่ป้าย Batch เพื่อทำกิจกรรม (ย้ายขั้น / ดูแล / ตรวจการเติบโต / ต้นตาย)',
+    host.innerHTML = head('ทะเบียนกล้าไผ่', 'Batch ทั้งหมด — รับจาก R&amp;D / Supplier แล้วเป็น Batch ทันที · กดรายการหรือสแกน QR ที่ป้าย Batch เพื่อทำกิจกรรม (ย้ายขั้น / ดูแล / ตรวจการเติบโต / ต้นตาย)',
         '<button type="button" class="btn lab-head-btn" data-act="scan">' + ICON_SCAN + 'สแกน QR Batch</button>') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
         tile('Batch ที่กำลังเลี้ยง', n(live.length) + ' Batch', 'มีคงเหลือมากกว่า 0') +
@@ -161,9 +163,9 @@
           ['mother', 'root', 'bag', 'legacy'].map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
       panel('รายการ Batch', 'ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน (เช่น ให้น้ำทั้งโรงเรือน)',
         '<div id="nr-reg-table">' + table('pd-table', '<th class="pd-check"></th><th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th><th></th>',
-          rows, B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — กด "รับเข้ากระบวนการ" เพื่อตั้ง Batch จากคลังรับเข้า', 9) + '</div>',
+          rows, B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — รับกล้าที่หน้า "รับจาก R&amp;D" หรือ "รับจาก Supplier" แล้วจะเป็น Batch ทันที', 9) + '</div>',
         '<button type="button" class="btn lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>' +
-        '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch">' + ICON_PLUS + 'รับเข้ากระบวนการ</button>');
+        (leftover ? '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch" title="ของที่ตรวจรับไว้ในคลังก่อนเปลี่ยนระบบ ยังไม่ได้ตั้ง Batch">' + ICON_PLUS + 'นำของค้างเข้า Batch (' + n(leftover) + ' รายการ)</button>' : ''));
   }
 
   // ---------- หน้า: รายละเอียด Batch ----------
@@ -401,7 +403,7 @@
   function rpc(name, args){ return sb.rpc(name, args).then(function(r){ if (r.error) throw r.error; return r.data; }); }
   function mediaOptions(phase){
     // สูตรอาหาร (รหัส M) ที่ใช้งานอยู่ — Type ที่ตรงกับงานขึ้นก่อน
-    var act = (D.media || []).filter(function(m){ return m.active !== false; });
+    var act = ((P.data() || {}).media || []).filter(function(m){ return m.active !== false; });   // P.data(): ใช้ได้แม้ยังไม่ได้เปิดหน้าของไฟล์นี้ (modal รับจาก R&D อยู่ใน production.js)
     var key = function(m){ var c = /^M(\d+)$/.exec(m.name || ''); return c ? +c[1] : 9999; };
     act.sort(function(a, b){ return key(a) - key(b); });
     var fit = act.filter(function(m){ return m.phase === phase; }), rest = act.filter(function(m){ return m.phase !== phase; });
@@ -416,30 +418,42 @@
     return hit || String(name || '').trim();
   }
   var me = function(){ return P.me(); };
-  window.pslProdUI = {modal: modal, show: show, field: field, txt: txt, sel: sel, head: head, panel: panel, table: table, rpc: rpc, dateF: dateF, dateCheck: dateCheck,
+  window.pslProdUI = {mediaOptions: mediaOptions, modal: modal, show: show, field: field, txt: txt, sel: sel, head: head, panel: panel, table: table, rpc: rpc, dateF: dateF, dateCheck: dateCheck,
     ICON_PLUS: ICON_PLUS, mat: function(){ return MAT; }, rerender: function(){ rerender(); }};
 
   // รับกล้าจาก Supplier
   function openSupIntake(){
-    var m = modal('nr-sup-modal', 'บันทึกรับกล้าจาก Supplier');
+    var m = modal('nr-sup-modal', 'รับกล้าจาก Supplier เข้าเป็น Batch');
     var sups = []; D.intakes.forEach(function(i){ if (sups.indexOf(i.supplier) < 0) sups.push(i.supplier); });
     show(m, dateF('si-date') +
       field('Supplier', txt('si-sup', 'ชื่อ Supplier', '', sups), {req: true}) +
       field('สายพันธุ์', txt('si-var', 'เลือกจากทะเบียนหรือพิมพ์', '', varietyList()), {req: true}) +
       field('จำนวนที่มาส่ง (ต้น)', num('si-sent', '', 1), {req: true}) +
-      field('ไม่ผ่านเกณฑ์ (ต้น)', num('si-rej', 0, 0), {hint: 'นับเป็นของเสียตอนรับ ไม่เข้าสต็อก'}) +
+      field('ไม่ผ่านเกณฑ์ (ต้น)', num('si-rej', 0, 0), {hint: 'นับเป็นของเสียตอนรับ ไม่เข้า Batch'}) +
       field('สาเหตุที่ไม่ผ่าน', sel('si-reason', [['', '— ไม่มี / เลือกสาเหตุ —']].concat(SUP_REASONS.map(function(r){ return [r, r]; })), '')) +
       field('ต้นทุน/ต้น (บาท)', '<input type="number" id="si-cost" step="0.01" min="0" inputmode="decimal">') +
-      field('หมายเหตุ', txt('si-note'), {span: true}), 'บันทึกเข้าสต็อกรับเข้า', function(fail){
-      var sent = intv('si-sent'), rej = intv('si-rej') || 0, reason = $('si-reason').value, note = $('si-note').value.trim(), cost = $('si-cost').value.trim();
+      field('ตายตอนย้ายถุง (ต้น)', num('si-lost', 0, 0), {hint: 'ผ่านเกณฑ์แล้วเปลี่ยนเป็นถุงดำ 5 นิ้ว (ขั้นที่ 15) — ที่ตายตอนย้ายหักออกจาก Batch'}) +
+      '<p class="lab-span pd-modal-info" id="si-sum"></p>' +
+      field('หมายเหตุ', txt('si-note'), {span: true}), 'รับเข้าเป็น Batch', function(fail){
+      var sent = intv('si-sent'), rej = intv('si-rej') || 0, lost = intv('si-lost') || 0, reason = $('si-reason').value, note = $('si-note').value.trim(), cost = $('si-cost').value.trim();
       var err = dateCheck('si-date') || (!$('si-sup').value.trim() ? 'กรุณาระบุ Supplier' : !$('si-var').value.trim() ? 'กรุณาระบุสายพันธุ์' :
         !(sent >= 1) ? 'จำนวนที่มาส่งต้องเป็นจำนวนเต็มมากกว่า 0' : !(rej >= 0) || rej > sent ? 'ไม่ผ่านเกณฑ์ต้องอยู่ระหว่าง 0 ถึง ' + n(sent) :
-        rej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : rej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' : cost !== '' && !(+cost >= 0) ? 'ต้นทุนต่อต้นไม่ถูกต้อง' : '');
+        rej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : rej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' : cost !== '' && !(+cost >= 0) ? 'ต้นทุนต่อต้นไม่ถูกต้อง' :
+        !(lost >= 0) || (sent - rej > 0 ? lost >= sent - rej : lost > 0) ? 'ตายตอนย้ายถุงต้องน้อยกว่าจำนวนที่ผ่านเกณฑ์ (' + n(Math.max(0, sent - rej)) + ' ต้น)' : '');
       if (err) { fail(err); return; }
-      return rpc('prod_intake_supplier', {p_email: me().email, p_bu: BU, p_on: $('si-date').value, p_supplier: $('si-sup').value.trim(), p_variety: varietyCode($('si-var').value),
-        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null})
-        .then(function(r){ return 'รับเข้าสต็อกแล้ว ' + r.intake_no + ' · ผ่านเกณฑ์ ' + n(sent - rej) + ' ต้น' + (r.backdated ? ' (บันทึกย้อนหลัง)' : ''); });
+      return rpc('prod_receive_supplier', {p_email: me().email, p_bu: BU, p_on: $('si-date').value, p_supplier: $('si-sup').value.trim(), p_variety: varietyCode($('si-var').value),
+        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null,
+        p_step: '15', p_lost: lost})
+        .then(function(r){
+          return (r.batch_id ? 'รับเข้าเป็น Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej - lost) + ' ต้น (ถุงดำ 5 นิ้ว)' : 'บันทึกการรับแล้ว ' + r.intake_no + ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
+            (r.backdated ? ' (บันทึกย้อนหลัง)' : '');
+        });
     });
+    var sumUp = function(){
+      var sent = intv('si-sent') || 0, rej = intv('si-rej') || 0, lost = intv('si-lost') || 0, pass = Math.max(0, sent - rej);
+      $('si-sum').textContent = sent ? 'ผ่านเกณฑ์ ' + n(pass) + ' ต้น' + (pass ? ' → เข้า Batch ' + n(Math.max(0, pass - lost)) + ' ต้น (หักตายตอนย้ายถุง ' + n(lost) + ')' : ' — ไม่สร้าง Batch') : '';
+    };
+    m.querySelector('form').oninput = sumUp; sumUp();
   }
   // ---------- รับเข้ากระบวนการ (ตั้ง Batch) — ปุ่มหลักที่หัวตาราง Batch ของทะเบียนกล้าไผ่ ----------
   // R&D: ใช้ขวดจากคลัง X ขวด → ตัดแยกเนื้อเยื่อได้ Y ขวด → เร่งราก (สูตรเร่งราก) + แม่พันธุ์ (สูตรเลี้ยงต้น) = Y (migration 0039)
@@ -473,7 +487,7 @@
   }
   function openNewBatch(){
     var R = rndStock(), S = supStock();
-    var m = modal('nr-new-modal', 'รับเข้ากระบวนการ (ตั้ง Batch)', true);
+    var m = modal('nr-new-modal', 'นำของค้างในคลังเข้า Batch', true);
     var srcOpt = [['rnd', 'กล้าไผ่จาก R&D (' + n(R.reduce(function(s, x){ return s + x.left; }, 0)) + ' ขวดในคลัง)'],
                   ['sup', 'ตุ้มตอนจาก Supplier (' + n(S.reduce(function(s, x){ return s + x.left; }, 0)) + ' ต้นในคลัง)']];
     var src = R.length || !S.length ? 'rnd' : 'sup', list = [];
@@ -481,7 +495,7 @@
       field('สายพันธุ์', '<select class="dept-focus-select psl-select" id="nb-var"></select>', {req: true, hint: '1 Batch = สายพันธุ์เดียว'}) +
       '<div class="pd-contents" id="nb-dyn"></div>' + dateF('nb-date') +
       field('หมายเหตุ', txt('nb-note'), {span: true}), 'ตั้ง Batch', function(fail){
-      if (!list.length) { fail(src === 'rnd' ? 'ไม่มีกล้าจาก R&D ในคลังรับเข้า — ตรวจรับที่หน้ารับจาก R&D ก่อน' : 'ไม่มีตุ้มตอนจาก Supplier ในคลังรับเข้า — บันทึกรับที่หน้ารับจาก Supplier ก่อน'); return; }
+      if (!list.length) { fail(src === 'rnd' ? 'ไม่มีกล้าจาก R&D ค้างในคลัง' : 'ไม่มีตุ้มตอนจาก Supplier ค้างในคลัง'); return; }
       var q = srcVals(list), sum = q.reduce(function(s, v){ return s + v; }, 0), unit = src === 'rnd' ? 'ขวด' : 'ต้น';
       var bad = q.map(function(v, i){ return !(v >= 0 && v <= list[i].left) ? list[i].no + ': ใช้ได้ 0 ถึง ' + n(list[i].left) + ' ' + unit : ''; }).filter(Boolean)[0];
       var used = list.filter(function(s, i){ return q[i] > 0; });
@@ -518,7 +532,7 @@
       var k = $('nb-var').value, all = src === 'rnd' ? R : S;
       list = all.filter(function(x){ return k && vKey(x.v) === k; });
       var dyn = $('nb-dyn');
-      if (!list.length) { dyn.innerHTML = '<p class="lab-span pd-modal-info">ไม่มีของในคลังรับเข้าของแหล่งนี้ — ' + (src === 'rnd' ? 'ตรวจรับใบส่งมอบที่หน้ารับจาก R&amp;D ก่อน' : 'บันทึกรับกล้าที่หน้ารับจาก Supplier ก่อน') + '</p>'; return; }
+      if (!list.length) { dyn.innerHTML = '<p class="lab-span pd-modal-info">ไม่มีของค้างในคลังของแหล่งนี้ — รับกล้าใหม่ที่หน้า "รับจาก ' + (src === 'rnd' ? 'R&amp;D' : 'Supplier') + '" จะเป็น Batch ทันที</p>'; return; }
       dyn.innerHTML = srcRows(list, src === 'rnd' ? 'ขวด' : 'ต้น') + (src === 'rnd'
         ? field('ตัดแยกเนื้อเยื่อได้ทั้งหมด (ขวด)', num('nb-cut', '', 1), {req: true, span: true, hint: 'จำนวนขวดหลังตัดแยก (มักมากกว่าขวดที่ใช้จากคลัง) — แล้วแบ่งเป็นเร่งราก + แม่พันธุ์'}) +
           '<div class="lab-span lab-sec-sub pd-nb-sec">เร่งราก → Batch ใหม่ ขั้นที่ 10B</div>' +
