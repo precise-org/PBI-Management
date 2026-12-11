@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bamboo Production Farm Process</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="app-hamburger-btn" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="app-sidebar-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <a href="../index.html" class="app-logo">Precise Bamboo Bioindustries</a>
+    </div>
+    <div class="app-header-right">
+      <!-- ปุ่มเข้าสู่ระบบ / เมนูผู้ใช้ — app-header.js -->
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar" id="app-sidebar-nav">
+      <span class="app-nav-label">โครงสร้างองค์กร</span>
+      <button type="button" class="app-nav-item is-active" data-view="org" onclick="showView('org')"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.5" y="2.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="13.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="12.5" y="13.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 6.5v3.5M5 13.5V10h10v3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>ผังองค์กร</span></button>
+      <button type="button" class="app-nav-item" data-view="process" onclick="showView('process')"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="15.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 6.5v7M15 6.5c0 4-4 4.5-8.6 7.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>กระบวนการทำงาน</span></button>
+      <button type="button" class="app-nav-item" data-view="staff" onclick="showView('staff', true)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/></svg><span>บุคลากร</span></button>
+      <span class="app-nav-label is-group">วางแผนและปฏิบัติการ</span>
+      <button type="button" class="app-nav-item" data-view="plan" onclick="showView('plan', true)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>แผนการผลิต (Batch)</span><span class="cnt" id="navCnt" hidden></span></button>
+      <button type="button" class="app-nav-item" data-view="load" onclick="showView('load', true)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M14 13h3M7 17h3"/></svg><span>จัดการภาระงาน</span></button>
+      <!-- เมนู Report (Dashboard / งานทั้งหมด / สารเคมี) ซ่อนไว้ก่อน (ผู้ใช้สั่ง 2026-11-11) — จะเปิดกลับ: วางบล็อกนี้คืน (เอาเครื่องหมายคอมเมนต์ออก) แล้วลบ report ออกจาก PSL_HIDDEN_VIEWS ใน flow-engine.js
+      <span class="app-nav-label is-group">รายงานและวิเคราะห์</span>
+      <button type="button" class="app-nav-item" data-view="dashboard" onclick="showView('dashboard', true)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>ภาพรวม (Dashboard)</span></button>
+      <button type="button" class="app-nav-item" data-view="tasks" onclick="showView('tasks', true)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2h6.6a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>รายงานปฏิบัติงาน</span></button>
+      <button type="button" class="app-nav-item" data-view="chemicals" onclick="showView('chemicals', true)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.5 2.5v11.2a1.5 1.5 0 0 0 3 0V2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 9h3" stroke="currentColor" stroke-width="1.5"/></svg><span>รายงานคลังสารเคมี</span></button>
+      -->
+      <span class="app-nav-label is-group">ข้อมูลระบบ</span>
+      <button type="button" class="app-nav-item" data-view="master" onclick="showView('master', true)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg><span>ค่ามาตรฐานการผลิต</span></button>
+    </nav>
+    <main class="app-main">
+      <a class="app-back-link" href="../index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 4 3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับหน้า Portal</a>
+
+<script>
+  // Cache-busting for both scripts (pslLoadScript, further below) and these three view
+  // partials — served over http(s) only; opening this file directly (file://) keeps plain
+  // uncached src's since a query string isn't a real cache key there, and some browsers
+  // block a file:// document from XHR-ing another local file at all.
+  var pslBust = (location.protocol === 'http:' || location.protocol === 'https:');
+  // One file per menu (views/process-view.html, views/org-view.html)
+  // instead of one long index.html — each view's markup is easy to find/edit on its own now,
+  // while the single-page-app behavior (instant showView() switching, no reload, no lost
+  // Supabase state/session/Realtime subscriptions) is completely unchanged, because this still
+  // runs SYNCHRONOUSLY during the initial parse — exactly like pslLoadScript further below —
+  // and writes the fetched HTML in place before flow-engine.js/org-chart.js (which assume the
+  // whole DOM tree already exists the moment they run) load. Synchronous XHR is deprecated,
+  // but is the only way to keep this document.write-based loading pattern working: an async
+  // fetch() here would only resolve after the parser has already moved past this point, and
+  // document.write() called after that point wipes the entire document instead of inserting
+  // inline (a much worse failure mode than a deprecation warning).
+  function pslLoadView(src){
+    var xhr = new XMLHttpRequest();
+    var s = src + (pslBust ? (src.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now() : '');
+    xhr.open('GET', s, false);
+    xhr.send(null);
+    document.write(xhr.responseText);
+  }
+  pslLoadView('views/process-view.html');
+  pslLoadView('views/org-view.html');
+  pslLoadView('views/planning-view.html');
+  pslLoadView('views/mgmt-view.html');
+</script>
+<script>
+  /* รีเฟรชแล้วอยู่เมนูเดิมทันที ไม่วาบไปเมนูแรกก่อน (2026-11-11): view ทั้งหมดเพิ่งถูกเขียนลง DOM ด้านบน (ก่อน engine โหลด)
+     จึงสลับ hidden/เมนูที่ใช้งานตาม #token ตรงนี้เลย — pslRestoreView() ท้ายหน้ายังทำงานต่อเหมือนเดิม (ตั้ง state ของ engine) */
+  (function(){
+    var t = (location.hash || '').replace(/^#/, '');
+    var H = { plan:'planning', load:'planning', master:'planning', staff:'planning' };
+    if (!H[t] && t !== 'process' && t !== 'cells') return;
+    var el = document.getElementById((H[t] || t) + '-view');
+    if (!el) return;
+    document.querySelectorAll('[id$="-view"]').forEach(function(v){ v.hidden = (v !== el); });
+    document.querySelectorAll('.app-nav-item[data-view]').forEach(function(b){ b.classList.toggle('is-active', b.getAttribute('data-view') === t); });
+  })();
+</script>
+
+    </main>
+  </div>
+</div>
+
+
+
+<div id="box-detail-overlay" class="box-detail-overlay" hidden onclick="handleBoxDetailOverlayClick(event)">
+  <div class="box-detail-panel" role="dialog" aria-modal="true" aria-labelledby="box-detail-title">
+    <button type="button" class="box-detail-close" onclick="closeBoxDetail()" aria-label="ปิด">&times;</button>
+    <div id="box-detail-body"></div>
+  </div>
+</div>
+
+<div id="kebab-menu" class="kebab-menu" hidden role="menu"></div>
+
+<div id="add-box-dialog" class="side-dialog" hidden>
+  <h3 data-dialog-title>เพิ่มกล่อง Process</h3>
+  <label data-f-group="content">ชื่อกล่อง<input type="text" data-f="label" placeholder="เช่น รับวัตถุดิบเข้าโรงงาน"></label>
+  <label data-f-group="content">ข้อมูลย่อ (ไม่บังคับ)<input type="text" data-f="meta" placeholder="เช่น 2 วัน"></label>
+  <label>รูปแบบสัญลักษณ์<select data-f="shape"></select></label>
+  <label>วางในเลน<select data-f="col"></select></label>
+  <label>วางถัดจาก<select data-f="after"></select></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="add">เพิ่มกล่อง</button>
+  </div>
+</div>
+
+<div id="add-conn-dialog" class="side-dialog" hidden>
+  <h3>เพิ่มเส้นเชื่อม Process</h3>
+  <label>จาก (ต้นทาง)<select data-f="from"></select></label>
+  <label>ไป (ปลายทาง)<select data-f="to"></select></label>
+  <label>ข้อความบนเส้น (ไม่บังคับ)<input type="text" data-f="label" placeholder="เช่น 40%"></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="add">เพิ่มเส้นเชื่อม</button>
+  </div>
+</div>
+
+<div id="org-node-dialog" class="side-dialog" hidden>
+  <h3 data-dialog-title>เพิ่มกล่อง</h3>
+  <p class="side-dialog-note" data-f-group="reparent-note" hidden>ย้ายกล่องนี้ไปสังกัดใต้กล่องอื่นในระดับก่อนหน้า — แก้ชื่อ/ผู้รับผิดชอบ/รายละเอียดงาน/Stage ทำผ่านปุ่ม "ดูรายละเอียด" ของกล่องแทน</p>
+  <label data-f-group="title">ชื่อตำแหน่ง/หน่วยงาน<input type="text" data-f="title" placeholder="เช่น ฝ่าย R&amp;D"></label>
+  <label data-f-group="owner">ชื่อผู้รับผิดชอบ<input type="text" data-f="owner" placeholder="ชื่อ-นามสกุล"></label>
+  <label data-f-group="detail">รายละเอียดงานที่รับผิดชอบ<textarea data-f="detail" rows="3" placeholder="สรุปขอบเขตงานที่รับผิดชอบ"></textarea></label>
+  <label data-f-group="parent">สังกัดใต้<select data-f="parent"></select></label>
+  <div class="side-dialog-actions">
+    <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบกล่องนี้</button>
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="save">บันทึก</button>
+  </div>
+</div>
+
+<div id="inline-editor" class="inline-editor" hidden>
+  <span class="inline-editor-hint"></span>
+  <input type="text" aria-label="ค่าที่ต้องการแก้ไข">
+  <div class="inline-editor-actions">
+    <button type="button" class="btn btn-ghost-danger" data-act="delete" hidden>ลบเส้นนี้</button>
+    <button type="button" class="btn" data-act="cancel">ยกเลิก</button>
+    <button type="button" class="btn btn-primary" data-act="save">ตกลง</button>
+  </div>
+</div>
+
+<div id="edit-overlay" class="edit-overlay" hidden onclick="handleEditOverlayClick(event)">
+  <div class="edit-panel" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="edit-head">
+      <h2 id="edit-title">แก้ไขข้อมูล Process<span class="edit-head-sub" id="edit-node-id"></span></h2>
+      <button type="button" class="btn" onclick="closeEditModal()" aria-label="ปิด">&times;</button>
+    </div>
+    <div class="edit-body" id="edit-body"></div>
+    <div class="edit-foot">
+      <button type="button" class="btn btn-ghost-danger" id="edit-reset-btn" onclick="resetEditForm()">คืนค่าเดิม</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" onclick="closeEditModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditModal()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* nothing here — engine code and published data alike — should ever come from the
+     browser's HTTP cache, or a code fix or a "บันทึกขึ้นเว็บ" publish could sit invisible
+     behind a stale cached copy until someone manually clears their cache. Only relevant when
+     actually served over http(s): a file:// query string isn't a real cache key and Chromium
+     hangs trying to resolve it, so file:// keeps plain, uncached-anyway tags. pslBust itself is
+     declared once, up near pslLoadView() at the top of <body> (same cache-busting rule applies
+     to the view partials it fetches), and reused here as a plain global var. */
+  function pslLoadScript(src){
+    var s = pslBust ? (src + (src.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now()) : src;
+    document.write('<script src="' + s + '"><\/script>');
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>pslLoadScript('flow-data.js');</script>
+<script>pslLoadScript('stage-details.js');</script>
+<script>pslLoadScript('../supabase-client.js');</script>
+<script>pslLoadScript('../app-header.js');</script>
+<script>pslLoadScript('../flow-engine.js');</script>
+<script>pslLoadScript('../org-chart.js');</script>
+
+<script>if (window.pslRestoreView) pslRestoreView();</script>
+</body>
+</html>

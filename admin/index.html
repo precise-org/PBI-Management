@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · จัดการผู้ใช้และสิทธิ์</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body class="adm-page">
+
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="app-hamburger-btn" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="app-sidebar-nav" hidden>
+        <span></span><span></span><span></span>
+      </button>
+      <a href="../index.html" class="app-logo">PSL Bamboo Industry</a>
+      <span class="app-header-sep">/</span>
+      <span class="app-header-bu">Admin · จัดการผู้ใช้และสิทธิ์</span>
+    </div>
+    <div class="app-header-right">
+      <button type="button" class="view-nav-btn auth-btn" id="auth-btn" hidden></button>
+    </div>
+  </header>
+
+  <!-- ยังโหลดสถานะการเข้าระบบ / ยังไม่เข้าระบบ / ไม่มีสิทธิ์ -->
+  <main class="app-main" id="adm-gate-wrap">
+    <div class="adm-card adm-gate" id="adm-loading"><p>กำลังตรวจสอบการเข้าระบบ…</p></div>
+
+    <form class="adm-card adm-gate" id="adm-login" hidden>
+      <h1>เข้าสู่ระบบ</h1>
+      <p>หน้านี้สำหรับผู้มีสิทธิ์จัดการผู้ใช้เท่านั้น</p>
+      <label class="adm-field">อีเมล<input type="email" id="adm-login-email" autocomplete="username" placeholder="email@precise.co.th" required></label>
+      <label class="adm-field">รหัสผ่าน<input type="password" id="adm-login-pass" autocomplete="current-password" required></label>
+      <div class="adm-error" id="adm-login-error"></div>
+      <button type="submit" class="btn btn-primary" id="adm-login-btn">เข้าสู่ระบบ</button>
+      <a class="adm-link adm-activate-link" href="activate.html">ผู้ใช้ใหม่ / ถูกรีเซ็ตรหัสผ่าน: ตั้งรหัสผ่านเอง →</a>
+    </form>
+
+    <div class="adm-card adm-gate" id="adm-denied" hidden>
+      <h1>ไม่มีสิทธิ์เข้าหน้านี้</h1>
+      <p>บัญชี <b id="adm-denied-email"></b> ไม่มีสิทธิ์ "จัดการผู้ใช้" — ติดต่อผู้ดูแลระบบถ้าต้องใช้หน้านี้</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn" href="../index.html" style="text-decoration:none;">กลับหน้าหลัก</a>
+        <button type="button" class="btn" data-logout>ออกจากระบบ</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="app-body" id="adm-console" hidden>
+    <nav class="app-sidebar" id="app-sidebar-nav">
+      <button type="button" class="app-nav-item is-active" data-view="users">ผู้ใช้</button>
+      <button type="button" class="app-nav-item" data-view="roles">Role และสิทธิ์</button>
+      <button type="button" class="app-nav-item" data-view="audit">ประวัติการแก้ไข</button>
+    </nav>
+    <main class="app-main">
+
+      <!-- 1. ผู้ใช้ -->
+      <section id="users-view">
+        <div class="org-page-head">
+          <h1 class="org-page-title">ผู้ใช้</h1>
+          <button type="button" class="btn btn-primary" id="user-new-btn">+ เพิ่มผู้ใช้</button>
+        </div>
+        <p class="adm-info">เพิ่มอีเมลผู้ใช้ที่นี่ แล้วให้เจ้าของอีเมลไปที่หน้า "เปิดใช้ครั้งแรก" เพื่อตั้งรหัสผ่านเอง — Admin ไม่เห็นและไม่ตั้งรหัสผ่านให้ใคร</p>
+        <div class="adm-notice" id="users-notice" hidden></div>
+        <div class="adm-toolbar">
+          <input class="adm-search" type="search" id="users-search" placeholder="ค้นหาอีเมล / ชื่อ" aria-label="ค้นหาผู้ใช้">
+          <select class="dept-focus-select psl-select" id="users-role-filter" aria-label="กรองตาม Role"></select>
+        </div>
+        <div class="adm-card adm-table-wrap">
+          <table class="rev-table">
+            <thead><tr><th>อีเมล</th><th>ชื่อ</th><th>Role</th><th>สถานะ</th><th>เข้าระบบล่าสุด</th><th></th></tr></thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. Role และสิทธิ์ -->
+      <section id="roles-view" hidden>
+        <div class="org-page-head">
+          <h1 class="org-page-title">Role และสิทธิ์</h1>
+          <button type="button" class="btn btn-primary" id="role-new-btn">+ สร้าง Role</button>
+        </div>
+        <p class="adm-info">เลือก Role ทางซ้าย แล้วติ๊กสิทธิ์แยกตาม BU (จัดกลุ่มตามเมนู — ช่องหัวกลุ่มติ๊กทั้งกลุ่มของ BU นั้น) — 1 คนมีได้หลาย Role (สิทธิ์รวมกัน)</p>
+        <div class="adm-roles">
+          <div class="adm-card adm-role-list" id="role-list"></div>
+          <div class="adm-card" id="role-panel">
+            <div class="adm-role-head">
+              <h3 id="role-name"></h3>
+              <span class="adm-muted" id="role-count"></span>
+              <span class="spacer"></span>
+              <button type="button" class="adm-link" id="role-rename-btn">แก้ชื่อ</button>
+              <button type="button" class="adm-link is-danger" id="role-delete-btn">ลบ Role</button>
+            </div>
+            <div class="adm-table-wrap">
+              <table class="adm-matrix">
+                <thead><tr><th>สิทธิ์</th><th>BU101</th><th>BU102</th><th>BU103</th><th>BU104</th></tr></thead>
+                <tbody id="matrix-body"></tbody>
+              </table>
+            </div>
+            <div class="adm-role-foot">
+              <span class="adm-muted">ระบบไม่ยอมให้ถอด "จัดการผู้ใช้" จาก Admin คนสุดท้าย</span>
+              <span class="spacer"></span>
+              <span class="adm-dirty" id="role-dirty" hidden>ยังไม่ได้บันทึก</span>
+              <button type="button" class="btn" id="role-cancel-btn">ยกเลิก</button>
+              <button type="button" class="btn btn-primary" id="role-save-btn">บันทึก</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- 4. ประวัติการแก้ไข -->
+      <section id="audit-view" hidden>
+        <div class="org-page-head"><h1 class="org-page-title">ประวัติการแก้ไข</h1></div>
+        <p class="adm-info">ทุกการบันทึก/แก้ไขข้อมูล LAB และการเปลี่ยนสิทธิ์ ถูกเก็บไว้ไม่เขียนทับ — ใช้ไล่ย้อนว่าใครทำอะไรเมื่อไร</p>
+        <div class="adm-toolbar">
+          <select class="dept-focus-select psl-select" id="audit-cat-filter" aria-label="ประเภท">
+            <option value="">ประเภท: ทั้งหมด</option><option value="lab">ประเภท: ข้อมูล LAB</option><option value="production">ประเภท: ข้อมูล Production</option><option value="access">ประเภท: ผู้ใช้/Role</option>
+          </select>
+          <select class="dept-focus-select psl-select" id="audit-actor-filter" aria-label="ผู้ทำ"></select>
+          <select class="dept-focus-select psl-select" id="audit-period-filter" aria-label="ช่วงเวลา">
+            <option value="7">ช่วงเวลา: 7 วันล่าสุด</option><option value="30">ช่วงเวลา: 30 วันล่าสุด</option><option value="">ช่วงเวลา: ทั้งหมด</option>
+          </select>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="audit-export-btn">ส่งออก Excel</button>
+        </div>
+        <div class="adm-card adm-table-wrap">
+          <table class="rev-table">
+            <thead><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>รายการ</th><th>รายละเอียด</th></tr></thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- modal: แก้ไขผู้ใช้ (ชื่อ / Role / เปิด-ปิดใช้งาน / รีเซ็ตรหัสผ่าน) -->
+<div class="modal-overlay" id="user-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+    <div class="modal-head"><h3 id="user-modal-title">แก้ไขผู้ใช้</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
+    <div class="adm-form">
+      <div class="adm-field">อีเมล<span class="adm-muted" id="user-modal-email"></span></div>
+      <label class="adm-field">ชื่อที่แสดง<input type="text" id="user-modal-name"></label>
+      <div class="adm-field">Role (เลือกได้หลาย Role)<div class="adm-checks" id="user-modal-roles"></div></div>
+      <label class="adm-switch"><input type="checkbox" id="user-modal-active"> เปิดใช้งานบัญชีนี้</label>
+      <div class="adm-error" id="user-modal-error"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <div class="adm-field">รหัสผ่าน <span class="adm-muted" id="user-modal-pw-state"></span>
+        <div><button type="button" class="btn" id="user-modal-reset">รีเซ็ตรหัสผ่าน</button></div>
+        <span class="hint">ใช้เมื่อผู้ใช้ลืมรหัสผ่าน — ล้างรหัสเดิมและออกจากระบบทุกเครื่อง แล้วให้ผู้ใช้ไปตั้งรหัสใหม่เองที่หน้า "เปิดใช้ครั้งแรก"</span>
+      </div>
+      <div class="adm-error" id="user-modal-pw-msg"></div>
+    </div>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="user-modal-save">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- modal: เพิ่มผู้ใช้ (Edge Function admin-users — migration 0037) -->
+<div class="modal-overlay" id="add-user-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="add-user-modal-title">
+    <div class="modal-head"><h3 id="add-user-modal-title">เพิ่มผู้ใช้</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
+    <div class="adm-form">
+      <label class="adm-field">อีเมล<input type="email" id="add-user-email" autocomplete="off" spellcheck="false" placeholder="email@precise.co.th"></label>
+      <label class="adm-field">ชื่อที่แสดง<input type="text" id="add-user-name" placeholder="ไม่บังคับ"></label>
+      <div class="adm-field">Role (เลือกได้หลาย Role · ไม่เลือกก็ได้ กำหนดทีหลังได้)<div class="adm-checks" id="add-user-roles"></div></div>
+      <span class="adm-muted">ระบบสร้างบัญชีโดยยังไม่มีรหัสผ่าน — เจ้าของอีเมลต้องไปที่หน้า "เปิดใช้ครั้งแรก" เพื่อตั้งรหัสผ่านเอง ควรแจ้งให้ทำทันที
+        (ใครรู้อีเมลนี้และเปิดใช้ก่อนจะได้บัญชีไป — ถ้าเกิดขึ้น ให้ปิดใช้งานหรือกดรีเซ็ตรหัสผ่าน)</span>
+      <div class="adm-error" id="add-user-error"></div>
+    </div>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="add-user-save">เพิ่มผู้ใช้</button></div>
+  </div>
+</div>
+
+<!-- modal: สร้าง / แก้ชื่อ Role -->
+<div class="modal-overlay" id="role-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="role-modal-title" style="width:min(460px,100%)">
+    <div class="modal-head"><h3 id="role-modal-title">สร้าง Role</h3><button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button></div>
+    <div class="adm-form">
+      <label class="adm-field">ชื่อ Role<input type="text" id="role-modal-name" placeholder="เช่น Editor BU101"></label>
+      <label class="adm-field" id="role-modal-copy-wrap">คัดลอกสิทธิ์จาก (ไม่บังคับ)
+        <select class="dept-focus-select psl-select" id="role-modal-copy"></select>
+      </label>
+      <div class="adm-error" id="role-modal-error"></div>
+    </div>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="role-modal-save">สร้าง</button></div>
+  </div>
+</div>
+
+
+<div class="adm-toast" id="adm-toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  (function(){
+    var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="admin.js' + bust + '"><\/script>');
+  })();
+</script>
+</body>
+</html>

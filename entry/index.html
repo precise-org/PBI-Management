@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portal ผู้กรอกข้อมูล</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body class="lab-page">
+<!-- Portal ผู้กรอกข้อมูล (BU102) — ลิงก์แยก /entry/ รวมทางเข้าหน้ากรอกข้อมูล LAB (R&D) และ Production ไว้ที่เดียว
+     ยืนยันตัวด้วยอีเมลอย่างเดียวแบบเดียวกับ /lab/ และ /production/ (RPC lab_check_email / prod_check_email) — ไม่มีการเขียนข้อมูลในหน้านี้
+     การ์ดแสดงเฉพาะหน้าที่อีเมลนี้เข้าได้ และจำอีเมลไว้ให้หน้าปลายทางผ่าน localStorage ชุดเดียวกัน (psl-lab-email / psl-prod-email) -->
+<main class="lab-main">
+
+  <div class="adm-card adm-gate" id="ent-loading"><p>กำลังโหลด…</p></div>
+  <!-- หน้า login: อีเมล + รหัสผ่าน — เนื้อหาสร้างโดย staff-auth.js -->
+  <div class="adm-card adm-gate" id="ent-gate" hidden></div>
+
+  <div id="ent-app" hidden>
+    <header class="org-page-head lab-head">
+      <div>
+        <h1 class="org-page-title">Portal ผู้กรอกข้อมูล</h1>
+        <p class="lab-who">สวัสดี <b id="ent-who-name"></b> <span id="ent-who-email"></span> · <button type="button" class="adm-link" id="ent-profile-btn">โปรไฟล์ของฉัน</button> · <button type="button" class="adm-link" id="ent-switch-btn">ออกจากระบบ</button></p>
+      </div>
+    </header>
+    <div class="ent-grid" id="ent-cards"></div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  (function(){
+    var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../test-mode.js' + bust + '"><\/script>');
+    document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="staff-auth.js' + bust + '"><\/script>');
+    document.write('<script src="../profile.js' + bust + '"><\/script>');
+    document.write('<script src="entry.js' + bust + '"><\/script>');
+  })();
+</script>
+</body>
+</html>

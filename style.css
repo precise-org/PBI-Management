@@ -1,0 +1,2568 @@
+:root{
+  --paper:#F4F7FB; --surface:#FFFFFF; --surface-2:#EDF2F8;
+  --ink:#16233A; --ink-soft:#5B6A80; --line:#DDE4EE; --line-strong:#BFCAD9;
+  --brand:#1B4F8A; --brand-soft:#E8EFF7;
+  --rd:#1B4F8A; --rd-soft:#E8EFF7;
+  --prod:#0E6E7F; --prod-soft:#E0EFF1;
+  --main-dept:#6B4FA0; --main-dept-soft:#EFEAF7;
+  --decision:#8E6B1C; --decision-soft:#F6EFDC;
+  --handover:#3A6494; --handover-soft:#E9F0F8;
+  --loop:#5A5F96; --loop-soft:#ECEDF6;
+  --lab:#1B4F8A; --lab-soft:#EDF3FA;
+  --field:#64748B; --field-soft:#F1F3F7;
+  --shadow: 0 1px 2px rgba(22,35,58,0.06), 0 4px 14px rgba(22,35,58,0.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F172A; --surface:#172033; --surface-2:#1E293B;
+    --ink:#E8EEF7; --ink-soft:#9FB0C6; --line:#2C3A50; --line-strong:#3E4F68;
+    --brand:#7FB0E8; --brand-soft:#1A2941;
+    --rd:#7FB0E8; --rd-soft:#1A2941;
+    --prod:#5FC3D4; --prod-soft:#123037;
+    --main-dept:#B9A0E0; --main-dept-soft:#2A2140;
+    --decision:#D9B45F; --decision-soft:#332B15;
+    --handover:#8FB6E0; --handover-soft:#1B2B40;
+    --loop:#A3A7DC; --loop-soft:#23253D;
+    --lab:#7FB0E8; --lab-soft:#18243A;
+    --field:#94A3B8; --field-soft:#212936;
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 4px 14px rgba(0,0,0,0.3);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F172A; --surface:#172033; --surface-2:#1E293B;
+  --ink:#E8EEF7; --ink-soft:#9FB0C6; --line:#2C3A50; --line-strong:#3E4F68;
+  --brand:#7FB0E8; --brand-soft:#1A2941;
+  --rd:#7FB0E8; --rd-soft:#1A2941;
+  --prod:#5FC3D4; --prod-soft:#123037;
+  --main-dept:#B9A0E0; --main-dept-soft:#2A2140;
+  --decision:#D9B45F; --decision-soft:#332B15;
+  --handover:#8FB6E0; --handover-soft:#1B2B40;
+  --loop:#A3A7DC; --loop-soft:#23253D;
+  --lab:#7FB0E8; --lab-soft:#18243A;
+  --field:#94A3B8; --field-soft:#212936;
+  --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 4px 14px rgba(0,0,0,0.3);
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:Sarabun,'Noto Sans Thai',sans-serif;
+  padding-inline:clamp(16px,4vw,48px);
+  padding-block:32px 64px;
+  max-width:1280px; margin-inline:auto;
+}
+h1,h2,h3{font-family:Kanit,Sarabun,sans-serif; text-wrap:balance; margin:0;}
+p{margin:0;}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;}
+.placeholder{font-style:italic; color:var(--ink-soft);}
+
+/* ---------- portal page ---------- */
+/* ---------- portal header ---------- */
+.portal-header{margin-bottom:32px;}
+.portal-eyebrow{
+  font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; letter-spacing:.06em;
+  color:var(--ink-soft); text-transform:uppercase;
+}
+.portal-header h1{font-size:clamp(24px,4vw,34px); font-weight:700; color:var(--ink); margin-top:6px;}
+.portal-sub{color:var(--ink-soft); font-size:14px; margin-top:8px; max-width:70ch;}
+
+/* ---------- business card grid ---------- */
+.business-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; margin-top:28px;
+}
+.business-card{
+  position:relative; display:flex; flex-direction:column; gap:10px;
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:22px 22px 24px; box-shadow:var(--shadow);
+}
+.business-card-code{
+  font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; color:var(--rd);
+  letter-spacing:.03em;
+}
+.business-card h2{font-family:Kanit,sans-serif; font-size:18px; font-weight:700; color:var(--ink); line-height:1.3;}
+.business-card p{color:var(--ink-soft); font-size:13px; line-height:1.55; flex:1;}
+.business-card-cta{
+  align-self:flex-start; font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  padding:9px 18px; border-radius:999px; border:none; text-decoration:none;
+  background:var(--rd); color:var(--surface); box-shadow:var(--shadow); margin-top:4px;
+}
+.business-card-cta:hover{filter:brightness(1.08);}
+
+.business-card.is-pending{background:var(--surface-2);}
+.business-card.is-pending .business-card-code{color:var(--ink-soft);}
+.business-card-badge{
+  position:absolute; top:20px; right:20px; font-size:11px; font-weight:600;
+  background:var(--line); color:var(--ink-soft); border-radius:999px; padding:3px 10px;
+}
+.business-card-cta.is-disabled{
+  background:var(--line); color:var(--ink-soft);
+}
+
+.portal-footer-note{color:var(--ink-soft); font-size:13px; margin-top:32px; max-width:80ch;}
+
+/* ---------- pending business page (no process data yet) ---------- */
+.pending-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:40px 32px; margin-top:40px; text-align:center; box-shadow:var(--shadow);
+}
+.pending-card-badge{
+  display:inline-block; font-size:11px; font-weight:600; background:var(--surface-2);
+  color:var(--ink-soft); border-radius:999px; padding:4px 12px; margin-bottom:14px;
+}
+.pending-card h1{font-size:22px; font-weight:700; color:var(--ink);}
+.pending-card p{color:var(--ink-soft); font-size:14px; margin-top:10px; max-width:60ch; margin-inline:auto;}
+
+/* ---------- QWP header block (matches company template) ---------- */
+.qwp-header{
+  border:2px solid var(--ink); border-radius:10px; overflow:hidden; margin-bottom:20px;
+  background:var(--surface); box-shadow:var(--shadow); font-size:12.5px;
+}
+.qwp-header .row{display:grid; border-top:1px solid var(--line-strong);}
+.qwp-header .row:first-child{border-top:none;}
+.qwp-header .row.r1{grid-template-columns:1.1fr 2.4fr 0.9fr 0.7fr 0.7fr;}
+.qwp-header .row.r2{grid-template-columns:1.1fr 1.3fr 0.9fr 0.9fr 0.9fr;}
+.qwp-header .cell{padding:8px 12px; border-left:1px solid var(--line-strong); display:flex; flex-direction:column; gap:2px; justify-content:center;}
+.qwp-header .cell:first-child{border-left:none;}
+.qwp-header .cell .k{font-size:10.5px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+.qwp-header .cell .v{font-weight:600;}
+.qwp-header .title-cell .v{font-family:Kanit,sans-serif; font-size:14.5px;}
+.qwp-header .v.placeholder{font-weight:400;}
+
+/* ---------- section headings ---------- */
+.section{margin-bottom:34px;}
+.section-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px;}
+.section-head .num{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); font-size:13px;}
+.section-head h2{font-size:18px; font-weight:600;}
+.section-note{color:var(--ink-soft); font-size:13px; margin-top:8px; margin-bottom:16px;}
+
+/* ---------- narrative fields (matches WI narrative page) ---------- */
+.narrative{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 22px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:14px;}
+.field-row{display:grid; grid-template-columns:140px 1fr; gap:10px; font-size:13.5px;}
+.field-row .fk{font-weight:600; color:var(--rd);}
+.field-row .fv{line-height:1.6;}
+.field-row ol{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:3px;}
+.field-row dl{margin:0; display:flex; flex-direction:column; gap:4px;}
+.field-row dl div{display:flex; gap:6px;}
+.field-row dl dt{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); flex:none; min-width:14px;}
+
+/* ---------- KPI strip ---------- */
+.kpi-strip{display:flex; flex-wrap:wrap; gap:10px;}
+.kpi-chip{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:8px 13px; font-size:12.5px; display:flex; align-items:baseline; gap:6px;}
+.kpi-chip b{font-family:'IBM Plex Mono',monospace; color:var(--rd); font-size:13px;}
+
+/* ---------- revision history table ---------- */
+.rev-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+.rev-table th{background:var(--ink); color:var(--paper); text-align:left; padding:8px 10px; font-weight:600; font-size:11px;}
+.rev-table td{padding:7px 10px; border-top:1px solid var(--line); vertical-align:top;}
+.rev-table tr:nth-child(even) td{background:var(--surface-2);}
+
+/* ---------- Oprins comparison table: grouped by Stage via rowspan, so striping follows the
+   Stage group (band-a/band-b) instead of the raw even/odd row index, and each new Stage gets a
+   slightly heavier top border to read as a group boundary rather than just another row ---------- */
+.oprins-compare-table tr:nth-child(even) td{background:none;}
+.oprins-compare-table tr.band-b td{background:var(--surface-2);}
+.oprins-compare-table tr.stage-start td{border-top:2px solid var(--ink);}
+/* sits under a merged (rowspan) KPI cell to flag it as ONE shared target across those rows,
+   not a per-row value to be added/multiplied together — see the KPI column note below the table */
+.oprins-kpi-note{display:block; font-family:inherit; font-weight:400; font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+
+/* ---------- legend ---------- */
+.legend{display:flex; flex-wrap:wrap; gap:16px 26px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 18px; box-shadow:var(--shadow); font-size:12.5px;}
+.legend-item{display:flex; align-items:center; gap:8px;}
+.li-icon{flex:none; width:30px; height:20px; display:flex; align-items:center; justify-content:center;}
+.li-term{border:2px solid var(--ink); border-radius:999px; background:var(--surface);}
+.li-proc{border:1.5px solid var(--handover); background:var(--surface); border-radius:2px;}
+.li-dec{width:20px; height:20px; background:var(--decision-soft); border:1.5px solid var(--decision); clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+.li-doc{color:var(--ink-soft);}
+.li-ellipse{border:1.5px solid var(--ink-soft); border-radius:999px; font-family:'IBM Plex Mono',monospace; font-size:9px; background:var(--surface-2);}
+.li-conn{border:1.5px solid var(--loop); border-radius:999px; color:var(--loop); font-weight:700; font-size:11px;}
+.li-callout{background:var(--handover-soft); border:1.3px solid var(--handover); border-radius:6px; font-size:9px;}
+
+/* ---------- flow grid (the swimlane itself) ---------- */
+.flow-scroll{overflow-x:auto;}
+.flow-grid{
+  position:relative; isolation:isolate; display:grid; row-gap:34px; column-gap:8px; padding:16px 40px;
+  /* lanes 2 and 5 run the propagation line and hold the paired step 10 (A + B) side by side */
+  grid-template-columns: 64px minmax(310px,2fr) minmax(140px,1fr) minmax(140px,1fr)
+                         minmax(310px,2fr) minmax(140px,1fr) minmax(140px,1fr) minmax(140px,1fr);
+  /* 64 + 310 + 140*2 + 310 + 140*3 columns, 7 gaps of 8px, 40px padding each side */
+  min-width:1520px;
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+}
+.dept-header{
+  position:sticky; top:0; z-index:3; text-align:left; font-family:Kanit,sans-serif;
+  font-weight:700; font-size:15px; letter-spacing:.02em; padding:10px 8px; border-radius:0;
+  margin-bottom:-26px; transition:opacity .2s ease;
+  /* no dept label text OR colored band here any more (per user request — the dropdown above
+     already says which dept this is) — just the .dept-header-tools button row below. Still
+     needs its OWN opaque background (matching .flow-grid's) since it's sticky and sits above
+     content that scrolls underneath it — without one, scrolled-past boxes would show through
+     behind it instead of being properly masked. min-height only matters for the EMPTY state
+     (logged out — no buttons at all), keeping the band from collapsing to 0; when the button
+     row is present its real height varies (it can wrap on a narrow screen), which is why
+     .lane-head's sticky offset below reads a JS-measured CSS var instead of a fixed number
+     tuned for one specific height */
+  min-height:18px;
+  background:var(--surface); color:var(--ink-soft);
+}
+/* dept-rd/dept-prod/dept-main classes still exist on the element (for tests/selectors, and
+   because .flow-grid[data-focus="…"] rules below key off them) — they just carry no styling
+   of their own any more now that the colored band is gone */
+.lane-head{
+  position:sticky; top:var(--dept-header-h, 38px); z-index:2; background:var(--ink); color:var(--paper);
+  font-size:11.5px; font-weight:600; text-align:center; padding:9px 6px; border-radius:6px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  line-height:1.25; transition:opacity .2s ease;
+}
+/* .lane-head-rd/-prod/-main classes still exist on the element (flow-engine.js's
+   .flow-grid[data-focus="…"] rules below key off them to hide the wrong dept's lanes) — they
+   just carry no color of their own any more (per user request: "แถบสีด้านบน Role ยังไม่ถูก
+   นำออก" — this Role-name bar itself, not .dept-header above it, was the colored band the user
+   meant) — every dept's lane-head now shares the same plain --ink background as the "ขั้นที่"
+   header cell */
+
+.step-badge{
+  align-self:start; justify-self:center; margin-top:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:700; color:var(--ink-soft);
+  background:var(--surface-2); border:1.5px solid var(--line-strong); border-radius:999px;
+  padding:4px 8px; white-space:nowrap;
+}
+.lane-cell{display:flex; align-items:stretch;}
+.step-pair{display:flex; gap:10px; width:100%; align-items:stretch;}
+.step-pair > *{flex:1 1 0; min-width:0;}
+.lane-cell[draggable="true"]{cursor:grab;}
+.lane-cell.is-dragging{opacity:.35;}
+.lane-cell-drop-target{outline:2px dashed var(--handover); outline-offset:2px; border-radius:6px;}
+.lane-cell-drop-target.is-blocked{outline-color:#c0392b;}
+/* position:relative on every shape (not just .shape-process) matters more than it looks —
+   #connector-overlay is position:absolute and, once logged in as editor, gets
+   pointer-events:auto (body.is-editor #connector-overlay, so edge labels/paths stay
+   clickable) — a POSITIONED element always paints above plain static-flow content
+   regardless of DOM order, so any shape left without its own position would sit
+   UNDER that overlay and have its info/kebab buttons silently unclickable while editing.
+   This was exactly the bug reported for start/end (terminator) boxes: .shape-terminator
+   had no position set, so the overlay covered its .box-actions row even though the
+   buttons were rendered and visible. Decision boxes had the same latent bug (never
+   reported, but the same missing position:relative), fixed here too. */
+.shape-terminator{
+  margin:auto; width:100%; text-align:center; background:var(--surface); border:1.6px solid var(--handover);
+  border-radius:999px; padding:10px 14px; font-size:12.5px; position:relative;
+}
+.shape-process{
+  width:100%; background:var(--surface); border:1.6px solid var(--handover); border-radius:4px;
+  padding:9px 11px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; position:relative;
+}
+.shape-decision{width:100%; display:flex; flex-direction:column; align-items:center; position:relative;}
+.diamond-inner{
+  margin:auto; width:100%; max-width:300px; aspect-ratio:1.5; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:var(--surface); border:1.6px solid var(--handover);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  padding:8px 14px; text-align:center; font-size:11.5px;
+}
+.shape-decision-lg .diamond-inner{aspect-ratio:2.2; padding:14px 28px; font-size:14px; gap:6px;}
+.shape-decision-lg .shape-split{font-size:13px;}
+.shape-meta{font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--ink-soft);}
+.loop-note{
+  font-size:10px; line-height:1.35; color:var(--loop); background:var(--loop-soft);
+  border-radius:4px; padding:3px 6px; margin-top:1px;
+}
+.shape-split{font-family:Kanit,sans-serif; font-size:11px; font-weight:700; color:var(--decision);}
+.connector-mark{
+  position:absolute; top:-9px; right:-9px; width:20px; height:20px; border-radius:50%;
+  background:var(--surface); border:1.6px solid var(--loop); color:var(--loop); font-weight:700;
+  font-size:11px; line-height:1; display:flex; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono',monospace; z-index:1;
+}
+.row-divider{grid-column:1 / -1; height:1px; background:var(--line-strong); align-self:start; margin-top:-17px;}
+.col-divider{grid-row:1 / -1; width:1px; background:var(--line-strong); justify-self:start; margin-left:-4px; z-index:1;}
+.col-divider.section-boundary{width:2px; background:var(--ink); margin-left:-5px;}
+
+/* ---------- LAB / non-LAB phase zones ---------- */
+.phase-zone{
+  position:relative; z-index:-1; border-radius:12px;
+  margin:-14px -30px; pointer-events:none;
+}
+.phase-zone{background:var(--zone-soft);}
+.zone-placeholder{
+  justify-self:center; align-self:center; padding:18px 0 22px;
+  font-size:12.5px; font-style:italic; color:var(--ink-soft);
+}
+.phase-head{
+  z-index:2; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:9px 16px; border-radius:8px; margin-bottom:-8px;
+  font-family:Kanit,sans-serif; color:var(--surface);
+}
+.phase-head{background:var(--zone);}
+.phase-head-dot{width:9px; height:9px; border-radius:50%; background:currentColor; flex:none;}
+.phase-head-title{font-weight:700; font-size:14px; letter-spacing:.01em;}
+.phase-head-meta{font-family:Sarabun,sans-serif; font-weight:400; font-size:11.5px; opacity:.9;}
+/* ---------- editing lanes, role names and edge labels ---------- */
+.edit-flow-btn{
+  font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:8px 18px;
+  border-radius:999px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--ink-soft);
+  align-self:center;
+}
+.edit-flow-btn:hover{border-color:var(--brand); color:var(--brand);}
+
+/* logging in IS being in edit mode now (no separate "แก้ไขผัง" toggle) — render() only ever
+   puts .lane-head-tools/.dept-header-tools/.phase-head-tools in the DOM at all when
+   isEditor() is true, so these can just always be visible whenever they exist, no runtime
+   attribute to gate them on separately any more */
+.lane-head-tools{display:flex; gap:4px; margin-top:5px;}
+/* +เพิ่ม Role/+เพิ่มกล่อง Process/+เพิ่ม Section/+เพิ่มเส้นเชื่อม, all in one row above the Role
+   headers (moved here from a shared bar above the whole page — see render()'s dept-header
+   block) — one consistent pill-button look for all four, per user request ("+ เพิ่ม Role" used
+   to be a bare underlined text link, different from the others). Scoped to override the base
+   .lane-tool look (a small translucent chip meant for sitting on top of a colored header,
+   see below) rather than fighting it on specificity via source order. */
+.dept-header-tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.dept-header-tools .lane-tool{
+  font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:8px 18px;
+  border-radius:999px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--ink-soft);
+}
+.dept-header-tools .lane-tool:hover{border-color:var(--brand); color:var(--brand);}
+
+.phase-head-tools{display:flex; gap:4px; margin-left:auto;}
+.lane-tool{
+  font:inherit; font-size:9.5px; font-weight:600; cursor:pointer; padding:2px 7px; border-radius:4px;
+  border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.16); color:inherit;
+}
+.lane-tool:hover{background:rgba(255,255,255,.3);}
+
+/* edge-label/connector-path clickability is still conditional (the SVG itself always draws,
+   editor or not — draw() doesn't know or care) — gated on body.is-editor (toggled by
+   applyEditorState() in flow-engine.js on every auth change) instead of the removed
+   #flow-grid[data-editing] attribute */
+body.is-editor .conn-label{cursor:pointer; pointer-events:auto;}
+body.is-editor .conn-path{cursor:pointer; pointer-events:stroke; stroke-width:2.4;}
+body.is-editor #connector-overlay{pointer-events:auto;}
+body.is-editor .conn-path:hover{stroke:var(--decision);}
+
+.edit-flow-btn.is-extra{display:none;}
+.focus-bar .edit-flow-btn.is-extra{display:inline-block;}
+
+.side-dialog{
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:85;
+  width:min(420px,92vw); max-height:88vh; overflow-y:auto; padding:20px 22px;
+  display:flex; flex-direction:column; gap:12px;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:10px;
+  box-shadow:0 18px 50px rgba(15,23,42,.32);
+}
+.side-dialog h3{font-family:Kanit,sans-serif; font-size:16px; font-weight:700; color:var(--ink);}
+.side-dialog label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-weight:600; color:var(--ink-soft);}
+.side-dialog input, .side-dialog select, .side-dialog textarea{
+  font:inherit; font-size:13px; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line-strong); border-radius:6px; padding:7px 10px; width:100%;
+}
+.side-dialog textarea{resize:vertical; min-height:60px;}
+.side-dialog input:focus, .side-dialog select:focus, .side-dialog textarea:focus{
+  outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);
+}
+.side-dialog-note{font-size:11.5px; line-height:1.55; color:var(--ink-soft);}
+.side-dialog-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:4px;}
+.publish-status{font-size:12px; font-weight:600; min-height:16px;}
+.publish-status.is-ok{color:var(--prod);}
+.publish-status.is-error{color:#9B2C2C;}
+
+.inline-editor{
+  position:absolute; z-index:80; width:236px; padding:10px; display:flex; flex-direction:column; gap:7px;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:8px;
+  box-shadow:0 8px 26px rgba(22,35,58,.2);
+}
+.inline-editor-hint{font-size:10.5px; font-weight:600; color:var(--ink-soft);}
+.inline-editor input{
+  font:inherit; font-size:13px; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line-strong); border-radius:6px; padding:6px 9px; width:100%;
+}
+.inline-editor input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+.inline-editor-second{display:flex; flex-direction:column; gap:7px;}
+.inline-editor-second[hidden]{display:none;}
+.inline-editor-actions{display:flex; gap:6px; justify-content:flex-end;}
+.inline-editor-actions .btn{padding:5px 12px; font-size:12px;}
+
+.lane-head-tag{
+  display:block; margin-top:3px; font-family:'IBM Plex Mono',monospace; font-size:8.5px;
+  font-weight:700; letter-spacing:.06em; opacity:.72;
+}
+.callout{
+  grid-column-start:auto; justify-self:start; background:var(--handover-soft); border:1.3px solid var(--handover);
+  border-radius:8px; padding:6px 10px; font-size:11px; font-weight:600; color:var(--handover);
+  position:relative; text-align:center; line-height:1.3;
+}
+.callout::before{
+  content:''; position:absolute; top:-7px; left:16px; border:5px solid transparent; border-bottom-color:var(--handover);
+}
+.callout-right{justify-self:end;}
+.callout-merge{justify-self:center; background:var(--decision-soft); border-color:var(--decision); color:var(--decision);}
+.callout-merge::before{border-bottom-color:var(--decision);}
+.callout-side{align-self:center; margin:0 4px;}
+.callout-side::before{content:none;}
+.callout-side.callout-left{justify-self:end;}
+.callout-side.callout-right{justify-self:start;}
+
+.info-btn{
+  align-self:flex-start; margin-top:2px; border:1px solid var(--line-strong); background:var(--surface-2);
+  color:var(--ink-soft); border-radius:999px; width:18px; height:18px; font-size:11px; line-height:1;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; flex:none;
+}
+.info-btn:hover{background:var(--handover-soft); color:var(--handover); border-color:var(--handover);}
+
+/* ---------- box action row: info + kebab ---------- */
+.box-actions{display:flex; align-items:center; gap:5px; margin-top:2px;}
+.kebab-btn{
+  border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink-soft);
+  border-radius:4px; width:18px; height:18px; padding:0; cursor:pointer; flex:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+}
+.kebab-btn:hover, .kebab-btn[aria-expanded="true"]{
+  background:var(--brand-soft); border-color:var(--brand);
+}
+.kebab-btn span{width:2.5px; height:2.5px; border-radius:50%; background:currentColor; display:block;}
+.kebab-btn:hover span, .kebab-btn[aria-expanded="true"] span{background:var(--brand);}
+.shape-process.is-edited{border-color:var(--brand); border-left-width:4px;}
+.edited-badge{
+  font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:700; letter-spacing:.05em;
+  color:var(--brand); background:var(--brand-soft); border-radius:3px; padding:1px 5px; align-self:flex-start;
+}
+/* box-level "loops back" tag — render() adds this to any node whose rich detail note mentions
+   วนกลับ (currently the three 10A boxes: main/R&D/Production) so the loop is visible on the
+   diagram itself, not just inside "ดูรายละเอียด" */
+.loop-badge{
+  font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:700; letter-spacing:.02em;
+  color:var(--main-dept); background:var(--main-dept-soft); border-radius:3px; padding:1px 5px;
+  align-self:flex-start; display:flex; align-items:center; gap:2px;
+}
+
+.kebab-menu{
+  position:absolute; z-index:60; min-width:168px; padding:5px;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:8px;
+  box-shadow:0 6px 22px rgba(22,35,58,.18); display:flex; flex-direction:column; gap:1px;
+}
+.kebab-menu[hidden]{display:none;}
+.kebab-menu button{
+  font:inherit; font-size:12.5px; text-align:left; cursor:pointer; padding:8px 10px;
+  border:none; background:none; color:var(--ink); border-radius:5px; width:100%;
+}
+.kebab-menu button:hover{background:var(--brand-soft); color:var(--brand);}
+.kebab-menu button.is-danger{color:#9B2C2C;}
+.kebab-menu button.is-danger:hover{background:#FBEAEA; color:#9B2C2C;}
+.kebab-menu hr{border:none; border-top:1px solid var(--line); margin:4px 2px;}
+
+/* ---------- process edit modal ---------- */
+.edit-overlay{
+  position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:70;
+  display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto;
+}
+.edit-overlay[hidden]{display:none;}
+.edit-panel{
+  width:min(1000px,100%); background:var(--surface); border-radius:10px; box-shadow:0 18px 50px rgba(15,23,42,.3);
+  display:flex; flex-direction:column; max-height:calc(100vh - 80px);
+}
+.edit-head{
+  display:flex; align-items:flex-start; gap:12px; padding:18px 22px 14px; border-bottom:1px solid var(--line);
+}
+.edit-head h2{font-family:Kanit,sans-serif; font-size:17px; font-weight:700; color:var(--ink); flex:1; line-height:1.35;}
+.edit-head-sub{display:block; font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:400; color:var(--ink-soft); margin-top:3px;}
+.edit-body{padding:18px 22px; overflow-y:auto; display:flex; flex-direction:column; gap:20px;}
+.edit-group{display:flex; flex-direction:column; gap:10px;}
+.edit-group-title{
+  font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--brand);
+  padding-bottom:5px; border-bottom:1px solid var(--line);
+}
+.edit-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;}
+.edit-field{display:flex; flex-direction:column; gap:4px;}
+.edit-field.is-wide{grid-column:1 / -1;}
+.edit-field label{font-size:11.5px; font-weight:600; color:var(--ink-soft);}
+.edit-field input, .edit-field textarea{
+  font:inherit; font-size:13px; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line-strong); border-radius:6px; padding:7px 10px; width:100%;
+}
+.edit-field textarea{resize:vertical; min-height:74px; line-height:1.55;}
+.edit-field input:focus, .edit-field textarea:focus{
+  outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);
+}
+.edit-field .hint{font-size:10.5px; color:var(--ink-soft);}
+.edit-foot{
+  display:flex; align-items:center; gap:10px; padding:14px 22px; border-top:1px solid var(--line);
+  background:var(--surface-2); border-radius:0 0 10px 10px;
+}
+.edit-foot .spacer{flex:1;}
+.btn{
+  font:inherit; font-size:13px; font-weight:600; cursor:pointer; padding:9px 18px;
+  border-radius:6px; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink);
+}
+.btn:hover{border-color:var(--ink-soft);}
+.btn-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
+.btn-primary:hover{filter:brightness(1.1); border-color:var(--brand);}
+/* ปุ่มที่กดไม่ได้ (disabled) — ใช้ร่วมทุกหน้า */
+.btn:disabled, .btn:disabled:hover{background:var(--surface-2); border-color:var(--line); color:var(--ink-soft); cursor:not-allowed; filter:none; opacity:1;}
+.btn-ghost-danger{color:#9B2C2C; border-color:transparent; background:none;}
+.btn-ghost-danger:hover{background:#FBEAEA; border-color:transparent;}
+.doc-icon{width:12px; height:12px; flex:none;}
+.doc-icon-body{fill:none; stroke:var(--ink-soft); stroke-width:1.3;}
+.doc-icon-wave{fill:none; stroke:var(--ink-soft); stroke-width:1;}
+
+.box-detail-overlay{
+  position:fixed; inset:0; background:rgba(20,20,15,0.4); z-index:50;
+  display:flex; justify-content:flex-end;
+}
+.box-detail-overlay[hidden]{display:none;}
+.box-detail-panel{
+  width:min(440px, 92vw); height:100%; background:var(--surface); box-shadow:-10px 0 28px rgba(0,0,0,0.2);
+  overflow-y:auto; padding:22px 24px 32px; position:relative; animation:box-detail-in .18s ease-out;
+}
+@keyframes box-detail-in{ from{ transform:translateX(28px); opacity:0; } to{ transform:translateX(0); opacity:1; } }
+.box-detail-close{
+  position:absolute; top:16px; right:16px; border:1px solid var(--line-strong); background:var(--surface-2);
+  color:var(--ink-soft); border-radius:999px; width:30px; height:30px; font-size:17px; line-height:1;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.box-detail-close:hover{background:var(--handover-soft); color:var(--handover); border-color:var(--handover);}
+.box-detail-title{font-family:Kanit,sans-serif; font-weight:700; font-size:17px; margin:2px 42px 8px 0; color:var(--ink); line-height:1.35;}
+.box-detail-dept{display:inline-block; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; margin-bottom:18px;}
+.box-detail-dept.dept-rd-tag{background:var(--rd-soft); color:var(--rd);}
+.box-detail-dept.dept-prod-tag{background:var(--prod-soft); color:var(--prod);}
+.box-detail-dept.dept-main-tag{background:var(--main-dept-soft); color:var(--main-dept);}
+.box-detail-dept.dept-both-tag{background:var(--handover-soft); color:var(--handover);}
+.box-detail-section{margin-bottom:16px;}
+.box-detail-k{font-size:11px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.02em; margin-bottom:5px;}
+.box-detail-v{font-size:13.5px; line-height:1.6; color:var(--ink);}
+.box-detail-v.mono{font-family:'IBM Plex Mono',monospace; font-size:12.5px; display:flex; align-items:center; gap:6px;}
+.box-detail-steps{margin:0; padding-left:19px; display:flex; flex-direction:column; gap:5px;}
+.box-detail-empty{margin:18px 0 0; font-size:13.5px; color:var(--ink-soft);}
+/* Excel plan figures (Process_LAB_R6) in "ดูรายละเอียด" — label/value rows */
+.box-detail-plan{display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; font-size:13px;}
+.box-detail-plan dt{color:var(--ink-soft);}
+.box-detail-plan dd{margin:0; color:var(--ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere;}
+.box-detail-actions{margin-top:6px;}
+.box-detail-field{
+  width:100%; font:inherit; font-size:13.5px; padding:9px 10px; border:1px solid var(--line);
+  border-radius:8px; background:var(--surface); color:var(--ink); resize:vertical;
+}
+.box-detail-field:focus{outline:none; border-color:var(--brand);}
+
+/* ---------- org node detail overlay: Stage picklist (view tags + edit checklist) ---------- */
+.org-detail-edit-label{display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:600; color:var(--ink-soft);}
+.org-detail-stage-tags{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px;}
+.org-detail-stage-tag{font-size:12px; padding:4px 10px; border-radius:999px; background:var(--surface-2); color:var(--ink);}
+.org-detail-stage-tag.is-rd{background:var(--rd-soft); color:var(--rd);}
+.org-detail-stage-tag.is-prod{background:var(--prod-soft); color:var(--prod);}
+.org-detail-stage-tag.is-main{background:var(--main-dept-soft); color:var(--main-dept);}
+.org-detail-stage-list{display:flex; flex-direction:column; gap:14px; margin-top:8px; max-height:280px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:12px;}
+.org-detail-stage-group-title{font-family:Kanit,sans-serif; font-size:12px; font-weight:700; color:var(--ink); margin-bottom:6px;}
+.org-detail-stage-check{display:flex; align-items:flex-start; gap:7px; font-size:12.5px; color:var(--ink); padding:3px 0; cursor:pointer;}
+.org-detail-stage-check input{margin-top:3px;}
+
+#connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+.conn-path{fill:none; stroke:var(--handover); stroke-width:1.6; stroke-linejoin:miter;}
+.conn-label{
+  fill:var(--handover); font-size:10px; font-family:Sarabun,sans-serif; font-weight:700;
+  paint-order:stroke fill; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round;
+}
+.conn-marker{fill:var(--handover);}
+
+/* ---------- focus tabs (R&D / Production process, shown as separate tabs) ---------- */
+.focus-bar{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;
+  position:sticky; top:calc(var(--app-header-h,72px) + 10px); z-index:20; width:fit-content;
+}
+/* same visual language as .report-dim-select (custom arrow, no native appearance) but sized
+   to sit inline in the compact toolbar instead of stacked full-width under its own label */
+.dept-focus-select{
+  font:inherit; font-family:Kanit,sans-serif; font-size:13px; font-weight:600; color:var(--ink);
+  background-color:var(--surface); border:1.5px solid var(--line-strong); border-radius:999px;
+  padding:9px 34px 9px 16px; box-shadow:0 3px 10px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08);
+  cursor:pointer; appearance:none; -webkit-appearance:none; -moz-appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%235B6A80' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat:no-repeat; background-position:right 14px center;
+}
+.dept-focus-select:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+/* .psl-select = THE page dropdown component (Process: เลือกกระบวนการ/เลือกพื้นที่, Report: มิติรายงาน).
+   Every page-level <select> wears this one class (on top of .dept-focus-select for the arrow) so they
+   share one size/shape — add new dropdowns with this class, never a per-page variant. */
+.psl-select{
+  font-family:Sarabun,sans-serif; font-size:13px; font-weight:500; min-width:220px;
+  border:1px solid var(--line); border-radius:8px; padding:10px 40px 10px 14px; box-shadow:none;
+  background-position:right 16px center;
+}
+.focus-tabs{
+  display:flex; gap:8px; width:fit-content; background:var(--paper); padding:6px; border-radius:999px;
+  box-shadow:0 3px 10px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08); border:1px solid var(--line);
+}
+.focus-tab{
+  font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:8px 18px;
+  border-radius:999px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--ink-soft);
+}
+.focus-tab.active{color:var(--surface); border-color:transparent;}
+.focus-tab[data-focus="all"].active,
+.focus-tab[data-phase-focus="all"].active{background:var(--ink);}
+.focus-tab.tab-zone.active{background:var(--zone);}
+.focus-tab.tab-rd.active{background:var(--rd);}
+.focus-tab.tab-prod.active{background:var(--prod);}
+.focus-tab.tab-lab.active{background:var(--lab);}
+.focus-tab.tab-field.active{background:var(--field);}
+.focus-tab:not(.active):hover{border-color:var(--ink-soft); color:var(--ink);}
+.focus-tab-group-label{
+  align-self:center; padding-left:6px; font-size:11px; font-weight:600; color:var(--ink-soft);
+}
+
+.flow-grid [data-phase]{transition:opacity .2s ease, filter .2s ease;}
+/* "แผนก" (dept) focus used to just dim the other department (opacity+grayscale, box stayed in
+   its grid slot) — now a real tab: the other department's boxes/lane-heads/header band are fully
+   removed from layout, so picking R&D or Production reads as its own separate process diagram
+   instead of a highlighted subset of one shared diagram. draw() in flow-engine.js skips any
+   connector whose endpoint collapses to a zero-size rect (i.e. display:none'd by this), so a
+   connector crossing into the hidden department (the one 60%-labelled handoff arrow from
+   node-decision9 to node-pd-split) just disappears along with it rather than drawing a dangling
+   line to nowhere — the decision box's own "40% R&D · 60% Production" text still communicates
+   the split even without that arrow visible. */
+.flow-grid[data-focus="rd"] [data-dept="prod"],
+.flow-grid[data-focus="rd"] .lane-head-prod,
+.flow-grid[data-focus="rd"] .dept-prod{display:none;}
+.flow-grid[data-focus="prod"] [data-dept="rd"],
+.flow-grid[data-focus="prod"] .lane-head-rd,
+.flow-grid[data-focus="prod"] .dept-rd{display:none;}
+.flow-grid [data-phase].is-zone-dim{opacity:.22; filter:grayscale(.8);}
+.flow-grid .phase-head.is-zone-dim{opacity:.35;}
+/* Export PDF (flow-engine.js exportProcessPdf): print every area at full colour, with no
+   transition, and blank the on-screen-only icon buttons (visibility keeps box heights intact) */
+.flow-grid.is-exporting [data-phase], .flow-grid.is-exporting .phase-head{opacity:1 !important; filter:none !important; transition:none !important;}
+.flow-grid.is-exporting .qwp-icon{visibility:hidden;}
+
+/* ---------- QWP mockup style (Supabase-backed Process grid only — render() adds .is-qwp; BU101's
+   static placeholder grid keeps the original look above) ----------
+   ทั่วไป: outlined Role boxes, a solid Section bar over a pale tint with lane separator lines,
+   blue-outlined boxes with a doc icon. แก้ไข: square icon buttons (edit/connect/move/delete) on
+   every box, edit/delete on Roles and Sections, dashed "+ เพิ่มบทบาท/กระบวนการ/พื้นที่" slots. */
+.focus-bar.is-qwp{
+  width:100%; justify-content:space-between; gap:12px; padding:8px 0; margin-bottom:16px;
+  background:var(--paper);
+}
+.focus-bar.is-qwp .focus-bar-right{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-left:auto;}
+.focus-bar.is-qwp .focus-tabs{display:contents;}
+.focus-bar.is-qwp .phase-focus-select{min-width:300px;}
+.proc-mode-toggle{background:var(--surface); border-color:var(--line); padding:3px; gap:2px;}
+.proc-mode-toggle button{border-radius:999px; padding:8px 30px;}
+.proc-save-split{position:relative; display:inline-flex;}
+.proc-save-split .btn{display:inline-flex; align-items:center; gap:6px; border-radius:0; padding:9px 14px;}
+.proc-save-split .btn svg{width:14px; height:14px;}
+.proc-save-main{border-radius:6px 0 0 6px !important;}
+.proc-save-caret{border-radius:0 6px 6px 0 !important; padding:9px 10px !important; border-left:1px solid rgba(255,255,255,.35) !important;}
+.proc-save-menu{
+  position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:210px; padding:5px;
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:8px;
+  box-shadow:0 6px 22px rgba(22,35,58,.18); display:flex; flex-direction:column;
+}
+.proc-save-menu button{
+  font:inherit; font-size:13px; text-align:left; padding:8px 10px; border:none; border-radius:5px;
+  background:none; color:var(--ink); cursor:pointer;
+}
+.proc-save-menu button:hover{background:var(--brand-soft); color:var(--brand);}
+
+/* chart tabs above the Process toolbar (#process-flow-tabs, replaces the old dropdown) — tabs are
+   the shared .mini-tab; edit/delete reuse .qwp-icon; layout only */
+.proc-flow-tabs{flex-wrap:wrap; align-items:center; gap:4px 18px; margin-bottom:6px;}
+.proc-flow-tab{display:inline-flex; align-items:center; gap:4px;}
+.proc-flow-tabs .mini-tab{font-size:14.5px;}
+.proc-flow-add{
+  display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600;
+  color:var(--ink-soft); background:none; border:1.5px dashed var(--line-strong); border-radius:6px;
+  padding:5px 12px; cursor:pointer;
+}
+.proc-flow-add svg{width:14px; height:14px;}
+.proc-flow-add:hover{color:var(--brand); border-color:var(--brand);}
+
+/* square icon buttons (boxes, Roles, Sections, dashed add slots) */
+.qwp-icon{
+  width:20px; height:20px; flex:none; border:none; border-radius:3px; padding:0; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; color:#fff; background:#2563EB;
+}
+.qwp-icon svg{width:14px; height:14px;}
+/* explicit (0,2,0) background: the Role/Section icons also carry .lane-tool, whose generic
+   .lane-tool:hover (white 30% wash, meant for the old dark lane headers) otherwise beats plain
+   .qwp-icon and the blue pencil vanished into the white header on hover — keep this line
+   BEFORE .is-light so the light variant still wins for zone-head icons */
+.qwp-icon.is-blue{background:#2563EB;}
+.qwp-icon.is-red{background:#DC2626;}
+.qwp-icon.is-light{background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.06);}
+.qwp-icon.is-light.is-blue{color:#1F4E8C;}
+.qwp-icon.is-light.is-red{color:#DC2626;}
+button.qwp-icon:hover{filter:brightness(1.1);}
+button.qwp-icon:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
+
+.flow-grid.is-qwp{
+  row-gap:16px; column-gap:16px; padding:0 24px 24px; min-width:0;
+  background:transparent; border:none; border-radius:0;
+}
+.flow-grid.is-qwp .lane-head{
+  position:static; min-height:56px; padding:12px 16px; border-radius:6px;
+  background:var(--surface); color:var(--ink); border:1px solid #1F4E8C;
+  font-family:Kanit,sans-serif; font-size:14px; font-weight:600; gap:6px;
+}
+.flow-grid.is-qwp .lane-head-tag{font-family:Sarabun,sans-serif; font-weight:500; font-size:11px; color:var(--ink-soft); opacity:1; margin:0;}
+.flow-grid.is-qwp .lane-head-tools{align-self:flex-start; margin-top:4px; gap:8px;}
+.flow-grid.is-qwp .lane-head-add{
+  font:inherit; font-family:Sarabun,sans-serif; font-size:13px; font-weight:500; cursor:pointer;
+  border:1.5px dashed var(--line-strong); background:transparent; color:var(--ink); gap:8px;
+}
+.flow-grid.is-qwp .lane-head-add:hover{border-color:#2563EB;}
+
+.flow-grid.is-qwp .phase-zone{margin:0 -24px -16px; border-radius:0; background:var(--zone-soft);}
+.flow-grid.is-qwp .phase-head{
+  margin:0 -24px; padding:0 24px 0 32px; min-height:40px; border-radius:0; background:var(--zone);
+  color:#fff;
+}
+.flow-grid.is-qwp .phase-head-title{font-size:18px; font-weight:700; letter-spacing:.01em;}
+.flow-grid.is-qwp .phase-head-tools{gap:8px;}
+.flow-grid.is-qwp .lane-sep{justify-self:start; width:1px; margin-left:-8.5px; background:var(--zone-line); z-index:0;}
+.flow-grid.is-qwp .step-badge{
+  align-self:center; justify-self:center; margin:0; padding:0; border:none; background:none;
+  font-family:Sarabun,sans-serif; font-size:19px; font-weight:500; color:var(--ink);
+}
+.flow-grid.is-qwp .lane-cell{padding:13px 24px; z-index:1;}
+.flow-grid.is-qwp .zone-placeholder{padding:22px 0;}
+
+.flow-grid.is-qwp .shape-terminator,
+.flow-grid.is-qwp .shape-process{
+  display:flex; flex-direction:column; align-items:center; gap:4px; min-height:82px;
+  border:1px solid #1F4E8C; background:var(--surface); padding:14px 16px 12px; text-align:center;
+  font-size:14px;
+}
+.flow-grid.is-qwp .shape-process{border-radius:6px;}
+/* start/end pill: never stretch to the row's height (a row shared with a tall decision diamond
+   used to blow it up into a huge capsule) — keep its own height, centred in the row — and give it
+   side padding ≥ the end-cap radius so the icon row sits on the flat part, not inside the curve */
+.flow-grid.is-qwp .shape-terminator{border-radius:999px; padding:14px 48px 12px; margin:0; align-self:center; min-height:0;}
+.flow-grid.is-qwp .shape-terminator > strong,
+.flow-grid.is-qwp .shape-process > strong,
+.flow-grid.is-qwp .diamond-inner strong{font-weight:500; color:var(--ink); line-height:1.35;}
+.flow-grid.is-qwp .shape-meta{font-family:Sarabun,sans-serif; font-size:11.5px; color:var(--ink-soft);}
+.flow-grid.is-qwp .shape-meta:empty{display:none;}
+.flow-grid.is-qwp .shape-process.is-edited{border-left-width:1px;}
+.flow-grid.is-qwp .box-actions{align-self:flex-start; margin-top:auto; padding-top:8px; gap:8px;}
+.flow-grid.is-qwp .diamond-inner{
+  max-width:330px; aspect-ratio:1.9; background:#1F4E8C; border:none; padding:10px 64px 34px;
+  /* a clip-path diamond can't carry a CSS border, so paint the outline as a 1px inset of the
+     same polygon: the dark fill behind + a white diamond on top (::before) */
+  position:relative;
+}
+.flow-grid.is-qwp .diamond-inner::before{
+  content:''; position:absolute; inset:1.4px; clip-path:inherit; background:var(--surface); z-index:0;
+}
+.flow-grid.is-qwp .diamond-inner > *{position:relative; z-index:1;}
+.flow-grid.is-qwp .shape-decision .box-actions{position:absolute; left:50%; bottom:40px; transform:translateX(-50%); margin:0; padding:0; z-index:2;}
+.flow-grid.is-qwp .shape-split{font-family:Sarabun,sans-serif; font-weight:600;}
+.flow-grid.is-qwp .edited-badge,
+.flow-grid.is-qwp .loop-badge{align-self:center;}
+.flow-grid.is-qwp .conn-path{stroke:#1F4E8C; stroke-width:1.3;}
+.flow-grid.is-qwp .conn-marker{fill:#1F4E8C;}
+.flow-grid.is-qwp .conn-label{fill:#1F4E8C;}
+/* wide invisible click/hover target over each line — only live in แก้ไข mode */
+.conn-hit{fill:none; stroke:transparent; stroke-width:14; stroke-linecap:round; pointer-events:none;}
+body.is-process-edit .conn-hit{pointer-events:stroke; cursor:pointer;}
+body.is-process-edit .flow-grid.is-qwp .conn-path.is-hot{stroke:#E8590C; stroke-width:2.6;}
+body.is-process-edit .flow-grid.is-qwp .conn-label.is-hot{fill:#E8590C; font-weight:700;}
+
+.flow-grid.is-qwp .zone-add-proc,
+.flow-grid.is-qwp .zone-add{
+  font:inherit; font-size:14px; color:var(--ink); cursor:pointer; min-height:54px;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  background:var(--surface); border:1.5px dashed var(--line-strong); border-radius:4px;
+}
+.flow-grid.is-qwp .zone-add-proc{margin:0 56px 0 -12px; z-index:1;}
+.flow-grid.is-qwp .zone-add{margin:16px -8px 0;}
+.flow-grid.is-qwp .zone-add-proc:hover,
+.flow-grid.is-qwp .zone-add:hover{border-color:#2563EB;}
+
+/* ---------- ผังกระบวนการแบบตาราง (2026-11-26): No. | ผังกระบวนการ | ผู้รับผิดชอบ | รายละเอียด | Input | Output | จุดควบคุม | เอกสาร ---------- */
+.flow-grid.is-table{display:block; min-width:1900px; padding:0 0 24px;}
+.proc-table{width:100%; border-collapse:collapse; table-layout:fixed; background:var(--surface); font-family:Sarabun,sans-serif; font-size:13px; color:var(--ink);}
+.proc-table .pt-c-no{width:56px;} .proc-table .pt-c-chart{width:470px;} .proc-table .pt-c-role{width:120px;}
+.proc-table .pt-c-detail{width:22%;} .proc-table .pt-c-dur{width:90px;} .proc-table .pt-c-in{width:17%;} .proc-table .pt-c-out{width:17%;}
+.proc-table .pt-c-ctl{width:13%;} .proc-table .pt-c-doc{width:12%;}
+.proc-table th{background:#1F4E8C; color:#fff; font-family:Kanit,sans-serif; font-weight:600; font-size:13px; padding:10px 8px; border:1px solid #fff; text-align:center; line-height:1.3;}
+.proc-table td{border:1px solid var(--line); padding:10px 10px; vertical-align:top; line-height:1.5;}
+.proc-table .proc-zone td{padding:0; border:none;}
+.flow-grid.is-table .phase-head{margin:0; border-radius:0;}
+.proc-table .proc-empty td{text-align:center; color:var(--ink-soft); padding:18px; font-style:normal;}
+.proc-table .proc-add td{padding:8px 12px; border:none; background:var(--surface);}
+.proc-table .pt-no{text-align:center; font-family:Kanit,sans-serif; font-weight:600; font-size:15px; background:var(--zone-soft,#fff);}
+.proc-table .pt-chart{background:var(--zone-soft,#fff); padding:14px 14px 14px 30px;}
+.pt-flow{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:stretch;}
+.flow-grid.is-table .pt-flow .lane-cell{padding:0; flex:1 1 200px; max-width:300px; display:flex; flex-direction:column; z-index:1;}
+.pt-flow .lane-cell > *{width:100%; box-sizing:border-box; margin:0;}
+.pt-role-item{margin-bottom:6px;} .pt-role-item b{display:block; font-family:Kanit,sans-serif; font-weight:500; font-size:13px;}
+.pt-role-item span{display:block; font-size:11px; color:var(--ink-soft);}
+.pt-node + .pt-node{margin-top:10px; padding-top:8px; border-top:1px dashed var(--line);}
+.pt-node-k{display:block; font-size:11px; font-weight:600; color:#1F4E8C; margin-bottom:3px;}
+.pt-field + .pt-field{margin-top:8px;}
+.pt-k{display:block; font-size:11px; font-weight:600; color:var(--ink-soft); margin-bottom:2px;}
+.pt-ol,.pt-ul{margin:0; padding-left:18px;} .pt-ul{list-style:disc;}
+.pt-ol li,.pt-ul li{margin-bottom:3px;}
+.pt-q{color:var(--ink-soft);} .pt-crit{display:block; font-size:11.5px; color:var(--ink-soft);} .pt-to{color:#1F4E8C;}
+.pt-txt{white-space:pre-wrap;} .pt-empty{color:#98A3B0;}
+.pt-edit{width:100%; box-sizing:border-box; min-height:58px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; font:inherit; color:var(--ink); resize:vertical;}
+.pt-edit:focus{outline:none; border-color:#2563EB; box-shadow:0 0 0 2px rgba(37,99,235,.18);}
+.proc-roles{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0;}
+.proc-roles-k{font-size:12px; font-weight:600; color:var(--ink-soft); margin-right:4px;}
+.flow-grid.is-table .proc-roles .lane-head{position:static; min-height:0; padding:6px 10px; flex-direction:row; align-items:center; gap:8px; width:auto;}
+.flow-grid.is-table .proc-roles .lane-head-add{background:transparent;}
+.flow-grid.is-table .zone-add{display:flex; margin:16px 0 0;}
+.flow-grid.is-qwp .qwp-icon:not(button){cursor:inherit;}
+
+/* the overlay SVG itself never takes clicks here — only its own paths/labels do (pointer-events
+   is inherited, so their explicit stroke/auto values still apply) — otherwise, as a positioned
+   element spanning the whole grid, it would swallow clicks on every non-positioned control
+   under it (the dashed add slots, Section bars, Role heads) */
+body.is-process-edit .flow-grid.is-qwp #connector-overlay{pointer-events:none;}
+.flow-grid.is-qwp .zone-add, .flow-grid.is-qwp .zone-add-proc, .flow-grid.is-qwp .lane-head,
+.flow-grid.is-qwp .phase-head{position:relative; top:auto;}
+/* connector lines/labels stay clickable only in แก้ไข mode now (was: any logged-in editor) */
+body.is-editor:not(.is-process-edit) .flow-grid.is-qwp .conn-label,
+body.is-editor:not(.is-process-edit) .flow-grid.is-qwp .conn-path{cursor:default; pointer-events:none;}
+body.is-editor:not(.is-process-edit) .flow-grid.is-qwp #connector-overlay{pointer-events:none;}
+
+@media (max-width:720px){
+  .field-row{grid-template-columns:1fr;}
+  .qwp-header .row.r1, .qwp-header .row.r2{grid-template-columns:1fr;}
+  .qwp-header .cell{border-left:none; border-top:1px solid var(--line-strong);}
+  .qwp-header .row .cell:first-child{border-top:none;}
+}
+
+/* ---------- sign-off ---------- */
+.signoff{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 20px; box-shadow:var(--shadow);}
+.signoff .field{display:flex; flex-direction:column; gap:20px;}
+.signoff .field .label{font-size:11.5px; color:var(--ink-soft);}
+.signoff .field .line{border-bottom:1.4px solid var(--line-strong); height:1px;}
+.signoff .field .signee-name{margin-bottom:-14px; font-size:12.5px; font-weight:600; text-align:center; color:var(--ink);}
+.footer-note{color:var(--ink-soft); font-size:12px; margin-top:20px; line-height:1.6;}
+
+/* ---------- view nav (process <-> report) ---------- */
+.view-nav{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+.view-nav-left{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+.view-nav-title{font-family:Kanit,sans-serif; font-weight:700; font-size:24px; color:var(--ink);}
+.view-nav.view-nav-end{justify-content:flex-end;}
+.view-nav-btn{
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer; padding:10px 20px;
+  border-radius:999px; border:none; background:var(--rd); color:var(--surface); box-shadow:var(--shadow);
+  display:inline-block; text-decoration:none;
+}
+.view-nav-btn:hover{filter:brightness(1.08);}
+.view-nav-btn.back-btn{background:var(--ink);}
+.view-nav-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.view-nav-btn.auth-btn{background:var(--surface); color:var(--ink-soft); border:1.5px solid var(--line-strong); box-shadow:none;}
+.view-nav-btn.auth-btn:hover{border-color:var(--brand); color:var(--brand);}
+.view-nav-btn.auth-btn.is-editor{background:var(--prod); color:var(--surface); border-color:var(--prod);}
+.side-dialog-link{
+  font:inherit; font-size:12.5px; font-weight:600; color:var(--handover); background:none; border:none;
+  padding:8px 4px; cursor:pointer; text-decoration:underline; margin-right:auto;
+}
+
+/* ---------- app shell: header + side menu (user's mockup 2026-10-16) ----------
+   Header = logo + "Precise Bamboo Bioindustries" left, login button / user menu right (app-header.js builds both).
+   Sidebar = white column, "NAVIGATION" label, icon + text items, active item light blue. Used by BU101–104
+   (header + sidebar) and by Portal / Management Report / สรุปกระบวนการ / lot-detail (header only, .app-main-solo).
+   The bars stay flush with the window's own edges — body's centered max-width column is dropped on these pages
+   (html body:has(...) so it also beats page-specific body rules like body.rr-lp). */
+html body:has(.app-shell){ max-width:none; margin:0; padding:0; }
+.app-shell{--app-accent:#2563EB; --app-accent-soft:#EAF1FE; --app-brand-text:#1A9AD6;}
+.app-header{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  min-height:72px; padding:10px 24px; background:var(--surface); border-bottom:1px solid var(--line);
+  position:sticky; top:0; z-index:30;
+}
+.app-header-left{display:flex; align-items:center; gap:12px; min-width:0;}
+.app-logo{
+  display:inline-flex; align-items:center; gap:10px; text-decoration:none; min-width:0;
+  font-family:Sarabun,'Noto Sans Thai',sans-serif; font-weight:700; font-size:21px; letter-spacing:-.01em; color:var(--app-brand-text);
+}
+.app-logo-text{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+/* หน้า Admin (แท็บกรอกข้อมูล) ยังใช้หัวแบบเดิม — ชื่อ BU ต่อท้ายโลโก้ */
+.app-header-sep{color:var(--line-strong);}
+.app-header-bu{font-family:Kanit,sans-serif; font-weight:600; font-size:16px; color:var(--ink);}
+.app-logo:hover .app-logo-text{text-decoration:underline;}
+.app-header-right{display:flex; align-items:center; gap:12px; flex:none;}
+.app-login-btn[hidden], .app-user[hidden]{display:none;}
+
+.app-user{position:relative;}
+.app-user-btn{
+  display:flex; align-items:center; gap:10px; padding:4px 6px; border:none; background:none; cursor:pointer;
+  border-radius:10px; font:inherit; color:var(--ink); text-align:left;
+}
+.app-user-btn:hover{background:var(--surface-2);}
+.app-user-avatar{
+  width:34px; height:34px; border-radius:50%; flex:none; display:grid; place-items:center;
+  background:var(--app-accent-soft); color:var(--app-accent);
+}
+.app-user-avatar svg{width:18px; height:18px;}
+.app-user-text{display:flex; flex-direction:column; min-width:0; max-width:220px; line-height:1.3;}
+.app-user-name{font-size:13.5px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.app-user-pos{font-size:12.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.app-user-caret{display:grid; place-items:center; color:var(--ink-soft);}
+.app-user-caret svg{width:16px; height:16px;}
+.app-user-menu{
+  position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:230px;
+  display:flex; flex-direction:column; padding:6px; background:var(--surface);
+  border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 28px rgba(15,23,42,.14);
+}
+.app-user-menu[hidden]{display:none;}
+.app-user-menu-head{display:flex; flex-direction:column; gap:2px; padding:8px 10px 10px; margin-bottom:4px; border-bottom:1px solid var(--line);}
+.app-user-menu-head b{font-size:13.5px; color:var(--ink);}
+.app-user-menu-head span{font-size:12px; color:var(--ink-soft); word-break:break-all;}
+.app-user-menu > a, .app-user-menu > button{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:7px;
+  border:none; background:none; font:inherit; font-size:13.5px; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer;
+}
+.app-user-menu > a[hidden]{display:none;}
+.app-user-menu > a:hover, .app-user-menu > button:hover{background:var(--surface-2);}
+.app-user-menu > a svg{width:13px; height:13px; color:var(--ink-soft); flex:none;}
+.app-user-menu > button[data-act="logout"]{color:#B42318;}
+
+.app-hamburger{
+  display:none; flex-direction:column; justify-content:center; align-items:center; gap:4px;
+  width:34px; height:34px; flex:none; border-radius:8px; border:1.5px solid var(--line-strong);
+  background:var(--surface); cursor:pointer; padding:0;
+}
+.app-hamburger:hover{border-color:var(--brand);}
+.app-hamburger span{width:16px; height:2px; background:var(--ink-soft); border-radius:1px; transition:transform .15s ease, opacity .15s ease;}
+.app-hamburger[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg);}
+.app-hamburger[aria-expanded="true"] span:nth-child(2){opacity:0;}
+.app-hamburger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg);}
+
+.app-body{display:flex; align-items:flex-start;}
+.app-sidebar{
+  display:flex; flex-direction:column; gap:4px; width:216px; flex:none;
+  padding:24px 16px; background:var(--surface); border-right:1px solid var(--line);
+  position:sticky; top:var(--app-header-h,72px); align-self:flex-start; min-height:calc(100vh - var(--app-header-h,72px));
+}
+.app-nav-label{font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); padding:0 0 12px;}
+.app-nav-label.is-group{padding:18px 0 8px;} /* หัวกลุ่มเมนูที่ 2+ ในเมนูซ้าย (Planning / Report) — layout เท่านั้น */
+.app-nav-item{
+  display:flex; align-items:center; gap:10px;
+  font:inherit; font-size:13px; font-weight:500; text-align:left; cursor:pointer; text-decoration:none;
+  padding:11px 12px; border-radius:8px; border:none; background:none; color:var(--ink-soft);
+}
+.app-nav-item > svg{width:20px; height:20px; flex:none;}
+.app-nav-item:hover{background:var(--surface-2); color:var(--ink);}
+.app-nav-item.is-active{background:var(--app-accent-soft); color:var(--app-accent);}
+/* ลิงก์เมนูที่เปิดหน้าแยกในแท็บใหม่ (รายงาน = Management Report) — ไอคอนสี่เหลี่ยมน้ำเงินท้ายรายการ */
+.app-nav-item.is-link > span:not(.app-nav-ext){flex:1;}
+.app-nav-ext{display:grid; place-items:center; width:16px; height:16px; border-radius:4px; background:var(--app-accent); color:#fff; flex:none;}
+.app-nav-ext svg{width:12px; height:12px;}
+.app-main{flex:1; min-width:0; padding:20px clamp(16px,4vw,48px) 56px;}
+/* ปุ่มกลับหน้า Portal บนสุดของเนื้อหา (BU101–104, ผู้ใช้แนบภาพ 2026-10-16) */
+.app-back-link{display:inline-flex; align-items:center; gap:6px; margin-bottom:6px; font-size:12px; color:var(--ink-soft); text-decoration:none;}
+.app-back-link svg{width:14px; height:14px; flex:none;}
+.app-back-link:hover{color:var(--app-accent);}
+/* pages with the header but no sidebar (Portal, Management Report, สรุปกระบวนการ, lot-detail) */
+.app-main-solo{display:block; max-width:1376px; margin-inline:auto;}
+.app-main-solo.is-wide{max-width:none; padding-inline:clamp(12px,2vw,24px);}
+
+@media (max-width:760px){
+  .app-header{min-height:60px; padding:8px 16px;}
+  .app-logo{font-size:16px;}
+  .app-user-text{display:none;}
+  .app-hamburger{display:inline-flex;}
+  .app-body{flex-direction:column; position:relative;}
+  .app-sidebar{
+    display:none; width:auto; min-height:0; position:absolute; top:0; left:0; right:0; z-index:25;
+    border-right:none; border-bottom:1px solid var(--line); background:var(--surface);
+    box-shadow:0 12px 28px rgba(15,23,42,.14); padding:8px;
+  }
+  .app-sidebar.is-open{display:flex;}
+  .app-main{padding:16px 16px 48px;}
+}
+.side-dialog-link:hover{color:var(--brand);}
+
+/* ---------- report view ---------- */
+.report-header{display:flex; flex-direction:column; gap:6px; margin-bottom:24px;}
+/* page title size is shared with .org-page-title (one size for every page header, user 2026-10-02) */
+.report-header h1{font-size:22px; font-weight:700; line-height:1.25;}
+.report-header .sub{color:var(--ink-soft); font-size:14px;}
+
+.stat-tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;}
+.stat-tile{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px;
+  box-shadow:var(--shadow); display:flex; flex-direction:column; gap:4px;
+}
+.stat-label{font-size:12px; color:var(--ink-soft);}
+.stat-value{font-family:Kanit,sans-serif; font-size:28px; font-weight:700; color:var(--rd);}
+.stat-value .stat-unit{font-size:14px; font-weight:600; color:var(--ink-soft);}
+.stat-sub{font-size:11.5px; color:var(--ink-soft);}
+
+.chart-card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 20px; box-shadow:var(--shadow);}
+.chart-card + .chart-card{margin-top:16px;}
+.chart-card-title{font-family:Kanit,sans-serif; font-size:14px; font-weight:600; color:var(--ink); margin:0 0 10px;}
+.chart-legend{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft); margin-bottom:10px;}
+.legend-swatch{width:12px; height:12px; border-radius:3px; display:inline-block; margin-left:14px;}
+.legend-swatch:first-child{margin-left:0;}
+.sw-rd{background:var(--rd);}
+.sw-prod{background:var(--prod);}
+.sw-both{background:repeating-linear-gradient(45deg,var(--rd) 0 3px,var(--prod) 3px 6px);}
+.chart-scroll{overflow-x:auto;}
+.duration-chart{width:100%; min-width:760px; height:auto;}
+.chart-grid{stroke:var(--line); stroke-width:1;}
+.chart-axis{stroke:var(--ink-soft); stroke-width:1.2;}
+.chart-tick{fill:var(--ink-soft); font-size:10.5px; font-family:'IBM Plex Mono',monospace;}
+.chart-xlabel{fill:var(--ink-soft); font-size:10.5px; font-family:'IBM Plex Mono',monospace;}
+.chart-val{fill:var(--ink); font-size:11px; font-weight:600;}
+.chart-val-inverse{fill:#fff; font-size:11px; font-weight:600;}
+.chart-axis-title{fill:var(--ink); font-size:12px; font-weight:600; font-family:'Sarabun',sans-serif;}
+.chart-leader{stroke:var(--ink-soft); stroke-width:1; stroke-dasharray:2 2;}
+
+.progress-dept-block{margin-top:24px; padding-top:20px; border-top:2px solid var(--line);}
+.progress-dept-head{display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap;}
+.progress-dept-badge{
+  font-family:Kanit,sans-serif; font-size:12px; font-weight:700; letter-spacing:.02em;
+  padding:4px 12px; border-radius:999px; white-space:nowrap;
+}
+.progress-dept-badge.is-rd{background:var(--rd-soft); color:var(--rd);}
+.progress-dept-badge.is-prod{background:var(--prod-soft); color:var(--prod);}
+.progress-dept-title{font-size:16px; font-weight:600;}
+
+.report-dim-picker{margin-bottom:22px;}
+.report-dim-picker label{display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px;}
+.report-dim-select{
+  font:inherit; font-family:Kanit,sans-serif; font-size:15px; font-weight:600; color:var(--ink);
+  background-color:var(--surface); border:1px solid var(--line-strong); border-radius:8px;
+  padding:10px 38px 10px 14px; box-shadow:var(--shadow); cursor:pointer; max-width:360px; width:100%;
+  appearance:none; -webkit-appearance:none; -moz-appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%235B6A80' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat:no-repeat; background-position:right 14px center;
+}
+.report-dim-select:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+@media (min-width:520px){ .report-dim-select{width:auto;} }
+/* Business Report header (BU102): title left, report-dimension picker right in the same row —
+   the picker is the shared .psl-select component (same as the Process page dropdowns) */
+/* no toolbar under this header (Organization/Process have one) — 20px = Organization's toolbar→chart gap;
+   needs .org-page-head in the selector because that rule (margin-bottom:8px) comes later in this file */
+.org-page-head.report-page-head{margin-bottom:20px;}
+.report-head-select{max-width:100%; margin-left:auto;}
+/* phone (sidebar collapsed at 760px): the overview's wide tables already stretch .app-main past the
+   screen, so cap the header to the viewport — the picker then wraps under the title, still on screen */
+@media (max-width:760px){ .report-page-head{max-width:calc(100vw - 32px);} .report-head-select{margin-left:0;} }
+.bar-rd{fill:var(--rd);}
+.bar-prod{fill:var(--prod);}
+
+/* ---------- Management Report: Stage progress chart (แผน vs จริง, replaces the old plain table) ---------- */
+/* A dot never implies "reached and passed" — the underlying data is isolated Brance-lot evidence
+   at a handful of Stages, not a continuous frontier (see actuals.js), so each dot only says
+   "this Stage specifically has/doesn't have real data", independent of its neighbours. */
+.stage-progress-chart{overflow-x:auto; padding-bottom:6px;}
+.spc-row{display:flex; min-width:820px;}
+.spc-step{flex:1 0 90px; position:relative; padding-top:22px; text-align:center;}
+.spc-step::before{
+  content:''; position:absolute; top:10px; left:-50%; width:100%; height:2px; background:var(--line); z-index:0;
+}
+.spc-step:first-child::before{display:none;}
+.spc-marker{
+  position:absolute; top:4px; left:50%; transform:translateX(-50%); width:13px; height:13px;
+  border-radius:50%; background:var(--surface); border:2.5px solid var(--line-strong); z-index:1;
+}
+.spc-step.is-actual .spc-marker{background:var(--prod); border-color:var(--prod);}
+.spc-step.is-furthest .spc-marker{box-shadow:0 0 0 4px var(--prod-soft);}
+.spc-body{padding:0 4px;}
+.spc-step-no{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-soft);}
+.spc-label{font-size:11.5px; font-weight:600; color:var(--ink); line-height:1.3; margin:2px 0 4px;}
+.spc-plan{font-size:10.5px; color:var(--ink-soft);}
+.spc-actual{font-size:10.5px; margin-top:2px; font-weight:600;}
+.spc-actual.is-ok{color:var(--prod);}
+.spc-actual.is-none{color:var(--ink-soft); font-weight:400; font-style:italic;}
+.spc-step.is-outscope{opacity:.4;}
+.spc-step.is-outscope .spc-marker{background:transparent; border-style:dashed;}
+.spc-step.is-outscope .spc-plan{font-style:italic;}
+.spc-outcome{
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding:10px 14px;
+  background:var(--surface-2); border-radius:10px;
+}
+.spc-outcome:empty{display:none;}
+.spc-outcome-badge{font-family:Kanit,sans-serif; font-size:12px; font-weight:700; color:var(--ink);}
+.spc-outcome-body{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px;}
+.spc-outcome-plan{color:var(--ink-soft);}
+.spc-outcome-actual{font-weight:600;}
+.spc-outcome-actual.is-ok{color:var(--prod);}
+.spc-outcome-actual.is-none{color:var(--ink-soft); font-weight:400; font-style:italic;}
+
+.report-table td, .report-table th{white-space:nowrap;}
+.report-table td:last-child{white-space:normal;}
+.kpi-total-row td{background:var(--surface-2); border-top:2px solid var(--line-strong);}
+.kpi-total-row td:nth-child(2){white-space:normal;}
+
+/* ---------- intro collapse toggle ---------- */
+.intro-toggle-row{display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+.intro-toggle-btn{
+  font:inherit; font-size:12.5px; font-weight:600; color:var(--handover);
+  background:var(--handover-soft); border:1px solid var(--handover); border-radius:999px;
+  padding:7px 16px; cursor:pointer;
+}
+.intro-toggle-btn:hover{background:var(--handover); color:var(--surface);}
+
+/* ---------- small underline tab (e.g. Oprins Mapping) — plain text, not a button ---------- */
+.mini-tab-row{display:flex; justify-content:flex-start; gap:18px; border-bottom:1px solid var(--line); margin-bottom:14px;}
+.mini-tab{
+  font:inherit; font-size:13.5px; font-weight:600; color:var(--ink-soft);
+  background:none; border:none; border-bottom:2px solid transparent;
+  padding:9px 2px 8px; margin-bottom:-1px; cursor:pointer;
+}
+.mini-tab:hover{color:var(--ink);}
+.mini-tab[aria-selected="true"]{color:var(--brand); border-bottom-color:var(--brand);}
+
+.stale-banner{
+  display:flex; flex-direction:column; gap:4px; margin-bottom:18px;
+  background:var(--decision-soft); border:1px solid var(--decision); border-left-width:4px;
+  border-radius:8px; padding:12px 16px; color:var(--ink);
+}
+.stale-banner strong{font-family:Kanit,sans-serif; font-size:13.5px; color:var(--decision);}
+.stale-banner span{font-size:12.5px; line-height:1.55; color:var(--ink-soft);}
+.live-update-banner{background:var(--brand-soft); border-color:var(--brand);}
+.live-update-banner strong{color:var(--brand);}
+
+/* ---------- plan against actual ---------- */
+.compare-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px;}
+.compare-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:14px 16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:8px;
+}
+.compare-label{font-family:Kanit,sans-serif; font-size:13px; font-weight:600; color:var(--ink); line-height:1.35;}
+.compare-pair{display:flex; gap:18px; align-items:flex-end;}
+.compare-plan, .compare-actual{display:flex; flex-direction:column; gap:2px; font-family:Kanit,sans-serif; font-size:19px; font-weight:700;}
+.compare-plan i, .compare-actual i{font:inherit; font-family:Sarabun,sans-serif; font-size:10.5px; font-weight:600; font-style:normal; color:var(--ink-soft);}
+.compare-plan{color:var(--ink-soft);}
+.compare-card.is-ok .compare-actual{color:var(--prod);}
+.compare-card.is-off .compare-actual{color:#9B2C2C;}
+.compare-card.is-check .compare-actual{color:var(--decision);}
+.compare-detail{font-size:11.5px; line-height:1.5; color:var(--ink-soft);}
+.compare-note{
+  font-size:11px; font-weight:600; color:var(--decision);
+  background:var(--decision-soft); border-radius:5px; padding:4px 8px;
+}
+
+/* ---------- R&D Dashboard (repsubtab-rnd) — header, KPI card grid, status badges, modal for
+   the full KPI table, and the two supporting charts. Scoped to R&D only (per the redesign
+   request); Production's tab keeps the older report-table layout untouched. ---------- */
+.rnd-dash-header{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-top:18px;}
+.rnd-dash-title{font-family:Kanit,sans-serif; font-size:18px; font-weight:700; color:var(--ink); margin:0 0 4px;}
+.rnd-dash-sub{font-size:12.5px; color:var(--ink-soft); margin:0; max-width:52ch;}
+.rnd-dash-header.is-compact{align-items:center;}
+.rnd-dash-header.is-compact .rnd-dash-title{margin:0;}
+/* R&D IN-LAB filter row — the selects are the shared .dept-focus-select.psl-select (rule 7);
+   this only lays them out */
+.rnd-filter-row{display:flex; flex-wrap:wrap; gap:12px; margin-top:14px;}
+.rnd-filter-row .psl-select{flex:0 1 260px; min-width:0; max-width:100%;}
+/* phones: one select per line, held to the viewport like .report-page-head (the deptreport
+   content below is still wider than the screen — an older, separate issue) */
+@media (max-width:760px){ .rnd-filter-row{max-width:calc(100vw - 32px);} .rnd-filter-row .psl-select{flex-basis:100%;} }
+.btn-kpi-table{
+  display:flex; align-items:center; gap:8px; flex:none;
+  background:var(--ink); color:var(--surface); border:none; border-radius:10px;
+  font-family:Kanit,sans-serif; font-size:13px; font-weight:600; padding:10px 16px; cursor:pointer;
+}
+.btn-kpi-table:hover{filter:brightness(1.15);}
+.btn-kpi-table svg{flex:none;}
+/* Process page head: Oprins Mapping button (same .btn-kpi-table as Report) + updated pill, right side */
+.proc-head-actions{display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap;}
+/* Oprins modal: keep the table readable on phones (its wrapper scrolls sideways) */
+#kpi-table-modal-oprins .oprins-compare-table{min-width:760px;}
+#kpi-table-modal-oprins .rr-kpi-modal-body{overflow-x:hidden;}
+
+/* fixed 3-up (matches the mockup exactly) — auto-fit/minmax was wrong here: on a wide monitor
+   it packed 5 narrow cards into row 1 + 1 alone in row 2 instead of a clean 3x2 grid, which is
+   the exact regression the user flagged with a screenshot ("ไม่เหมือนกับที่ฉันทำให้ดู"). */
+.kpi-dash-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-top:18px;}
+@media (max-width:900px){ .kpi-dash-grid{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+@media (max-width:600px){ .kpi-dash-grid{grid-template-columns:1fr;} }
+/* 2 columns (R&D IN-LAB 4 cards = 2×2, OUT-LAB 2 cards) — layout-only modifier of .kpi-dash-grid */
+.kpi-dash-grid.is-two{grid-template-columns:repeat(2, minmax(0, 1fr));}
+@media (max-width:600px){ .kpi-dash-grid.is-two{grid-template-columns:1fr;} }
+.rnd-outlab-head{margin-top:28px;}
+/* "ดูตาราง KPI" stays on screen while scrolling the tab: a zero-height sticky wrapper spanning the
+   whole tab panel (sticky inside the short header row would stop at the header's bottom) */
+.kpi-table-sticky{position:sticky; top:calc(var(--app-header-h, 72px) - 4px); height:0; z-index:15; align-items:flex-start;
+  display:flex; justify-content:flex-end; pointer-events:none;}
+.kpi-table-sticky .btn-kpi-table{margin-top:18px; pointer-events:auto;}
+.kpi-table-sticky + .rnd-dash-header{min-height:38px;}
+/* Stage Information — vertical list of the Process's stages; a row opens into its lots */
+.stage-info-note{margin:6px 0 0;}
+.stage-info{margin-top:12px; background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  box-shadow:var(--shadow); overflow:hidden;}
+.stage-info-item + .stage-info-item{border-top:1px solid var(--line);}
+.stage-info-row{display:flex; align-items:center; gap:14px; width:100%; padding:13px 18px; background:none;
+  border:none; text-align:left; font:inherit; color:var(--ink); cursor:pointer; position:relative;}
+.stage-info-row:hover:not([disabled]){background:var(--surface-2);}
+.stage-info-row:focus-visible{outline:2px solid #2563EB; outline-offset:-2px;}
+.stage-info-row[disabled]{cursor:default;}
+.stage-info-marker{flex:none; width:12px; height:12px; border-radius:50%; background:#2563EB; position:relative; z-index:1;}
+.stage-info-item.is-empty .stage-info-marker{background:var(--surface); border:2px solid var(--line-strong);}
+/* vertical rail joining the markers */
+.stage-info-row::before{content:""; position:absolute; left:23px; top:0; bottom:0; width:2px; background:var(--line);}
+.stage-info-item:first-child .stage-info-row::before{top:50%;}
+.stage-info-item:last-child .stage-info-row::before{bottom:50%;}
+.stage-info-title{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px;}
+.stage-info-no{font-size:11px; color:var(--ink-soft); font-weight:600;}
+.stage-info-name{font-family:Kanit,sans-serif; font-size:14px; font-weight:600;}
+.stage-info-plan{font-size:11px; color:var(--ink-soft);}
+.stage-info-stats{display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:flex-end;
+  font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+.stage-info-stats b{font-size:15px; color:var(--ink); font-weight:700;}
+.stage-info-late-chip{font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:#FBE2E2; color:#9B2C2C;}
+.stage-info-chev{flex:none; font-size:20px; line-height:1; color:var(--ink-soft); transition:transform .15s;}
+.stage-info-item.is-open .stage-info-chev{transform:rotate(90deg);}
+.stage-info-item.is-empty .stage-info-name{color:var(--ink-soft); font-weight:500;}
+.stage-info-detail{padding:0 18px 16px 44px;}
+.stage-info-detail .table-wrap{overflow-x:auto; max-width:100%;}
+.stage-info{min-width:0;}
+.stage-info-table td{font-variant-numeric:tabular-nums;}
+.stage-info-table td.num{text-align:right;}
+.stage-info-muted{font-size:11px; color:var(--ink-soft);}
+.stage-info-due{font-weight:600; color:var(--prod);}
+.stage-info-due.is-soon{color:#B7791F;}
+.stage-info-due.is-late{color:#9B2C2C;}
+@media (max-width:600px){
+  .stage-info-row{flex-wrap:wrap; padding:12px 14px;}
+  .stage-info-row::before{left:19px;}
+  .stage-info-row{padding-right:34px;}
+  .stage-info-stats{width:100%; justify-content:flex-start; padding-left:26px;}
+  .stage-info-chev{position:absolute; right:14px; top:50%; margin-top:-10px;}
+  .stage-info-detail{padding:0 12px 14px;}
+}
+@media (prefers-reduced-motion:reduce){ .stage-info-chev{transition:none;} }
+.kpi-dash-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px;
+}
+.kpi-dash-card-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+.kpi-dash-card-title{font-family:Kanit,sans-serif; font-size:14.5px; font-weight:600; color:var(--ink); margin:0;}
+.kpi-dash-card-step{font-size:11px; color:var(--ink-soft); margin:2px 0 0;}
+.kpi-dash-badge{
+  flex:none; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap;
+}
+.kpi-dash-badge.is-ok{background:var(--prod-soft); color:var(--prod);}
+.kpi-dash-badge.is-off{background:#FBE2E2; color:#9B2C2C;}
+.kpi-dash-badge.is-check{background:var(--surface-2); color:var(--ink-soft);}
+.kpi-dash-values{display:flex; justify-content:space-between; gap:22px;}
+.kpi-dash-value-block{display:flex; flex-direction:column; gap:3px;}
+.kpi-dash-value-block-back{display:flex; flex-direction:column; gap:3px; align-items: flex-end;}
+.kpi-dash-value-label{font-size:10.5px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.03em;}
+.kpi-dash-value{font-family:Kanit,sans-serif; font-size:19px; font-weight:700; color:var(--ink);}
+.kpi-dash-value.is-ok{color:var(--prod);}
+.kpi-dash-value.is-off{color:#9B2C2C;}
+.kpi-dash-value.is-check{color:var(--decision); font-size:14px;}
+/* a demoted companion value (e.g. the Seed figure next to a card whose headline "ผลจริง" is
+   Brance) — a small pill, not a second stacked line inside .kpi-dash-values, so the card's
+   single-number target/actual rhythm (matching the mockup) never breaks when a second lot Type
+   needs reporting too. See kpiDashCard()'s own comment for the layout bug this replaced. */
+.kpi-dash-secondary{margin-top:-2px; display:flex; flex-wrap:wrap; gap:6px;}
+.kpi-dash-secondary-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700;
+  background:var(--surface-2); border-radius:999px; padding:3px 10px 3px 8px;
+}
+.kpi-dash-secondary-chip b{font:inherit; font-family:Sarabun,sans-serif; font-weight:600; color:var(--ink-soft);}
+.kpi-dash-secondary-chip.is-ok{color:var(--prod);}
+.kpi-dash-secondary-chip.is-off{color:#9B2C2C;}
+.kpi-dash-secondary-chip.is-check{color:var(--decision);}
+.kpi-dash-note{font-size:11px; line-height:1.5; color:var(--ink-soft); margin:0;}
+
+.kpi-dash-charts{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; margin-top:18px;}
+@media (max-width:760px){ .kpi-dash-charts{grid-template-columns:1fr;} }
+.kpi-dash-charts .chart-card{margin-top:0;}
+.chart-card-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;}
+.chart-card-head .chart-card-title{margin:0;}
+.chart-badge{flex:none; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap;}
+.chart-badge.is-ok{background:var(--prod-soft); color:var(--prod);}
+.chart-badge.is-off{background:#FBE2E2; color:#9B2C2C;}
+
+/* generic centered modal — distinct from .box-detail-overlay's side drawer */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(20,20,15,0.45); z-index:60;
+  display:flex; align-items:center; justify-content:center; padding:24px;
+}
+.modal-overlay[hidden]{display:none;}
+.modal-panel{
+  width:min(760px, 100%); max-height:88vh; overflow-y:auto; background:var(--surface);
+  border-radius:14px; box-shadow:0 20px 50px rgba(0,0,0,0.3); padding:22px 24px 28px;
+  animation:modal-panel-in .15s ease-out;
+}
+@keyframes modal-panel-in{ from{ transform:translateY(10px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+.modal-head{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:10px;}
+.modal-head h3{font-family:Kanit,sans-serif; font-size:16px; font-weight:700; color:var(--ink); margin:0;}
+.modal-close-btn{
+  flex:none; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink-soft);
+  border-radius:999px; width:30px; height:30px; font-size:15px; line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+.modal-close-btn:hover{background:var(--handover-soft); color:var(--handover); border-color:var(--handover);}
+
+/* save-status modal (ผัง Process/Organization ▸ บันทึก) — compact panel on the shared .modal-overlay:
+   .is-saving (spinner, stays until the server answers) → .is-ok (auto-hides after SAVED_MODAL_MS in
+   flow-engine.js) or .is-error (stays until closed) */
+.save-toast-overlay{background:rgba(20,20,15,0.28); cursor:pointer;}
+.save-toast-overlay.is-busy{cursor:progress;}
+.modal-panel.save-toast{
+  position:relative; overflow:hidden; width:min(320px, 100%); padding:26px 28px 24px;
+  display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+}
+.save-toast-icon{
+  width:52px; height:52px; border-radius:50%; background:var(--prod-soft); color:var(--prod);
+  display:flex; align-items:center; justify-content:center; margin-bottom:6px;
+}
+.save-toast-title{font-family:Kanit,sans-serif; font-size:18px; font-weight:700; color:var(--ink); margin:0;}
+.save-toast-sub{font-size:13px; color:var(--ink-soft); margin:0;}
+.save-toast.is-saving .save-toast-icon{background:var(--brand-soft); color:var(--brand);}
+.save-toast.is-error .save-toast-icon{background:#FBE9E9; color:#9B2C2C;}
+.save-toast.is-error .save-toast-sub{color:#9B2C2C; word-break:break-word;}
+.save-toast-spinner{width:26px; height:26px; border-radius:50%; border:3px solid currentColor;
+  border-right-color:transparent; animation:save-toast-spin .8s linear infinite;}
+@keyframes save-toast-spin{ to{ transform:rotate(360deg); } }
+.save-toast-close{margin-top:10px;}
+@media (prefers-reduced-motion: reduce){ .modal-panel.save-toast{animation:none;}
+  .save-toast-spinner{animation-duration:2.4s;} }
+
+/* contamination-by-cause bar chart + multiplication-rate-by-round line chart — both plain inline
+   SVG built from real BU102_ACTUALS data (see flow-engine.js), mirroring the mark conventions the
+   rest of this page's charts already use (thin bars/lines, direct value labels, <title> tooltips,
+   a dashed target/limit reference line) rather than introducing a new charting approach. */
+.mini-chart-svg{width:100%; height:auto; overflow:visible;}
+.mini-chart-bar{rx:3;}
+.mini-chart-bar-label{font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:700; fill:var(--ink);}
+.mini-chart-xlabel{font-family:Sarabun,sans-serif; font-size:10.5px; fill:var(--ink-soft);}
+.mini-chart-target-line{stroke:var(--prod); stroke-width:1.5; stroke-dasharray:4 3;}
+.mini-chart-limit-line{stroke:#9B2C2C; stroke-width:1.5; stroke-dasharray:4 3;}
+.mini-chart-target-label{font-family:Sarabun,sans-serif; font-size:10px; font-weight:600; fill:var(--prod);}
+.mini-chart-limit-label{font-family:Sarabun,sans-serif; font-size:10px; font-weight:600; fill:#9B2C2C;}
+.mini-chart-line{fill:none; stroke:#9B2C2C; stroke-width:2;}
+.mini-chart-dot{fill:#9B2C2C; stroke:var(--surface); stroke-width:1.5;}
+/* hollow placeholder for a step with no real per-step data yet — dashed outline at the baseline,
+   same "dashed = no evidence" convention as .spc-step.is-outscope's marker, so a blank step reads
+   as "not measured" rather than "measured at zero". */
+.mini-chart-bar-empty{fill:none; stroke:var(--line-strong); stroke-width:1.25; stroke-dasharray:3 2; rx:3;}
+.chart-empty-note{font-size:11px; color:var(--ink-soft); font-style:italic; margin:8px 0 0;}
+
+.funnel, .loss-bars{display:flex; flex-direction:column; gap:9px;}
+.funnel-row{display:grid; grid-template-columns:minmax(140px,280px) 1fr minmax(150px,auto); gap:12px; align-items:center;}
+.funnel-label{font-size:12px; color:var(--ink);}
+.funnel-track{background:var(--surface-2); border-radius:5px; height:19px; overflow:hidden;}
+.funnel-bar{display:block; height:100%; background:var(--brand); border-radius:5px;}
+.funnel-bar.is-loss{background:#9B2C2C;}
+/* a step whose lots split by department: one bar sized to the step's total, with two inner
+   segments (R&D / Production) sized to their share of that total — so the bar still reads as
+   "this many lots reached this step" at a glance, and the split is the detail inside it */
+.funnel-bar-split{display:flex; height:100%; border-radius:5px; overflow:hidden;}
+.funnel-seg-rd{height:100%; background:var(--rd);}
+.funnel-seg-prod{height:100%; background:var(--prod);}
+.funnel-value{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); text-align:right;}
+@media (max-width:720px){
+  .funnel-row{grid-template-columns:1fr; gap:4px;}
+  .funnel-value{text-align:left;}
+}
+
+/* ---------- Organization chart (tree, editable levels) ---------- */
+/* sticky just under the (itself sticky) app header, same offset source as .focus-bar on the
+   Process page — the paper-coloured band keeps cards from showing through between the buttons
+   as the tree scrolls underneath (z-index above the tree's cards/connectors) */
+.org-toolbar{
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;
+  position:sticky; top:var(--app-header-h,72px); z-index:20;
+  background:var(--paper); padding:10px 0;
+}
+.org-scroll-hint{color:var(--ink-soft); font-size:12px; font-style:italic; margin:0 0 14px;}
+
+/* Business Chart header + toolbar (BU102 mockup): title left / "อัพเดตล่าสุด" pill right, then
+   the ทั่วไป/แก้ไข switch left / tool buttons right. Everything is scoped to .org-page-head and
+   .org-toolbar.is-v2 so the Process page's toggle (which reuses .org-mode-toggle) is untouched */
+.org-page-head{display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; margin-bottom:8px;}
+/* every page's title (Organization/Process/Report, BU101 too via .report-header h1) = 22px — was clamp(22–28px), too big */
+.org-page-title{font-size:22px; font-weight:700; line-height:1.25; color:var(--ink); letter-spacing:-.01em; text-wrap:balance;}
+.org-updated{
+  display:inline-flex; align-items:center; gap:7px; flex:none; padding:5px 12px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--line); font-size:12px; font-weight:500; color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.org-updated[hidden]{display:none;}
+.org-updated i{width:8px; height:8px; border-radius:50%; background:#22C55E; flex:none;}
+
+.org-toolbar.is-v2{justify-content:space-between; margin-bottom:10px;}
+.org-toolbar-right{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto;}
+.org-toolbar.is-v2 .org-mode-toggle, .focus-bar.is-qwp .proc-mode-toggle{
+  padding:3px; gap:4px; background:var(--surface); border:1px solid var(--line); border-radius:999px;
+}
+.org-toolbar.is-v2 .org-mode-toggle[hidden], .focus-bar.is-qwp .proc-mode-toggle[hidden]{display:none;}
+.org-toolbar.is-v2 .org-mode-toggle button, .focus-bar.is-qwp .proc-mode-toggle button{
+  min-width:92px; padding:8px 18px; border-radius:999px; font-size:14px; font-weight:500;
+  background:transparent; color:var(--ink);
+}
+.org-toolbar.is-v2 .org-mode-toggle button.is-active, .focus-bar.is-qwp .proc-mode-toggle button.is-active{background:var(--brand); color:#fff;}
+.org-toolbar.is-v2 .org-mode-toggle button:not(.is-active):hover, .focus-bar.is-qwp .proc-mode-toggle button:not(.is-active):hover{color:var(--brand); background:var(--surface-2);}
+.org-tool-btn{
+  display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:6px;
+  background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13.5px; font-weight:600;
+}
+.org-tool-btn[hidden]{display:none;}
+a.org-tool-btn{text-decoration:none;}   /* ปุ่มที่เป็นลิงก์ (สรุปกระบวนการ → แท็บใหม่) */
+.org-tool-btn svg{width:15px; height:15px; flex:none; color:var(--brand);}
+.org-tool-btn:hover{border-color:var(--brand); color:var(--brand);}
+.org-toolbar.is-v2 .org-rename-level-menu{left:auto; right:0;}
+.org-save-split[hidden]{display:none;}
+.org-save-split .proc-save-menu{left:auto; right:0;}
+.org-save-split.is-solo .proc-save-main{border-radius:6px !important;}
+
+/* ทั่วไป/แก้ไข mode switch (org-chart.js's orgMode) — only ever rendered visible once
+   isEditor() is true, so a logged-out visitor never sees it at all */
+.org-mode-toggle{display:inline-flex; flex:none; border:1px solid var(--line-strong); border-radius:999px; overflow:hidden;}
+.org-mode-toggle button{
+  font:inherit; font-size:12px; font-weight:600; padding:6px 16px; border:none; cursor:pointer;
+  background:var(--surface); color:var(--ink-soft);
+}
+.org-mode-toggle button.is-active{background:var(--brand); color:#fff;}
+.org-mode-toggle button:not(.is-active):hover{color:var(--brand);}
+
+/* "แก้ชื่อ" (rename level) — moved here from the tree's own left gutter (removed entirely, see
+   .org-tree below) so it stays reachable without adding any per-level label to the chart itself,
+   matching the reference mockup exactly. A small popover under its own toolbar button, one row
+   per (fixed, 3-row) LEVELS entry — org-chart.js toggles it and syncs #org-rename-level-btn's
+   .hidden to orgCanEdit() on every render. */
+.org-rename-level-wrap{position:relative; display:inline-flex;}
+.org-rename-level-menu{
+  position:absolute; top:calc(100% + 6px); left:0; z-index:20; min-width:150px;
+  display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line-strong);
+  border-radius:10px; padding:6px; gap:2px; box-shadow:0 8px 20px rgba(0,0,0,.16);
+}
+.org-rename-level-menu button{
+  font:inherit; font-size:12.5px; text-align:left; background:none; border:none; cursor:pointer;
+  padding:7px 10px; border-radius:6px; color:var(--ink);
+}
+.org-rename-level-menu button:hover{background:var(--surface-2); color:var(--brand);}
+
+/* the tree itself: root box on top, its children fan out in a row (.org-root-children), and
+   every other box's children stack in a column directly beneath it (.org-branch-children) —
+   matches a standard compact org chart instead of one full-width row per generation.
+   No left-side gutter any more — the reference mockup has no per-level labels anywhere on the
+   tree itself (a box's own badge, see .org-node-badge, already says which tier it belongs to),
+   so the wide reserved left margin this used to carry (for a sticky level-name band — see the
+   drawLevelGuides() comment in org-chart.js for that feature's removal) is gone with it. */
+.org-tree{
+  position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 24px 30px;
+  /* the reference mockup's bright blue — badge bar, "+" button, owner line, links and connector
+     lines all share it (distinct from the navy --brand used elsewhere on the site) */
+  --org-accent:#2563EB; --org-line:#4F86EE;
+}
+.org-tree:fullscreen, .org-tree:-webkit-full-screen{background:var(--paper); width:100%; height:100%; overflow:auto; padding:24px;}
+.org-connector-overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
+.org-level-guides{position:absolute; inset:0; pointer-events:none; z-index:0;}
+.org-conn-path{fill:none; stroke:var(--org-line); stroke-width:1.25;}
+.org-level-empty{color:var(--ink-soft); font-size:12.5px; font-style:italic; text-align:center;}
+.org-empty-state{display:flex; flex-direction:column; align-items:center; gap:12px; padding:40px 0;}
+
+/* root card on top; its children (DEPARTMENT) fan out in a row of fixed-width columns; every
+   other node's children stack in a column INDENTED to the right of their parent and stretched
+   to the same right edge, so the trunk line (drawConnectors) drops out of the parent's bottom
+   edge in that indent gap — the layout in the reference mockup */
+.org-root-children{
+  display:flex; flex-direction:row; flex-wrap:nowrap; gap:28px; margin-top:36px;
+  max-width:100%; overflow-x:auto; padding-bottom:14px;
+  justify-content:center; justify-content:safe center;
+  /* keep the scrollbar itself visibly present (not the OS's auto-hide-until-hovered default) —
+     the row's own hint text (see .org-scroll-hint) points users at this exact bar */
+  scrollbar-width:thin; scrollbar-color:var(--line-strong) var(--surface-2);
+}
+.org-root-children::-webkit-scrollbar{height:10px;}
+.org-root-children::-webkit-scrollbar-track{background:var(--surface-2); border-radius:999px;}
+.org-root-children::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:999px;}
+.org-root-children::-webkit-scrollbar-thumb:hover{background:var(--handover);}
+.org-branch{display:flex; flex-direction:column; align-items:stretch;}
+.org-root-children > .org-branch{flex:none; width:300px;}
+.org-branch-children{display:flex; flex-direction:column; align-items:stretch; gap:14px; margin-top:32px; padding-left:30px;}
+.org-root-children > .org-branch > .org-branch-children{padding-left:44px;}
+/* a DEPARTMENT column with nothing under it — centred in the space its taller neighbours leave */
+.org-branch-empty{
+  flex:1; display:flex; align-items:center; justify-content:center; min-height:120px;
+  margin:0; color:var(--ink-soft); font-size:11px; text-align:center;
+}
+
+.org-node-card{
+  position:relative; z-index:1; background:var(--surface);
+  border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  display:flex; flex-direction:column; gap:3px;
+  box-shadow:0 1px 2px rgba(22,35,58,.05), 0 4px 14px rgba(22,35,58,.05);
+}
+/* root and DEPARTMENT cards are the tall ones in the mockup (link pinned to the bottom);
+   tier 3/4 cards are compact and fill their column's width */
+.org-node-card.is-tier-0{width:270px; min-height:150px;}
+.org-node-card.is-tier-1{min-height:150px;}
+.org-node-card.is-tier-2, .org-node-card.is-tier-3{padding:12px 14px;}
+.org-node-card.is-tier-2 .org-node-actions, .org-node-card.is-tier-3 .org-node-actions{padding-top:6px;}
+.org-node-card[draggable="true"]{cursor:grab;}
+.org-node-card.org-dragging{opacity:.45;}
+.org-node-card.org-drop-ok{outline:2px solid var(--org-accent); outline-offset:2px;}
+.org-node-card.org-drop-blocked{outline:2px solid #9B2C2C; outline-offset:2px; cursor:not-allowed;}
+/* full-width bar at the top of every card showing its tier's name (org_levels.label, see
+   nodeCardHTML); in edit mode the "+" sits at the bar's right end (tiers 1–3 only) */
+.org-node-head{display:flex; align-items:stretch; gap:4px; margin-bottom:8px;}
+.org-node-badge{
+  flex:1; min-width:0; display:flex; align-items:center;
+  font-family:Kanit,sans-serif; font-weight:600; font-size:10.5px; letter-spacing:.02em;
+  color:#fff; background:var(--org-accent); border-radius:3px; padding:3px 8px; line-height:1.3;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.org-node-add-btn{
+  flex:none; width:20px; min-height:20px; border-radius:3px; border:none; cursor:pointer; padding:0;
+  background:var(--org-accent); color:#fff; font-size:15px; line-height:1; font-weight:600;
+  display:flex; align-items:center; justify-content:center;
+}
+.org-node-add-btn:hover{filter:brightness(1.12);}
+.org-node-add-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
+.org-node-title{font-family:Kanit,sans-serif; font-weight:600; font-size:13.5px; line-height:1.35; color:var(--ink);}
+.org-node-owner{font-size:11px; color:var(--org-accent);}
+/* clamped to 2 lines so a long detail never grows the card past its neighbours in the same
+   lane/branch column — full text is still in the DOM (title tooltip) and always reachable in
+   full via the "ดูรายละเอียด" overlay, this is a visual clamp only, not a data truncation */
+.org-node-detail{
+  font-size:11.5px; color:var(--ink-soft); line-height:1.45;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-clamp:2; overflow:hidden;
+}
+.org-node-actions{display:flex; align-items:center; justify-content:flex-start; margin-top:auto; padding-top:10px;}
+.org-node-detail-btn{
+  font:inherit; font-size:11px; font-weight:500; background:none; border:none; cursor:pointer; padding:0;
+  color:var(--org-accent); text-decoration:underline; text-underline-offset:2px;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.org-node-detail-chev{text-decoration:none; display:inline-block; font-size:13px; line-height:1;}
+.org-node-detail-btn:hover{filter:brightness(1.15);}
+.org-node-detail-btn:focus-visible{outline:2px solid var(--org-accent); outline-offset:2px; border-radius:2px;}
+
+@media (max-width:600px){
+  .org-root-children > .org-branch{width:280px;}
+  .org-node-card.is-tier-0{width:260px;}
+  .org-tree{padding:10px 16px 30px;}
+  .org-tree:fullscreen, .org-tree:-webkit-full-screen{padding:16px;}
+}
+
+/* ---------- Report BU102 ▸ Operation ▸ R&D (redesign 2026-10-06, BU102/report-rnd.js + lot-detail.html) ----------
+   only what the rest of this file doesn't already have.
+   Reuses: .org-page-head/.org-page-title, .psl-select, .mini-tab-row/.mini-tab, .org-updated,
+   .btn-kpi-table/.kpi-table-sticky, .kpi-dash-grid/.kpi-dash-card*, .modal-overlay/.modal-panel, .rev-table */
+
+
+/* heading + "อัพเดตล่าสุด" pill side by side */
+.rr-title-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+.rr-title-row .rnd-dash-title{font-size:22px;}
+
+/* ---- KPI card (redesign values: bigger numbers, mixed-case labels, link chip at the bottom) ---- */
+.rr-card{gap:10px;}
+.rr-card .kpi-dash-value-label{text-transform:none; letter-spacing:0; font-weight:500;}
+.rr-card .kpi-dash-value{font-size:22px;}
+.rr-card .kpi-dash-value.is-check{font-size:15px;}
+.rr-card .kpi-dash-card-title{font-size:15.5px;}
+.rr-card .kpi-dash-values{margin-top:4px;}
+.rr-link-chip{
+  font:inherit; font-size:11.5px; font-weight:500; color:var(--ink-soft); background:var(--surface-2);
+  border:none; border-radius:999px; padding:4px 11px; cursor:pointer; margin-top:2px;
+}
+.rr-link-chip:hover{color:var(--brand); background:var(--brand-soft);}
+.rr-link-chip:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+
+/* ---- by-stage / by-variety ---- */
+.rr-data-tabs{margin-top:26px;}
+.rr-data-tabs .mini-tab{font-size:15px;}
+.rr-list{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.rr-list-head, .rr-row{
+  display:grid; grid-template-columns:64px minmax(0,1fr) 110px 130px 44px; align-items:center;
+}
+.rr-list-head{
+  font-size:11px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.03em;
+  padding:12px 0; border-bottom:1px solid var(--line);
+}
+.rr-list-head > span:first-child{padding-left:14px;}
+.rr-list-head .num, .rr-col-num{text-align:center;}
+.rr-item + .rr-item{border-top:1px solid var(--line);}
+.rr-row{
+  width:100%; font:inherit; color:var(--ink); background:none; border:none; text-align:left;
+  padding:9px 0; cursor:pointer;
+}
+.rr-row:hover:not([disabled]){background:var(--surface-2);}
+.rr-row:focus-visible{outline:2px solid var(--brand); outline-offset:-2px;}
+.rr-row[disabled]{cursor:default;}
+.rr-col-a{display:flex; justify-content:center;}
+.rr-col-name{display:flex; flex-direction:column; gap:1px; min-width:0;}
+.rr-col-name b{font-size:13.5px; font-weight:600;}
+.rr-col-name span{font-size:11px; color:var(--ink-soft);}
+.rr-col-num{font-size:13.5px; font-weight:600; font-variant-numeric:tabular-nums;}
+.rr-col-chev{display:flex; justify-content:center; color:var(--ink-soft);}
+.rr-chev{transition:transform .15s;}
+.rr-step-no{
+  min-width:24px; height:24px; padding:0 6px; border-radius:999px; background:var(--ink); color:var(--surface);
+  font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center;
+}
+.rr-step-no.is-wide{font-size:10px;}
+.rr-no{font-size:12px; font-weight:600; color:var(--ink);}
+.rr-item.is-open > .rr-row{background:#EEF4FC;}
+.rr-item.is-open .rr-col-name span{color:#2563EB;}
+.rr-item.is-open .rr-chev{transform:rotate(180deg); color:#2563EB;}
+.rr-item.is-empty .rr-col-name b, .rr-item.is-empty .rr-col-num{color:var(--ink-soft); font-weight:500;}
+.rr-item.is-empty .rr-step-no{background:var(--surface-2); color:var(--ink-soft);}
+.rr-item.is-empty .rr-chev{opacity:.45;}
+
+/* lot table that opens under a row */
+.rr-lot-table-wrap{overflow-x:auto; max-width:100%;}
+.rr-lot-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:900px;}
+.rr-lot-table th{
+  background:var(--ink); color:var(--surface); text-align:left; padding:11px 14px;
+  font-size:11.5px; font-weight:600; white-space:nowrap;
+}
+.rr-lot-table td{padding:14px; background:#F6F9FD; border-top:1px solid var(--line); vertical-align:middle;}
+.rr-lot-table .num{text-align:center;}
+.rr-lot-table td.num b{font-size:14px;}
+.rr-lot-id{font-size:11.5px; white-space:nowrap;}
+.rr-stack{line-height:1.35;}
+.rr-stack b{font-weight:600; display:block;}
+.rr-sci{display:block; font-size:11px; font-style:italic; color:var(--ink-soft);}
+.rr-sci.is-plain{font-style:normal;}
+.rr-due{font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.rr-lot-table td.rr-formula{min-width:170px; max-width:240px;}
+.rr-lot-table th, .rr-lot-table td{padding-left:12px; padding-right:12px;}
+.rr-lot-table td.rr-stack{min-width:130px;}
+.rr-due.is-soon{color:#B7791F;}
+.rr-due.is-late{color:#C53030;}
+.rr-due.is-none{color:var(--ink-soft); font-weight:500;}
+.kpi-dash-badge.is-pending{background:#FFF4D6; color:#8A5A00;}
+.rr-card .kpi-dash-value.is-pending{color:#B7791F;}
+.rr-newtab-th{width:44px; text-align:right !important;}
+.rr-newtab{display:inline-flex; color:var(--surface); opacity:.85; padding:2px; border-radius:4px;}
+.rr-newtab:hover{opacity:1; background:rgba(255,255,255,.15);}
+.rr-newtab:focus-visible{outline:2px solid #93C5FD; outline-offset:1px;}
+
+/* KPI & เป้าหมาย modal (layout modifiers on the shared .modal-overlay/.modal-panel) */
+.rr-kpi-modal .modal-panel{width:min(1040px, 100%); padding:0; display:flex; flex-direction:column;}
+.rr-kpi-modal-body{padding:26px 32px 24px; overflow-y:auto;}
+.rr-kpi-modal .modal-head{margin-bottom:22px;}
+.rr-kpi-modal .modal-head h3{font-size:22px;}
+.rr-kpi-modal-sub{font-size:13px; color:var(--ink-soft); margin-top:6px;}
+.rr-kpi-table-wrap{border:1px solid var(--line); border-radius:10px; overflow-x:auto;}
+.rr-kpi-table{width:100%; border-collapse:collapse; min-width:560px;}
+.rr-kpi-table thead th{
+  background:var(--paper); text-align:left; font-size:12px; font-weight:600; color:var(--ink-soft);
+  padding:15px 20px; border-bottom:1px solid var(--line);
+}
+.rr-kpi-table tbody th, .rr-kpi-table td{padding:14px 20px; border-top:1px solid var(--line); vertical-align:middle; text-align:left;}
+.rr-kpi-table tbody tr:first-child th, .rr-kpi-table tbody tr:first-child td{border-top:none;}
+.rr-kpi-table tbody th{font-family:Kanit,sans-serif; font-size:14.5px; font-weight:600; color:var(--ink); width:32%;}
+.rr-kpi-scope{width:43%;}
+.rr-kpi-scope b{display:block; font-size:13.5px; font-weight:500; color:var(--ink);}
+.rr-kpi-scope span, .rr-kpi-target span{display:block; font-size:12px; color:var(--ink-soft); margin-top:2px;}
+.rr-kpi-target b{display:block; font-family:Kanit,sans-serif; font-size:19px; font-weight:700; color:var(--ink);}
+.rr-kpi-modal-foot{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 32px; background:var(--paper); border-top:1px solid var(--line); border-radius:0 0 14px 14px;
+  font-size:13px; color:var(--ink-soft);
+}
+.rr-modal-close{padding:10px 40px;}
+@media (max-width:600px){ .rr-kpi-modal-body{padding:20px 18px;} .rr-kpi-modal-foot{padding:14px 18px;} }
+.rr-pending{
+  margin-top:18px; background:var(--surface); border:1px dashed var(--line-strong); border-radius:12px;
+  padding:28px; display:flex; flex-direction:column; gap:6px; color:var(--ink-soft);
+}
+.rr-toast{
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:80; max-width:calc(100vw - 32px);
+  background:var(--ink); color:var(--surface); font-size:13px; border-radius:10px; padding:10px 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);
+}
+
+@media (max-width:760px){
+  .rr-list{overflow-x:auto;}
+  .rr-list-head, .rr-row{grid-template-columns:48px minmax(160px,1fr) 56px 76px 34px; min-width:380px;}
+}
+@media (prefers-reduced-motion:reduce){ .rr-chev{transition:none;} }
+
+/* ---- lots.html: รายละเอียดสายพันธุ์ / ขั้นตอน (opened in a new tab, no app shell) ---- */
+.rr-lp-head{display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap; margin-bottom:22px;}
+.rr-lp-title{font-size:26px; font-weight:700; color:var(--ink);}
+.rr-lp-label{display:block; font-size:12px; font-weight:500; color:var(--ink); margin-bottom:6px;}
+.rr-lp-info{
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:20px 32px; align-items:center;
+  background:#EEF5FE; border:1px solid #C9DDF8; border-radius:14px; padding:22px 24px;
+}
+.rr-lp-name{display:block; font-family:Kanit,sans-serif; font-size:22px; font-weight:700; color:var(--ink);}
+.rr-lp-muted{display:block; font-size:12px; color:var(--ink-soft); margin-top:6px;}
+.rr-lp-totals{border-left:1px solid #C9DDF8; padding-left:28px;}
+.rr-lp-total-row{display:flex; gap:32px; flex-wrap:wrap; font-size:13.5px; color:var(--ink);}
+.rr-lp-total-row b{font-family:Kanit,sans-serif; font-size:15px;}
+@media (max-width:760px){ .rr-lp-info{grid-template-columns:1fr;} .rr-lp-totals{border-left:none; padding-left:0;} }
+.rr-lp-filters{margin-top:24px; padding:20px 22px 22px;}
+.rr-lp-filters-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
+.rr-lp-filters-head .rr-panel-title{display:flex; align-items:center; gap:8px;}
+.rr-lp-actions{display:flex; gap:10px;}
+.rr-lp-actions .btn-kpi-table{padding:11px 18px;}
+.rr-lp-filter-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px 16px;}
+@media (max-width:760px){ .rr-lp-filter-grid{grid-template-columns:1fr;} }
+.rr-lp-field{display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--ink); min-width:0;}
+.rr-lp-field .psl-select{width:100%; min-width:0;}
+.rr-lp-table{margin-top:24px;}
+.rr-lp-rows td{background:var(--surface); padding:12px 14px;}
+.rr-lp-rows tbody tr:nth-child(even) td{background:#F8FAFD;}
+.rr-lp-dash{color:var(--ink-soft);}
+.rr-pill{display:inline-block; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:6px; white-space:nowrap;}
+.rr-pill.is-ok{background:#E3F6EC; color:#15803D;}
+.rr-pill.is-wip{background:#FFF1D6; color:#B45309;}
+.rr-pill.is-fail{background:#FDE8E8; color:#C53030;}
+.rr-pill.is-none{background:var(--paper); color:var(--ink-soft);}
+.rr-lp .rr-fine{margin-top:12px;}
+/* หน้ารายละเอียดเปิดแท็บใหม่ ไม่มี app shell — เต็มจอ + gutter แคบ ให้ตารางกว้างขึ้น (ผู้ใช้สั่ง 2026-10-12) */
+body.rr-lp{max-width:none; padding-inline:clamp(12px,2vw,24px); padding-block:20px 40px;}
+/* Management Report (หน้าแยก ไม่มี app-header) — ปุ่ม KPI ที่ sticky ชิดขอบบนจอ */
+
+/* ---- pass = blue across the redesign (user's Contamination page); fail stays red ---- */
+.kpi-dash-badge.is-pass, .kpi-dash-badge.is-ok{background:#E6EEFB; color:#1D4ED8;}
+.rr-card .kpi-dash-value.is-ok{color:#2563EB;}
+
+/* ---- R&D detail pages (#rnd/…) ---- */
+.rr-detail-head{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-top:18px;}
+.rr-detail-title{font-size:26px; font-weight:700; color:var(--ink);}
+.rr-detail-sub{font-size:13px; color:var(--ink-soft); margin-top:4px;}
+.rr-back-btn{display:inline-flex; align-items:center; gap:8px; border-radius:10px; padding:11px 16px; border-color:var(--line);}
+.rr-sum-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:22px 0 10px;}
+.rr-sum-title{font-size:17px; font-weight:600; color:var(--ink);}
+.rr-sum-tiles{grid-template-columns:repeat(3, minmax(0, 1fr));}
+@media (max-width:760px){ .rr-sum-tiles{grid-template-columns:1fr;} }
+.rr-sum-tile{gap:10px; padding:18px 20px;}
+.rr-sum-tile-head{display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:24px;}
+.rr-sum-label{font-size:13px; font-weight:500; color:var(--ink);}
+.rr-sum-value{font-family:Kanit,sans-serif; font-size:30px; font-weight:700; color:var(--ink-soft); line-height:1.15;}
+.rr-sum-value small{font-size:17px; font-weight:600;}
+.rr-sum-value.is-plain{color:var(--ink);}
+.rr-sum-value.is-fail{color:#DC2626;}
+.rr-sum-value.is-pass{color:#2563EB;}
+.rr-sum-value.is-pending{color:#B7791F;}
+.rr-fine{font-size:11.5px; color:var(--ink-soft); margin:10px 0 0;}
+
+.rr-two-col{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; margin-top:22px;}
+@media (max-width:1000px){ .rr-two-col{grid-template-columns:1fr;} }
+.rr-panel{
+  background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow);
+  overflow:hidden; display:flex; flex-direction:column; min-width:0;
+}
+.rr-panel-gap{margin-top:22px;}
+.rr-panel-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:20px 22px 14px;}
+.rr-panel-title{font-size:16.5px; font-weight:600; color:var(--ink);}
+.rr-panel-sub{font-size:12px; color:var(--ink-soft); margin-top:6px;}
+.rr-panel-meta{font-size:12px; color:var(--ink-soft); white-space:nowrap;}
+.rr-panel-chip{font-size:11.5px; color:var(--ink-soft); border:1px solid var(--line); background:var(--paper); border-radius:6px; padding:3px 9px; white-space:nowrap;}
+.rr-panel-note{font-size:11.5px; color:var(--ink-soft); padding:0 22px 18px; margin-top:auto;}
+.rr-panel-filters{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; padding:0 22px 16px;}
+.rr-panel-filters .psl-select{min-width:0; width:100%;}
+@media (max-width:760px){ .rr-panel-filters{grid-template-columns:1fr;} }
+.rr-panel-body{overflow-x:auto;}
+.rr-panel-foot{
+  display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:auto;
+  padding:12px 22px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-soft);
+}
+.rr-legend{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-soft); white-space:nowrap;}
+.rr-legend i{width:10px; height:10px; border-radius:2px; display:inline-block; margin-left:10px;}
+.rr-legend i:first-child{margin-left:0;}
+.rr-chart-wrap{padding:0 14px 6px;}
+.rr-chart{width:100%; height:auto; display:block;}
+.rr-bar-val{font-size:12px; font-weight:700; font-family:Sarabun,sans-serif; fill:var(--ink);}
+.rr-bar-empty{fill:none; stroke:var(--line-strong); stroke-dasharray:3 2;}
+
+.rr-data-table{width:100%; border-collapse:collapse; font-size:13px;}
+.rr-data-table th{
+  background:var(--paper); color:var(--ink-soft); font-size:12px; font-weight:600; text-align:left;
+  padding:14px 22px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); white-space:nowrap;
+}
+.rr-data-table td{padding:13px 22px; border-top:1px solid var(--line); vertical-align:middle;}
+.rr-data-table tbody tr:first-child td{border-top:none;}
+.rr-data-table .num{text-align:right; font-variant-numeric:tabular-nums;}
+.rr-data-table tr.is-fail td{background:#FFF8F8;}
+.rr-two-col .rr-data-table th, .rr-two-col .rr-data-table td{padding-left:14px; padding-right:14px;}
+.rr-two-col .rr-data-table th:first-child, .rr-two-col .rr-data-table td:first-child{padding-left:22px;}
+.rr-rate{font-weight:700;}
+.rr-rate.is-pass{color:#2563EB;}
+.rr-rate.is-fail{color:#DC2626;}
+.rr-of{color:var(--ink-soft); font-size:11.5px;}
+.rr-sort{font:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer; white-space:nowrap;}
+.rr-sort.is-on{color:var(--ink);}
+.rr-sort:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+.rr-more{
+  display:block; margin:12px auto 14px; font:inherit; font-size:12.5px; font-weight:600; color:var(--brand);
+  background:var(--brand-soft); border:none; border-radius:999px; padding:7px 18px; cursor:pointer;
+}
+.rr-empty{display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:34px 20px 30px; color:var(--ink-soft);}
+.rr-empty b{font-size:15px; color:var(--ink); margin-top:6px;}
+.rr-empty p{font-size:13px;}
+.rr-empty .rr-empty-small{font-size:11.5px;}
+.rr-empty-icon{width:46px; height:46px; border-radius:50%; background:var(--paper); display:flex; align-items:center; justify-content:center;}
+.rr-lp-rows td{white-space:nowrap;}
+.rr-lp-rows td.rr-stack .rr-sci{font-style:normal;}
+.rr-lp-rows td.rr-stack .rr-sci:not(.is-plain){font-style:italic;}
+
+.rr-bar{fill:#1B4F8A;}
+.rr-bar-none{fill:var(--ink-soft); font-size:12px;}
+.rr-data-table tr.is-none td{color:var(--ink-soft);}
+#rr-rnd-detail .rr-panel-filters{grid-template-columns:repeat(4, minmax(0,1fr));}
+@media (max-width:760px){ #rr-rnd-detail .rr-panel-filters{grid-template-columns:1fr;} }
+
+/* ---------- กลุ่มการผลิต (Cell > Flow > Flexible) — BU102 views/cells-view.html + production-cells.js ----------
+   layout เท่านั้น; reuse .org-page-head/.org-updated/.org-mode-toggle/.stat-tile.rr-sum-tile/.rr-panel/
+   .rr-data-table/.rr-pill/.modal-* ---------- */
+.cl-toolbar{position:static;}
+.cl-toolbar[hidden]{display:none;}
+/* หน้ารายละเอียด Cell: ปุ่ม "กลับภาพรวมกลุ่มการผลิต" แทนที่ "กลับหน้า Portal" ตำแหน่งเดียวกัน (ไม่มี 2 ปุ่ม) */
+.app-main:has(#cells-view:not([hidden]) #cells-detail:not([hidden])) > .app-back-link{display:none;}
+.cl-tiles{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:14px 0 18px;}
+.cl-dot{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:8px; flex:none;}
+.cl-dot.is-lg{width:14px; height:14px; margin-right:2px;}
+.cl-sub{font-size:12px; color:var(--ink-soft); margin-top:3px;}
+.cl-muted{color:var(--ink-soft);}
+.cl-empty-text{color:var(--ink-soft);}
+.cl-loading{grid-column:1/-1; padding:30px 0; text-align:center; color:var(--ink-soft); font-size:13px;}
+.cl-chips{display:flex; flex-wrap:wrap; gap:4px;}
+.cl-chip{font-size:11.5px; border:1px solid var(--line); background:var(--paper); border-radius:6px; padding:2px 8px; white-space:nowrap; color:var(--ink);}
+.cl-chip.is-off{color:var(--line-strong); text-decoration:line-through;}
+.rr-pill.cl-pill-none{background:var(--paper); color:var(--ink-soft);}
+.cl-bar{height:6px; background:var(--line); border-radius:99px; overflow:hidden;}
+.cl-bar i{display:block; height:100%; border-radius:99px; background:var(--brand);}
+.cl-bar i.is-over{background:#C53030;}
+.cl-bar i.is-warn{background:#B45309;}
+.cl-flowbar{display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; margin-bottom:14px;}
+.cl-flowline{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft);}
+.cl-flowline b{font-weight:600; color:var(--app-accent,var(--brand)); border:1px solid var(--line); background:var(--surface); border-radius:6px; padding:3px 9px; min-width:28px; text-align:center;}
+.cl-flow-arrow{width:16px; height:16px; color:var(--ink-soft); flex:none;}
+.cl-flowline b.is-hot{border-color:#C53030; color:#C53030; background:#FDE8E8;}
+.cl-demand{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft);}
+.cl-demand input{font:inherit; width:96px; padding:7px 10px; border:1px solid var(--line-strong); border-radius:8px; color:var(--ink); background:var(--surface); text-align:right;}
+.cl-grid{position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:80px 88px;}
+.cl-links{position:absolute; left:0; top:0; overflow:visible; pointer-events:none;}
+.cl-link-line, .cl-link-head{fill:none; stroke:var(--brand); stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round;}
+.cl-card-tools{display:inline-flex; gap:8px; margin-left:auto;}
+.cl-card{position:relative; text-align:left; font:inherit; color:inherit; border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:0; cursor:pointer; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 1px 2px rgba(15,23,42,.04); transition:border-color .15s, box-shadow .15s;}
+.cl-card:hover{border-color:var(--brand); box-shadow:0 4px 14px rgba(27,79,138,.10);}
+.cl-card:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+.cl-card.is-bottleneck{border-color:#C53030; box-shadow:0 0 0 3px #FDE8E8;}
+.cl-card-top{height:6px;}
+.cl-card-body{padding:14px 18px 16px; display:flex; flex-direction:column; gap:12px; flex:1;}
+.cl-card-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+.cl-order{font-size:11.5px; color:var(--ink-soft); font-weight:600; letter-spacing:.02em;}
+.cl-card h3{margin:2px 0 0; font-family:Kanit,sans-serif; font-size:16px; font-weight:600; color:var(--ink); line-height:1.35;}
+.cl-kpis{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 0;}
+.cl-kpi span{display:block; font-size:11px; color:var(--ink-soft);}
+.cl-kpi b{font-family:Kanit,sans-serif; font-size:17px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums;}
+.cl-kpi b small{font-family:Sarabun,sans-serif; font-size:11px; font-weight:500; color:var(--ink-soft); margin-left:2px;}
+.cl-line{display:flex; gap:8px; font-size:12.5px; color:var(--ink);}
+.cl-line > span:first-child{flex:none; width:64px; color:var(--ink-soft);}
+.cl-card-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:2px; font-size:12px;}
+.cl-more{display:inline-flex; align-items:center; gap:4px; color:var(--app-accent,var(--brand)); font-weight:600; text-decoration:underline; text-underline-offset:3px;}
+.cl-more svg{width:12px; height:12px;}
+.cl-loop{font-size:11.5px; color:var(--brand); background:var(--brand-soft); border-radius:6px; padding:3px 8px;}
+.cl-addcard{border:1.5px dashed var(--line-strong); border-radius:12px; background:transparent; font:inherit; font-size:15px; color:var(--ink-soft); font-weight:600; cursor:pointer; min-height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;}
+.cl-addcard svg{width:32px; height:32px;}
+.cl-addcard:hover{border-color:var(--brand); color:var(--brand); background:var(--brand-soft);}
+.cl-back{border:none; background:none; font-family:inherit; cursor:pointer; padding:0;}
+.cl-detail-title{display:flex; align-items:center; gap:10px;}
+.cl-detail-grid{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; align-items:start;}
+.cl-detail-grid > div{display:flex; flex-direction:column; gap:18px; min-width:0;}
+.cl-flowbox{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:0 22px 20px; font-size:13px;}
+.cl-flowbox .cl-chip{font-size:12.5px; padding:5px 10px;}
+.cl-flowbox .cl-chip.is-me{border-color:var(--brand); color:var(--brand); background:var(--brand-soft); font-weight:600;}
+.cl-loop-row{flex-basis:100%;}
+.cl-flexgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:0 22px 20px;}
+.cl-flexitem{border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12.5px; display:flex; justify-content:space-between; gap:6px;}
+.cl-yes{color:#15803D; font-weight:700;}
+.cl-no{color:var(--line-strong);}
+.cl-note-line{grid-column:1/-1; font-size:12.5px; color:var(--ink-soft); margin:4px 0 0;}
+.modal-panel.cl-panel{width:min(780px,100%); max-height:92vh; overflow:auto;}
+.cl-form{display:grid; grid-template-columns:1fr 1fr; gap:14px 16px;}
+.cl-form label{display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink);}
+.cl-form .cl-full{grid-column:1/-1;}
+.cl-panel input[type=text], .cl-panel input[type=number], .cl-panel select{font:inherit; font-size:13px; font-weight:400; padding:9px 11px; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--ink); min-width:0;}
+.cl-fs{border:1px solid var(--line); border-radius:10px; padding:12px 14px 14px; margin:0; grid-column:1/-1; min-width:0;}
+.cl-fs legend{font-size:12.5px; font-weight:700; color:var(--brand); padding:0 6px;}
+.cl-fs > .cl-form{margin-top:0;}
+.cl-fs-field{display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:600; margin-bottom:10px;}
+.cl-stepgrid{display:flex; flex-wrap:wrap; gap:6px;}
+.cl-stepgrid label{flex-direction:row; align-items:center; gap:6px; font-weight:500; border:1px solid var(--line); border-radius:6px; padding:5px 9px; cursor:pointer; background:var(--paper);}
+.cl-stepgrid label.is-taken{opacity:.5; cursor:not-allowed;}
+.cl-stepgrid input:checked + span{color:var(--brand); font-weight:700;}
+.cl-row{display:grid; grid-template-columns:1.4fr 1fr .7fr 1fr auto; gap:8px; margin-bottom:8px;}
+.cl-row.cl-row-3{grid-template-columns:1.6fr .8fr 1fr auto;}
+.cl-iconbtn{border:1px solid var(--line-strong); background:var(--surface); border-radius:8px; width:34px; height:36px; cursor:pointer; color:var(--ink-soft); font-size:16px;}
+.cl-iconbtn:hover{border-color:#C53030; color:#C53030;}
+.cl-foot{display:flex; justify-content:flex-end; gap:8px; margin-top:16px;}
+.cl-foot-gap{flex:1;}
+@media (max-width:1100px){ .cl-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .cl-detail-grid{grid-template-columns:1fr;} }
+@media (max-width:900px){ .cl-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width:640px){ .cl-grid, .cl-form{grid-template-columns:1fr;} .cl-grid{row-gap:44px;} .cl-row, .cl-row.cl-row-3{grid-template-columns:1fr 1fr;} .cl-flexgrid{grid-template-columns:1fr 1fr;} }
+
+/* ---------- เอกสาร WI (หน้า Input/Output ของ Export PDF ผังกระบวนการ — modal "ดูรายละเอียด" ลบแล้ว 2026-11-26) ----------
+   modal = .modal-overlay/.modal-panel (component กลาง) + modifier layout ด้านล่าง ---------- */
+.wi-body{overflow-y:auto; padding:24px 28px 8px; display:flex; flex-direction:column; gap:18px;}
+.wi-body > *{flex-shrink:0;}
+.wi-head{border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+.wi-head-top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:16px 18px; background:var(--paper); border-bottom:1px solid var(--line);}
+.wi-kicker{display:block; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft);}
+.wi-title{font-family:Kanit,sans-serif; font-size:20px; font-weight:700; color:var(--ink); margin:4px 0 0; text-wrap:balance;}
+.wi-meta{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));}
+.wi-meta > div{display:flex; flex-direction:column; gap:3px; padding:10px 18px; border-right:1px solid var(--line); border-top:1px solid var(--line); margin:-1px 0 0 0; min-width:0;}
+.wi-meta span{font-size:11.5px; color:var(--ink-soft);}
+.wi-meta b{font-size:13.5px; font-weight:600; color:var(--ink); overflow-wrap:anywhere;}
+.wi-meta .box-detail-dept{margin:0; align-self:flex-start;}
+.wi-sec{display:flex; flex-direction:column; gap:10px;}
+.wi-sec-head{display:flex; align-items:flex-start; gap:10px;}
+.wi-sec-no{flex:none; width:26px; height:26px; border-radius:50%; background:var(--brand); color:#fff; font-size:12.5px; font-weight:700; display:grid; place-items:center;}
+.wi-sec-head h4{font-family:Kanit,sans-serif; font-size:16px; font-weight:600; color:var(--ink); margin:2px 0 0;}
+.wi-sec-head p{font-size:12px; color:var(--ink-soft); margin:2px 0 0;}
+.wi-table-wrap{border:1px solid var(--line); border-radius:10px; overflow-x:auto;}
+.wi-table{width:100%; border-collapse:collapse; font-size:13px; min-width:620px;}
+.wi-table th{background:var(--ink); color:var(--surface); text-align:left; font-size:12px; font-weight:600; padding:10px 12px; white-space:nowrap;}
+.wi-table td{padding:10px 12px; border-top:1px solid var(--line); vertical-align:top; color:var(--ink); overflow-wrap:anywhere;}
+.wi-table tbody tr:nth-child(even) td{background:var(--paper);}
+.wi-table .wi-no{width:34px; text-align:center; color:var(--ink-soft);}
+.wi-table th.wi-no{color:var(--surface);}
+.wi-tbd{color:var(--ink-soft); font-style:normal; font-size:12px;}
+.wi-empty{font-size:13px; color:var(--ink-soft); margin:0; padding:12px 14px; border:1px dashed var(--line-strong); border-radius:10px;}
+.wi-steps{margin:0; padding:12px 16px 12px 36px; border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; gap:6px; font-size:13.5px; color:var(--ink);}
+.wi-dl{display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 18px; margin:0; font-size:13px; padding:12px 16px; border:1px solid var(--line); border-radius:10px;}
+.wi-dl dt{color:var(--ink-soft);}
+.wi-dl dd{margin:0; color:var(--ink); overflow-wrap:anywhere;}
+.wi-sub-k{font-size:12.5px; font-weight:600; color:var(--ink); margin-top:4px;}
+.wi-note{font-size:13px; color:var(--ink); margin:0; white-space:pre-line;}
+@media (max-width:640px){
+  .wi-body{padding:18px 16px 8px;}
+    .wi-dl{grid-template-columns:1fr; gap:2px;}
+  .wi-dl dd{margin-bottom:8px;}
+}
+/* ฟอร์ม "แก้ไขข้อมูล": ตาราง Input/Output แบบหลายแถว */
+.wi-edit-rows{display:flex; flex-direction:column; gap:6px; min-width:0;}
+.wi-edit-row{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) 30px; gap:6px; align-items:center;}
+.wi-edit-row.is-head span{font-size:11.5px; color:var(--ink-soft);}
+.wi-edit-row input{width:100%; min-width:0;}
+.wi-edit-del{width:30px; height:30px; border-radius:7px; border:1px solid var(--line); background:var(--surface); color:var(--ink-soft); cursor:pointer;}
+.wi-edit-del:hover{color:#C53030; border-color:#C53030;}
+.wi-edit-add{align-self:flex-start; font:inherit; font-size:12.5px; font-weight:600; color:var(--brand); background:var(--brand-soft); border:none; border-radius:999px; padding:6px 14px; cursor:pointer;}
+@media (max-width:640px){ .wi-edit-row{grid-template-columns:1fr 1fr 30px;} .wi-edit-row.is-head{display:none;} }
+/* "แก้ไขข้อมูล" form grouped by the WI document's numbered sections (same .wi-sec-head heading) */
+.edit-group.is-wi{border:1px solid var(--line); border-radius:10px; padding:14px 16px 16px;}
+.edit-sec-head{margin-bottom:2px;}
+.edit-sub-title{font-size:12.5px; font-weight:600; color:var(--ink); margin-top:4px;}
+.edit-fold{border:1px dashed var(--line-strong); border-radius:10px; padding:10px 14px; margin-top:-8px;}
+.edit-fold > summary{cursor:pointer; font-size:12.5px; font-weight:600; color:var(--brand);}
+.edit-fold[open] > summary{margin-bottom:12px;}
+/* off-screen copy of the WI document laid out at A4 width for Export PDF */
+.wi-body.wi-print{position:fixed; left:-10000px; top:0; overflow:visible; max-height:none; background:#fff; padding:0;}
+.wi-print .wi-table{min-width:0;}
+/* ---------- Management Overview — BU102/management-report.html + mgmt-report.js (user's mockup 2026-10-20) ----------
+   header + sidebar = .app-shell (shared); reuses .org-page-head/.org-page-title, .mini-tab-row, .kpi-dash-card,
+   .rr-link-chip, .rr-panel*, .rr-data-table, .rr-pill, .stat-tile.rr-sum-tile, .psl-select, .lab-date-pick,
+   .modal-overlay.rr-kpi-modal. Only what those don't cover lives here. ---------- */
+#mgmt-view{--mg-ok:#16A34A; --mg-ok-soft:#E7F6EC; --mg-warn:#EA8C00; --mg-warn-soft:#FFF1E0; --mg-bad:#DC2626; --mg-bad-soft:#FDE8E8;}
+.mg-crumb{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-soft); margin:2px 0 6px;}
+.mg-crumb a{color:var(--ink-soft); text-decoration:none;}
+.mg-crumb a:hover{color:var(--app-accent); text-decoration:underline;}
+.mg-crumb b{font-weight:600; color:var(--ink);}
+.mg-back{border:none; background:none; padding:0; font:inherit; font-size:12px; cursor:pointer;}
+.mg-head{margin-bottom:14px;}
+.mg-head-title{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;}
+.mg-caps{letter-spacing:.02em;}
+.mg-tabs{margin-bottom:18px;}
+.mg-tabs .mini-tab{font-size:15px;}
+.mg-label{font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 10px;}
+
+/* KPI summary cards */
+.mg-cards{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px;}
+.mg-card{gap:10px; padding:18px 20px;}
+.mg-card .kpi-dash-card-title{font-size:15.5px;}
+.mg-card .rr-link-chip{margin-top:0; text-decoration:none; white-space:nowrap;}
+.mg-card-value{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+.mg-card-value b{font-family:Kanit,sans-serif; font-size:36px; font-weight:700; line-height:1.1; color:var(--ink); font-variant-numeric:tabular-nums;}
+.mg-card-value b.is-warn{color:var(--mg-warn);}
+.mg-card-value b.is-pass{color:var(--app-accent);}
+.mg-card-value span{font-size:13px; color:var(--ink-soft);}
+.mg-card-chips{display:flex; flex-wrap:wrap; gap:8px;}
+.mg-chip{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; border-radius:999px; padding:4px 11px; white-space:nowrap;}
+.mg-chip i{width:7px; height:7px; border-radius:50%; background:currentColor; flex:none;}
+.mg-chip.is-ok{background:var(--mg-ok-soft); color:#15803D;}
+.mg-chip.is-soon{background:var(--mg-warn-soft); color:#C2410C;}
+.mg-chip.is-late{background:var(--mg-bad-soft); color:#C53030;}
+.mg-chip.is-target{background:var(--app-accent-soft); color:var(--app-accent);}
+.mg-chip.is-none{background:var(--paper); color:var(--ink-soft);}
+
+/* dashboard panels: กระบวนการ (left, 2 rows) | กำหนดเปลี่ยนขวด + ปริมาณงาน (right); สารเคมี | KPI */
+.mg-dash-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"proc due" "proc work" "chem kpi"; gap:20px; margin-top:20px;}
+.mg-a-proc{grid-area:proc;} .mg-a-due{grid-area:due;} .mg-a-work{grid-area:work;} .mg-a-chem{grid-area:chem;} .mg-a-kpi{grid-area:kpi;}
+@media (max-width:1000px){ .mg-dash-grid{grid-template-columns:1fr; grid-template-areas:"proc" "due" "work" "chem" "kpi";} }
+@media (max-width:900px){ .mg-cards{grid-template-columns:1fr;} }
+.mg-panel-head{align-items:center;}
+.mg-panel-title{display:flex; align-items:center; gap:12px; min-width:0;}
+.mg-panel-icon{width:36px; height:36px; border-radius:10px; background:var(--app-accent-soft); color:var(--app-accent); display:grid; place-items:center; flex:none;}
+.mg-panel-icon svg{width:19px; height:19px;}
+.mg-panel .rr-panel-sub{margin-top:2px;}
+.mg-panel-head .psl-select{width:auto; max-width:220px; min-width:0;}
+.mg-more{font-size:12.5px; font-weight:600; color:var(--app-accent); text-decoration:none; white-space:nowrap;}
+.mg-more:hover{text-decoration:underline;}
+.mg-rows{display:flex; flex-direction:column; padding:0 22px;}
+.mg-rows > * + *{border-top:1px solid var(--line);}
+.mg-none{font-size:13px; color:var(--ink-soft); padding:18px 0;}
+.mg-pager{display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:10px 22px 16px; margin-top:auto; font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+.mg-pager button{width:26px; height:26px; border-radius:7px; border:1px solid var(--line); background:var(--surface); color:var(--ink); display:grid; place-items:center; cursor:pointer; padding:0;}
+.mg-pager button:hover:not(:disabled){border-color:var(--app-accent); color:var(--app-accent);}
+.mg-pager button:disabled{opacity:.4; cursor:default;}
+.mg-pager svg{width:13px; height:13px;}
+.mg-panel > .mg-rows:last-child{padding-bottom:10px;}
+
+.mg-bar{display:block; height:6px; border-radius:99px; background:var(--surface-2); overflow:hidden;}
+.mg-bar i{display:block; height:100%; border-radius:99px; background:var(--app-accent);}
+.mg-bar.is-ok i{background:var(--mg-ok);}
+.mg-bar.is-soon i{background:var(--mg-warn);}
+.mg-bar.is-late i{background:var(--mg-bad);}
+
+.mg-stage{display:inline-grid; place-items:center; min-width:30px; height:30px; padding:0 4px; border-radius:7px; background:var(--surface-2); color:var(--ink); font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums; flex:none;}
+.mg-stage.is-wide{font-size:11.5px;}
+.mg-proc-head, .mg-proc-row{display:grid; grid-template-columns:56px minmax(0,1fr) minmax(120px,170px) 84px; align-items:center; gap:10px;}
+.mg-proc-head{font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); padding:10px 22px; background:var(--paper); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+.mg-proc-list{display:flex; flex-direction:column;}
+.mg-proc-row{width:100%; font:inherit; color:var(--ink); background:none; border:none; text-align:left; padding:11px 22px; cursor:pointer;}
+.mg-proc-row + .mg-proc-row{border-top:1px solid var(--line);}
+.mg-proc-row:hover{background:var(--surface-2);}
+.mg-proc-row:focus-visible{outline:2px solid var(--app-accent); outline-offset:-2px;}
+.mg-proc-name{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.mg-proc-name b{font-size:13.5px; font-weight:600;}
+.mg-proc-name i, .mg-proc-share i{font-style:normal; font-size:11.5px; color:var(--ink-soft);}
+.mg-proc-share{display:flex; flex-direction:column; gap:5px;}
+.mg-proc-qty{text-align:right; font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap;}
+
+.mg-mono{font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; white-space:nowrap;}
+.mg-var{display:flex; flex-direction:column; gap:1px; min-width:0;}
+.mg-var b{font-size:13px; font-weight:600;}
+.mg-var i{font-size:11.5px; color:var(--ink-soft);}
+.mg-due-row{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(110px,150px); align-items:center; gap:14px; padding:13px 0;}
+.mg-due-main{display:flex; flex-direction:column; gap:3px; min-width:0;}
+.mg-due-qty{display:flex; flex-direction:column; align-items:flex-end; gap:2px; font-size:13px; white-space:nowrap;}
+.mg-due-qty span{font-size:11.5px; color:var(--ink-soft);}
+.mg-due-st{display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:600; white-space:nowrap;}
+.mg-due-st.is-late, .mg-due-text.is-late{color:var(--mg-bad);}
+.mg-due-st.is-soon, .mg-due-text.is-soon{color:#C2410C;}
+.mg-due-st.is-ok, .mg-due-text.is-ok{color:var(--mg-ok);}
+.mg-due-text{font-weight:600; white-space:nowrap;}
+.mg-due-st.is-none, .mg-due-text.is-none, .mg-kpi-val .is-none, .mg-kpi-actual.is-none{color:var(--ink-soft);}
+.mg-due-st.is-inline{min-width:120px;}
+.mg-avatar{width:36px; height:36px; border-radius:50%; background:var(--app-accent-soft); color:var(--app-accent); display:grid; place-items:center; font-size:12.5px; font-weight:700; flex:none;}
+.mg-avatar.is-sm{width:26px; height:26px; font-size:10.5px;}
+.mg-avatar.is-lg{width:54px; height:54px; font-size:17px;}
+.mg-work-row{display:grid; grid-template-columns:36px minmax(0,1fr) minmax(130px,180px); align-items:center; gap:12px; padding:12px 0; color:var(--ink); text-decoration:none;}
+.mg-work-row:hover .mg-work-who b{color:var(--app-accent);}
+.mg-work-who{display:flex; flex-direction:column; gap:1px; min-width:0;}
+.mg-work-who b{font-size:13.5px; font-weight:600;}
+.mg-work-who i{font-style:normal; font-size:11.5px; color:var(--ink-soft);}
+.mg-work-load{display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:600; white-space:nowrap;}
+.mg-work-load.is-late{color:var(--mg-bad);} .mg-work-load.is-soon{color:#C2410C;} .mg-work-load.is-ok{color:var(--mg-ok);}
+.mg-work-load.is-inline{min-width:140px;}
+.mg-work-load.is-wide{min-width:200px; margin-left:auto;}
+.mg-chem-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 0;}
+.mg-chem-name{display:flex; flex-direction:column; gap:1px; min-width:0;}
+.mg-chem-name b{font-size:13.5px; font-weight:600;}
+.mg-chem-name i{font-style:normal; font-size:11.5px; color:var(--ink-soft);}
+.mg-kpi-row{display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,auto) minmax(90px,auto); align-items:center; gap:18px; padding:13px 0;}
+.mg-kpi-name{display:flex; flex-direction:column; gap:1px; min-width:0;}
+.mg-kpi-name b{font-size:13.5px; font-weight:600;}
+.mg-kpi-name i, .mg-kpi-val i{font-style:normal; font-size:11.5px; color:var(--ink-soft);}
+.mg-kpi-val{display:flex; flex-direction:column; align-items:flex-end; gap:1px; white-space:nowrap;}
+.mg-kpi-val b{font-family:Kanit,sans-serif; font-size:16px; font-weight:700;}
+.mg-kpi-val b.is-target{color:var(--mg-ok);}
+.mg-kpi-val .is-pass{color:var(--app-accent);}
+.mg-kpi-val .is-warn{color:#C2410C;}
+.mg-kpi-val .is-fail{color:var(--mg-bad);}
+
+/* detail / menu pages */
+.mg-tiles{grid-template-columns:repeat(4,minmax(0,1fr));}
+@media (max-width:900px){ .mg-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width:520px){ .mg-tiles{grid-template-columns:1fr;} }
+.mg-filters{display:flex; flex-wrap:wrap; gap:12px; padding:0 22px 16px;}
+.mg-filters .psl-select{flex:0 1 240px; min-width:0; max-width:100%;}
+.mg-empty-row{text-align:center; color:var(--ink-soft); padding:26px 0 !important;}
+.mg-stage-cell{display:inline-flex; align-items:center; gap:8px; white-space:nowrap;}
+.mg-sub{display:block; font-size:11px; color:var(--ink-soft);}
+.mg-person{display:inline-flex; align-items:center; gap:10px; color:var(--ink); text-decoration:none; white-space:nowrap;}
+.mg-person:hover{color:var(--app-accent);}
+.rr-data-table tr.mg-click{cursor:pointer;}
+.rr-data-table tr.mg-click:hover td{background:var(--surface-2);}
+.mg-stock-cell{min-width:110px;}
+.mg-kpi-cell{font-weight:600;}
+.mg-kpi-table td.mg-cur-col{font-weight:700; background:var(--paper);}
+.mg-kpi-actual.is-pass{color:var(--app-accent) !important;} .mg-kpi-actual.is-pending{color:#C2410C !important;} .mg-kpi-actual.is-fail{color:var(--mg-bad) !important;}
+.mg-reasons{display:flex; flex-direction:column; gap:14px; padding:4px 22px 22px;}
+.mg-reason{display:grid; grid-template-columns:minmax(0,160px) minmax(0,1fr) 56px 40px; align-items:center; gap:12px; font-size:13px;}
+.mg-reason b{text-align:right; font-variant-numeric:tabular-nums;}
+.mg-reason i{font-style:normal; color:var(--ink-soft); text-align:right; font-size:12px;}
+.mg-grid-line{stroke:var(--line); stroke-width:1;}
+.mg-axis{font-size:11px; fill:var(--ink-soft); font-family:Sarabun,sans-serif;}
+.mg-val{font-size:11.5px; font-weight:700; fill:var(--ink); font-family:Sarabun,sans-serif;}
+.mg-bar-pass{fill:var(--app-accent);} .mg-bar-warn{fill:#F5B262;} .mg-bar-cur{fill:#F5B262; fill-opacity:.55; stroke:#EA8C00; stroke-dasharray:3 2;}
+.mg-target-line{stroke:var(--mg-ok); stroke-width:1.5; stroke-dasharray:5 4;}
+.mg-target-text{font-size:11px; font-weight:600; fill:var(--mg-ok); font-family:Sarabun,sans-serif;}
+.mg-sw-none{border:1px dashed var(--line-strong);} .mg-sw-pass{background:var(--app-accent);} .mg-sw-warn{background:#F5B262;} .mg-sw-cur{background:#FBD9AF; outline:1px dashed #EA8C00;}
+.mg-person-card{display:flex; align-items:center; gap:16px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:18px 22px;}
+.mg-person-card > div{display:flex; flex-direction:column; gap:2px;}
+.mg-person-card > div b{font-family:Kanit,sans-serif; font-size:18px;}
+.mg-person-card > div i{font-style:normal; font-size:13px; color:var(--ink-soft);}
+/* phone: .app-body becomes a column that sizes .app-main to its widest table — pin it to the screen so tables scroll inside their panels */
+@media (max-width:640px){
+  .mg-proc-head, .mg-proc-row{grid-template-columns:44px minmax(0,1fr) 72px; padding-left:16px; padding-right:16px;}
+  .mg-proc-head span:nth-child(n+3){display:none;}
+  .mg-proc-share{grid-column:2 / 4; grid-row:2;}
+  .mg-rows{padding:0 16px;}
+  .mg-due-row{grid-template-columns:minmax(0,1fr) auto;}
+  .mg-due-st{grid-column:1 / -1;}
+  .mg-kpi-row{gap:10px;}
+  .mg-reason{grid-template-columns:minmax(0,1fr) 50px 36px;}
+  .mg-reason .mg-bar{grid-column:1 / -1; grid-row:2;}
+  .mg-panel-head{flex-wrap:wrap;}
+}
+
+/* ---------- Admin page (/admin/) — จัดการผู้ใช้ / Role / เจ้าหน้าที่ LAB / ประวัติ ----------
+   layout-only additions; controls reuse the shared components (.app-shell, .org-page-head, .btn,
+   .psl-select, .modal-*, .rev-table, .kpi-dash-badge) */
+  /* admin-only layout bits — every control re-uses the site's shared components
+     (.app-shell, .org-page-head, .mini-tab, .btn, .psl-select, .modal-*, .rev-table, .kpi-dash-badge) */
+  .adm-toolbar{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:6px 0 14px;}
+  .adm-toolbar .spacer{flex:1;}
+  .adm-search{font:inherit; font-size:13px; padding:9px 12px; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface); color:var(--ink); min-width:220px;}
+  .adm-search:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+  .adm-card{background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .adm-table-wrap{overflow-x:auto;}
+  .adm-card .rev-table{min-width:760px;}
+  .adm-card .rev-table td{vertical-align:middle;}
+  .adm-chips{display:flex; flex-wrap:wrap; gap:4px;}
+  .adm-chip{display:inline-flex; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:600;
+    background:var(--brand-soft); color:var(--brand);}
+  .adm-muted{color:var(--ink-soft); font-size:12px;}
+  .adm-link{font:inherit; font-size:12.5px; font-weight:600; color:var(--brand); background:none; border:none;
+    cursor:pointer; padding:4px 6px; border-radius:6px;}
+  .adm-link:hover{background:var(--brand-soft);}
+  .adm-link.is-danger{color:#9B2C2C;}
+  .adm-link.is-danger:hover{background:#FBEAEA;}
+  .adm-info{font-size:12.5px; color:var(--ink-soft); margin:0 0 12px;}
+
+  /* Role & permission */
+  .adm-roles{display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start;}
+  .adm-role-list{display:flex; flex-direction:column; padding:8px;}
+  .adm-role-item{display:flex; justify-content:space-between; align-items:center; gap:8px; font:inherit; text-align:left;
+    padding:10px 12px; border-radius:8px; border:none; background:none; cursor:pointer; color:var(--ink);}
+  .adm-role-item:hover{background:var(--surface-2);}
+  .adm-role-item.is-active{background:var(--brand-soft); color:var(--brand);}
+  .adm-role-item b{font-size:13.5px; font-weight:600;}
+  .adm-role-item span{font-size:11.5px; color:var(--ink-soft); white-space:nowrap;}
+  .adm-role-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--line);}
+  .adm-role-head h3{font-family:Kanit,sans-serif; font-size:17px; font-weight:700; margin:0;}
+  .adm-role-head .spacer{flex:1;}
+  .adm-matrix{width:100%; border-collapse:collapse; font-size:13px; min-width:560px;}
+  .adm-matrix th, .adm-matrix td{padding:11px 14px; border-top:1px solid var(--line); text-align:center;}
+  .adm-matrix thead th{border-top:none; background:var(--surface-2); font-size:12px; font-weight:600; color:var(--ink-soft);}
+  .adm-matrix th:first-child, .adm-matrix td:first-child{text-align:left;}
+  .adm-matrix td:first-child b{display:block; font-weight:600;}
+  .adm-matrix td:first-child span{font-size:11.5px; color:var(--ink-soft);}
+  .adm-matrix input{width:17px; height:17px; accent-color:var(--brand); cursor:pointer;}
+  .adm-matrix .adm-na{color:var(--line-strong);}
+  .adm-role-foot{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:14px 18px; border-top:1px solid var(--line); background:var(--surface-2);}
+  .adm-role-foot .spacer{flex:1;}
+
+  /* modal form */
+  .adm-form{display:flex; flex-direction:column; gap:14px; margin-top:6px;}
+  .adm-field{display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600;}
+  .adm-field input[type=text], .adm-field input[type=email], .adm-field input[type=password]{font:inherit; font-weight:400; padding:10px 12px;
+    border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink);}
+  .adm-field input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+  .adm-field .hint{font-weight:400; font-size:11.5px; color:var(--ink-soft);}
+  .adm-checks{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;}
+  .adm-check{display:flex; gap:8px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+    font-weight:500; cursor:pointer;}
+  .adm-check:has(input:checked){border-color:var(--brand); background:var(--brand-soft);}
+  .adm-check input{accent-color:var(--brand); margin-top:2px;}
+  .adm-check small{display:block; font-size:11px; color:var(--ink-soft); font-weight:400;}
+  .adm-modal-foot{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:20px;}
+  .adm-modal-foot .spacer{flex:1;}
+  .adm-switch{display:inline-flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;}
+  .adm-switch input{accent-color:var(--brand); width:17px; height:17px;}
+
+  /* audit */
+  .adm-diff{font-size:12px; color:var(--ink-soft);}
+  .adm-diff del{color:#9B2C2C;} .adm-diff ins{color:var(--prod); text-decoration:none;}
+
+  @media (max-width:900px){ .adm-roles{grid-template-columns:1fr;} }
+  @media (max-width:760px){ .adm-page .app-main{align-self:stretch;} }
+  .adm-gate{max-width:420px; margin:40px auto; padding:28px 26px; display:flex; flex-direction:column; gap:14px;}
+  .adm-gate h1{font-family:Kanit,sans-serif; font-size:20px; margin:0;}
+  .adm-gate p{margin:0; color:var(--ink-soft); font-size:13.5px;}
+  .adm-error{color:#9B2C2C; font-size:12.5px; font-weight:500;}
+  .adm-error:empty{display:none;}
+  .adm-empty{padding:28px; text-align:center; color:var(--ink-soft); font-size:13px;}
+  .adm-toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:80; padding:10px 18px; border-radius:999px;
+    background:var(--ink); color:var(--surface); font-size:13px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,.2);}
+  .adm-toast.is-error{background:#9B2C2C; color:#fff;}
+  .adm-toast[hidden]{display:none;}
+  .adm-dirty{color:#8A5A00; font-size:12px; font-weight:600;}
+  .adm-dirty[hidden]{display:none;}
+
+/* ---------- หน้ากรอกข้อมูล LAB (/lab/) — ภาพรวม LAB + Modal สร้าง Lot ----------
+   layout-only additions; controls reuse shared components (.org-page-head, .btn, .psl-select, .stat-tile/.rr-sum-*,
+   .rr-panel/.rr-data-table, .modal-*, .adm-field/.adm-gate/.adm-toast) */
+body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutters in .lab-main (mockup: full width, 24px gutter) */
+.lab-main{max-width:1440px; margin:0 auto; padding:40px 24px 48px;}
+@media (max-width:600px){ .lab-main{padding:24px 16px 40px;} }
+.lab-head{align-items:center; margin-bottom:22px;}
+/* header + เมนูซ้าย (.app-shell ของหน้าอื่น) — ภาพผู้ใช้ 2026-10-20: เนื้อหาเต็มความกว้างข้างเมนู gutter 24px */
+.lab-shell .lab-main{max-width:none; margin:0; padding:32px 24px 48px;}
+.lab-shell .app-sidebar[hidden], .lab-shell .app-hamburger[hidden]{display:none !important;}
+.lab-shell .app-logo:hover .app-logo-text{text-decoration:none;}
+@media (max-width:760px){ .lab-shell .lab-main{padding:20px 16px 40px; align-self:stretch;} }
+.lab-head-btn{display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:10px;}
+.lab-sum-tiles{grid-template-columns:repeat(4, minmax(0, 1fr));}
+@media (max-width:1000px){ .lab-sum-tiles{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+@media (max-width:560px){ .lab-sum-tiles{grid-template-columns:1fr;} }
+.lab-search{position:relative; display:flex; align-items:stretch; min-width:0;}
+.lab-search svg{top:50%; margin-top:-7.5px;}
+.lab-search svg{position:absolute; left:14px; color:var(--ink-soft); pointer-events:none;}
+.lab-search input{
+  width:100%; min-width:0; font:inherit; font-family:Sarabun,sans-serif; font-size:13px; color:var(--ink);
+  background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 14px 10px 38px;
+}
+.lab-search input:focus{outline:none; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+.lab-table{min-width:760px;}
+.lab-table .rr-due{font-weight:500;}
+.lab-deliv-table{min-width:880px;}   /* ประวัติการส่งมอบ (#deliveries) — เลื่อนแนวนอนในแผงบนจอแคบเหมือน .lab-table */
+.lab-deliv-table .num .lab-note{display:block; font-weight:400;}
+.lab-var-table{min-width:640px;}   /* จำนวนขวดตามสายพันธุ์ (#varieties) */
+.lab-var-table .lab-muted{color:var(--ink-soft); font-weight:400;}
+.lab-var-table .lab-var-total td{border-top:2px solid var(--line);}
+.lab-row{cursor:pointer;}
+.lab-row:hover td{background:var(--surface-2);}
+.lab-row:focus-visible{outline:2px solid var(--brand); outline-offset:-2px;}
+/* modal form: 2 columns like the mockup */
+.lab-modal-head{padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:14px;}
+.lab-form-grid{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px 24px;}
+@media (max-width:600px){ .lab-form-grid{grid-template-columns:1fr;} }
+.lab-form-grid .psl-select{width:100%; min-width:0;}
+.adm-field input[type=date], .adm-field input[type=number]{font:inherit; font-weight:400; padding:10px 12px;
+  border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); min-width:0;}
+.lab-req{color:#DC2626; font-style:normal;}
+.lab-seg{display:flex; gap:8px; flex-wrap:wrap;}
+.lab-code-box, .lab-span{grid-column:1 / -1;}
+.lab-code-box{display:flex; flex-direction:column; gap:4px; background:var(--brand-soft); border-radius:8px; padding:14px 16px;}
+.lab-code-box b{font-size:13.5px; font-weight:500; color:var(--ink);}
+.lab-code-box b #ln-code{font-weight:600;}
+.lab-code-box > span{font-size:12px; color:var(--ink-soft);}
+/* ---------- /lab/ รายละเอียด Lot + Modal ย้ายขั้น / ขวดเสีย / ส่งมอบ — layout-only (controls reuse .btn, .adm-link,
+   .stat-tile/.rr-sum-*, .rr-panel, .rev-table, .mini-tab, .psl-select, .lab-seg, .lab-code-box, .rr-pill, .modal-*) ---------- */
+.lab-back{display:inline-flex; align-items:center; gap:8px; padding:4px 6px; margin:-4px 0 18px -6px;}
+.lab-lot-meta{font-size:14px; color:var(--ink-soft); margin-top:6px; display:flex; flex-wrap:wrap; gap:4px 18px;}
+.lab-lot-meta b{color:var(--ink); font-weight:600;}
+.lab-lot-meta i{font-style:italic;}
+.lab-lot-meta .is-full{flex-basis:100%;}
+.lab-lot-meta .lab-ster-sep{margin:0 8px; color:var(--ink-soft);}
+.lab-sec-head{margin-top:34px;}
+.lab-sec-sub{font-size:13.5px; color:var(--ink-soft); margin:4px 0 0;}
+.lab-pos-list{display:flex; flex-direction:column; gap:18px; margin-top:20px;}
+.lab-pos-card{flex-direction:row; justify-content:space-between; gap:18px; padding:22px 24px;}
+.lab-pos-main{min-width:0;}
+.lab-pos-title{font-family:Kanit,sans-serif; font-size:17px; font-weight:600; color:var(--ink); margin:0;}
+.lab-pos-sub{font-size:13px; color:var(--ink-soft); margin:6px 0 0;}
+.lab-pos-sub .rr-due{font-weight:600;}
+.lab-pos-btns{display:flex; flex-wrap:wrap; gap:12px; margin-top:18px;}
+.lab-pos-count{flex:none; text-align:right; display:flex; flex-direction:column; align-items:flex-end;}
+.lab-pos-count b{font-family:Kanit,sans-serif; font-size:30px; font-weight:700; color:var(--ink); line-height:1.1;}
+.lab-pos-count span{font-size:12.5px; color:var(--ink-soft); margin-top:4px;}
+.lab-pos-empty{padding:26px; text-align:center; color:var(--ink-soft); font-size:13.5px;}
+#lab-lot .rr-data-tabs{margin-top:34px;}
+.lab-route-filters{display:grid; grid-template-columns:repeat(2, minmax(0, 340px)); gap:12px; margin:6px 0 22px;}
+.lab-route-filters .psl-select{width:100%; min-width:0;}
+@media (max-width:600px){ .lab-route-filters{grid-template-columns:1fr;} .lab-pos-card{flex-direction:column;} .lab-pos-count{align-items:flex-start; text-align:left;} }
+.lab-route .rev-table{min-width:980px; font-size:13px;}
+.lab-route .rev-table th{padding:14px 12px; font-size:12px; white-space:nowrap;}
+.lab-route .rev-table td{padding:14px 12px; vertical-align:middle;}
+.lab-route .rev-table .num{text-align:center; font-variant-numeric:tabular-nums;}
+.lab-route .rev-table .big{font-size:15px; font-weight:600;}
+.lab-route .lab-note{display:block; font-size:11px; color:var(--ink-soft); margin-top:2px;}
+.lab-fieldset{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px 24px; border:1px solid var(--line); border-radius:10px; padding:14px 16px;}
+@media (max-width:600px){ .lab-fieldset{grid-template-columns:1fr;} }
+.lab-loss-rows{display:flex; flex-direction:column; gap:10px;}
+.lab-loss-row{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 44px; gap:12px; align-items:center;}
+.lab-loss-row .psl-select{width:100%; min-width:0;}
+.lab-loss-row .btn{padding:0; height:44px;}
+.lab-add-cause{align-self:flex-start; padding:4px 6px; margin-left:-6px;}
+/* การฟอกฆ่าเชื้อใน Modal สร้าง Lot — แถวละ 1 สาร: สารเคมี / ความเข้มข้น / นาที / ลบ */
+.lab-ster-row{display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap:12px; align-items:center;}
+.lab-ster-row .btn{padding:0; height:44px;}
+.lab-ster-head{font-size:12px; color:var(--ink-soft); margin-bottom:-4px;}
+@media (max-width:600px){
+  .lab-ster-head{display:none;}
+  .lab-ster-row{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 44px;}
+  .lab-ster-row [data-f="chem"]{grid-column:1 / -1;}
+  .lab-ster-row + .lab-ster-row{border-top:1px solid var(--line); padding-top:12px;}
+}
+.lab-table .lab-step-cell div + div{margin-top:2px;}
+.lab-table .lab-step-cell b{font-weight:500;}
+.adm-field input.lab-readonly{background:var(--brand-soft); border-color:var(--brand-soft);}
+@media (max-width:600px){ .lab-pos-count{order:-1; flex-direction:row; align-items:baseline; gap:6px;} }
+
+/* ---------- /lab/ เมนูบนสุด + สูตรอาหาร (#media) — layout เท่านั้น; ปุ่ม/แท็บ/การ์ด/ตาราง/ป้าย reuse .mini-tab, .stat-tile,
+   .rr-panel, .rr-data-table, .rr-pill, .rr-panel-chip, .lab-seg, .lab-fieldset, .psl-select (ดู lab/media.js) ---------- */
+a.mini-tab{text-decoration:none; display:inline-block;}
+.lab-med-tabs{margin-top:30px;}
+.lab-med-table{min-width:1080px;}
+.lab-med-table td{vertical-align:top;}
+.lab-med-name{font-weight:600; color:var(--ink);}
+.lab-med-sub{display:block; font-size:11.5px; color:var(--ink-soft); margin-top:3px;}
+.lab-med-muted{color:var(--ink-soft); font-weight:400;}
+.lab-med-chiplist{display:flex; flex-wrap:wrap; gap:6px;}
+.lab-med-chiplist .rr-panel-chip{background:var(--surface); color:var(--ink);}
+.rr-pill.lab-med-pill-off{background:var(--paper); color:var(--ink-soft);}
+.lab-med-fit-filters{grid-template-columns:repeat(3, minmax(0, 320px));}
+/* แท็บการเตรียมอาหาร + หน้ารายละเอียด (#prep/<เลขที่>) — layout เท่านั้น */
+.lab-prep-filters{grid-template-columns:minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));}
+@media (max-width:760px){ .lab-prep-filters{grid-template-columns:1fr;} }
+.lab-prep-table{min-width:900px;}
+.lab-head-actions{display:flex; gap:10px; flex-wrap:wrap;}
+@media (max-width:760px){ .lab-med-fit-filters{grid-template-columns:1fr;} }
+/* เมทริกซ์ สูตร × ขั้น */
+.lab-med-matrix{min-width:980px;}
+.lab-med-matrix th, .lab-med-matrix td{padding:10px 8px;}
+.lab-med-matrix .lab-med-matrix-name{position:sticky; left:0; background:var(--surface); padding-left:22px; min-width:260px; text-align:left; z-index:1;}
+.lab-med-matrix thead .lab-med-matrix-name{background:inherit;}
+.lab-med-cell{text-align:center !important; font-weight:600; color:var(--ink); border-left:1px solid var(--line); min-width:52px;}
+.lab-med-legend{gap:18px; justify-content:flex-start; flex-wrap:wrap;}
+.lab-med-legend span{display:inline-flex; align-items:center; gap:6px;}
+.lab-med-key{display:inline-block; width:14px; height:14px; border-radius:3px; border:1px solid var(--line);}
+.lab-med-key.is-used{background:var(--surface); position:relative;}
+.lab-med-key.is-used::after{content:'3'; position:absolute; inset:0; font-size:10px; font-weight:700; line-height:12px; text-align:center; color:var(--ink);}
+/* รายละเอียดสูตร */
+.lab-med-grid{display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:22px; margin-top:22px; align-items:start;}
+@media (max-width:900px){ .lab-med-grid{grid-template-columns:1fr;} }
+.lab-med-ing{min-width:520px;}
+.lab-med-fit{display:flex; flex-direction:column; gap:18px; padding:0 22px 22px;}
+.lab-med-fit-row{display:flex; flex-direction:column; gap:8px; font-size:13.5px;}
+.lab-med-fit-label{font-size:12px; color:var(--ink-soft); font-weight:600;}
+.lab-med-steps{display:flex; flex-wrap:wrap; gap:6px;}
+.lab-med-step{min-width:38px; text-align:center; font-size:12.5px; font-weight:600; padding:5px 8px; border-radius:6px; border:1px solid var(--line); color:var(--ink-soft); background:var(--surface);}
+.lab-med-step.is-on{background:var(--brand); border-color:var(--brand); color:#fff;}
+.lab-med-use{min-width:980px;}
+.lab-med-preps{min-width:860px;}
+.lab-prep-match{display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:var(--ink);}
+.lab-prep-match:empty{display:none;}
+/* Modal สูตร */
+.modal-panel.lab-med-panel{width:min(880px, 100%);}
+.lab-med-nums{grid-template-columns:repeat(3, minmax(0, 1fr));}
+@media (max-width:600px){ .lab-med-nums{grid-template-columns:1fr;} }
+.lab-med-row{display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, .8fr) 44px; gap:12px; align-items:center;}
+.lab-med-row .psl-select{width:100%; min-width:0;}
+.lab-med-row .btn{padding:0; height:44px;}
+@media (max-width:600px){
+  .lab-med-row{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 44px;}
+  .lab-med-row [data-f="kind"], .lab-med-row [data-f="name"]{grid-column:1 / -1;}
+  .lab-med-row + .lab-med-row{border-top:1px solid var(--line); padding-top:12px;}
+  .lab-med-row.lab-ster-head{display:none;}
+}
+/* เช็คลิสต์สาร + จุดควบคุม pH ในฟอร์มเตรียมอาหาร (lab/media.js, migration 0032) — layout เท่านั้น */
+.lab-check-box{border:1px solid var(--line); border-radius:10px; padding:12px 16px 14px; margin:0; display:flex; flex-direction:column; gap:10px; min-width:0;}
+.lab-check-box legend{font-weight:600; font-size:14px; padding:0 6px; color:var(--ink);}
+.lab-check-box > .hint{margin:0; font-size:12.5px; color:var(--ink-soft);}
+.lab-check-prog{font-weight:500; font-size:12.5px; color:var(--ink-soft); margin-left:6px;}
+.lab-check-prog.is-done{color:var(--prod);}
+.lab-check-list{display:flex; flex-direction:column; gap:6px;}
+.lab-check-list:empty{display:none;}
+.lab-check-item{display:flex; align-items:center; gap:10px; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; cursor:pointer; min-height:44px;}
+.lab-check-item input{width:20px; height:20px; flex:none; margin:0;}
+.lab-check-item span{flex:1; min-width:0;}
+.lab-check-amt{flex:none; font-size:15px;}
+.lab-check-item:has(input:checked){background:var(--paper);}
+.lab-check-list .lab-check-item:has(input:checked) span, .lab-check-list .lab-check-item:has(input:checked) .lab-check-amt{text-decoration:line-through; color:var(--ink-soft);}
+.lab-ph-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 16px;}
+.lab-ph-grid .psl-select{width:100%; min-width:0;}
+@media (max-width:600px){ .lab-ph-grid{grid-template-columns:1fr;} }
+.lab-prep-recipe{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:13px; color:var(--ink-soft);}
+.lab-prep-recipe:empty{display:none;}
+.lab-rcp-table{min-width:900px;}
+.lab-rcp-table td{vertical-align:top;}
+.lab-rcp-table .btn{white-space:nowrap;}
+.lab-rcp-acts{white-space:nowrap;}
+.lab-rcp-acts .btn + .btn{margin-left:6px;}
+.lab-prep-recipe b{color:var(--ink);}
+.lab-med-chips .btn{padding:7px 12px; font-size:13px;}
+.lab-med-autoname{font-size:12px; padding:0 4px; margin-left:6px;}
+
+/* ---------- หน้า Production (/production/) — ใช้ component เดียวกับหน้า LAB, ตรงนี้แค่ layout ---------- */
+.pd-table{min-width:980px;}
+.pd-table .pd-check{width:44px; padding-right:0;}
+.pd-check input{width:16px; height:16px; accent-color:var(--brand); cursor:pointer;}
+.pd-row{cursor:pointer;}
+.pd-row:hover td{background:var(--surface-2);}
+.pd-row.is-selected td{background:var(--brand-soft);}
+.pd-act{text-align:right; white-space:nowrap;}
+.pd-sub{display:block; font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
+.pd-sub.is-fail{color:#C53030;}
+.pd-legacy{display:inline-block; margin:0;}
+.pd-route-filters{grid-template-columns:repeat(3, minmax(0, 340px));}
+@media (max-width:600px){ .pd-route-filters{grid-template-columns:1fr;} }
+.pd-recv-panel{width:min(760px, 100%);}
+.pd-recv-items{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+.pd-recv-head, .pd-recv-row{display:grid; grid-template-columns:minmax(0, 1fr) 64px 130px; gap:12px; align-items:center; padding:10px 14px;}
+.pd-recv-head{background:var(--paper); font-size:12px; font-weight:600; color:var(--ink-soft);}
+.pd-recv-row{border-top:1px solid var(--line);}
+.pd-recv-head .num, .pd-recv-sent{text-align:right; font-variant-numeric:tabular-nums;}
+.pd-recv-sent{font-weight:600; color:var(--ink);}
+.pd-recv-src{min-width:0; display:flex; flex-direction:column; gap:2px;}
+.pd-recv-src b{font-size:13.5px; color:var(--ink);}
+.pd-recv-src span{font-size:12px; color:var(--ink-soft);}
+.pd-recv-row input[type="number"]{width:100%; min-width:0;}
+.pd-recv-in{display:flex; flex-direction:column; gap:4px; min-width:0;}
+.pd-recv-close{display:flex; align-items:center; gap:5px; font-size:12px; color:var(--ink-soft); cursor:pointer;}
+.pd-recv-close input{accent-color:var(--brand);}
+.pd-recv-left{font-size:11.5px; font-weight:600; color:var(--brand);}
+@media (max-width:600px){ .pd-recv-head, .pd-recv-row{grid-template-columns:minmax(0, 1fr) 48px 88px;} }
+.pd-batch-src{margin-top:18px;}
+.pd-head-actions{display:flex; align-items:center; gap:12px; flex:none;}
+/* Production นอกห้อง LAB (nursery.js, 0038) — layout เท่านั้น */
+.pd-head-actions{flex-wrap:wrap; justify-content:flex-end;}
+.pd-recv-head.pd-recv-3, .pd-recv-row.pd-recv-3{grid-template-columns:minmax(0, 1fr) 64px 120px 96px;}
+.pd-contents{display:contents;}
+.pd-nb-sec{font-weight:600; color:var(--ink); padding-top:10px; border-top:1px solid var(--line);}
+.pd-soil-rows{display:flex; flex-direction:column; gap:10px;}  /* แถวส่วนประกอบสูตรดิน (production/plant.js) — ใช้ .lab-med-row */
+.pd-steps{list-style:none; margin:0 0 18px; padding:0; display:flex; flex-wrap:wrap; gap:6px;}
+.pd-steps li{flex:1 1 110px; min-width:0; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:12px; color:var(--ink-soft);}
+.pd-steps li b{display:block; font-size:15px; color:var(--ink);}
+.pd-steps li.is-done{background:#E3F6EC; border-color:#BDE5CC; color:#15803D;}
+.pd-steps li.is-done b{color:#15803D;}
+.pd-steps li.is-cur{background:var(--brand-soft); border-color:var(--brand); color:var(--brand); font-weight:600;}
+.pd-steps li.is-cur b{color:var(--brand);}
+.pd-note{margin:0 0 18px;}
+.pd-srcs{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;}
+.pd-src{display:inline-block; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:13px;}
+.pd-modal-info{margin:0; font-size:13px; color:var(--ink-soft);}
+.pd-modal-err{padding:0 22px;}
+.pd-audit{display:flex; flex-direction:column; gap:8px;}
+.pd-audit-row{display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr) auto auto; gap:8px; align-items:center;}
+.pd-audit-row input[type="text"]{min-width:0;}
+.pd-scan{display:flex; flex-direction:column; gap:8px;}
+.pd-scan video{width:100%; max-height:46vh; aspect-ratio:4/3; object-fit:cover; background:#0F172A; border-radius:10px;}
+@media (max-width:600px){ .pd-recv-head.pd-recv-3, .pd-recv-row.pd-recv-3{grid-template-columns:minmax(0, 1fr) 52px 84px 70px;} .pd-audit-row{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);} }
+@media (max-width:760px){ .rr-panel-head:has(.pd-head-actions){flex-direction:column;} .pd-head-actions{flex-wrap:wrap;} }
+
+/* ---------- .psl-multi — dropdown เลือกได้หลายค่า (ปุ่มใช้ .dept-focus-select.psl-select เดียวกับ dropdown ทั่วไป) ---------- */
+.psl-multi{position:relative; min-width:0;}
+.psl-multi-btn{width:100%; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.psl-multi-panel{
+  position:fixed; z-index:60; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line);
+  border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.14); overflow:hidden; font-family:Sarabun,sans-serif; font-size:13px;
+}
+.psl-multi-panel[hidden]{display:none;}
+.psl-multi-head{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 12px; border-bottom:1px solid var(--line); color:var(--ink-soft); font-size:12px;}
+.psl-multi-head .adm-link:disabled{opacity:.4; cursor:default;}
+.psl-multi-list{overflow-y:auto; padding:4px 0;}
+.psl-multi-opt{display:flex; align-items:center; gap:10px; padding:8px 14px; cursor:pointer; color:var(--ink);}
+.psl-multi-opt:hover{background:var(--paper);}
+.psl-multi-opt input{margin:0; accent-color:var(--brand);}
+/* LAB list: 3x2 filter grid + sortable headers (layout only) */
+.lab-filters{grid-template-columns:repeat(4, minmax(0, 1fr));}
+@media (max-width:1000px){ .lab-filters{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+@media (max-width:560px){ .lab-filters{grid-template-columns:1fr;} }
+/* หัวตาราง: ชื่อ+จำนวนซ้าย, เลือกเดือน/ปีขวา (ปุ่ม = .psl-select เดิม เปลี่ยนแค่ไอคอนท้ายเป็นปฏิทิน) */
+.lab-head-title{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;}
+.lab-date-picks{display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end;}
+.lab-date-pick{position:relative; display:block;}
+.lab-date-pick .psl-select{min-width:0; width:150px; background-image:none; padding-right:40px;}
+.lab-date-pick svg{position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--ink-soft); pointer-events:none;}
+@media (max-width:560px){ .lab-date-picks{width:100%; justify-content:flex-start;} .lab-date-pick{flex:1 1 140px;} .lab-date-pick .psl-select{width:100%;} }
+.lab-sortable{cursor:pointer; user-select:none;}
+.lab-sortable:hover{color:var(--ink);}
+.lab-sortable:focus-visible{outline:2px solid var(--brand); outline-offset:-2px;}
+.lab-sort-ind{display:inline-block; margin-left:6px; font-size:10px; color:var(--ink-soft); opacity:.55;}
+.lab-sortable.is-sorted{color:var(--ink);}
+.lab-sortable.is-sorted .lab-sort-ind{opacity:1; color:var(--brand);}
+
+/* ---------- Portal ผู้กรอกข้อมูล (/entry/) — layout เท่านั้น; ใช้ .org-page-head/.adm-gate/.rr-pill ร่วมกับหน้า LAB/Production ---------- */
+.ent-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 420px)); gap:18px; align-items:stretch;}
+.ent-card{display:flex; flex-direction:column; gap:10px; padding:22px 22px 18px; background:var(--surface); border:1px solid var(--line); border-radius:12px; color:var(--ink); text-decoration:none; transition:border-color .15s, box-shadow .15s;}
+.ent-card:hover,.ent-card:focus-visible{border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); outline:none;}
+.ent-card-top{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.ent-card-sub{font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--ink-soft);}
+.ent-card-title{font-family:Kanit,sans-serif; font-size:20px; font-weight:600; line-height:1.3;}
+.ent-card-desc{font-size:13.5px; color:var(--ink-soft); line-height:1.55;}
+.ent-card-go{margin-top:auto; padding-top:6px; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--brand);}
+/* หน้า login ของหน้ากรอกข้อมูล (entry/staff-auth.js) — เข้าด้วยบัญชีเว็บ (อีเมล + รหัสผ่าน) เหมือนหน้าหลัก (2026-11-12) */
+.adm-gate.ent-staff-gate{max-width:560px; margin:64px auto 48px; padding:28px 24px 22px; gap:0; border-radius:14px;}
+.ent-staff-gate h1{font-family:Kanit,sans-serif; font-size:22px; font-weight:600; color:var(--ink); margin:0;}
+.ent-staff-gate .ent-staff-intro{margin:10px 0 18px; font-size:15px; color:var(--ink-soft);}
+.ent-staff-form{display:flex; flex-direction:column; gap:14px;}
+.ent-staff-form .adm-error{margin-top:0;}
+.ent-staff-gate .ent-staff-note{margin:18px 0 0; font-size:13px; line-height:1.55; color:var(--ink-soft);}
+@media (max-width:600px){ .adm-gate.ent-staff-gate{margin:32px auto; padding:22px 16px 18px;} }
+
+/* ---------- LAB: ทะเบียนสายพันธุ์ (#breeds) / ตารางสูตรอาหาร / หน้าเต็มบันทึกการเตรียม + แบบร่าง (2026-11-10) — layout เท่านั้น ---------- */
+.lab-hint-warn{color:#9B2C2C;}
+.lab-br-filters{display:grid; grid-template-columns:minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap:10px;}
+.lab-rtab-filters{display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr) auto; gap:10px; align-items:center;}
+@media (max-width:760px){ .lab-br-filters, .lab-rtab-filters{grid-template-columns:1fr;} }
+.lab-rtab-vol{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft); white-space:nowrap;}
+.lab-rtab-vol input{width:90px; height:37px; padding:0 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; color:var(--ink); background:#fff;}
+.lab-rtab-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; padding:14px;}
+.lab-rtab-card{border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; display:flex; flex-direction:column; gap:8px;}
+.lab-rtab-card header{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.lab-rtab-code{font-size:17px; font-weight:700;}
+.lab-rtab-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column;}
+.lab-rtab-list li{display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:10px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+.lab-rtab-list li:last-child{border-bottom:0;}
+.lab-rtab-amt{text-align:right; white-space:nowrap;}
+.lab-rtab-perl{grid-column:1 / -1; font-size:11.5px; color:var(--ink-soft);}
+.lab-rtab-list li.is-base .lab-rtab-amt{font-weight:400; color:var(--ink-soft);}
+.lab-rtab-list li.lab-rtab-sep{display:block; font-size:11.5px; color:var(--ink-soft); padding-top:10px; border-bottom:0;}
+.lab-rtab-card footer{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; font-size:13px; color:var(--ink-soft); margin-top:auto; padding-top:6px; border-top:1px solid var(--line);}
+.lab-rtab-card footer b{color:var(--ink);}
+.lab-rtab-go{margin-left:auto; text-decoration:none;}
+.lab-rtab-note{margin:0; font-size:12.5px; color:var(--ink-soft);}
+.lab-draft-banner{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:14px;}
+.lab-prep-page .rr-panel-body{padding:18px;}
+.lab-prep-foot{position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 18px; background:#fff; border-top:1px solid var(--line); border-radius:0 0 10px 10px;}
+.lab-prep-foot .spacer{flex:1;}
+.lab-draft-state{font-size:12.5px; color:var(--ink-soft);}
+.lab-prep-page .lab-check-item{min-height:52px; font-size:15px;}
+.lab-prep-page .lab-check-item input{width:24px; height:24px;}
+
+/* ---------- Admin: เพิ่มผู้ใช้ / รอตั้งรหัสผ่าน / หน้าเปิดใช้ครั้งแรก (migration 0037, Session Admin) ---------- */
+.kpi-dash-badge.adm-badge-wait{background:#FDF3DC; color:#8A5A00;}
+.adm-notice{margin:0 0 12px; padding:12px 14px; border:1px solid #F1D9A6; border-radius:10px; background:#FFF8E8; color:var(--ink); font-size:13px; line-height:1.6; overflow-wrap:anywhere;}
+.adm-notice a{color:var(--brand);}
+.adm-notice .adm-link{margin-left:4px;}
+.adm-gate .adm-link{align-self:flex-start;}
+a.adm-link{text-decoration:none;}
+.adm-field input[readonly]{background:var(--surface-2); color:var(--ink-soft);}
+
+.pt-role-in{width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; font-weight:500; background:#fff;}
+.pt-role-in:focus{outline:none; border-color:#2563EB;}
+.pt-edit-line{min-height:0; height:34px; resize:none;} .pt-edit-num{text-align:center;}
+.pt-rowtools{display:flex; flex-direction:column; gap:4px; align-items:center; margin-top:8px;}
+.pt-rowtools [data-act="row-up"] svg{transform:rotate(180deg);}
+.flow-grid .box-actions:empty{display:none;}
+#add-conn-dialog label[hidden]{display:none;}
+.flow-grid.is-table .shape-meta{display:none;}
+
+.flow-grid.is-table .loop-badge,.flow-grid.is-table .edited-badge{display:none;}
+.flow-grid.is-table .pt-flow .shape-process,.flow-grid.is-table .pt-flow .shape-terminator{display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; flex:1; min-height:96px; padding:14px 14px 10px;}
+.flow-grid.is-table .pt-flow .shape-process > strong,.flow-grid.is-table .pt-flow .shape-terminator > strong{display:block; width:100%; text-align:center; font-size:14px; line-height:1.4;}
+.flow-grid.is-table .pt-flow .box-actions{margin-top:8px; padding-top:0; align-self:center; justify-content:center;}
+.pt-title-edit{outline:none; cursor:text; border-radius:4px; padding:2px 4px; min-width:40px;}
+.pt-title-edit:hover{background:#EEF4FF;} .pt-title-edit:focus{background:#fff; box-shadow:0 0 0 2px rgba(37,99,235,.35);}
+.pt-k{color:var(--ink); font-size:12px;}
+.pt-edit{line-height:1.55; font-size:13.5px; overflow:hidden;}
+.flow-grid.is-table .diamond-inner strong{font-size:14px; line-height:1.4; font-weight:500;}
+#add-conn-dialog .conn-targets[hidden]{display:none;}
+#add-conn-dialog .conn-targets{margin:6px 0 4px; max-height:46vh; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:8px 10px;}
+#add-conn-dialog .conn-targets-k{font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;}
+#add-conn-dialog .conn-target-row{display:grid; grid-template-columns:1fr 130px; gap:8px; align-items:center; padding:4px 0; border-top:1px solid var(--line);}
+#add-conn-dialog .conn-target-row label{display:flex; flex-direction:row; gap:8px; align-items:center; margin:0; font-weight:400; font-size:13px; line-height:1.35;}
+#add-conn-dialog .conn-target-row input[type=text]{padding:4px 6px; font-size:12px; margin:0;}
+#add-conn-dialog .conn-target-row input[type=checkbox]{width:auto; margin:0; flex:none;}
+.proc-table .pt-subhead{background:#E8EEF7; color:#1F4E8C; font-family:Kanit,sans-serif; font-weight:600; font-size:13.5px; padding:7px 12px; vertical-align:middle;}
+/* Admin: ตารางสิทธิ์จัดกลุ่มตามเมนู (2026-11-30) */
+.adm-matrix tr.adm-group td{background:var(--surface-2); border-top:1px solid var(--line-strong); padding:9px 14px; font-size:12px; font-weight:700; color:var(--ink-soft); letter-spacing:.02em;}
+.adm-matrix tr.adm-group td:first-child{text-align:left; color:var(--ink);}
+.adm-matrix tr.adm-group input{width:15px; height:15px;}
+.adm-matrix .adm-pending{display:block; margin-top:2px; font-style:normal; font-size:11px; color:#8A5A00;}

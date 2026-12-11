@@ -1,0 +1,28 @@
+<div id="mgmt-view" hidden>
+  <!-- Management Report (Dashboard / งานทั้งหมด / สารเคมี + หน้ารายละเอียด #lots #survival #delivery #schedule #kpi) — ย้ายจาก management-report.html มาเป็นเมนูในหน้า BU (2026-11-11)
+       render โดย ../mgmt-report.js ผ่าน window.pslMgmt.show(token); ข้อมูล R&D จาก lot-actuals.js (ไฟล์ Excel ของห้อง LAB) ยังไม่เชื่อมหน้ากรอกข้อมูล -->
+  <div id="mg-root"></div>
+<div class="modal-overlay rr-kpi-modal" id="mg-kpi-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="mg-kpi-modal-title">
+    <div class="rr-kpi-modal-body">
+      <div class="modal-head">
+        <div>
+          <h3 id="mg-kpi-modal-title">ตาราง KPI</h3>
+          <p class="rr-kpi-modal-sub">เกณฑ์ ขอบเขตขั้นตอน และผลล่าสุด — Management Overview: 102 Micropropagation Plantlet</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-kpi aria-label="ปิด">✕</button>
+      </div>
+      <div class="rr-kpi-table-wrap">
+        <table class="rr-kpi-table mg-kpi-modal-table">
+          <thead><tr><th scope="col">ตัวชี้วัด (KPI)</th><th scope="col">ขอบเขตขั้นตอน</th><th scope="col">เป้าหมาย</th><th scope="col">ผลล่าสุด</th></tr></thead>
+          <tbody id="mg-kpi-modal-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="rr-kpi-modal-foot">
+      <span id="mg-kpi-modal-count"></span>
+      <button type="button" class="btn-kpi-table rr-modal-close" data-close-kpi>ปิด</button>
+    </div>
+  </div>
+</div>
+</div>

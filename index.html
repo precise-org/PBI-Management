@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSL Business Portal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="app-header-left"><a href="index.html" class="app-logo">Precise Bamboo Bioindustries</a></div>
+    <div class="app-header-right"></div>
+  </header>
+  <main class="app-main app-main-solo">
+
+<div class="portal-header">
+  <span class="portal-eyebrow">PSL Bamboo Industry</span>
+  <h1>Business Portal</h1>
+  <p class="portal-sub">เลือก Business ที่ต้องการ เพื่อดูผังกระบวนการ (Process Flow) และรายงานผลเชิงตัวเลขของแต่ละสายธุรกิจ</p>
+</div>
+
+<div class="business-grid">
+
+  <div class="business-card is-pending" data-bu="BU101">
+    <span class="business-card-badge">เร็วๆ นี้</span>
+    <span class="business-card-code">101</span>
+    <h2>Pulp &amp; Packaging Business</h2>
+    <p>กระบวนการผลิตเยื่อกระดาษและบรรจุภัณฑ์จากไผ่ — เตรียมโครงผัง 3 โซนไว้แล้ว รอข้อมูลขั้นตอนจริง</p>
+    <a class="business-card-cta" href="BU101/index.html">รายละเอียดธุรกิจ →</a>
+  </div>
+
+  <div class="business-card" data-bu="BU102">
+    <span class="business-card-code">102</span>
+    <h2>Micropropagation Plantlet</h2>
+    <p>การเพาะเลี้ยงเนื้อเยื่อไผ่เพื่อขยายพันธุ์กล้าไผ่จำนวนมาก ตั้งแต่ตัดชิ้นส่วนพันธุ์จนถึงส่งมอบกล้าพร้อมปลูก</p>
+    <a class="business-card-cta" href="BU102/index.html">รายละเอียดธุรกิจ →</a>
+  </div>
+
+  <div class="business-card is-pending" data-bu="BU103">
+    <span class="business-card-badge">เร็วๆ นี้</span>
+    <span class="business-card-code">103</span>
+    <h2>Bamboo Production Farm Business</h2>
+    <p>การเพาะปลูกและบริหารจัดการฟาร์มไผ่เพื่อผลิตวัตถุดิบ</p>
+    <a class="business-card-cta" href="BU103/index.html">รายละเอียดธุรกิจ →</a>
+  </div>
+
+  <div class="business-card is-pending" data-bu="BU104">
+    <span class="business-card-badge">เร็วๆ นี้</span>
+    <span class="business-card-code">104</span>
+    <h2>Biochar Business</h2>
+    <p>การผลิตถ่านชีวภาพ (Biochar) จากเศษวัสดุไผ่</p>
+    <a class="business-card-cta" href="BU104/index.html">รายละเอียดธุรกิจ →</a>
+  </div>
+
+</div>
+
+<p class="portal-footer-note">สถานะของแต่ละ Business อัปเดตเองจากข้อมูลในระบบ — "เร็วๆ นี้" = ยังไม่มีทั้งผังองค์กรและผังกระบวนการ,
+"กำลังดำเนินการ" = มีผังอย่างใดอย่างหนึ่งแล้ว, ไม่มีป้าย = มีครบทั้งสองผัง</p>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase-client.js"></script>
+<script src="app-header.js"></script>
+<script>
+  /* Card status follows the data (user's rule): no org chart and no process chart = grey +
+     "เร็วๆ นี้"; either one = white + "กำลังดำเนินการ"; both = white, no tag. A box in
+     org_nodes / process_nodes for that bu counts as "has a chart". If the query fails the
+     cards keep the static markup above. */
+  (function(){
+    if (!window.sb) return;
+    var cards = document.querySelectorAll('.business-card[data-bu]');
+    function bus(res){
+      var set = {};
+      (res.data || []).forEach(function(r){ set[r.bu] = true; });
+      return set;
+    }
+    Promise.all([
+      window.sb.from('org_nodes').select('bu'),
+      window.sb.from('process_nodes').select('bu')
+    ]).then(function(r){
+      if (r[0].error || r[1].error) return;
+      var org = bus(r[0]), proc = bus(r[1]);
+      cards.forEach(function(card){
+        var bu = card.getAttribute('data-bu');
+        var n = (org[bu] ? 1 : 0) + (proc[bu] ? 1 : 0);
+        card.classList.toggle('is-pending', n === 0);
+        var badge = card.querySelector('.business-card-badge');
+        if (n === 2) { if (badge) badge.remove(); return; }
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'business-card-badge';
+          card.insertBefore(badge, card.firstChild);
+        }
+        badge.textContent = n === 0 ? 'เร็วๆ นี้' : 'กำลังดำเนินการ';
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

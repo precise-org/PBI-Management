@@ -1,0 +1,96 @@
+<div id="process-view" hidden>
+<div id="subtab-cutting">
+<header class="org-page-head proc-page-head">
+  <h1 class="org-page-title">Business Process: 102 Micropropagation Plantlet</h1>
+  <div class="proc-head-actions">
+    <button type="button" class="btn-kpi-table" id="oprins-open-btn" onclick="pslOpenKpiTableModal('oprins')"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6h13M1.5 10h13M6 2v12M10.5 2v12" stroke="currentColor" stroke-width="1.2"/></svg>Oprins Mapping</button>
+    <span class="org-updated" id="process-updated" hidden><i aria-hidden="true"></i><span></span></span>
+  </div>
+</header>
+
+<section class="section">
+  <!-- <p class="section-note" style="margin-bottom:12px;">
+    ผังนี้แบ่งตามพื้นที่ปฏิบัติงานเป็น 2 โซน — <b>ในห้อง LAB</b> (ขั้นที่ 1–10B, ~285 วัน) ทำงานในสภาพปลอดเชื้อ เลี้ยงในขวดอาหารสูตร M2/M28/M31
+    และ <b>นอกห้อง LAB</b> (ขั้นที่ 11–16, ~242 วัน) ย้ายออกจากขวดสู่วัสดุปลูกในโรงเรือนและแปลงอนุบาล จุดเปลี่ยนโซนอยู่ที่ขั้นที่ 11 (ปรับอุณหภูมิ เตรียม Hardening)
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    ในแกนแผนก: <b>ขั้นที่ 1–9 เป็นของ R&amp;D ทั้งหมด</b> — Production ยังไม่เข้ามาในช่วงนี้
+    ที่ขั้นที่ 9 R&amp;D แบ่งผลผลิตของตนเป็น 40% (เก็บไว้เอง) และ 60% (ส่งมอบให้ Production)
+    <b>Production เริ่มงานที่จุดแบ่งขั้นที่ 10 ของตนเอง</b> โดยรับ 60% นั้นมาแบ่งครึ่ง 50/50 เสมอ
+    ส่วน R&amp;D ก็นำ 40% ของตนมาแบ่งครึ่ง 50/50 เช่นกัน — ได้เป็นสาย 10A (แม่พันธุ์) และสาย 10B (เร่งราก)
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    สาย Sub-culture #1–#5 ของ Production ที่เห็นในผัง <b>เกิดจากการวนลูปของ 10A</b> ที่ย้อนกลับมาเข้าขั้นที่ 5 ผ่านจุดเชื่อม Ⓐ
+    ไม่ได้รับต่อมาจากขั้นที่ 4 ของ R&amp;D — ผลผลิตขั้นที่ 9 ของสายนี้จะไหลกลับเข้าจุดแบ่ง 50/50 ของ Production เอง
+    วนเป็นรอบไปเรื่อยๆ ส่วนสาย 10B ของทั้ง 2 ฝ่ายเดินต่อไปยัง Hardening ของตนเอง ก่อนมารวมกันที่ขั้นที่ 14
+  </p>
+  <p class="section-note" style="margin-bottom:12px;">
+    <b>การวนลูปแม่พันธุ์:</b> ขั้นที่ 10A (คัดแม่พันธุ์) วนกลับไปเริ่มที่ขั้นที่ 5 (Sub-culture #1) ผ่านจุดเชื่อม Ⓐ
+    ทำซ้ำได้สูงสุดประมาณ <b>3 ปี</b> นับจากรอบแรก จากนั้นต้องตั้งต้นเพาะเลี้ยงใหม่จากขั้นที่ 1 เพื่อรักษาความตรงสายพันธุ์ (True-to-type ≥99%)
+  </p> -->
+  <div class="mini-tab-row proc-flow-tabs" id="process-flow-tabs" role="tablist" aria-label="เลือกผังกระบวนการ"></div>
+  <div class="focus-bar">
+  <div class="focus-bar-right">
+  <div class="focus-tabs" data-group="phase"></div>
+  </div>
+  </div>
+  <p class="publish-status" id="process-publish-status" hidden></p>
+  <div class="flow-scroll">
+    <div class="flow-grid" id="flow-grid"></div>
+  </div>
+  <p class="section-note" id="dept-color-note"></p>
+</section>
+
+</div>
+
+<div class="modal-overlay rr-kpi-modal" id="kpi-table-modal-oprins" hidden>
+<div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="oprins-modal-title">
+<div class="rr-kpi-modal-body">
+<div class="modal-head">
+  <div>
+    <h3 id="oprins-modal-title">Oprins Mapping — เทียบกับ 7 Stage ของ Oprins (ต้นแบบ)</h3>
+    <p class="rr-kpi-modal-sub">Oprins Plant NV (เบลเยียม) เป็นผู้พัฒนาโพรโทคอลการเพาะเลี้ยงเนื้อเยื่อไผ่เชิงพาณิชย์ต้นแบบ (Gielis &amp; Oprins, 2002)
+    แบ่งกระบวนการเป็น 7 Stage (0–6)</p>
+  </div>
+  <button type="button" class="modal-close-btn" onclick="pslCloseKpiTableModal('oprins')" aria-label="ปิด">✕</button>
+</div>
+<div class="table-wrap" style="overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);">
+  <table class="rev-table oprins-compare-table">
+    <thead><tr><th>Oprins Stage</th><th>คำอธิบาย (Oprins)</th><th>ขั้นตอนจริงของ BU102</th><th>รายละเอียดขั้นตอน</th><th>KPI</th></tr></thead>
+    <tbody>
+      <tr class="stage-start band-a"><td class="mono" rowspan="1">0</td><td rowspan="1">Selection and Preparation</td><td>ขั้นที่ 0 — คัดเลือกเมล็ดและกิ่งพันธุ์</td><td>งานคัดเลือกและเตรียมชิ้นส่วนพันธุ์ไผ่ต้นแบบ ก่อนตัดใส่ขวด</td><td class="mono">—</td></tr>
+
+      <tr class="stage-start band-b"><td class="mono" rowspan="3">1</td><td rowspan="3">Initiation in Tissue Culture</td><td>ขั้นที่ 1 — ตัดชิ้นส่วนไผ่ใส่ขวด</td><td>ตัดชิ้นส่วนไผ่ (ตา/ยอด) จากต้นแม่พันธุ์ ใส่ขวดอาหารสูตร M2 ขนาด 4 oz เริ่มต้นเพาะเลี้ยงเนื้อเยื่อในสภาพปลอดเชื้อ (45 วัน)</td><td class="mono" rowspan="4">Contamination ≤5%<br><span class="oprins-kpi-note">(เป้าเดียวรวมขั้นที่ 1–4)</span></td></tr>
+      <tr class="band-b"><td>ขั้นที่ 2 — เปลี่ยนอาหาร ครั้งที่ 1</td><td>ย้ายลงขวดอาหารสูตร M2 ใหม่ขนาด 8 oz เพื่อเร่งแตกยอดและพยุงต้นให้แข็งแรง (30 วัน)</td></tr>
+      <tr class="band-b"><td>ขั้นที่ 3 — เปลี่ยนอาหาร ครั้งที่ 2</td><td>เปลี่ยนขวดอาหารสูตร M2 ซ้ำอีกครั้ง เพราะสารอาหารเดิมหมด เพื่อเร่งยอดต่อเนื่อง (30 วัน)</td></tr>
+
+      <tr class="stage-start band-a"><td class="mono" rowspan="7">2</td><td rowspan="7">In vitro propagation</td><td>ขั้นที่ 4 — เปลี่ยนอาหาร ครั้งที่ 3</td><td>เปลี่ยนเป็นอาหารสูตร M28 ขวด 8 oz เพื่อเร่งยอดและเริ่มเพิ่มจำนวนกลุ่มเนื้อเยื่อ (30 วัน)</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 5 — Sub-culture #1</td><td>ย้ายกลุ่มเนื้อเยื่อลงอาหารสูตร M28 ใหม่ เพิ่มจำนวนรอบแรก (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 6 — Sub-culture #2</td><td>Sub-culture ต่อเนื่องด้วยอาหารสูตร M28 ขวด 12 oz เพิ่มจำนวนรอบที่ 2 (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 7 — Sub-culture #3</td><td>Sub-culture รอบที่ 3 เพิ่มจำนวนกลุ่มเนื้อเยื่อต่อเนื่อง (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 8 — Sub-culture #4</td><td>Sub-culture รอบที่ 4 เพิ่มจำนวนกลุ่มเนื้อเยื่อต่อเนื่อง (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 9 — Sub-culture #5</td><td>Sub-culture รอบที่ 5 — จุดแบ่งผลผลิต 40% เก็บไว้เอง (R&amp;D) และ 60% ส่งมอบ Production (21 วัน)</td><td class="mono">Multiplication Rate ≥4×/รอบ<br>True-to-type ≥99%</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 10A — คัดแม่พันธุ์</td><td>คัดกลุ่มเนื้อเยื่อเป็นแม่พันธุ์ต่อ แล้ววนกลับไปขั้นที่ 5 ผ่านจุดเชื่อม Ⓐ เพื่อรักษาสายพันธุ์ (ทำซ้ำได้ ~3 ปี) (21 วัน)</td><td class="mono">True-to-type ≥99%</td></tr>
+
+      <tr class="stage-start band-b"><td class="mono" rowspan="1">3</td><td rowspan="1">Preparation for transplanting in greenhouse</td><td>ขั้นที่ 10B — เร่งราก (Rooting)</td><td>เปลี่ยนเป็นอาหารสูตร M31 กระตุ้นการออกราก เตรียมกล้าก่อนออกจากขวด ยังอยู่ในสภาพปลอดเชื้อ (45 วัน)</td><td class="mono">Rooting ≥85%</td></tr>
+
+      <tr class="stage-start band-a"><td class="mono" rowspan="3">4</td><td rowspan="3">Planting in Lab Greenhouse</td><td>ขั้นที่ 11 — ปรับอุณหภูมิ เตรียม Hardening</td><td>นำขวดออกจากห้องเลี้ยงสู่อุณหภูมิห้องปกติ เตรียมกล้าก่อนนำไปทำ Hardening (1 วัน)</td><td class="mono" rowspan="2">Acclimatization Survival ≥90%<br><span class="oprins-kpi-note">(เป้าเดียวรวมขั้นที่ 11–12)</span></td></tr>
+      <tr class="band-a"><td>ขั้นที่ 12 — ล้างราก + แช่ยากันเชื้อรา</td><td>ล้างวุ้นออกจากรากด้วยน้ำสะอาด 3 รอบ แล้วแช่น้ำยากันเชื้อรา 5 นาที (1 วัน)</td></tr>
+      <tr class="band-a"><td>ขั้นที่ 13 — Hardening ลงตะกร้า</td><td>ปลูกกล้าลงวัสดุแกลบดำ+ทรายในตะกร้า ปรับสภาพให้ทนต่อสภาพแวดล้อมนอกขวด (45 วัน)</td><td class="mono">Hardening Survival ≥95%</td></tr>
+
+      <tr class="stage-start band-b"><td class="mono" rowspan="2">5</td><td rowspan="2">Potting and Nursery Care</td><td>ขั้นที่ 14 — ย้ายลงถุง 3 นิ้ว</td><td>ย้ายกล้าจากตะกร้าลงถุงปลูกขนาด 3 นิ้ว วัสดุแกลบดำ+ทราย (75 วัน)</td><td class="mono">Potting 3&Prime; Survival ≥95%</td></tr>
+      <tr class="band-b"><td>ขั้นที่ 15 — เปลี่ยนถุง 7 นิ้ว ออกกลางแจ้ง</td><td>เปลี่ยนถุงปลูกเป็นขนาด 7 นิ้ว ดินสูตร 3 ย้ายออกดูแลกลางแจ้ง (120 วัน)</td><td class="mono">Outdoor 7&Prime; Survival ≥92%</td></tr>
+
+      <tr class="stage-start band-a"><td class="mono" rowspan="1">6</td><td rowspan="1">Finished Product</td><td>ขั้นที่ 16 — เลี้ยงจนสูง 100 ซม.</td><td>ดูแลต่อจนต้นกล้าสูงถึง 100 ซม. พร้อมส่งมอบเพื่อปลูกเชิงพาณิชย์</td><td class="mono">Commercial Product Rate ≥95%</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="section-note" style="margin-top:10px;">
+  Oprins Stage 0–3 (เตรียมชิ้นส่วน + เพาะเลี้ยงในขวด) ตรงกับโซน <b>ในห้อง LAB</b> ของผังนี้พอดี ส่วน Stage 4–6 (ปลูกลงวัสดุจริง) ตรงกับโซน <b>นอกห้อง LAB</b>
+  — การจับคู่นี้เป็นการวิเคราะห์เบื้องต้นจากสูตรอาหารที่เปลี่ยน (M2 → M28 → M31 → วัสดุปลูก) และตำแหน่งทางกายภาพของกล้าไผ่ ยังไม่ใช่เอกสารที่ได้รับการยืนยันจาก Oprins โดยตรง
+  คอลัมน์ "KPI" อ้างอิงเป้าหมายเดียวกันกับตาราง KPI ในหน้าภาพรวม/Report ทุกประการ (ไม่ได้กำหนดขึ้นใหม่) — <b>เซลล์ที่รวมหลายแถวเข้าด้วยกัน (Contamination ≤5% ครอบคลุมขั้นที่ 1–4, Acclimatization Survival ≥90% ครอบคลุมขั้นที่ 11–12) คือเป้าหมายเดียวที่ใช้ร่วมกันตลอดทั้งช่วงนั้น ไม่ใช่คนละเป้าหมายที่ต้องบวก/คูณสะสมต่อกันเอง</b> (เช่น Contamination <b>ไม่ใช่</b> 5%×4 ขั้นตอน = 20% แต่คือ ≤5% รวมเดียวกันทั้งช่วง ตรงกับที่ตาราง KPI หน้าภาพรวมคำนวณผลคูณสะสมไว้ที่ 95.00% เป็นค่าเดียว ไม่ใช่ (95%)⁴) — ขั้นที่ 5–9 มี Multiplication Rate กำกับเพิ่ม (เป็นอัตราเพิ่มจำนวน<b>ต่อรอบ</b> ไม่ใช่อัตรารอด จึงต้องผ่านเกณฑ์ ≥4× แยกกันในทุกรอบ ไม่รวมอยู่ในผลคูณสะสมของ KPI ตัวอื่น), ขั้นที่ 9 มี True-to-type กำกับเพิ่มก่อนแบ่งสาย R&amp;D/Production (ตรวจซ้ำอีกครั้งที่ขั้นที่ 10A ทุกรอบที่วนกลับ เพื่อรักษาความตรงสายพันธุ์ตลอดช่วงที่ทำซ้ำได้ ~3 ปี — เป็นคนละจุดตรวจกับที่ขั้นที่ 9), ขั้นที่ 14–16 เป็นเป้าหมายฝั่ง Production เอง (ดูตาราง KPI แยกตามแผนกที่หน้า Report ▸ Operation Report)
+</p>
+</div>
+</div>
+</div>
+</div>

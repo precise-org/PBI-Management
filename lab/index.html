@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>การเพาะพันธุ์ · LAB</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+  document.write('<link rel="stylesheet" href="../style.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+</script>
+</head>
+<body class="lab-page">
+<!-- หน้ากรอกข้อมูล LAB (BU102) — ลิงก์แยก /lab/ เข้าระบบด้วยบัญชีเว็บ อีเมล + รหัสผ่าน (../entry/staff-auth.js — session เดียวกับหน้าหลัก)
+     อ่านตาราง rnd_* (public read) · เขียนผ่าน RPC lab_* เท่านั้น
+     Header + เมนูซ้ายใช้ class เดียวกับ app-header.js ของหน้าอื่น (ตามภาพผู้ใช้ 2026-10-20) แต่สร้างใน markup นี้เอง
+     (หน้านี้มี header ของตัวเอง ไม่ใช้ app-header.js) -->
+<div class="app-shell lab-shell">
+  <header class="app-header">
+    <div class="app-header-left">
+      <button type="button" class="app-hamburger" id="lab-hamburger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="lab-sidebar" hidden><span></span><span></span><span></span></button>
+      <span class="app-logo"><span class="app-logo-text">Precise Bamboo Bioindustries</span></span>
+    </div>
+    <div class="app-header-right">
+      <div class="app-user" id="lab-user" hidden>
+        <button type="button" class="app-user-btn" id="lab-user-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="app-user-avatar"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.2 16.2c.9-2.8 3.1-4.2 5.8-4.2s4.9 1.4 5.8 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="app-user-text"><b class="app-user-name" id="lab-who-name"></b><span class="app-user-pos" id="lab-who-pos"></span></span>
+          <span class="app-user-caret"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="app-user-menu" id="lab-user-menu" role="menu" hidden>
+          <div class="app-user-menu-head"><b id="lab-menu-name"></b><span id="lab-menu-sub"></span></div>
+          <button type="button" role="menuitem" data-act="profile" id="lab-profile-btn">โปรไฟล์ของฉัน</button>
+          <button type="button" role="menuitem" data-act="logout" id="lab-switch-btn">ออกจากระบบ</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar" id="lab-sidebar" aria-label="เมนูหน้ากรอกข้อมูล LAB" hidden>
+      <span class="app-nav-label">Navigation</span>
+      <a class="app-nav-item is-active" href="#" data-app-tab="lots" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5M8.3 2.5v5.2L3.9 15.4A1.4 1.4 0 0 0 5.1 17.5h9.8a1.4 1.4 0 0 0 1.2-2.1L11.7 7.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 12.5h8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>การเพาะพันธุ์</span></a>
+      <a class="app-nav-item" href="#media" data-app-tab="media"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10M6.2 2.5v13.3A1.7 1.7 0 0 0 7.9 17.5h4.2a1.7 1.7 0 0 0 1.7-1.7V2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.2 10.5c1.2-.8 2.4-.8 3.8 0s2.6.8 3.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10 6.2c.9 1 .9 1.8 0 2.2-.9-.4-.9-1.2 0-2.2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span>เตรียมอาหารพืช</span></a>
+      <a class="app-nav-item" href="#recipes" data-app-tab="recipes" id="lab-nav-recipes" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 10h5M8 13.3h5M8 6.7h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>ตั้งสูตรอาหาร</span></a>
+      <a class="app-nav-item" href="#breeds" data-app-tab="breeds"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V8M10 8c0-3 2-5 5.5-5.5C15.5 6 13.5 8 10 8ZM10 11.5C10 9 8.3 7.3 4.5 7c0 3 1.8 4.5 5.5 4.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 17.5h8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>สายพันธุ์</span></a>
+    </nav>
+<main class="app-main lab-main">
+  <!-- ลิงก์กลับ Portal ผู้กรอกข้อมูล — โชว์เฉพาะบัญชีที่เข้าได้ทั้ง LAB และ Production (มีสิทธิ์หน้าเดียวไม่มี Portal ให้กลับ) -->
+  <a class="app-back-link" id="lab-portal-link" href="../entry/" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับหน้า Portal ผู้กรอกข้อมูล</a>
+
+  <!-- เข้าระบบ -->
+  <div class="adm-card adm-gate" id="lab-loading"><p>กำลังโหลด…</p></div>
+  <!-- หน้า login: อีเมล + รหัสผ่าน — เนื้อหาสร้างโดย ../entry/staff-auth.js -->
+  <div class="adm-card adm-gate" id="lab-gate" hidden></div>
+
+  <div id="lab-app" hidden>
+    <!-- การเพาะพันธุ์ (ภาพรวม Lot ในห้อง LAB) -->
+    <section id="lab-overview">
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">การเพาะพันธุ์</h1>
+        </div>
+        <button type="button" class="btn btn-primary lab-head-btn" id="lab-new-btn">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>สร้าง Lot ใหม่
+        </button>
+      </header>
+
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-stats"></div>
+
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">ตารางทะเบียนกล้าไผ่</h2><span class="rr-panel-chip" id="lab-count"></span></div>
+          <div class="lab-date-picks">
+            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-f-month" aria-label="เดือนที่เริ่ม"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-f-year" aria-label="ปีที่เริ่ม"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-filters">
+          <label class="lab-search">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="search" id="lab-q" placeholder="ค้นหารหัส Lot หรือสายพันธุ์" aria-label="ค้นหารหัส Lot หรือสายพันธุ์">
+          </label>
+          <div class="psl-multi" id="lab-f-variety" data-label="สายพันธุ์"></div>
+          <div class="psl-multi" id="lab-f-step" data-label="ขั้น"></div>
+          <select class="dept-focus-select psl-select" id="lab-f-status" aria-label="สถานะ"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-table">
+            <thead><tr><th class="lab-sortable" data-sort="id" tabindex="0">รหัส Lot<span class="lab-sort-ind" aria-hidden="true"></span></th><th>สายพันธุ์</th><th class="lab-sortable" data-sort="remain" tabindex="0">จำนวนขวดที่เหลือ<span class="lab-sort-ind" aria-hidden="true"></span></th><th class="lab-sortable" data-sort="date" tabindex="0">วันที่เริ่ม<span class="lab-sort-ind" aria-hidden="true"></span></th><th>ขั้นตอนปัจจุบัน</th><th>สถานะ</th></tr></thead>
+            <tbody id="lab-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="lab-shown"></span></div>
+      </section>
+    </section>
+
+    <!-- รายละเอียด Lot -->
+    <section id="lab-lot" hidden>
+      <button type="button" class="adm-link lab-back" id="lab-back-btn">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเพาะพันธุ์
+      </button>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="lab-lot-title"></h1>
+          <p class="lab-lot-meta" id="lab-lot-meta"></p>
+        </div>
+        <button type="button" class="btn lab-head-btn" id="lab-close-lot-btn">ปิด Lot</button>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-lot-facts"></div>
+
+      <div class="lab-sec-head">
+        <h2 class="rnd-dash-title">จัดการข้อมูล Lot</h2>
+        <p class="lab-sec-sub">ขวดของ Lot นี้อยู่ที่ไหนบ้างตอนนี้ — กดปุ่มตามสิ่งที่ทำจริง ระบบบันทึกลง Log ให้เอง</p>
+      </div>
+      <div class="lab-pos-list" id="lab-pos-list"></div>
+
+      <div class="mini-tab-row rr-data-tabs" id="lab-lot-tabs" role="tablist">
+        <button type="button" class="mini-tab" role="tab" data-tab="route" aria-controls="lab-tab-route" aria-selected="true">เส้นทางตามขั้นตอน</button>
+        <button type="button" class="mini-tab" role="tab" data-tab="log" aria-controls="lab-tab-log" aria-selected="false" id="lab-log-tab">Log การบันทึก</button>
+      </div>
+      <div id="lab-tab-route">
+        <div class="lab-route-filters">
+          <select class="dept-focus-select psl-select" id="lab-r-cycle" aria-label="Cycle"></select>
+          <select class="dept-focus-select psl-select" id="lab-r-step" aria-label="เลือกขั้น"></select>
+        </div>
+        <div class="rr-panel lab-route"><div class="rr-panel-body" id="lab-route-body"></div></div>
+      </div>
+      <div id="lab-tab-log" hidden>
+        <div class="rr-panel lab-route"><div class="rr-panel-body" id="lab-log-body"></div></div>
+      </div>
+    </section>
+
+    <!-- ประวัติการส่งมอบ (#deliveries) — เปิดจากการ์ด "ส่งมอบสำเร็จ" ในหน้าการเพาะพันธุ์ -->
+    <section id="lab-deliv" hidden>
+      <button type="button" class="adm-link lab-back" id="lab-deliv-back">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเพาะพันธุ์
+      </button>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">ประวัติการส่งมอบ</h1>
+          <p class="lab-lot-meta">การส่งมอบจากห้อง LAB ให้ Production ทุกใบ — เดือน/ปีที่เลือกกรองทั้งการ์ดสรุปและตาราง</p>
+        </div>
+        <div class="lab-date-picks">
+          <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-d-month" aria-label="เดือนที่ส่งมอบ"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+          <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="lab-d-year" aria-label="ปีที่ส่งมอบ"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+        </div>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-deliv-stats"></div>
+
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">รายการส่งมอบ</h2><span class="rr-panel-chip" id="lab-deliv-count"></span></div>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-deliv-table">
+            <thead><tr><th>วันที่ส่งมอบ</th><th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>ส่งจาก (Cycle · ขั้น)</th><th class="num">จำนวนส่งมอบ</th><th>สถานะ</th><th>ผู้ส่ง</th></tr></thead>
+            <tbody id="lab-deliv-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="lab-deliv-shown"></span><span>หน่วย: ขวด</span></div>
+      </section>
+    </section>
+
+    <!-- จำนวนขวดตามสายพันธุ์ (#varieties) — เปิดจากการ์ด "จำนวน Lot ทั้งหมดใน LAB" ในหน้าการเพาะพันธุ์ -->
+    <section id="lab-var" hidden>
+      <button type="button" class="adm-link lab-back" id="lab-var-back">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปการเพาะพันธุ์
+      </button>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">จำนวนขวดตามสายพันธุ์</h1>
+          <p class="lab-lot-meta">ขวดคงเหลือของ Lot ที่อยู่ในห้อง LAB (ไม่รวมส่งมอบและตายหมด) แยกตามสายพันธุ์และประเภทเนื้อเยื่อ</p>
+        </div>
+      </header>
+      <section class="rr-panel">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">สายพันธุ์ใน LAB</h2><span class="rr-panel-chip" id="lab-var-count"></span></div>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-var-table">
+            <thead><tr><th>สายพันธุ์</th><th class="num">จำนวน Lot</th><th class="num">กิ่งพันธุ์</th><th class="num">เมล็ด</th><th class="num">รวมขวดคงเหลือ</th><th class="num">สัดส่วน</th></tr></thead>
+            <tbody id="lab-var-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="lab-var-shown"></span><span>หน่วย: ขวด</span></div>
+      </section>
+    </section>
+
+    <!-- ทะเบียนสายพันธุ์ (#breeds) — ทุกคนดูได้ เพิ่ม/แก้/ลบ เฉพาะสิทธิ์ lab_variety · lab/varieties.js, migration 0035 -->
+    <section id="lab-breeds" hidden>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">สายพันธุ์</h1>
+          <p class="lab-lot-meta">ทะเบียนสายพันธุ์ไผ่ — รหัสสายพันธุ์และแหล่งที่มาใช้ออกรหัส Lot (สายพันธุ์-แหล่งที่มา-กิ่ง/เมล็ด-วันที่-ลำดับ) ตอนสร้าง Lot</p>
+        </div>
+      </header>
+      <section class="rr-panel">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">ทะเบียนสายพันธุ์</h2><span class="rr-panel-chip" id="br-count"></span></div>
+          <div class="lab-date-picks">
+            <button type="button" class="btn btn-primary lab-head-btn" id="br-new-btn" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>เพิ่มสายพันธุ์</button>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-br-filters">
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="br-q" placeholder="ค้นหารหัส ชื่อไทย หรือชื่อวิทยาศาสตร์" aria-label="ค้นหาสายพันธุ์"></label>
+          <select class="dept-focus-select psl-select" id="br-f-origin" aria-label="แหล่งที่มา"></select>
+          <select class="dept-focus-select psl-select" id="br-f-status" aria-label="สถานะ"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-br-table">
+            <thead><tr><th>รหัส</th><th>สายพันธุ์</th><th>แหล่งที่มา</th><th class="num">Lot ใน LAB</th><th class="num">ขวดคงเหลือ</th><th class="num">Lot ทั้งหมด</th><th>สถานะ</th><th></th></tr></thead>
+            <tbody id="br-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="br-shown"></span><span id="br-foot">เพิ่ม/แก้ไข/ลบสายพันธุ์ได้เฉพาะหัวหน้าห้องแล็ป</span></div>
+      </section>
+    </section>
+
+    <!-- เตรียมอาหารพืช (#media) — การเตรียมอาหารตามสูตร + สรุปการใช้สูตร · lab/media.js (รายการสูตรอยู่หน้าตั้งสูตร #recipes) -->
+    <section id="lab-media" hidden>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">เตรียมอาหารพืช</h1>
+          <p class="lab-lot-meta">บันทึกการเตรียมอาหารแต่ละครั้งตามสูตรที่หัวหน้าห้องแล็ปตั้งไว้ — มีเช็คลิสต์สารและจุดควบคุม pH ทุกครั้ง</p>
+        </div>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="med-stats"></div>
+
+      <div class="mini-tab-row rr-data-tabs lab-med-tabs" role="tablist">
+        <button type="button" class="mini-tab" role="tab" data-med-tab="prep" aria-controls="med-tab-prep" aria-selected="true">การเตรียมอาหาร</button>
+        <button type="button" class="mini-tab" role="tab" data-med-tab="table" aria-controls="med-tab-table" aria-selected="false">ตารางสูตรอาหาร</button>
+        <button type="button" class="mini-tab" role="tab" data-med-tab="fit" aria-controls="med-tab-fit" aria-selected="false">สรุปตามสายพันธุ์และขั้นตอน</button>
+      </div>
+
+      <!-- การเตรียมอาหาร: 1 แถว = 1 ครั้งที่เตรียม — ใช้ไป/คงเหลือตัดยอดจากการสร้าง Lot / ย้ายขั้นที่เลือกครั้งที่เตรียมนี้ -->
+      <section class="rr-panel" id="med-tab-prep">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">รายการเตรียมอาหาร</h2><span class="rr-panel-chip" id="prep-count"></span></div>
+          <div class="lab-date-picks">
+            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="prep-f-month" aria-label="เดือนที่เตรียม"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></label>
+            <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="prep-f-year" aria-label="ปีที่เตรียม"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></label>
+            <button type="button" class="btn btn-primary lab-head-btn" id="prep-new-btn"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>บันทึกการเตรียมอาหาร</button>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-prep-filters">
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="prep-q" placeholder="ค้นหาเลขที่ สูตร สาร หรือผู้เตรียม" aria-label="ค้นหาการเตรียมอาหาร"></label>
+          <select class="dept-focus-select psl-select" id="prep-f-medium" aria-label="สูตรอาหาร"></select>
+          <select class="dept-focus-select psl-select" id="prep-f-status" aria-label="สถานะ"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-prep-table">
+            <thead><tr><th>วันที่เตรียม</th><th>เลขที่</th><th>สูตรอาหาร</th><th class="num">ปริมาตร</th><th class="num">ขวดที่ได้</th><th class="num">ใช้ไปแล้ว</th><th class="num">คงเหลือ</th><th>สถานะ</th><th>ผู้เตรียม</th></tr></thead>
+            <tbody id="prep-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="prep-shown"></span><span>ใช้ไปแล้ว = ขวดที่บันทึกตอนสร้าง Lot / ย้ายขั้น โดยเลือกการเตรียมครั้งนี้</span></div>
+      </section>
+
+      <!-- ตารางสูตรอาหาร: ให้ผู้เตรียมเปิดดูว่าสูตรไหนใช้สารอะไร ปริมาณเท่าไร (คำนวณตามลิตรที่จะเตรียม) — media.js renderTable -->
+      <section class="rr-panel" id="med-tab-table" hidden>
+        <div class="rr-panel-head">
+          <div>
+            <h2 class="rr-panel-title">ตารางสูตรอาหาร</h2>
+            <p class="rr-panel-sub">สารและปริมาณของแต่ละสูตร (สูตรที่ใช้งาน) — ใส่ปริมาตรที่จะเตรียมเพื่อดูปริมาณที่ต้องชั่ง/ตวง</p>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-rtab-filters">
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="rtab-q" placeholder="ค้นหารหัสสูตร หรือสาร" aria-label="ค้นหาสูตร"></label>
+          <select class="dept-focus-select psl-select" id="rtab-phase" aria-label="ช่วงที่ใช้"></select>
+          <label class="lab-rtab-vol"><span>ปริมาตรที่จะเตรียม</span><input type="number" id="rtab-vol" min="0" step="any" inputmode="decimal" value="1" aria-label="ปริมาตรที่จะเตรียม (ลิตร)"><span>ลิตร</span></label>
+        </div>
+        <div class="rr-panel-body"><div class="lab-rtab-grid" id="rtab-body"></div></div>
+        <div class="rr-panel-foot"><span id="rtab-shown"></span><span>ปริมาณ = ความเข้มข้นต่อลิตรของสูตร × ลิตรที่ใส่</span></div>
+      </section>
+
+      <section class="rr-panel" id="med-tab-fit" hidden>
+        <div class="rr-panel-head">
+          <div>
+            <h2 class="rr-panel-title">สูตรไหนใช้กับสายพันธุ์อะไร ช่วงขั้นตอนใด</h2>
+            <p class="rr-panel-sub">ตัวเลข = ผลการใช้งานจริงจาก Lot ตามค่าที่เลือก — กดรหัสสูตรเพื่อดูรายละเอียด</p>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-med-fit-filters">
+          <select class="dept-focus-select psl-select" id="med-fit-variety" aria-label="สายพันธุ์"></select>
+          <select class="dept-focus-select psl-select" id="med-fit-metric" aria-label="ค่าที่แสดง"></select>
+          <select class="dept-focus-select psl-select" id="med-fit-scope" aria-label="สูตรที่แสดง"></select>
+        </div>
+        <div class="rr-panel-body"><div id="med-fit-body"></div></div>
+        <div class="rr-panel-foot lab-med-legend">
+          <span><i class="lab-med-key is-used"></i>มีการใช้จริง</span>
+        </div>
+      </section>
+    </section>
+
+    <!-- รายละเอียดการเตรียมอาหาร (#prep/<เลขที่>) -->
+    <section id="lab-prep" hidden>
+      <a class="adm-link lab-back" href="#media"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปเตรียมอาหารพืช</a>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="prep-title"></h1>
+          <p class="lab-lot-meta" id="prep-meta"></p>
+        </div>
+        <div class="lab-head-actions">
+          <button type="button" class="btn lab-head-btn" id="prep-del-btn">ลบรายการ</button>
+          <button type="button" class="btn lab-head-btn" id="prep-edit-btn">แก้ไข</button>
+        </div>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="prep-facts"></div>
+      <div class="lab-med-grid">
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="lab-head-title"><h2 class="rr-panel-title">การใช้งาน</h2><span class="rr-panel-chip" id="prep-use-chip"></span></div>
+            <p class="rr-panel-sub">ตัดยอดจากการสร้าง Lot / ย้ายขั้นที่เลือกการเตรียมครั้งนี้</p></div></div>
+          <div class="rr-panel-body" id="prep-use"></div>
+        </section>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><h2 class="rr-panel-title">สารที่ใส่</h2>
+            <p class="rr-panel-sub" id="prep-weigh-sub"></p></div></div>
+          <div class="rr-panel-body" id="prep-weigh"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- รายละเอียดสูตรอาหาร (#media/<ชื่อสูตร>) -->
+    <section id="lab-medium" hidden>
+      <a class="adm-link lab-back" href="#media" id="med-back"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="med-back-text">กลับไปเตรียมอาหารพืช</span></a>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="med-title"></h1>
+          <p class="lab-lot-meta" id="med-meta"></p>
+        </div>
+        <div class="lab-head-actions">
+          <button type="button" class="btn lab-head-btn" id="med-del-btn" hidden>ลบสูตร</button>
+        </div>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="med-facts"></div>
+      <div class="lab-med-grid">
+        <section class="rr-panel">
+          <div class="rr-panel-head"><div><div class="lab-head-title"><h2 class="rr-panel-title">ส่วนประกอบของสูตร (ต่อลิตร)</h2><span class="rr-panel-chip" id="med-ing-chip"></span></div>
+            <p class="rr-panel-sub">จากการเตรียมที่สร้างสูตรนี้ — ไม่รวมน้ำตาล/วุ้น (ดูในประวัติการเตรียม)</p></div></div>
+          <div class="rr-panel-body" id="med-ing"></div>
+        </section>
+        <section class="rr-panel">
+          <div class="rr-panel-head"><h2 class="rr-panel-title">ใช้กับ</h2></div>
+          <div class="lab-med-fit" id="med-fit"></div>
+        </section>
+      </div>
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <div><div class="lab-head-title"><h2 class="rr-panel-title">ประวัติการเตรียม</h2><span class="rr-panel-chip" id="med-preps-chip"></span></div>
+            <p class="rr-panel-sub">ทุกครั้งที่เตรียมสูตรนี้ พร้อมสารที่ใส่จริง</p></div>
+        </div>
+        <div class="rr-panel-body" id="med-preps"></div>
+      </section>
+      <section class="rr-panel rr-panel-gap">
+        <div class="rr-panel-head">
+          <div>
+            <div class="lab-head-title"><h2 class="rr-panel-title">ผลการใช้งานจริง</h2><span class="rr-panel-chip" id="med-use-chip"></span></div>
+            <p class="rr-panel-sub">จากตำแหน่งขวด (Cycle + ขั้น) ของทุก Lot ที่บันทึกสูตรนี้ — ใช้วิเคราะห์ว่าสูตรนี้ได้ผลดีกับสายพันธุ์/ขั้นไหน</p>
+          </div>
+        </div>
+        <div class="rr-panel-body" id="med-use"></div>
+      </section>
+    </section>
+
+    <!-- บันทึก / แก้ไขการเตรียมอาหาร (#prep-new, #prep-new/<สูตร>, #prep-edit/<เลขที่>) — หน้าเต็ม ไม่ใช่ Modal (ผู้ใช้สั่ง 2026-11-10)
+         ทุกการกรอกบันทึกเป็นแบบร่างในเครื่องอัตโนมัติ (localStorage) จนกว่าจะกดบันทึกสำเร็จ — RPC lab_save_prep (0024/0032) -->
+    <section id="lab-prep-edit" hidden>
+      <a class="adm-link lab-back" href="#media"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปเตรียมอาหารพืช (แบบร่างยังเก็บไว้)</a>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title" id="lab-prep-title">บันทึกการเตรียมอาหาร</h1>
+          <p class="lab-lot-meta">กรอกไปพร้อมกับเตรียมได้เลย — ระบบบันทึกแบบร่างในเครื่องนี้ให้อัตโนมัติ ปิดหน้าหรือกดพลาดก็กลับมาทำต่อได้ จนกว่าจะกด "เตรียมเสร็จ บันทึก"</p>
+        </div>
+      </header>
+      <div class="stale-banner lab-draft-banner" id="pf-draft" hidden></div>
+      <section class="rr-panel lab-prep-page">
+        <div class="rr-panel-body">
+          <form class="lab-form-grid" id="lab-prep-form" novalidate>
+            <label class="adm-field lab-span">
+              <span>สูตรอาหาร <i class="lab-req">*</i></span>
+              <select class="dept-focus-select psl-select" id="pf-medium"></select>
+              <span class="hint">เลือกสูตรที่หัวหน้าห้องแล็ปตั้งไว้ — ปริมาณสารคำนวณจากสูตร × ลิตรที่เตรียม</span>
+            </label>
+            <div class="lab-span lab-prep-recipe" id="pf-recipe" role="status"></div>
+            <label class="adm-field">
+              <span>วันที่เตรียม <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+              <input type="date" id="pf-date" required>
+              <span class="hint">เลือกวันที่เตรียมจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง"</span>
+            </label>
+            <label class="adm-field">
+              <span>ปริมาตรที่เตรียม (ลิตร) <i class="lab-req">*</i></span>
+              <input type="number" id="pf-volume" min="0" step="any" inputmode="decimal" placeholder="เช่น 2">
+            </label>
+            <fieldset class="lab-span lab-check-box" id="pf-check-box">
+              <legend>1. เช็คลิสต์สาร <span class="lab-check-prog" id="pf-check-prog"></span></legend>
+              <p class="hint" id="pf-check-hint">เลือกสูตรและใส่ปริมาตรที่เตรียมก่อน</p>
+              <div class="lab-check-list" id="pf-check"></div>
+            </fieldset>
+            <fieldset class="lab-span lab-check-box" id="pf-ph-box">
+              <legend>2. จุดควบคุม pH <span class="lab-check-prog" id="pf-ph-range"></span></legend>
+              <p class="hint">วัดและปรับ pH หลังละลายสารในข้อ 1 ครบ ก่อนเติมวุ้นและก่อนนึ่งฆ่าเชื้อ</p>
+              <label class="lab-check-item"><input type="checkbox" id="pf-ph-meter"><span>สอบเทียบเครื่องวัด pH ด้วยบัฟเฟอร์มาตรฐานแล้ววันนี้ <i class="lab-req">*</i></span></label>
+              <div class="lab-ph-grid">
+                <label class="adm-field"><span>pH ก่อนปรับ</span><input type="number" id="pf-ph-before" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.2"></label>
+                <label class="adm-field"><span>สารที่ใช้ปรับ</span><select class="dept-focus-select psl-select" id="pf-ph-agent">
+                  <option value="none">ไม่ต้องปรับ</option><option value="NaOH">NaOH (เพิ่ม pH)</option><option value="KOH">KOH (เพิ่ม pH)</option><option value="HCl">HCl (ลด pH)</option></select></label>
+                <label class="adm-field"><span>pH หลังปรับ (ค่าที่วัดได้) <i class="lab-req">*</i></span><input type="number" id="pf-ph" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.8"></label>
+              </div>
+              <div class="lab-prep-match" id="pf-ph-status" role="status"></div>
+            </fieldset>
+            <fieldset class="lab-span lab-check-box" id="pf-gel-box" hidden>
+              <legend>3. เติมวุ้น (หลังปรับ pH) <span class="lab-check-prog" id="pf-gel-prog"></span></legend>
+              <div class="lab-check-list" id="pf-gel"></div>
+            </fieldset>
+            <div class="adm-field" role="group" aria-label="ขนาดขวด">
+              <span>ขนาดขวด <i class="lab-req">*</i></span>
+              <div class="lab-seg" id="pf-size" data-seg></div>
+            </div>
+            <label class="adm-field">
+              <span>ปริมาตรอาหารต่อขวด (มล.)</span>
+              <input type="number" id="pf-fill" min="0" step="any" inputmode="decimal" placeholder="เช่น 25">
+            </label>
+            <label class="adm-field">
+              <span>จำนวนขวดที่ได้ <i class="lab-req">*</i></span>
+              <input type="number" id="pf-bottles" min="1" step="1" inputmode="numeric" placeholder="0">
+              <span class="hint" id="pf-bottles-hint"></span>
+            </label>
+            <label class="adm-field">
+              <span>ผู้เตรียม <i class="lab-req">*</i></span>
+              <input type="text" id="pf-by" maxlength="100" autocomplete="off">
+            </label>
+            <label class="adm-field">
+              <span>หมายเหตุ</span>
+              <input type="text" id="pf-note" maxlength="500" autocomplete="off">
+            </label>
+            <div class="adm-error lab-span" id="pf-error" role="alert"></div>
+          </form>
+        </div>
+        <div class="lab-prep-foot">
+          <span class="lab-draft-state" id="pf-draft-state" role="status"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="pf-cancel">ยกเลิก</button>
+          <button type="button" class="btn btn-primary" id="pf-save">เตรียมเสร็จ บันทึก</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- ตั้งสูตรอาหาร (#recipes) — เฉพาะบัญชีที่ Role มีสิทธิ์ lab_recipe (หัวหน้าห้องแล็ป) · lab/recipes.js, migration 0032 -->
+    <section id="lab-recipes" hidden>
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">ตั้งสูตรอาหาร</h1>
+          <p class="lab-lot-meta">รหัสสูตรตามไฟล์ของ LAB (M1, M2, …) — สูตรใหม่ได้เลขถัดไปอัตโนมัติ ผู้เตรียมอาหารเลือกสูตรจากรายการนี้และเตรียมตามปริมาณในสูตรเท่านั้น</p>
+        </div>
+      </header>
+      <div class="adm-card adm-gate" id="rcp-denied" hidden><p>บัญชีนี้ไม่มีสิทธิ์ตั้งสูตรอาหาร — หน้านี้สำหรับหัวหน้าห้องแล็ป (สิทธิ์ "ตั้งสูตรอาหาร LAB" ใน Role)</p></div>
+      <section class="rr-panel" id="rcp-panel">
+        <div class="rr-panel-head">
+          <div class="lab-head-title"><h2 class="rr-panel-title">สูตรอาหาร</h2><span class="rr-panel-chip" id="rcp-count"></span></div>
+          <div class="lab-date-picks">
+            <button type="button" class="btn btn-primary lab-head-btn" id="rcp-new-btn"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>ตั้งสูตรใหม่</button>
+          </div>
+        </div>
+        <div class="rr-panel-filters lab-prep-filters">
+          <label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="rcp-q" placeholder="ค้นหารหัสสูตร หรือสาร" aria-label="ค้นหาสูตร"></label>
+          <select class="dept-focus-select psl-select" id="rcp-f-phase" aria-label="ช่วงที่ใช้"></select>
+          <select class="dept-focus-select psl-select" id="rcp-f-status" aria-label="สถานะ"></select>
+          <select class="dept-focus-select psl-select" id="rcp-f-ready" aria-label="ความครบของข้อมูล"></select>
+        </div>
+        <div class="rr-panel-body">
+          <table class="rr-data-table lab-rcp-table">
+            <thead><tr><th>รหัสสูตร</th><th>ช่วงที่ใช้ (Type)</th><th>สูตรพื้นฐาน</th><th>pH</th><th>การเตรียม</th><th>สถานะ</th><th></th></tr></thead>
+            <tbody id="rcp-rows"></tbody>
+          </table>
+        </div>
+        <div class="rr-panel-foot"><span id="rcp-shown"></span><span>สูตรที่เตรียมหรือใช้กับ Lot แล้ว แก้ส่วนผสมไม่ได้ — ต้องตั้งเป็นสูตรใหม่</span></div>
+      </section>
+    </section>
+  </div>
+</main>
+  </div>
+</div>
+
+<!-- Modal: สร้าง Lot ใหม่ -->
+<div class="modal-overlay" id="lab-new-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-new-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-new-title">สร้าง Lot ใหม่</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-new-form" novalidate>
+      <label class="adm-field">
+        <span>สายพันธุ์ <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="ln-variety" required><option value="">— เลือก —</option></select>
+        <span class="hint" id="ln-variety-hint">แหล่งที่มามาจากทะเบียนสายพันธุ์ (เมนูสายพันธุ์)</span>
+      </label>
+      <div class="adm-field" role="group" aria-labelledby="ln-tissue-label">
+        <span id="ln-tissue-label">ประเภทเนื้อเยื่อ <i class="lab-req">*</i></span>
+        <div class="lab-seg" id="ln-tissue">
+          <button type="button" class="btn btn-primary" data-tissue="กิ่งพันธุ์" aria-pressed="true">กิ่งพันธุ์</button>
+          <button type="button" class="btn" data-tissue="เมล็ด" aria-pressed="false">เมล็ด</button>
+        </div>
+      </div>
+      <label class="adm-field">
+        <span>วันที่เริ่มเพาะ <i class="lab-req">*</i> <span class="adm-dirty" id="ln-back" hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="ln-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>ขั้นเริ่มต้น <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="ln-step" required></select>
+        <span class="hint">ขั้นที่ขวดเริ่มต้นของ Lot นี้อยู่ (Cycle C0)</span>
+      </label>
+      <label class="adm-field">
+        <span>จำนวนขวดเริ่มต้น <i class="lab-req">*</i></span>
+        <input type="number" id="ln-bottles" min="1" step="1" inputmode="numeric" placeholder="0" required>
+      </label>
+      <label class="adm-field">
+        <span>สูตรอาหารเริ่มต้น</span>
+        <select class="dept-focus-select psl-select" id="ln-medium"><option value="">— ไม่ระบุ —</option></select>
+      </label>
+      <div class="adm-field lab-span" role="group" aria-labelledby="ln-ster-label">
+        <span id="ln-ster-label">การฟอกฆ่าเชื้อ</span>
+        <div class="lab-ster-row lab-ster-head" aria-hidden="true"><span>สารเคมีที่ใช้</span><span>ความเข้มข้น</span><span>ระยะเวลา (นาที)</span><span></span></div>
+        <div class="lab-loss-rows" id="ln-ster-rows"></div>
+        <button type="button" class="adm-link lab-add-cause" id="ln-ster-add">+ เพิ่มสาร</button>
+        <span class="hint">ใส่ทีละสารตามลำดับที่ใช้ — ไม่ทราบให้เว้นว่างไว้</span>
+        <datalist id="ln-ster-chems">
+          <option value="Ethanol"></option>
+          <option value="Sodium hypochlorite (Clorox)"></option>
+          <option value="Calcium hypochlorite"></option>
+          <option value="Mercuric chloride (HgCl₂)"></option>
+          <option value="Hydrogen peroxide (H₂O₂)"></option>
+          <option value="Tween 20"></option>
+        </datalist>
+      </div>
+      <div class="lab-code-box">
+        <b>รหัส Lot ที่จะได้: <span id="ln-code">–</span></b>
+        <span>สายพันธุ์-แหล่งที่มา-กิ่ง/เมล็ด-วันที่เริ่มเพาะ-ลำดับ · ระบบออกให้ไม่ซ้ำ</span>
+      </div>
+      <div class="adm-error lab-span" id="ln-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="ln-save">สร้าง Lot</button></div>
+  </div>
+</div>
+
+<!-- Modal: ย้ายขั้นตอน -->
+<div class="modal-overlay" id="lab-move-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-move-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-move-title">ย้ายขั้นตอน</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-move-form" novalidate>
+      <label class="adm-field">
+        <span>ย้ายไปขั้น <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="mv-to"></select>
+      </label>
+      <label class="adm-field">
+        <span>วันที่ย้าย <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="mv-date" required>
+        <span class="hint">เลือกวันที่ทำจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <div class="lab-fieldset lab-span">
+        <label class="adm-field">
+          <span>จำนวนขวดที่นำมาย้าย <i class="lab-req">*</i></span>
+          <input type="number" id="mv-good" min="1" step="1" inputmode="numeric" placeholder="0">
+          <span class="hint" id="mv-have"></span>
+        </label>
+        <div class="adm-field" role="group" aria-label="ขนาดขวดที่นำมาย้าย">
+          <span>ขนาด <i class="lab-req">*</i></span>
+          <div class="lab-seg" id="mv-good-size" data-seg></div>
+        </div>
+      </div>
+      <div class="lab-fieldset lab-span">
+        <label class="adm-field">
+          <span>จำนวนขวดที่ได้ <i class="lab-req">*</i></span>
+          <input type="number" id="mv-new" min="1" step="1" inputmode="numeric" placeholder="0">
+        </label>
+        <div class="adm-field" role="group" aria-label="ขนาดขวดที่ได้">
+          <span>ขนาด <i class="lab-req">*</i></span>
+          <div class="lab-seg" id="mv-new-size" data-seg></div>
+        </div>
+      </div>
+      <label class="adm-field lab-span">
+        <span>สูตรอาหารในขั้นใหม่</span>
+        <select class="dept-focus-select psl-select" id="mv-medium"></select>
+      </label>
+      <div class="adm-error lab-span" id="mv-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="mv-save">ย้ายขั้นตอน</button></div>
+  </div>
+</div>
+
+<!-- Modal: บันทึกของเสีย -->
+<div class="modal-overlay" id="lab-loss-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-loss-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-loss-title">บันทึกของเสีย</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-loss-form" novalidate>
+      <label class="adm-field lab-span">
+        <span>วันที่คัดออก <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="ls-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <div class="adm-field lab-span" role="group" aria-labelledby="ls-items-label">
+        <span id="ls-items-label">สาเหตุและจำนวนขวด <i class="lab-req">*</i></span>
+        <div class="lab-loss-rows" id="ls-rows"></div>
+        <button type="button" class="adm-link lab-add-cause" id="ls-add">+ เพิ่มสาเหตุ</button>
+      </div>
+      <div class="lab-code-box">
+        <b id="ls-summary"></b>
+        <span>เฉพาะสาเหตุที่ขึ้นต้น "ปนเปื้อน" ที่นับเป็น Contamination</span>
+      </div>
+      <div class="adm-error lab-span" id="ls-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="ls-save">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Modal: ส่งมอบ -->
+<div class="modal-overlay" id="lab-dl-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-dl-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-dl-title">ส่งมอบ</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-dl-form" novalidate>
+      <label class="adm-field">
+        <span>เลขที่ใบส่งมอบ <i class="lab-req">*</i></span>
+        <input type="text" id="dl-no" readonly class="lab-readonly" tabindex="-1">
+        <span class="hint">ระบบออกเลขให้</span>
+      </label>
+      <label class="adm-field">
+        <span>วันที่ส่งมอบ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="dl-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>จำนวนขวดที่ส่ง <i class="lab-req">*</i></span>
+        <input type="number" id="dl-bottles" min="1" step="1" inputmode="numeric" placeholder="0">
+        <span class="hint" id="dl-avail"></span>
+      </label>
+      <div class="adm-error lab-span" id="dl-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="dl-save">บันทึกการส่งมอบ</button></div>
+  </div>
+</div>
+
+<!-- Modal: ปิด Lot (ยกเลิก Lot ที่ยังมีขวด — ตายหมด/ส่งมอบหมด ระบบปิดให้อัตโนมัติ) -->
+<div class="modal-overlay" id="lab-close-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-close-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-close-title">ปิด Lot</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-close-form" novalidate>
+      <label class="adm-field">
+        <span>วันที่ปิด Lot <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="cl-date" required>
+        <span class="hint">เลือกวันที่อ้างอิงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+      </label>
+      <label class="adm-field">
+        <span>เหตุผลที่ปิด Lot <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="cl-result"></select>
+      </label>
+      <label class="adm-field">
+        <span>ผู้อนุมัติ <i class="lab-req">*</i></span>
+        <input type="text" id="cl-approver" placeholder="เช่น หัวหน้า R&amp;D" autocomplete="off">
+      </label>
+      <label class="adm-field">
+        <span>หมายเหตุ <i class="lab-req" id="cl-note-req" hidden>*</i></span>
+        <input type="text" id="cl-note" autocomplete="off">
+      </label>
+      <div class="lab-code-box">
+        <b id="cl-summary"></b>
+        <span>Lot ที่ขวดเสียหมดหรือส่งมอบหมด ระบบปิดให้อัตโนมัติ — ปุ่มนี้ใช้ยกเลิก Lot ที่ยังมีขวดอยู่</span>
+      </div>
+      <div class="adm-error lab-span" id="cl-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="cl-save">ปิด Lot</button></div>
+  </div>
+</div>
+
+<!-- Modal: Admin ลบสูตรอาหาร (RPC admin_delete_medium — migration 0026) -->
+<div class="modal-overlay" id="lab-meddel-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-meddel-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-meddel-title">ลบสูตรอาหาร</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-meddel-form" novalidate>
+      <p class="lab-span" id="md-intro"></p>
+      <label class="adm-field lab-span"><span>เหตุผลที่ลบ <em class="req">*</em></span>
+        <textarea id="md-reason" rows="3" maxlength="500" placeholder="เช่น สร้างผิดพลาด / สูตรซ้ำซ้อน / ข้อมูลทดสอบ"></textarea></label>
+      <p class="lab-span lab-med-muted">เหตุผลและข้อมูลสูตรที่ลบจะถูกเก็บในประวัติการแก้ไข (หน้า Admin) — ลบสูตรที่มีการเตรียมอาหาร/Lot/ย้ายขั้นอ้างถึงไม่ได้</p>
+      <div class="adm-error lab-span" id="md-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="md-save">ลบสูตร</button></div>
+  </div>
+</div>
+
+<!-- ตั้ง/แก้สูตรอาหาร — lab/recipes.js (RPC lab_save_recipe) -->
+<div class="modal-overlay" id="lab-recipe-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-recipe-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-recipe-title">ตั้งสูตรใหม่</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-recipe-form" novalidate>
+      <label class="adm-field">
+        <span>รหัสสูตร</span>
+        <input type="text" id="rf-code" readonly tabindex="-1">
+        <span class="hint" id="rf-code-hint">ระบบออกรหัสให้เมื่อบันทึก</span>
+      </label>
+      <label class="adm-field">
+        <span>ช่วงที่ใช้สูตร (Type) <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="rf-phase"></select>
+      </label>
+      <label class="adm-field">
+        <span>สถานะ</span>
+        <select class="dept-focus-select psl-select" id="rf-active"><option value="true">ใช้งาน (ผู้เตรียมเลือกได้)</option><option value="false">ปิดใช้งาน</option></select>
+      </label>
+      
+      <div class="adm-field lab-span" role="group" aria-labelledby="rf-ing-label">
+        <span id="rf-ing-label">สารในสูตร (ความเข้มข้นต่อลิตร) — รวมสูตรพื้นฐาน (เช่น MS) เรียงตามลำดับที่ต้องใส่ (วุ้นระบุด้านล่าง)</span>
+        <datalist id="pf-bases"><option value="MS"></option><option value="1/2MS"></option><option value="3/4MS"></option><option value="WPM"></option><option value="B5"></option></datalist>
+        <div class="lab-med-row lab-ster-head" aria-hidden="true"><span>ประเภท</span><span>สาร</span><span>ต่อลิตร</span><span>หน่วย</span><span></span></div>
+        <div class="lab-loss-rows" id="rf-ing-rows"></div>
+        <button type="button" class="adm-link lab-add-cause" id="rf-ing-add">+ เพิ่มสาร</button>
+        <span class="hint" id="rf-ing-lock" hidden>สูตรนี้ถูกเตรียม/ใช้กับ Lot แล้ว — แก้ส่วนผสมไม่ได้ ถ้าต้องเปลี่ยนให้ตั้งเป็นสูตรใหม่</span>
+        <datalist id="pf-chems">
+          <option value="BA"></option><option value="NAA"></option><option value="KT"></option><option value="TDZ"></option><option value="2,4-D"></option>
+          <option value="IBA"></option><option value="IAA"></option><option value="GA3"></option><option value="Sucrose"></option><option value="Agar"></option>
+          <option value="Gelrite"></option><option value="Activated charcoal (AC)"></option><option value="Myo-inositol"></option><option value="Coconut water"></option>
+        </datalist>
+      </div>
+      <div class="lab-span lab-ph-grid" role="group" aria-label="วุ้น">
+        <label class="adm-field"><span>วุ้น (Agar / Gellan gum)</span><select class="dept-focus-select psl-select" id="rf-gel">
+          <option value="">ไม่ใส่วุ้น</option><option value="Agar">Agar (R)</option><option value="Gellan gum">Gellan gum (G)</option></select></label>
+        <label class="adm-field"><span>ปริมาณต่ำสุด (g/L)</span><input type="number" id="rf-gel-min" min="0" step="any" inputmode="decimal" placeholder="เช่น 6.5"></label>
+        <label class="adm-field"><span>ปริมาณสูงสุด (g/L)</span><input type="number" id="rf-gel-max" min="0" step="any" inputmode="decimal" placeholder="ไม่ใส่ = ค่าเดียว"></label>
+      </div>
+      <div class="lab-span lab-ph-grid">
+        <label class="adm-field"><span>pH ต่ำสุดที่ยอมรับ <i class="lab-req">*</i></span><input type="number" id="rf-ph-min" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.6"></label>
+        <label class="adm-field"><span>pH เป้าหมาย</span><input type="number" id="rf-ph" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 5.8"></label>
+        <label class="adm-field"><span>pH สูงสุดที่ยอมรับ <i class="lab-req">*</i></span><input type="number" id="rf-ph-max" min="0" max="14" step="0.01" inputmode="decimal" placeholder="เช่น 6.0"></label>
+      </div>
+      <label class="adm-field">
+        <span>ปริมาตรอาหารต่อขวด (มล.)</span>
+        <input type="number" id="rf-fill" min="0" step="any" inputmode="decimal" placeholder="เช่น 25">
+      </label>
+      <label class="adm-field lab-span">
+        <span>หมายเหตุ / วิธีเตรียม</span>
+        <input type="text" id="rf-note" maxlength="500" autocomplete="off">
+      </label>
+      <div class="adm-error lab-span" id="rf-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rf-save">บันทึกสูตร</button></div>
+  </div>
+</div>
+
+<!-- เพิ่ม / แก้ไขสายพันธุ์ — lab/varieties.js (RPC lab_save_variety, migration 0035) -->
+<div class="modal-overlay" id="lab-breed-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-breed-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-breed-title">เพิ่มสายพันธุ์</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-breed-form" novalidate>
+      <label class="adm-field">
+        <span>รหัสสายพันธุ์ <i class="lab-req">*</i></span>
+        <input type="text" id="bf-code" maxlength="10" autocomplete="off" placeholder="เช่น DS62" style="text-transform:uppercase">
+        <span class="hint" id="bf-code-hint">ตัวอักษรอังกฤษ/ตัวเลข 2–10 ตัว ขึ้นต้นด้วยตัวอักษร — ใช้ขึ้นต้นรหัส Lot</span>
+      </label>
+      <label class="adm-field">
+        <span>แหล่งที่มา <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="bf-origin"></select>
+        <span class="hint">ใช้เป็นส่วนที่ 2 ของรหัส Lot (เช่น DS62-<b>TH</b>-B-…)</span>
+      </label>
+      <label class="adm-field">
+        <span>ชื่อไทย</span>
+        <input type="text" id="bf-th" maxlength="200" autocomplete="off" placeholder="เช่น ไผ่ซางหม่น 62">
+      </label>
+      <label class="adm-field">
+        <span>ชื่อวิทยาศาสตร์ <i class="lab-req">*</i></span>
+        <input type="text" id="bf-sci" maxlength="200" autocomplete="off" placeholder="เช่น Dendrocalamus sericeus Munro">
+      </label>
+      <label class="adm-field">
+        <span>สถานะ</span>
+        <select class="dept-focus-select psl-select" id="bf-active"><option value="true">ใช้งาน (เลือกตอนสร้าง Lot ได้)</option><option value="false">ปิดใช้งาน</option></select>
+      </label>
+      <label class="adm-field">
+        <span>หมายเหตุ</span>
+        <input type="text" id="bf-note" maxlength="1000" autocomplete="off">
+      </label>
+      <div class="adm-error lab-span" id="bf-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="bf-save">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- ลบสายพันธุ์ (RPC lab_delete_variety) — ลบได้เฉพาะสายพันธุ์ที่ยังไม่มี Lot -->
+<div class="modal-overlay" id="lab-breeddel-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-breeddel-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-breeddel-title">ลบสายพันธุ์</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-breeddel-form" novalidate>
+      <p class="lab-span" id="bd-intro"></p>
+      <label class="adm-field lab-span"><span>เหตุผลที่ลบ <i class="lab-req">*</i></span>
+        <textarea id="bd-reason" rows="3" maxlength="500" placeholder="เช่น เพิ่มผิด / ซ้ำกับรหัสอื่น"></textarea></label>
+      <p class="lab-span lab-med-muted">เหตุผลและข้อมูลที่ลบจะถูกเก็บในประวัติการแก้ไข — สายพันธุ์ที่มี Lot แล้วลบไม่ได้ ให้ปิดใช้งานแทน</p>
+      <div class="adm-error lab-span" id="bd-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="bd-save">ลบสายพันธุ์</button></div>
+  </div>
+</div>
+
+<div class="adm-toast" id="lab-toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  (function(){
+    var bust = (location.protocol === 'http:' || location.protocol === 'https:') ? '?v=' + Date.now() : '';
+    document.write('<script src="../test-mode.js' + bust + '"><\/script>');
+    document.write('<script src="../supabase-client.js' + bust + '"><\/script>');
+    document.write('<script src="../entry/staff-auth.js' + bust + '"><\/script>');
+    document.write('<script src="../profile.js' + bust + '"><\/script>');
+    document.write('<script src="../BU102/process-plan.js' + bust + '"><\/script>');
+    document.write('<script src="lab.js' + bust + '"><\/script>');
+    document.write('<script src="media.js' + bust + '"><\/script>');
+    document.write('<script src="recipes.js' + bust + '"><\/script>');
+    document.write('<script src="varieties.js' + bust + '"><\/script>');
+  })();
+</script>
+</body>
+</html>
