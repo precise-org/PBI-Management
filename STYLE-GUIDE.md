@@ -1,15 +1,15 @@
-# ProcessCap — คู่มือ Theme & UI (สำหรับ Session อื่นที่ต้องใช้หน้าตาเดียวกัน)
+# PBI-Management (ProcessCap) — คู่มือ Theme & UI (สำหรับ Session อื่นที่ต้องใช้หน้าตาเดียวกัน)
 
 เอกสารนี้สรุปภาษาออกแบบ (design language) ของเว็บ ProcessCap — ค่าที่ระบุ **ดึงจาก `style.css` จริง** (ณ 2026-11-12)
 ถ้าสงสัยว่าค่าไหนเปลี่ยนไป ให้เปิด `style.css` ดูต้นฉบับเสมอ ไฟล์นี้เป็นแผนที่ ไม่ใช่ต้นฉบับ
 
 ## 0. ก่อนเริ่มทำงานทุกครั้ง
 
-1. `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` (ถ้ายังไม่มี) → `git fetch codeberg pages` → `git checkout -B pages codeberg/pages`
-   (Session ที่เปิดใหม่ clone จาก GitHub ซึ่งเก่ากว่าเว็บจริง)
+1. ทำงานใน repo `precise-org/PBI-Management` branch `main` (`git pull --no-rebase origin main`) — เว็บจริง https://precise-org.github.io/PBI-Management/
+   (Codeberg `ChadaF/ProcessCap` และ GitHub `chadapaffy/ProcessCap` เป็นของเก่า ห้าม push)
 2. อ่าน `CLAUDE.md` ทั้งไฟล์ โดยเฉพาะหัวข้อ **"วิธีสั่งงานแก้ UI/UX"** (กฎ 7 ข้อ), **"การแบ่ง Session"**, **"เมนูซ้ายของ BU"**
 3. ไฟล์ใช้ร่วม (`style.css` ส่วน component กลาง, `app-header.js`, `supabase-client.js`, `CLAUDE.md`) **ถามผู้ใช้ก่อนแก้**
-4. ก่อน push: `git fetch codeberg pages` แล้ว merge ห้าม force push
+4. ก่อน push: `git pull --no-rebase origin main` แล้ว `git push origin main` ห้าม force push
 
 ## 1. หลักการ (สำคัญที่สุด)
 
@@ -127,7 +127,7 @@ Token เฉพาะ view (scope ใต้ id — ห้ามใช้นอ�
 - เทียบ `getComputedStyle` (font-family/size/height/border-radius/color) ของ component ใหม่กับตัวเดิมในหน้าอื่น
 - ทดสอบที่ความกว้าง ~1440px และ ~390px (มือถือ)
 - sandbox โหลด `cdn.jsdelivr.net` (supabase-js) ไม่ได้ ต้อง route ไปไฟล์ local
-- ถ้าผู้ใช้บอก "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน → สงสัย cache ก่อน (Codeberg `max-age=60, stale-while-revalidate=3600`; ให้กด hard refresh)
+- ถ้าผู้ใช้บอก "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน → สงสัย cache ก่อน (GitHub Pages `max-age=600`; ตอนอยู่ Codeberg `max-age=60, stale-while-revalidate=3600`; ให้กด hard refresh)
 
 ## 8. การสั่งงาน UI ให้ตรงจุด (สรุปจาก CLAUDE.md)
 

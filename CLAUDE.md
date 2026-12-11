@@ -1,9 +1,10 @@
-# ProcessCap — PSL Bamboo Industry
+# PBI-Management (เดิมชื่อ ProcessCap) — PSL Bamboo Industry
 
-เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน **Codeberg Pages** จาก branch `pages` (root)
-ของ repo `ChadaF/ProcessCap` → https://chadaf.codeberg.page/ProcessCap/
+เว็บ static (HTML/CSS/JS ล้วน ไม่มี build step) เผยแพร่ผ่าน **GitHub Pages** จาก branch `main`
+ของ repo **`precise-org/PBI-Management`** → https://precise-org.github.io/PBI-Management/
 
-(เดิมอยู่ที่ GitHub Pages — ย้ายออกเมื่อ 2026-09-16 ดูหัวข้อ "การ deploy" ด้านล่าง)
+(ย้ายมาจาก Codeberg `ChadaF/ProcessCap` เมื่อ 2026-12-11 ประวัติ commit ครบ — **เว็บเก่าบน Codeberg ปิดแล้ว
+ห้าม push ไป Codeberg อีก** ดูหัวข้อ "การ deploy" ด้านล่าง)
 
 ## วิธีสั่งงานแก้ UI/UX ให้ตรงจุด (สำคัญ — อ่านก่อนแก้ทุกครั้งที่เป็นเรื่อง UI)
 
@@ -39,7 +40,7 @@
    Playwright เทียบ `getComputedStyle` กับตัวเดิมที่หน้าอื่นทุกครั้ง
    — **บั๊ก cache ที่ทำให้ผู้ใช้เห็นของเก่า (แก้ 2026-10-02):** `document.write` ที่โหลด `style.css` ในหัว
    `index.html` ทุกหน้า (Portal/BU101–104) เคยต่อ `?v=Date.now()` ไว้**นอก**เครื่องหมายคำพูดของ `href` จึงไม่เคย
-   bust cache เลย — Codeberg ส่ง `max-age=60, stale-while-revalidate=3600` เบราว์เซอร์ผู้ใช้จึงใช้ style.css เก่าได้นาน
+   bust cache เลย — Pages ส่ง Cache-Control แบบมี max-age (ตอนอยู่ Codeberg = `max-age=60, stale-while-revalidate=3600`) เบราว์เซอร์ผู้ใช้จึงใช้ style.css เก่าได้นาน
    ถึงชั่วโมง (ผู้ใช้เห็น dropdown เป็นพิลล์ใหญ่ของ class เก่าทั้งที่เว็บจริงแก้แล้ว) — แก้ให้ `?v=` อยู่ใน `href` แล้ว
    ถ้าผู้ใช้แจ้งว่า "ยังไม่เปลี่ยน" ทั้งที่ Playwright ผ่าน ให้สงสัย cache ก่อน
 
@@ -86,20 +87,21 @@
 | จัดการผู้ใช้ (`/admin/`) | — | PBI Process — Admin |
 | เมนูซ้าย/หัวหน้า/Portal/การเพิ่ม-ลบเมนู/ทุกอย่างที่ไม่อยู่ในเมนูข้างบน | — | PSL Micropropagation Process (โครงเว็บ/Shell) |
 
-- **แท็บ Planning เดิมแตกเป็น 4 แท็บตามเมนู (บุคลากร/แผนการผลิต/จัดการภาระงาน/ค่ามาตรฐานการผลิต)** — 4 เมนูนี้ยังใช้ไฟล์เดียวกัน (`BU102/planning.js`, `planning-engine.js`, `planning.css`) จึงต้อง **แก้เฉพาะฟังก์ชัน `render…` ของเมนูตัวเอง** + `git fetch codeberg pages` แล้ว merge ก่อนแก้/ก่อน push ทุกครั้ง; ส่วนที่ 4 เมนูใช้ร่วมกัน (`save()`/`loadCloud()`/`recalc()`/modal/`lockRO()`/state `S`/CSS token `--pl-*`) แก้ได้เมื่อแจ้งผู้ใช้ก่อน (ผู้ใช้ไปบอกแท็บอื่น); migration `plan_*` ขอเลขจาก Data Entry ตามเดิม
+- **แท็บ Planning เดิมแตกเป็น 4 แท็บตามเมนู (บุคลากร/แผนการผลิต/จัดการภาระงาน/ค่ามาตรฐานการผลิต)** — 4 เมนูนี้ยังใช้ไฟล์เดียวกัน (`BU102/planning.js`, `planning-engine.js`, `planning.css`) จึงต้อง **แก้เฉพาะฟังก์ชัน `render…` ของเมนูตัวเอง** + `git pull --no-rebase origin main` ก่อนแก้/ก่อน push ทุกครั้ง; ส่วนที่ 4 เมนูใช้ร่วมกัน (`save()`/`loadCloud()`/`recalc()`/modal/`lockRO()`/state `S`/CSS token `--pl-*`) แก้ได้เมื่อแจ้งผู้ใช้ก่อน (ผู้ใช้ไปบอกแท็บอื่น); migration `plan_*` ขอเลขจาก Data Entry ตามเดิม
 - **ผังกระบวนการ/ผังองค์กร/กลุ่มการผลิตเคยอยู่แท็บเดียวกัน** — ไฟล์ที่แยกขาดอยู่แล้ว: `org-chart.js` (ผังองค์กร), `production-cells.js` (กลุ่มการผลิต); `flow-engine.js` ยังเป็นไฟล์ร่วม: แท็บผังกระบวนการแก้ได้ในส่วนผัง Process ทั้งหมด, ส่วน `showView`/`VIEW_HOST`/`PSL_HIDDEN_VIEWS`/hook เรียก `pslOrg`/`pslCells`/`pslPlanning`/`pslMgmt` เป็นของแท็บโครงเว็บ (ถ้าเมนูใดต้องแก้ ให้บอกผู้ใช้ไปสั่งแท็บโครงเว็บ)
 - **แท็บเมนูที่ยังไม่เคยเปิด** ให้ผู้ใช้กด + ในแอป ตั้งชื่อแท็บตามตารางด้านบนเป๊ะ แล้ววาง "ข้อความแรก" ด้านล่าง (ใช้ environment `chadapa`)
 
 **ข้อความแรกสำหรับแท็บเมนูใหม่ (วางทั้งก้อน แล้วแก้ชื่อเมนูในบรรทัดแรก):**
-> แท็บนี้ดูแลเมนู "<ชื่อเมนู>" ของเว็บ ProcessCap — 1) `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → `git fetch codeberg pages` (ใช้ `$CODEBERG_TOKEN`) → `git checkout -B pages codeberg/pages` 2) อ่าน `CLAUDE.md` ทั้งไฟล์ใหม่ (ฉบับตอนเปิด Session เป็นของเก่า) โดยเฉพาะหัวข้อ "วิธีสั่งงานแก้ UI/UX", "การแบ่ง Session" และหัวข้อของเมนูนี้ + `STYLE-GUIDE.md` 3) แก้ได้เฉพาะไฟล์ในแถวของแท็บนี้ในตาราง "การแบ่ง Session" — ถ้างานข้ามไปไฟล์ของเมนู/แท็บอื่นให้บอกผู้ใช้ว่าควรไปสั่งแท็บไหน 4) ก่อน push `git fetch codeberg pages` แล้ว merge ห้าม force push
+> แท็บนี้ดูแลเมนู "<ชื่อเมนู>" ของเว็บ PBI-Management (เดิม ProcessCap) — 1) เพิ่ม repo `precise-org/PBI-Management` เข้า Session (สิทธิ์ push) แล้ว clone ทำงานบน branch `main` (ไม่ใช้ Codeberg แล้ว) 2) อ่าน `CLAUDE.md` ทั้งไฟล์ใหม่ (ฉบับตอนเปิด Session เป็นของเก่า) โดยเฉพาะหัวข้อ "วิธีสั่งงานแก้ UI/UX", "การแบ่ง Session" และหัวข้อของเมนูนี้ + `STYLE-GUIDE.md` 3) แก้ได้เฉพาะไฟล์ในแถวของแท็บนี้ในตาราง "การแบ่ง Session" — ถ้างานข้ามไปไฟล์ของเมนู/แท็บอื่นให้บอกผู้ใช้ว่าควรไปสั่งแท็บไหน 4) ก่อน push `git pull --no-rebase origin main` แล้ว `git push origin main` ห้าม force push — ตรวจ deploy ด้วย check run "deploy" ของ commit แล้ว curl เว็บจริง
 
 - **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session Data Entry เป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report/Admin)
   ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บ Data Entry หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว) — ทุก migration ต้องเขียน GRANT/REVOKE ตามกฎ GRANT ใน CLAUDE.md
 - **ความเป็นเจ้าของที่ซ้อนกัน:** ตาราง `lab_staff` ตรงแพตเทิร์น `lab_*` แต่เป็นของ **Admin** (ผู้ใช้สั่ง 2026-11-05); ตัวโค้ด RPC `plan_*` ใน 0028 เป็นของ **Planning** แต่ Admin เป็นฝ่ายรันไฟล์ migration
-- **ทุก Session push เข้า `pages` เดียวกัน:** `git fetch codeberg pages` แล้ว merge ก่อน push ทุกครั้ง ห้าม force push
-- **Session ที่เปิดใหม่ (กด + ในแอป) จะ clone มาจาก GitHub ซึ่งค้างที่ 16/09/2026** (เว็บจริงอยู่ Codeberg) — ข้อความแรกต้องสั่งให้
-  `git remote add codeberg https://codeberg.org/ChadaF/ProcessCap.git` → fetch `pages` ด้วย `$CODEBERG_TOKEN` → `git checkout -B pages codeberg/pages`
-  แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ (ฉบับที่โหลดตอนเปิด Session เป็นของเก่า) — ใช้ environment `chadapa` (มี token + สิทธิ์เข้า Supabase)
+- **ทุก Session push เข้า `main` ของ `precise-org/PBI-Management` เดียวกัน:** `git pull --no-rebase origin main` ก่อน push ทุกครั้ง ห้าม force push
+  — **ห้าม push ไป Codeberg (`ChadaF/ProcessCap`) หรือ GitHub `chadapaffy/ProcessCap` อีก** (สองที่นี้เป็นของเก่า ค้างไว้เป็นสำรองเท่านั้น)
+- **Session ที่เปิดใหม่ (กด + ในแอป):** เลือก repo `precise-org/PBI-Management` ตอนสร้าง หรือให้ Session เพิ่ม repo นี้เอง (สิทธิ์ push)
+  แล้วอ่าน CLAUDE.md ใหม่ทั้งไฟล์ — ใช้ environment `chadapa` (มี `SUPABASE_ACCESS_TOKEN` + อนุญาตโดเมน Supabase และ `precise-org.github.io` ไว้ตรวจเว็บ)
+  — Session เดิมที่ยังทำงานบน clone ของ Codeberg ต้องย้าย: เพิ่ม repo `precise-org/PBI-Management` → clone → ย้ายงานที่ยังไม่ push (ถ้ามี) ไปทำต่อใน clone ใหม่
 - **หน้า Planning ฉบับร่างใน scratchpad ของ Session เดิมไม่ติดไปด้วย** — ไฟล์ `BU102/planning.*` ใน repo เป็นต้นฉบับแล้ว แก้ตรงในไฟล์ repo
 - **สถานะ Supabase (อัปเดต 2026-11-05):** `0028_plan_staff.sql` และ `0029_revoke_admin_staff.sql` **รันบน Supabase จริงแล้ว** (Session Admin, ตรวจสิทธิ์แล้ว) —
   `0030_drop_lab_view.sql` (Data Entry) รันแล้วเช่นกัน — `0031_plan_state.sql` (Planning, ผู้ใช้อนุมัติเลข 2026-11-05) รันแล้ว — `0032_lab_recipe.sql` + `0033_lab_recipe_phase_delete.sql` + `seed/lab_media_codes_seed.sql` (Data Entry, ดูหัวข้อ "ตั้งสูตรอาหาร") รันแล้ว — `0034_lab_media_secret.sql` (Data Entry, สูตรอาหารเป็นความลับ) รันแล้ว — ไม่มี migration ค้าง — `0035_lab_varieties.sql` (Data Entry, ทะเบียนสายพันธุ์) รันแล้ว — `0036_web_account_login.sql` (เข้าระบบหน้ากรอกข้อมูลด้วยบัญชีเว็บ ดูหัวข้อ "เข้าระบบหน้ากรอกข้อมูลด้วยบัญชีเว็บ" — ผู้ใช้สั่งให้ Session Planning ทำเอง 2026-11-12) — **เลขถัดไปคือ 0037**
@@ -211,52 +213,36 @@
    (fetch 404 เพราะไปหาที่ path `views/xxx-view.html` ที่ไม่มีในโฟลเดอร์ flat ของ Artifact) —
    **หน้า preview จะล็อกอินไม่ได้จริงถ้ายังไม่ได้ใส่ URL/anon key จริงใน
    `supabase-client.js`** (ดูหัวข้อ "ฐานข้อมูล (Supabase)") ทดสอบ UI ที่ไม่ต้องล็อกอินได้ตามปกติ
-3. commit → `git push codeberg pages` → รอสัก 10–30 วินาทีให้ webhook ทำงาน
-   → `curl` เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL
-   ไม่มี PR/workflow/deploy step แล้ว — push เข้า `pages` ยิง webhook ให้ git-pages deploy เอง
-   (ดูหัวข้อ "การ deploy" — ถ้าเว็บไม่ขึ้น ให้ไปดู Recent Deliveries ของ webhook ก่อน)
+3. commit → `git pull --no-rebase origin main` → `git push origin main` → workflow "Deploy site to Pages" รันเอง (~30–60 วินาที)
+   → เช็คผลด้วย `gh api repos/precise-org/PBI-Management/commits/<sha>/check-runs` (check "deploy" ต้อง success)
+   → `curl` เช็คว่าเว็บจริงอัปเดตแล้ว → แจ้งผลกลับพร้อม URL — ไม่เปิด PR (ผู้ใช้ให้ push เข้า `main` ตรง)
+   (ดูหัวข้อ "การ deploy" — ถ้า check "deploy" ล้ม อ่าน annotations ของ check run ก่อน)
 
 (เดิมขั้นตอนนี้ต้องรอผู้ใช้อนุมัติ Artifact ก่อนจึงจะ PR/merge ได้ — ผู้ใช้ยกเลิกเงื่อนไขนี้แล้ว
 ตอนนี้ให้ publish preview เพื่อความโปร่งใสแล้ว merge ขึ้นเว็บได้เลยเมื่อตรวจสอบผ่าน Playwright แล้ว)
 
 ## การ deploy
 
-เว็บอยู่ที่ `https://chadaf.codeberg.page/ProcessCap/` เสิร์ฟจาก branch `pages` ของ
-`ChadaF/ProcessCap` (เป็น branch เดียวและเป็น default branch ของ repo)
+เว็บอยู่ที่ **https://precise-org.github.io/PBI-Management/** เสิร์ฟจาก branch `main` ของ
+`precise-org/PBI-Management` (default branch) — ย้ายมาเมื่อ 2026-12-11 (ผู้ใช้สั่ง)
 
-**กลไก deploy:** Codeberg Pages รุ่นใหม่ใช้ **git-pages** ซึ่ง **ไม่ได้ดึงไฟล์จาก branch ให้เอง**
-ต้องมีคนไป "บอก" มันว่ามีของใหม่ — เราบอกผ่าน **webhook ชนิด Forgejo** ที่ตั้งไว้ใน repo
-(Settings → Webhooks, Target URL = `https://chadaf.codeberg.page/ProcessCap/`,
-Branch filter = `pages`, trigger = Push) พอมี push เข้า `pages` webhook ยิงไปหา git-pages
-แล้ว git-pages ค่อย clone branch นั้นมา deploy — ใช้เวลาไม่กี่วินาที **ไม่มี Actions/CI เข้ามาเกี่ยวเลย**
+**กลไก deploy:** GitHub Actions workflow `.github/workflows/deploy-pages.yml` ("Deploy site to Pages") รันทุกครั้งที่ push เข้า
+`main` (และกด Run workflow เองได้) — อัปโหลดทั้ง repo เป็น Pages artifact แล้ว deploy (Settings → Pages → Source = **GitHub Actions**,
+ผู้ใช้เปิดเองแล้ว — ครั้งแรกที่ยังไม่เปิด workflow ล้มด้วย "Resource not accessible by integration" เพราะ GITHUB_TOKEN สร้าง Pages site เองไม่ได้)
+— ตรวจผลด้วย check run ชื่อ `deploy` ของ commit (`gh api repos/precise-org/PBI-Management/commits/<sha>/check-runs`,
+ล้มดู `.../check-runs/<id>/annotations`) — path ในเว็บเป็น relative ทั้งหมด ย้ายโดเมนจึงไม่ต้องแก้โค้ด
+— GitHub Pages ตั้ง `Cache-Control: max-age=600` ให้ไฟล์ static: ไฟล์ที่โหลดผ่าน `pslBust`/`?v=` ไม่โดน, ถ้าผู้ใช้ว่า "ยังไม่เปลี่ยน" ให้สงสัย cache ก่อน
 
-ปุ่ม "บันทึกขึ้นเว็บ" ในหน้าเว็บเขียนผ่าน contents API เข้า branch `pages` เดียวกันนี้
-(`FLOW.branch = 'pages'`) ซึ่งนับเป็น push จึง trigger webhook เหมือนกัน — ทีมแก้จากหน้าเว็บแล้ว
-ขึ้นจริงเองโดยไม่ต้องมีใครมากดอะไรต่อ นี่คือเหตุผลที่จงใจไม่แยก `main`/`pages` เป็นสอง branch
-(ถ้าแยก ปุ่มบันทึกจะเขียนคนละที่กับที่ Pages เสิร์ฟ ต้องมานั่ง sync กันตลอด)
-
-⚠️ ถ้าเว็บไม่อัปเดตหลัง push ให้ไปดู **Settings → Webhooks → Recent Deliveries** ก่อนเสมอ
-นั่นคือจุดเดียวที่บอกได้ว่า deploy ทำงานหรือไม่ — ปุ่ม "Test Delivery" ของ Forgejo **จะ fail เสมอ
-เป็นเรื่องปกติ** (เอกสาร Codeberg ระบุไว้ชัด) อย่าใช้มันตัดสินว่า webhook เสีย ให้ push จริงแล้วดู delivery แทน
-
-**ข้อจำกัดของ git-pages ที่ต่างจาก Pages v2 เดิม:** เข้าถึง repo/branch ตรงๆ แบบ
-`/repository/@branch` ไม่ได้แล้ว, ไม่มี `raw.codeberg.page`, และ**ไม่มี auto-redirect จาก
-`path` ไป `path.html`** — ถ้าต้องการต้องเขียน redirect rule เองในไฟล์ `_redirects`
-
-**ทำไมถึงย้ายจาก GitHub มา:** 2026-09-15 บัญชี GitHub `chadapaffy` ถูกระบบตรวจจับอัตโนมัติ
-flag ว่าเป็น spam (API ตอบ `"Actions has been disabled for this user."` และ
-`"User flagged as spammy."`) ทำให้ Actions ถูกปิด Pages หยุด deploy และเว็บขึ้น 404 —
-อ่าน/push/merge ยังทำได้ แต่**ไม่มีทางกู้ deploy จากฝั่ง repo ได้เลย** สาเหตุน่าจะมาจากรูปแบบ
-การทำงานเอง (46 PR ใน 5 วัน แต่ละใบเปิดแล้ว merge เองภายใน 7–22 วินาที บนบัญชีที่เงียบมา ~3 ปี)
-ยื่น reinstatement appeal ไว้แล้วแต่ไม่มี SLA จึงย้ายมา Codeberg แทนที่จะรอ
-
-Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเหมือน GitHub เป๊ะ
-(`GET/PUT /api/v1/repos/{owner}/{repo}/contents/{path}` body `{message, content(base64), branch, sha}`)
-การย้ายจึงเป็นการแก้ config ไม่ใช่เขียนใหม่ — ต่างกันแค่ base URL, header
-`Authorization: token <t>` (ไม่ใช่ `Bearer`) และไม่มี `X-GitHub-Api-Version`
-
-`.github/workflows/deploy-pages.yml` กับ `.nojekyll` ยังอยู่ในrepo แต่**ไม่มีผลกับ Codeberg**
-(Codeberg Actions ต้อง opt-in และไม่ได้เปิด) เก็บไว้เผื่อวันหน้ากลับไป GitHub ได้อีก
+**ประวัติที่อยู่ของเว็บ (อย่าย้อนกลับไปใช้):**
+1. GitHub `chadapaffy/ProcessCap` (ถึง 2026-09-15) — บัญชี `chadapaffy` ถูกระบบ flag ว่าเป็น spam ("Actions has been disabled for this user",
+   "User flagged as spammy") จาก PR เปิด-merge เองถี่ๆ บนบัญชีที่เงียบมานาน → Actions/Pages ใช้ไม่ได้ — repo ยังอยู่แต่ค้างที่ 16/09/2026
+   (**ข้อควรระวังกับ repo ใหม่ด้วย: อย่าเปิด PR แล้ว merge เองถี่ๆ — push เข้า `main` ตรงตามที่ผู้ใช้กำหนด**)
+2. Codeberg `ChadaF/ProcessCap` branch `pages` → `https://chadaf.codeberg.page/ProcessCap/` (2026-09-16 ถึง 2026-12-11, deploy ด้วย webhook
+   git-pages) — **ปิดแล้ว 2026-12-11 (ผู้ใช้สั่ง เพราะยังไม่เคยเปิดใช้เป็นทางการ กันคนสับสน):** commit สุดท้ายบน `pages` ลบไฟล์เว็บทั้งหมด
+   เหลือหน้าแจ้ง "เว็บนี้ปิดแล้ว" + ลิงก์ไปเว็บใหม่ (ไม่ redirect อัตโนมัติ; ทุก path ขึ้นหน้าเดียวกันผ่าน `404.html`) — ประวัติ commit บน Codeberg ยังอยู่ครบ
+   (ใช้เป็นสำรองได้) และอยู่ใน `precise-org/PBI-Management` ครบแล้วด้วย — `$CODEBERG_TOKEN`/remote `codeberg` ไม่ต้องใช้อีก
+   — `.github/workflows/deploy-pages.yml` เป็นไฟล์เดิมตั้งแต่ยุค GitHub แรก ใช้ต่อได้ทันที
+- `supabase/functions/git-write/` (Edge Function เขียน Codeberg ด้วย PAT) ไม่มีอะไรเรียกใช้มานานแล้ว ยิ่งไม่เกี่ยวหลังย้าย — cleanup candidate
 
 ## หมายเหตุทางเทคนิค
 
@@ -2702,7 +2688,7 @@ Codeberg รัน **Forgejo** ซึ่ง contents API หน้าตาเ�
   — **CSS:** token `--pl-*` อยู่ที่ `#planning-view` (ครอบ `#pl-modal` ด้วย — modal อยู่ในไฟล์ view), token `--mg-*` อยู่ที่ `#mgmt-view` (modal `#mg-kpi-modal` อยู่ในไฟล์ view); กฎ `.pl-page`/`.mg-page` ที่ผูกกับ body ถูกลบ;
   ป้ายจำนวน `.app-sidebar .app-nav-item .cnt` ใช้สีแบบ literal (ไม่พึ่ง token ของ planning) — **หน้าเก่า `BU102/planning.html` และ `management-report.html` เป็นไฟล์ redirect** ไปเมนูเดิมในหน้าหลัก (รองรับบุ๊กมาร์ก/ลิงก์เก่า)
   — **ความเป็นเจ้าของ (ผู้ใช้สั่ง "แยกทุกเมนูเป็น Session ย่อย"):** แต่ละเมนูมีไฟล์ของตัวเอง — Planning เป็นเจ้าของ `planning*.js/css` + `views/planning-view.html`, Report เป็นเจ้าของ `mgmt-report.js`/`report-rnd.js`/`lot-*` + `views/mgmt-view.html`,
-  เว็บหลักเป็นเจ้าของโครงเมนูซ้าย/`showView`/`pslRestoreView`/placeholder ของ BU อื่น — **Session Planning/Report ต้อง `git fetch codeberg pages` แล้ว merge ก่อนแก้ (ไฟล์เปลี่ยนที่ที่โหลดแล้ว)**; การเพิ่ม/ลบเมนูใหม่ต้องแก้ปุ่มใน `index.html` ทั้ง 4 BU ให้ตรงกัน
+  เว็บหลักเป็นเจ้าของโครงเมนูซ้าย/`showView`/`pslRestoreView`/placeholder ของ BU อื่น — **Session Planning/Report ต้อง `git pull --no-rebase origin main` ก่อนแก้ (ไฟล์เปลี่ยนที่ที่โหลดแล้ว)**; การเพิ่ม/ลบเมนูใหม่ต้องแก้ปุ่มใน `index.html` ทั้ง 4 BU ให้ตรงกัน
 - **โหลดหน้า BU102 เร็วขึ้น (2026-11-12, ผู้ใช้สั่ง):** (1) เมนู Report ซ่อนอยู่ → `BU102/index.html` ไม่โหลด `views/mgmt-view.html` + `mgmt-report.js` (คอมเมนต์ไว้ 2 จุด — เปิดเมนู Report กลับต้องเอาคอมเมนต์ออกทั้งสองจุดนี้ + ลบ token ออกจาก `PSL_HIDDEN_VIEWS` + เอาคอมเมนต์ปุ่มเมนูออก)
   (2) Planning engine (`planning.css` + `planning-engine.js` + `planning.js`) โหลดแบบ lazy ผ่าน `window.pslLoadPlanning(cb)` (inline script ใน `BU102/index.html`): `showView()` เรียกเมื่อเปิดเมนู plan/load/master/staff (รวมรีเฟรชค้างเมนูเหล่านี้) และบัญชีที่เข้าระบบแล้วโหลดเบื้องหลังหลัง `load` (idle) เพื่อให้ป้าย `#navCnt` ขึ้น — ไม่เข้าระบบ = ไม่ดาวน์โหลดเลยจนกว่าจะเปิดเมนู — ผลวัด BU102: 976 KB/21 requests → 782 KB/16 requests ตอนเปิดหน้า — Cache-busting `?v=Date.now()` ยังคงเดิม
 - **[ตำแหน่ง/ลิงก์/เมนูย่อยในหัวข้อนี้ถูกแทนที่ด้วยหัวข้อ "เมนู Planning / Report อยู่ในหน้า BU เดียวกัน" ด้านบน (2026-11-11) — เนื้อหาตรรกะ/ข้อมูล/UI ภายในหน้ายังใช้ได้] **Management Overview (`BU102/management-report.html`) — ขึ้นเว็บจริงแล้ว 2026-10-22 (ผู้ใช้สั่ง "ใช้ข้อมูลที่มีอยู่โดยยังไม่เชื่อมกับหน้ากรอกข้อมูลแล้วขึ้นหน้าเว็บได้เลย
