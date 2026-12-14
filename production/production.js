@@ -132,14 +132,14 @@
   function loadData(){
     var T = ['rnd_varieties', 'rnd_lots', 'rnd_deliveries', 'prod_batches', 'prod_receipts', 'prod_supplier_intakes', 'prod_batch_sources',
       'prod_batch_events', 'prod_materials', 'prod_requisitions', 'prod_material_moves', 'rnd_media',
-      'prod_media_preps', 'prod_soil_recipes', 'prod_soil_preps'];
+      'prod_media_preps', 'prod_soil_recipes', 'prod_soil_preps', 'prod_chem_bottles', 'prod_chem_usage'];
     var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
     })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
     return Promise.all(T.map(fetchAll).concat([names])).then(function(res){
       D = {varieties: res[0], lots: res[1], deliveries: res[2], batches: res[3], receipts: res[4], intakes: res[5], sources: res[6],
            events: res[7], materials: res[8], requisitions: res[9], matMoves: res[10], media: res[11],
-           mediaPreps: res[12], soilRecipes: res[13], soilPreps: res[14]};
+           mediaPreps: res[12], soilRecipes: res[13], soilPreps: res[14], bottles: res[15], chemUsage: res[16]};
       NAMES = res[T.length] || {};
       compute(); fillFilters(); route(true);
     }).catch(function(e){ toast('โหลดข้อมูลไม่สำเร็จ: ' + errText(e), true); });

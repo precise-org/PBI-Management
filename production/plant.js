@@ -163,7 +163,21 @@
           (r.base ? ['<tr><td><b>' + esc(r.base) + '</b> <span class="lab-med-muted">สูตรพื้นฐาน</span></td><td class="num">ตามสูตร</td><td class="num">—</td></tr>'] : []).concat(ing.map(function(i){
             return '<tr><td><b>' + esc(i.name) + '</b> <span class="lab-med-muted">' + esc(KINDS[i.kind] || 'อื่นๆ') + '</span></td><td class="num">' + esc(amt(i)) + ' ' + esc(i.unit) +
               '</td><td class="num">' + esc(amt({amount: i.amount / r.volume_l, amount_max: i.amount_max != null ? i.amount_max / r.volume_l : null})) + ' ' + esc(i.unit) + '/L</td></tr>';
-          })), 'ไม่ได้บันทึกสารที่ใส่', 3));
+          })), 'ไม่ได้บันทึกสารที่ใส่', 3)) + chemUsagePanel(r);
+  }
+  // ตัดยอดสารอาหารรายขวดตามการเตรียมนี้ (migration 0051)
+  function chemUsagePanel(r){
+    var us = (D().chemUsage || []).filter(function(u){ return u.prep_id === r.prep_id; });
+    if (!us.length) return '';
+    var mats = {}; (D().materials || []).forEach(function(m){ mats[m.code] = m; });
+    var rows = us.map(function(u){
+      var m = mats[u.code] || {};
+      return '<tr><td><b>' + esc(u.code) + '</b><span class="pd-sub">' + esc(m.name || '') + '</span></td><td>' + (u.bottle_id ? 'ขวด #' + u.bottle_id : '<span class="rr-pill is-fail">ขวดไม่พอ</span>') +
+        '</td><td class="num">' + esc(num(+(+u.qty).toFixed(4))) + ' ' + esc(u.unit) + '</td></tr>';
+    });
+    var short = us.some(function(u){ return !u.bottle_id; });
+    return U.panel('ตัดยอดสารอาหารรายขวด', short ? 'มีสารที่ขวดที่เบิกไว้ไม่พอ — เบิกขวดใหม่ แล้วปรับยอดขวดให้ตรงตามจริง' : 'หักจากขวดที่เปิดอยู่ (ขวดเก่าก่อน)',
+      U.table('', '<th>สารอาหาร</th><th>ตัดจาก</th><th class="num">ปริมาณที่ใช้</th>', rows, '', 3));
   }
   function mediaOptions(keep){
     var list = media().filter(function(m){ return m.active !== false || m.name === keep; }).sort(function(a, b){ return a.name.localeCompare(b.name, 'en', {numeric: true}); });

@@ -290,6 +290,40 @@
   }
 
   // ---------- หน้า: สต็อกวัสดุ ----------
+  // ---------- สารอาหารรายขวด (migration 0051) ----------
+  var LOW_PCT = 20;
+  function bottleLow(b){ return +b.remaining <= (+b.capacity) * LOW_PCT / 100; }
+  function bottlesPanel(LIST){
+    var byCode = {}; LIST.forEach(function(x){ byCode[x.m.code] = x.m; });
+    var bs = (D.bottles || []).filter(function(b){ return byCode[b.code]; });
+    var withPack = LIST.filter(function(x){ return x.m.pack_qty; }).length;
+    var open = bs.filter(function(b){ return +b.remaining > 0; }), done = bs.filter(function(b){ return !(+b.remaining > 0); }).sort(function(a, b2){ return b2.id - a.id; }).slice(0, 10);
+    var rows = open.concat(done).sort(function(a, b2){ var ea = +a.remaining > 0 ? 0 : 1, eb = +b2.remaining > 0 ? 0 : 1; return ea - eb || (a.code < b2.code ? -1 : a.code > b2.code ? 1 : a.id - b2.id); }).map(function(b){
+      var m = byCode[b.code], pct = Math.max(0, Math.min(100, Math.round(+b.remaining / +b.capacity * 100))), empty = !(+b.remaining > 0), low = !empty && bottleLow(b);
+      return '<tr' + (empty ? ' class="pd-row-off"' : '') + '><td><b>' + esc(b.code) + '</b><span class="pd-sub">' + esc(m.name) + '</span></td><td>#' + b.id + (b.req_no ? '<span class="pd-sub">' + esc(b.req_no) + '</span>' : '') + '</td>' +
+        '<td>' + dmy(b.opened_on) + '</td><td class="num">' + n(+(+b.capacity).toFixed(3)) + ' ' + esc(b.unit) + '</td>' +
+        '<td><div class="pd-bar' + (low ? ' is-low' : '') + (empty ? ' is-empty' : '') + '" title="' + pct + '%"><i style="width:' + pct + '%"></i></div></td>' +
+        '<td class="num"><b>' + n(+(+b.remaining).toFixed(3)) + '</b> ' + esc(b.unit) + '<span class="pd-sub">' + pct + '%</span></td>' +
+        '<td>' + (empty ? '<span class="rr-pill is-none">หมดแล้ว</span>' : low ? '<span class="rr-pill is-fail">ใกล้หมด — เบิกใหม่</span>' : '<span class="rr-pill is-ok">ปกติ</span>') + '</td>' +
+        '<td class="pd-act">' + (empty ? '' : '<button type="button" class="adm-link" data-act="bottle-adj" data-id="' + b.id + '">ปรับยอด</button>') + '</td></tr>';
+    });
+    var hint = withPack ? '' : '<div class="adm-empty">ยังไม่ได้ตั้ง "ปริมาณต่อขวด" ให้สารอาหารรายการใดเลย — กด "แก้ไข" ที่รายการ แล้วกรอกปริมาณต่อขวด (หน่วยของรายการต้องเป็น "ขวด") ระบบจะสร้างขวดเมื่อใบเบิกได้รับอนุมัติ</div>';
+    return panel('ขวดที่เบิกมาใช้ — ยอดคงเหลือรายขวด', 'ตัดอัตโนมัติเมื่อบันทึกการเตรียมอาหารพืช (ขวดเก่าก่อน) · ป้าย "ใกล้หมด" เมื่อเหลือไม่เกิน ' + LOW_PCT + '%',
+      hint + table('', '<th>สารอาหาร</th><th>ขวด / ใบเบิก</th><th>เบิกเมื่อ</th><th class="num">ปริมาณเต็มขวด</th><th>ที่เหลือ</th><th class="num">คงเหลือ</th><th>สถานะ</th><th></th>',
+        rows, withPack ? 'ยังไม่มีขวดที่เบิกมาใช้ — ขวดถูกสร้างเมื่อหัวหน้าการผลิตอนุมัติใบเบิก' : '', 8));
+  }
+  function openBottleAdj(id){
+    var b = (D.bottles || []).filter(function(x){ return x.id === id; })[0]; if (!b) return;
+    var m = modal('nr-badj-modal', 'ปรับยอดขวด #' + b.id + ' · ' + b.code);
+    show(m, '<p class="lab-span pd-modal-info">ปริมาณเต็มขวด ' + n(+(+b.capacity).toFixed(3)) + ' ' + esc(b.unit) + ' · ระบบคำนวณเหลือ ' + n(+(+b.remaining).toFixed(3)) + ' ' + esc(b.unit) + '</p>' +
+      field('ยอดคงเหลือจริง (' + esc(b.unit) + ')', '<input type="number" id="ba-rem" step="any" min="0" max="' + esc(b.capacity) + '" value="' + esc(+(+b.remaining).toFixed(3)) + '">', {req: true}) +
+      field('เหตุผล', txt('ba-note', 'เช่น ชั่งจริงต่างจากระบบ / ขวดเปิดใช้ก่อนเริ่มใช้ระบบ'), {req: true, span: true}), 'บันทึกยอด', function(fail){
+      var r = $('ba-rem').value.trim(), note = $('ba-note').value.trim();
+      var err = r === '' || !(+r >= 0) || +r > +b.capacity ? 'ยอดคงเหลือต้องอยู่ระหว่าง 0 ถึง ' + n(+b.capacity) : !note ? 'กรุณาระบุเหตุผล' : '';
+      if (err) { fail(err); return; }
+      return rpc('prod_chem_bottle_adjust', {p_email: me().email, p_bu: BU, p_id: b.id, p_remaining: +r, p_note: note}).then(function(){ return 'ปรับยอดขวด #' + b.id + ' แล้ว'; });
+    });
+  }
   function renderStock(kind){
     var L = MK[kind], LIST = MAT.filter(function(x){ return kindOf(x.m) === kind; }), codes = {};
     LIST.forEach(function(x){ codes[x.m.code] = true; });
@@ -297,7 +331,7 @@
     var ym = today().slice(0, 7), mIn = D.matMoves.filter(function(m){ return codes[m.code] && m.kind === 'in' && (m.on_date || '').slice(0, 7) === ym; });
     var rows = LIST.map(function(x){
       var m = x.m, isLow = x.left < +m.min_qty;
-      return '<tr><td><b>' + esc(m.code) + '</b></td><td>' + esc(m.name) + (m.note ? '<span class="pd-sub">' + esc(m.note) + '</span>' : '') + '</td><td>' + esc(m.unit) + '</td>' +
+      return '<tr><td><b>' + esc(m.code) + '</b></td><td>' + esc(m.name) + (m.pack_qty ? '<span class="pd-sub">1 ขวด = ' + n(m.pack_qty) + ' ' + esc(m.pack_unit) + '</span>' : '') + (m.note ? '<span class="pd-sub">' + esc(m.note) + '</span>' : '') + '</td><td>' + esc(m.unit) + '</td>' +
         '<td class="num"><b>' + n(x.left) + '</b></td><td class="num">' + n(m.min_qty) + '</td>' +
         '<td>' + (!m.active ? '<span class="rr-pill is-none">ปิดใช้งาน</span>' : isLow ? '<span class="rr-pill is-fail">ต่ำกว่าขั้นต่ำ</span>' : '<span class="rr-pill is-ok">ปกติ</span>') + '</td>' +
         '<td class="pd-act">' + (m.active ? '<button type="button" class="adm-link" data-act="mat-in" data-code="' + esc(m.code) + '">+ รับเข้า</button> ' : '') +
@@ -308,13 +342,17 @@
       return '<tr><td>' + dmy(m.on_date) + '</td><td>' + esc(m.code) + (mt ? ' · ' + esc(mt.m.name) : '') + '</td><td>' + (m.kind === 'out' ? 'เบิกใช้' + (m.req_no ? ' · ' + esc(m.req_no) : '') : m.kind === 'in' ? 'รับเข้า' : 'ยอดยกมา') + '</td>' +
         '<td class="num">' + (m.kind === 'out' ? '−' : '+') + n(m.qty) + '</td><td>' + esc(m.recorder || '—') + (m.note ? '<span class="lab-note">' + esc(m.note) + '</span>' : '') + '</td></tr>';
     });
+    var bottlePanel = kind === 'chem' ? bottlesPanel(LIST) : '';
+    var nearLow = kind === 'chem' ? (D.bottles || []).filter(function(b){ return codes[b.code] && +b.remaining > 0 && bottleLow(b); }).length : 0;
     host.innerHTML = head(L.stock, 'ยอดคงเหลือ' + L.full + 'แบบเรียลไทม์ — สต็อกถูกตัดเมื่อใบเบิกได้รับอนุมัติ') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
         tile('รายการ' + L.noun, n(LIST.filter(function(x){ return x.m.active; }).length) + ' รายการ', 'ที่ใช้งานอยู่') +
         tile('ต่ำกว่าขั้นต่ำ', n(low.length) + ' รายการ', low.length ? low.slice(0, 3).map(function(x){ return esc(x.m.name); }).join(', ') : 'ทุกรายการปกติ', low.length ? 'is-fail' : 'is-plain') +
-        tile('รับเข้าเดือนนี้', n(mIn.length) + ' ครั้ง', 'จากการกด "+ รับเข้า"') + '</div>' +
+        tile('รับเข้าเดือนนี้', n(mIn.length) + ' ครั้ง', 'จากการกด "+ รับเข้า"') +
+        (kind === 'chem' ? tile('ขวดใกล้หมด', n(nearLow) + ' ขวด', nearLow ? 'เหลือไม่เกิน ' + LOW_PCT + '% — เบิกขวดใหม่' : 'ทุกขวดที่เปิดอยู่ยังพอ', nearLow ? 'is-fail' : 'is-plain') : '') + '</div>' +
       panel(L.stock, '', table('', '<th>รหัส</th><th>รายการ</th><th>หน่วย</th><th class="num">คงเหลือ</th><th class="num">ขั้นต่ำ</th><th>สถานะ</th><th></th>',
         rows, 'ยังไม่มีรายการ' + L.noun + ' — กด "เพิ่ม' + L.noun + '"', 7), '<button type="button" class="btn btn-primary lab-head-btn" data-act="mat-new" data-kind="' + kind + '">' + ICON_PLUS + 'เพิ่ม' + L.noun + '</button>') +
+      bottlePanel +
       panel('ความเคลื่อนไหวล่าสุด', '30 รายการล่าสุด', table('', '<th>วันที่</th><th>' + L.noun + '</th><th>รายการ</th><th class="num">จำนวน</th><th>ผู้บันทึก</th>', hist, 'ยังไม่มีความเคลื่อนไหว', 5));
   }
 
@@ -399,6 +437,7 @@
     else if (k === 'mat-new') openMaterial(null, el.getAttribute('data-kind'));
     else if (k === 'mat-edit') openMaterial(el.getAttribute('data-code'));
     else if (k === 'mat-in') openMatIn(el.getAttribute('data-code'));
+    else if (k === 'bottle-adj') openBottleAdj(+el.getAttribute('data-id'));
     else if (k === 'req-new') openReq(el.getAttribute('data-kind'));
     else if (k === 'req-ok') decideReq(el.getAttribute('data-req'), true);
     else if (k === 'req-no') decideReq(el.getAttribute('data-req'), false);
@@ -803,16 +842,22 @@
       field('ชื่อ', txt('mt-name', L.name, mt.name), {req: true}) +
       field('หน่วย', txt('mt-unit', 'เช่น ' + L.units[0], mt.unit, L.units), {req: true}) +
       field('สต็อกขั้นต่ำ', '<input type="number" id="mt-min" step="any" min="0" value="' + (x ? esc(mt.min_qty) : '0') + '">') +
+      (kind === 'chem' ? field('ปริมาณต่อ 1 ขวด', '<input type="number" id="mt-pack" step="any" min="0" value="' + (mt.pack_qty ? esc(mt.pack_qty) : '') + '" placeholder="เช่น 25">', {hint: 'ใช้ติดตามยอดรายขวดเมื่อหน่วยของรายการ = "ขวด" (ว่าง = ไม่ติดตาม)'}) +
+        field('หน่วยของปริมาณต่อขวด', sel('mt-packu', ['g', 'mg', 'kg', 'mL', 'L'].map(function(u){ return [u, u]; }), mt.pack_unit || 'g')) : '') +
       (x ? field('สถานะ', sel('mt-active', [['1', 'ใช้งาน'], ['0', 'ปิดใช้งาน']], mt.active ? '1' : '0')) :
         field('ยอดยกมา', '<input type="number" id="mt-open" step="any" min="0" value="0">', {hint: 'ยอดที่มีอยู่ตอนเริ่มใช้ระบบ'})) +
       field('หมายเหตุ', txt('mt-note', '', mt.note), {span: true}), x ? 'บันทึก' : 'เพิ่ม' + L.noun, function(fail){
       var c = $('mt-code').value.trim().toUpperCase(), mn = $('mt-min').value.trim(), op = x ? '0' : $('mt-open').value.trim();
       var err = !/^[A-Z0-9][A-Z0-9_-]{0,19}$/.test(c) ? 'รหัสใช้ตัวอักษรอังกฤษ ตัวเลข - _ ไม่เกิน 20 ตัว' : !$('mt-name').value.trim() ? 'กรุณาระบุชื่อ' :
-        !$('mt-unit').value.trim() ? 'กรุณาระบุหน่วย' : !(+mn >= 0) ? 'สต็อกขั้นต่ำต้องไม่ติดลบ' : !(+op >= 0) ? 'ยอดยกมาต้องไม่ติดลบ' : '';
+        !$('mt-unit').value.trim() ? 'กรุณาระบุหน่วย' : !(+mn >= 0) ? 'สต็อกขั้นต่ำต้องไม่ติดลบ' : (kind === 'chem' && $('mt-pack').value.trim() && !(+$('mt-pack').value > 0)) ? 'ปริมาณต่อขวดต้องมากกว่า 0' : !(+op >= 0) ? 'ยอดยกมาต้องไม่ติดลบ' : '';
       if (err) { fail(err); return; }
       return rpc('prod_save_material', {p_email: me().email, p_bu: BU, p_old_code: x ? code : null, p_code: c, p_name: $('mt-name').value.trim(), p_unit: $('mt-unit').value.trim(),
         p_min: +mn || 0, p_opening: +op || 0, p_active: x ? $('mt-active').value === '1' : true, p_note: $('mt-note').value.trim() || null, p_kind: kind})
-        .then(function(r){ return (x ? 'บันทึก' : 'เพิ่ม') + L.noun + ' ' + r.code + ' แล้ว'; });
+        .then(function(r){
+          if (kind !== 'chem') return r;
+          var pk = $('mt-pack').value.trim();
+          return rpc('prod_set_chem_pack', {p_email: me().email, p_bu: BU, p_code: r.code, p_qty: pk ? +pk : null, p_unit: pk ? $('mt-packu').value : null}).then(function(){ return r; });
+        }).then(function(r){ return (x ? 'บันทึก' : 'เพิ่ม') + L.noun + ' ' + r.code + ' แล้ว'; });
     });
   }
   function openMatIn(code){

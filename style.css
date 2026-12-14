@@ -2576,3 +2576,10 @@ a.adm-link{text-decoration:none;}
 .adm-matrix .adm-pending{display:block; margin-top:2px; font-style:normal; font-size:11px; color:#8A5A00;}
 .pd-sec-head{grid-column:1/-1; font-family:Kanit,sans-serif; font-size:15px; font-weight:600; color:var(--ink); padding-bottom:2px;}
 .pd-sec-head small{font-family:Sarabun,sans-serif; font-weight:400; font-size:12.5px; color:var(--ink-soft); margin-left:6px;}
+
+/* Production: ยอดสารอาหารรายขวด (0051) — layout เท่านั้น */
+.pd-bar{height:8px; min-width:110px; border-radius:99px; background:var(--line); overflow:hidden;}
+.pd-bar > i{display:block; height:100%; background:#2563EB; border-radius:99px;}
+.pd-bar.is-low > i{background:#C2410C;}
+.pd-bar.is-empty > i{background:var(--line);}
+.pd-row-off td{opacity:.6;}
