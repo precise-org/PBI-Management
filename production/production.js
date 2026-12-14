@@ -419,6 +419,12 @@
           '<label class="pd-recv-close"><input type="checkbox"> ปิดใบ</label></div>' +
           '<div class="pd-recv-in"><input type="number" min="0" max="' + esc(d._left) + '" step="1" inputmode="numeric" value="0" aria-label="ไม่ผ่านเกณฑ์ ' + esc(d.delivery_no) + '"></div></div>';
       }).join('');
+    var vars = {}; rvSlips.forEach(function(d){ var l = lotOf(d.lot_id); if (l) vars[l.variety_code] = 1; });
+    var childQty = {}; (D.sources || []).forEach(function(s){ if (s.parent_batch) childQty[s.parent_batch] = (childQty[s.parent_batch] || 0) + (+s.qty || 0) + (+s.lost || 0); });
+    var open = (D.batches || []).filter(function(b){ return b.kind === 'in_rnd' && vars[b.variety] && (+b.start_qty || 0) - (childQty[b.batch_id] || 0) > 0; })
+      .sort(function(a, b){ return a.batch_id < b.batch_id ? 1 : -1; });
+    $('rv-batch').innerHTML = opt('', 'สร้าง Batch ใหม่') + open.map(function(b){
+      return opt(b.batch_id, 'เติมเข้า ' + b.batch_id + ' · ' + (function(){ var v = VARS[b.variety]; return v ? (v.th_name || v.sci_name || b.variety) : b.variety; })() + ' · ตั้งต้น ' + n(b.start_qty) + ' ขวด · ' + dmy(b.received_on)); }).join('');
     rvSync();
     rvModal.hidden = false; $('rv-date').focus();
   }
@@ -439,13 +445,14 @@
     $('rv-error').textContent = err; if (err) return;
     var why = /^อื่นๆ/.test(reason) ? note : reason;
     var btn = $('rv-save'), label = btn.textContent; saving(btn, true);
-    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null,
+    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null, p_batch: $('rv-batch').value || null,
       p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close}; })}).then(function(r){
       saving(btn, false, label);
       if (r.error) throw r.error;
       rvModal.hidden = true; selected = {};
       var o = r.data || {};
-      toast(o.batch_id
+      toast(o.batch_id && o.added ? 'เติมเข้า Batch ' + o.batch_id + ' แล้ว · ' + n(pass) + ' ขวด (รอเปลี่ยนขวด)' + (o.backdated ? ' (บันทึกย้อนหลัง)' : '')
+        : o.batch_id
         ? 'รับเข้าเป็น Batch ' + o.batch_id + ' แล้ว · ' + n(pass) + ' ขวด (รอเปลี่ยนขวด)' + (o.backdated ? ' (บันทึกย้อนหลัง)' : '')
         : 'บันทึกการรับแล้ว · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch' + (o.backdated ? ' (บันทึกย้อนหลัง)' : ''));
       return loadData();
