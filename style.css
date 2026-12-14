@@ -2301,6 +2301,14 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 }
 .lab-table .lab-step-cell div + div{margin-top:2px;}
 .lab-table .lab-step-cell b{font-weight:500;}
+/* รายการย่อยรายขั้นตอนของ Lot ที่อยู่หลายขั้นพร้อมกัน (ตาราง #lab-rows) */
+.lab-table .lab-sub-count{color:var(--ink-soft);}
+.lab-table .has-sub td{border-bottom:0;}
+.lab-table .lab-subrow td{border-top:0; padding-top:7px; padding-bottom:7px; background:var(--surface-2); font-size:13px; color:var(--ink-soft);}
+.lab-table .lab-subrow:not(.is-last) td{border-bottom:0;}
+.lab-table .lab-subrow .lab-step-cell{padding-left:36px; position:relative;}
+.lab-table .lab-subrow .lab-step-cell::before{content:"↳"; position:absolute; left:18px; color:var(--ink-soft);}
+.lab-table .lab-subrow .rr-due{font-weight:400;}
 .adm-field input.lab-readonly{background:var(--brand-soft); border-color:var(--brand-soft);}
 @media (max-width:600px){ .lab-pos-count{order:-1; flex-direction:row; align-items:baseline; gap:6px;} }
 

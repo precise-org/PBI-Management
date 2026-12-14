@@ -6,7 +6,7 @@
 ## 0. ก่อนเริ่มทำงานทุกครั้ง
 
 1. ทำงานใน repo `precise-org/PBI-Management` branch `main` (`git pull --no-rebase origin main`) — เว็บจริง https://precise-org.github.io/PBI-Management/
-   (Codeberg `ChadaF/ProcessCap` และ GitHub `chadapaffy/ProcessCap` เป็นของเก่า ห้าม push)
+   (GitHub `chadapaffy/ProcessCap` เป็นของเก่า ห้าม push; Codeberg ถูกลบแล้ว)
 2. อ่าน `CLAUDE.md` ทั้งไฟล์ โดยเฉพาะหัวข้อ **"วิธีสั่งงานแก้ UI/UX"** (กฎ 7 ข้อ), **"การแบ่ง Session"**, **"เมนูซ้ายของ BU"**
 3. ไฟล์ใช้ร่วม (`style.css` ส่วน component กลาง, `app-header.js`, `supabase-client.js`, `CLAUDE.md`) **ถามผู้ใช้ก่อนแก้**
 4. ก่อน push: `git pull --no-rebase origin main` แล้ว `git push origin main` ห้าม force push
