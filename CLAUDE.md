@@ -53,7 +53,7 @@
 
 ## การแบ่ง Session (ผู้ใช้สั่ง 2026-10-14, 6 ฝั่ง 2026-11-05, แตกเป็น Session ตามชื่อเมนูบนหน้าเว็บ 2026-11-12)
 
-งานแยกเป็น 11 Session (แท็บ — แยกตามชื่อเมนูบนหน้าเว็บ + Report, Data Entry, Admin + โครงเว็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
+งานแยกเป็น 12 Session (แท็บ — แยกตามชื่อเมนูบนหน้าเว็บ + Report, Data Entry LAB, Data Entry Production, Admin + โครงเว็บ) ในโปรเจกต์ ProcessCap ของ Claude — **ก่อนแก้ไฟล์ใดให้เช็คก่อนว่าอยู่ในขอบเขตของ Session ตัวเอง**
 ถ้าคำสั่งข้ามไปอีกฝั่ง ให้บอกผู้ใช้ว่าควรไปสั่งที่แท็บไหน (ไม่ต้องทำแทน) — ถ้าจำเป็นต้องแก้ไฟล์ที่ใช้ร่วม ให้ถามผู้ใช้ก่อน
 
 | Session | ขอบเขตที่แก้ได้ |
@@ -67,7 +67,8 @@
 | **จัดการภาระงาน** (แท็บ "PBI Process — จัดการภาระงาน"; เมนู `#load`) | ฟังก์ชัน `renderLoad` ใน `BU102/planning.js` + ส่วนจัดงานลงคนใน `planning-engine.js` (ขอบเขตการคำนวณร่วมกับแท็บแผนการผลิต — แก้ `planning-engine.js` ต้องบอกอีกแท็บ) |
 | **ค่ามาตรฐานการผลิต** (แท็บ "PBI Process — ค่ามาตรฐานการผลิต"; เมนู `#master`) | ฟังก์ชัน `renderMaster`/`editStage`/ค่า `M` (Master) ใน `BU102/planning.js` |
 | **Report** (แท็บ "PBI Process — Report") | เมนู **Dashboard / งานทั้งหมด / สารเคมี** + หน้ารายละเอียด (`#dashboard #tasks #chemicals #lots #survival #delivery #schedule #kpi`, เป็นเมนูในหน้า BU แล้ว): `BU102/mgmt-report.js`, `BU102/views/mgmt-view.html` (+ placeholder ของ BU101/103/104), `report-rnd.js`, `lot-detail.html`, `lot-actuals.js`, `process-plan.js`, `BU102/tools/`, CSS กลุ่ม `rr-*`/`mg-*`, ปุ่มเมนูกลุ่ม "Report" ใน `index.html` ทุก BU (แก้เฉพาะบรรทัดปุ่มของตัวเอง) — `BU102/management-report.html` เหลือเป็นหน้า redirect |
-| **Data Entry** (แท็บ "PBI Process — Data Entry"; เดิมคือแท็บ "ProcessCap data entry forms" ฝั่งกรอกข้อมูล) | `lab/`, `production/`, `entry/`, `test-mode.js`, SQL ของ `rnd_*`/`prod_*`/`lab_*` (ยกเว้น `lab_staff` และฟังก์ชัน `admin_*` ที่เป็นของ Admin), CSS กลุ่ม `lab-*`/`pd-*`/`ent-*` ท้าย `style.css` — **เป็นฝ่ายออกเลขลำดับ migration ให้ทุก Session** |
+| **Data Entry LAB / R&D** (แท็บ "PBI Process — Data Entry LAB"; แท็บ Data Entry เดิมที่แยกครึ่ง 2026-12-14 — ผู้ใช้สั่งแยกเพราะผู้ใช้งานจริงเป็นคนละกลุ่มและกันสับสนเวลารับ Req) | `lab/` (index.html, lab.js, media.js, recipes.js, varieties.js), `entry/` (Portal ผู้กรอกข้อมูล), `test-mode.js`, SQL ของ `rnd_*`/`lab_*` (ยกเว้น `lab_staff` และฟังก์ชัน `admin_*` ที่เป็นของ Admin), CSS กลุ่ม `lab-*`/`ent-*` ท้าย `style.css` — **เป็นฝ่ายออกเลขลำดับ migration ให้ทุก Session (รวมแท็บ Production)** |
+| **Data Entry Production** (แท็บ "PBI Process — Data Entry Production"; แยกจาก Data Entry เดิม 2026-12-14 — ดูแลงาน Production ทั้งในและนอกห้อง LAB: รับเข้า Batch, อนุบาล/เปลี่ยนถุง, ดิน/วัสดุ, FG, ส่งมอบ) | `production/` (index.html, production.js, nursery.js, plant.js), SQL ของ `prod_*`, CSS กลุ่ม `pd-*` ท้าย `style.css` — ขอเลข migration จากแท็บ Data Entry LAB (หรือถามผู้ใช้) |
 | **Admin** (แท็บ "PBI Process — Admin") | `admin/` (index.html, admin.js), SQL ของ `app_*` (สิทธิ์/Role), `audit_log`, `lab_staff` และฟังก์ชัน `admin_*`, CSS กลุ่ม `adm-*` ท้าย `style.css` — รับผิดชอบการรัน migration 0028 และ 0029 (ถอนสิทธิ์ `admin_*` เดิม) |
 | **ใช้ร่วม (ถามก่อนแก้)** | `style.css` ส่วนอื่นๆ (component กลาง), `supabase-client.js`, `app-header.js` (Header กลาง ดูหัวข้อ "Header + เมนูซ้ายแบบใหม่"), `flow-engine.js` ส่วนที่ Report/Planning เรียกใช้ (เช่น `renderReportOverview`, `pslMainStages`), ตารางสิทธิ์ใน Admin ที่เกี่ยวกับสิทธิ์ของ Session อื่น (เช่น `plan_edit` — Admin เพิ่ม/แก้ได้แต่ต้องแจ้งเจ้าของสิทธิ์), `CLAUDE.md` (แต่ละฝั่งจดเฉพาะหัวข้อของตัวเอง) |
 
@@ -83,7 +84,8 @@
 | จัดการภาระงาน | `#load` | PBI Process — จัดการภาระงาน |
 | ค่ามาตรฐานการผลิต | `#master` | PBI Process — ค่ามาตรฐานการผลิต |
 | ภาพรวม (Dashboard) / รายงานปฏิบัติงาน / รายงานคลังสารเคมี (ซ่อนอยู่) | `#dashboard #tasks #chemicals` | PBI Process — Report |
-| หน้ากรอกข้อมูล LAB / Production (`/entry/ /lab/ /production/`) | — | PBI Process — Data Entry |
+| หน้ากรอกข้อมูล LAB / R&D (`/lab/` + Portal `/entry/`) | — | PBI Process — Data Entry LAB |
+| หน้ากรอกข้อมูล Production (`/production/`) | — | PBI Process — Data Entry Production |
 | จัดการผู้ใช้ (`/admin/`) | — | PBI Process — Admin |
 | เมนูซ้าย/หัวหน้า/Portal/การเพิ่ม-ลบเมนู/ทุกอย่างที่ไม่อยู่ในเมนูข้างบน | — | PSL Micropropagation Process (โครงเว็บ/Shell) |
 
@@ -94,8 +96,11 @@
 **ข้อความแรกสำหรับแท็บเมนูใหม่ (วางทั้งก้อน แล้วแก้ชื่อเมนูในบรรทัดแรก):**
 > แท็บนี้ดูแลเมนู "<ชื่อเมนู>" ของเว็บ PBI-Management (เดิม ProcessCap) — 1) เพิ่ม repo `precise-org/PBI-Management` เข้า Session (สิทธิ์ push) แล้ว clone ทำงานบน branch `main` (ไม่ใช้ Codeberg แล้ว) 2) อ่าน `CLAUDE.md` ทั้งไฟล์ใหม่ (ฉบับตอนเปิด Session เป็นของเก่า) โดยเฉพาะหัวข้อ "วิธีสั่งงานแก้ UI/UX", "การแบ่ง Session" และหัวข้อของเมนูนี้ + `STYLE-GUIDE.md` 3) แก้ได้เฉพาะไฟล์ในแถวของแท็บนี้ในตาราง "การแบ่ง Session" — ถ้างานข้ามไปไฟล์ของเมนู/แท็บอื่นให้บอกผู้ใช้ว่าควรไปสั่งแท็บไหน 4) ก่อน push `git pull --no-rebase origin main` แล้ว `git push origin main` ห้าม force push — ตรวจ deploy ด้วย check run "deploy" ของ commit แล้ว curl เว็บจริง
 
-- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session Data Entry เป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report/Admin)
-  ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บ Data Entry หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว) — ทุก migration ต้องเขียน GRANT/REVOKE ตามกฎ GRANT ใน CLAUDE.md
+- **ไฟล์ SQL ใหม่ใน `supabase/migrations/` ให้ Session Data Entry LAB เป็นฝ่ายออกเลขลำดับ** (เลขจะไม่ชนกัน) — Session อื่น (เว็บหลัก/Planning/Report/Admin)
+  ที่ต้องมี migration ให้เขียน SQL ส่งผู้ใช้ไปสั่งแท็บ Data Entry LAB หรือถามผู้ใช้ก่อนว่าใช้เลขไหน (เลข 0019 เคยอนุมัติให้เว็บหลักใช้แล้ว) — ทุก migration ต้องเขียน GRANT/REVOKE ตามกฎ GRANT ใน CLAUDE.md
+- **Data Entry แยกเป็น LAB กับ Production (ผู้ใช้สั่ง 2026-12-14):** ไฟล์ที่ใช้ร่วมกันสองแท็บ — `entry/staff-auth.js` (เข้าระบบ), `test-mode.js`, `profile.js` — แก้ได้เมื่อแจ้งอีกแท็บ (ผ่านผู้ใช้);
+  **จุดส่งต่อ LAB → Production** (`rnd_deliveries`, `lab_deliver`, `prod_receive`/`prod_receipts`/`prod_reject`, ตาราง `prod_batches`) ใครแก้ต้องบอกอีกแท็บ — โค้ดหน้า `/lab/` เรียกข้อมูลฝั่ง Production ได้ (อ่าน `prod_*`) และกลับกัน
+  แต่ **แก้ไฟล์/SQL ของอีกฝั่งไม่ได้** — งานที่ข้ามฝั่งให้บอกผู้ใช้ไปสั่งอีกแท็บ; ส่วนหัวข้อด้านล่างในไฟล์นี้ที่เขียนว่า "Data Entry" (ประวัติก่อนแยก) อ่านเป็นแท็บ LAB ถ้าเป็นเรื่อง `lab/`/`rnd_*` และเป็นแท็บ Production ถ้าเป็นเรื่อง `production/`/`prod_*`
 - **ความเป็นเจ้าของที่ซ้อนกัน:** ตาราง `lab_staff` ตรงแพตเทิร์น `lab_*` แต่เป็นของ **Admin** (ผู้ใช้สั่ง 2026-11-05); ตัวโค้ด RPC `plan_*` ใน 0028 เป็นของ **Planning** แต่ Admin เป็นฝ่ายรันไฟล์ migration
 - **ทุก Session push เข้า `main` ของ `precise-org/PBI-Management` เดียวกัน:** `git pull --no-rebase origin main` ก่อน push ทุกครั้ง ห้าม force push
   — **ห้าม push ไป GitHub `chadapaffy/ProcessCap` อีก** (repo เก่าบัญชีที่ถูก flag ค้างที่ 16/09/2026 ไม่ใช่ที่ทำงานแล้ว; Codeberg `ChadaF/ProcessCap` ถูกลบแล้ว)
