@@ -156,7 +156,7 @@
         (inLab(x) ? '' : '<td class="pd-check">' + (ok ? '<input type="checkbox" data-pick aria-label="เลือก ' + esc(x.id) + '"' + (on ? ' checked' : '') + '>' : '') + '</td>') +
         '<td><b>' + esc(x.id) + '</b></td><td>' + kindPill(x.kind) + '</td><td>' + esc(vName(x.b.variety)) + '</td>' +
         '<td>' + dmy(x.b.received_on) + '</td><td>' + (x.kind === 'legacy' ? '—' : esc(stepText(x.step, x.cycle)) + '<span class="pd-sub">' + esc(STEP_NAME[x.step] || '') + ' · ' + n(daysSince(x.since)) + ' วัน</span>') + '</td>' +
-        '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td><td class="num">' + (x.kind !== 'legacy' && !isIn(x) && x.left > 0 && x.kind !== 'mother' && x.step !== 'FG' ? '<button type="button" class="btn lab-head-btn" data-act="to-fg" data-batch-id="' + esc(x.id) + '">เปลี่ยนเป็น FG</button>' : '') + '</td></tr>';
+        '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td><td class="num">' + (x.kind !== 'legacy' && !isIn(x) && !inLab(x) && x.left > 0 && x.step !== 'FG' ? '<button type="button" class="btn lab-head-btn" data-act="to-fg" data-batch-id="' + esc(x.id) + '">เปลี่ยนเป็น FG</button>' : '') + '</td></tr>';
     };
     var all = regRows(), rowsIn = all.filter(inLab).map(rowOf), rowsOut = all.filter(function(x){ return !inLab(x); }).map(rowOf);
     var theadCols0 = '<th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th><th></th>';
