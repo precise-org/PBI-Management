@@ -682,12 +682,14 @@
     var m = modal('nr-conv-modal', 'บันทึกการเปลี่ยนขวด · ' + x.id);
     show(m, '<p class="lab-span pd-modal-info">รอเปลี่ยน ' + n(x.left) + ' ขวด — เปลี่ยนทยอยได้หลายครั้ง · ไม่ต้องกรอกของเสีย (ไปบันทึกต้นตายที่ Batch ปลายทางในขั้นถัดไป) · ขวดที่ได้มากหรือน้อยกว่าที่ใช้ก็ได้</p>' +
       dateF('cv-date', x.b.received_on) + field('ขวดที่นำมาเปลี่ยนครั้งนี้', num('cv-used', x.left, 1, x.left), {req: true}) +
-      field('ได้ → เร่งราก (ขวด, ขั้นที่ 10B)', num('cv-root', 0, 0)) +
-      field('สูตรอาหารเร่งราก', '<select class="dept-focus-select psl-select" id="cv-medium">' + mediaOptions('Rooting') + '</select>', {hint: 'ต้องเลือกถ้ามีขวดเร่งราก'}) +
-      field('ขนาดขวด (เร่งราก)', sel('cv-rsize', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), '')) +
-      field('ได้ → แม่พันธุ์ (ขวด, ขั้นที่ 6)', num('cv-mother', 0, 0)) +
-      field('สูตรอาหารเลี้ยงต้น', '<select class="dept-focus-select psl-select" id="cv-mmedium">' + mediaOptions('Multiplication') + '</select>', {hint: 'ต้องเลือกถ้ามีขวดแม่พันธุ์'}) +
-      field('ขนาดขวด (แม่พันธุ์)', sel('cv-msize', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), '')) +
+      '<div class="lab-fieldset lab-span"><div class="pd-sec-head">เร่งราก <small>ขั้นที่ 10B</small></div>' +
+        field('จำนวนขวดที่ได้', num('cv-root', 0, 0)) +
+        field('ขนาดขวด', sel('cv-rsize', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), '')) +
+        field('สูตรอาหารเร่งราก', '<select class="dept-focus-select psl-select" id="cv-medium">' + mediaOptions('Rooting') + '</select>', {span: true, hint: 'ต้องเลือกถ้ามีขวดเร่งราก'}) + '</div>' +
+      '<div class="lab-fieldset lab-span"><div class="pd-sec-head">แม่พันธุ์ <small>ขั้นที่ 6</small></div>' +
+        field('จำนวนขวดที่ได้', num('cv-mother', 0, 0)) +
+        field('ขนาดขวด', sel('cv-msize', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), '')) +
+        field('สูตรอาหารเลี้ยงต้น', '<select class="dept-focus-select psl-select" id="cv-mmedium">' + mediaOptions('Multiplication') + '</select>', {span: true, hint: 'ต้องเลือกถ้ามีขวดแม่พันธุ์'}) + '</div>' +
       field('หมายเหตุ', txt('cv-note'), {span: true}), 'บันทึกการเปลี่ยนขวด', function(fail){
       var used = intv('cv-used'), ro = intv('cv-root') || 0, mo = intv('cv-mother') || 0;
       var err = dateCheck('cv-date', x.b.received_on) || (!(used >= 1 && used <= x.left) ? 'ขวดที่นำมาเปลี่ยนต้องอยู่ระหว่าง 1 ถึง ' + n(x.left) :
