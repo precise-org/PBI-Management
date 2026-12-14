@@ -155,18 +155,6 @@
         <span id="rv-items-label">ผลตรวจรับครั้งนี้ (ขวด) <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
-      <div id="rv-cut-sec" class="lab-span pd-cut-sec" role="group" aria-label="ตัดแยกเนื้อเยื่อ">
-        <div class="lab-sec-sub pd-nb-sec">ตัดแยกเนื้อเยื่อ — ขวดที่ผ่านเกณฑ์ใช้ทั้งหมด แล้วแบ่งเป็น Batch ใหม่</div>
-        <div class="lab-form-grid">
-          <label class="adm-field"><span>เร่งราก → Batch ขั้นที่ 10B (ขวด)</span><input type="number" id="rv-root" min="0" step="1" inputmode="numeric" value="0"></label>
-          <label class="adm-field" id="rv-root-f" hidden><span>สูตรอาหารเร่งราก <i class="lab-req">*</i></span><select class="dept-focus-select psl-select" id="rv-medium"></select></label>
-          <label class="adm-field" id="rv-rsize-f" hidden><span>ขนาดขวด (เร่งราก)</span><select class="dept-focus-select psl-select" id="rv-rsize"></select></label>
-          <label class="adm-field"><span>แม่พันธุ์ → Batch ขั้นที่ 6 (ขวด)</span><input type="number" id="rv-mother" min="0" step="1" inputmode="numeric" value="0"></label>
-          <label class="adm-field" id="rv-mother-f" hidden><span>สูตรอาหารเลี้ยงต้น <i class="lab-req">*</i></span><select class="dept-focus-select psl-select" id="rv-mmedium"></select></label>
-          <label class="adm-field" id="rv-msize-f" hidden><span>ขนาดขวด (แม่พันธุ์)</span><select class="dept-focus-select psl-select" id="rv-msize"></select></label>
-        </div>
-        <p class="pd-modal-info">จำนวนขวดหลังตัดแยก (มักมากกว่าขวดที่รับ) — เร่งราก + แม่พันธุ์ รวมอย่างน้อย 1 · 1 Batch = สายพันธุ์เดียว (ใบที่เลือกต้องเป็นสายพันธุ์เดียวกัน)</p>
-      </div>
       <label class="adm-field">
         <span>สาเหตุที่ไม่ผ่านเกณฑ์ <i class="lab-req" id="rv-reason-req" hidden>*</i></span>
         <select class="dept-focus-select psl-select" id="rv-reason"></select>

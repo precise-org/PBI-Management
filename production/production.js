@@ -1,9 +1,9 @@
 /* production.js — หน้ากรอกข้อมูล Production (/production/) BU102 — โครงหน้า + เข้าระบบ + "รับจาก R&D"
    - เข้าระบบ: บัญชีเว็บ อีเมล + รหัสผ่าน (../entry/staff-auth.js) → RPC prod_whoami (ต้องมี Role prod_entry; can_approve = prod_approve)
-   - รับจาก R&D (route '' ): ใบส่งมอบที่รอรับ → "รับเข้าเป็น Batch" (RPC prod_receive_rnd, migration 0046) = ตรวจรับ (ผ่าน/ไม่ผ่าน/ปิดใบ)
-     + ตัดแยกเนื้อเยื่อ → Batch เร่งราก / แม่พันธุ์ ในขั้นตอนเดียว (ไม่มีคลังรับเข้าคั่นกลางแล้ว; ไม่ผ่านเกณฑ์ = เสียตอนรับ)
-     แท็บ "ประวัติการรับเข้า" = แถว prod_receipts (RR-YYMM-NNN) + Batch ที่ตั้งจากการรับนั้น — ของที่ค้างในคลังจากก่อน 0046
-     (left > 0) ยังนำเข้า Batch ได้ที่ปุ่ม "นำของค้างเข้า Batch" ในทะเบียนกล้าไผ่ (nursery.js → prod_batch_from_rnd)
+   - รับจาก R&D (route '' ): ใบส่งมอบที่รอรับ → "รับเข้าเป็น Batch" (RPC prod_receive_rnd, migration 0047) = ตรวจรับ (ผ่าน/ไม่ผ่าน/ปิดใบ)
+     → Batch "รอเปลี่ยนขวด" (kind in_rnd) จำนวน = ผ่านเกณฑ์ (ไม่ผ่าน = เสียตอนรับ); การเปลี่ยนขวด/แยกเนื้อเยื่อบันทึกทยอยทีหลังที่หน้า Batch
+     (prod_convert_rnd ใน nursery.js) — แท็บ "ประวัติการรับเข้า" = แถว prod_receipts (RR-YYMM-NNN) + Batch ที่ตั้งจากการรับนั้น;
+     ของที่ค้างในคลังจากก่อน 0046 ยังนำเข้า Batch ได้ที่ปุ่ม "นำของค้างเข้า Batch" ในทะเบียนกล้าไผ่ (nursery.js → prod_batch_from_rnd)
    - ปิดใบที่รับไม่ครบ (prod_close_slip) / ตีกลับทั้งใบ (prod_reject) เหมือนเดิม
    - หน้าอื่น (รับจาก Supplier / ทะเบียนกล้าไผ่ / รายละเอียด Batch / สต็อกวัสดุ / เบิกใช้วัสดุ) อยู่ใน nursery.js ผ่าน window.pslProd
    - Batch ช่วงทดสอบเดิม (prod_receive รับแล้วเป็น Batch ทันที, ก่อน 0038) = prod_batches.kind 'legacy' */
@@ -386,10 +386,6 @@
       return {key: row.getAttribute('data-key'), got: intOf(ins[0]), rej: ins[1].value.trim() === '' ? 0 : intOf(ins[1]), close: cl.checked, row: row};
     });
   }
-  function rvCut(){
-    var ro = $('rv-root').value.trim() === '' ? 0 : intOf($('rv-root')), mo = $('rv-mother').value.trim() === '' ? 0 : intOf($('rv-mother'));
-    return {ro: ro, mo: mo};
-  }
   function rvSync(){
     var bySlip = {}; rvSlips.forEach(function(x){ bySlip[keyOf(x)] = x; });
     var got = 0, rej = 0, left = 0, closing = 0, lost = 0;
@@ -403,23 +399,14 @@
       if (full || cl.checked) { closing++; lost += Math.max(0, d._left - g); } else left += Math.max(0, d._left - g);
     });
     $('rv-reason-req').hidden = !rej;
-    var c = rvCut(), y = (c.ro || 0) + (c.mo || 0);
-    $('rv-cut-sec').hidden = !(got > 0);
-    $('rv-root-f').hidden = $('rv-rsize-f').hidden = !(c.ro > 0);
-    $('rv-mother-f').hidden = $('rv-msize-f').hidden = !(c.mo > 0);
     $('rv-summary').textContent = 'ผ่านเกณฑ์ ' + n(got) + ' ขวด' + (rej ? ' · ไม่ผ่าน ' + n(rej) + ' ขวด' : '') + ' จาก ' + n(rvSlips.length) + ' ใบ' +
-      (got > 0 ? ' → ใช้ตัดแยกเนื้อเยื่อทั้งหมด ได้ ' + n(y) + ' ขวด (เร่งราก ' + n(c.ro || 0) + ' + แม่พันธุ์ ' + n(c.mo || 0) + ') เป็น Batch ทันที' : ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
+      (got > 0 ? ' → เข้า Batch "รอเปลี่ยนขวด" ' + n(got) + ' ขวด (บันทึกการเปลี่ยนขวดที่ทะเบียนกล้าไผ่ ทยอยได้)' : ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
       (left ? ' · ยังรอรับอีก ' + n(left) + ' ขวด' : '') + (closing ? ' · ปิดใบ ' + n(closing) + ' ใบ' : '') + (lost ? ' · เสียตอนรับเพิ่ม ' + n(lost) + ' ขวด' : '');
   }
   ['input', 'change'].forEach(function(t){ $('pd-recv-form').addEventListener(t, rvSync); });
   function openReceive(){
     rvSlips = selectedSlips(); if (!rvSlips.length) return;
-    var UI = window.pslProdUI;
     $('pd-recv-form').reset(); $('rv-error').textContent = '';
-    $('rv-medium').innerHTML = UI ? UI.mediaOptions('Rooting') : opt('', '— เลือกสูตรอาหาร —');
-    $('rv-mmedium').innerHTML = UI ? UI.mediaOptions('Multiplication') : opt('', '— เลือกสูตรอาหาร —');
-    $('rv-rsize').innerHTML = opt('', '— ไม่ระบุ —') + RV_SIZES.map(function(z){ return opt(z, z); }).join('');
-    $('rv-msize').innerHTML = opt('', '— ไม่ระบุ —') + RV_SIZES.map(function(z){ return opt(z, z); }).join('');
     rvDateReset(maxDate(rvSlips));
     $('rv-items').innerHTML = '<div class="pd-recv-head pd-recv-3"><span>ใบส่งมอบ / Lot</span><span class="num">รอรับ</span><span>ผ่านเกณฑ์</span><span>ไม่ผ่าน</span></div>' +
       rvSlips.map(function(d){
@@ -444,29 +431,22 @@
     var pass = items.reduce(function(s, it){ return s + (it.got || 0); }, 0);
     // 1 Batch = สายพันธุ์เดียว — ตรวจเฉพาะใบที่มีของผ่านเกณฑ์
     var vs = {}; items.forEach(function(it){ if (it.got > 0) { var l = lotOf(bySlip[it.key].lot_id); vs[l ? l.variety_code : bySlip[it.key].lot_id] = 1; } });
-    var c = rvCut(), ro = c.ro, mo = c.mo;
     var err = !d ? 'กรุณาระบุวันที่รับ' : d > today() ? 'วันที่รับต้องไม่เกินวันนี้' : d < minD ? 'วันที่รับต้องไม่ก่อนวันที่ส่ง (' + dmy(minD) + ')' :
       bad ? 'ใบ ' + bySlip[bad.key].delivery_no + ': ผ่าน + ไม่ผ่านต้องเป็นจำนวนเต็ม 1 ถึง ' + n(bySlip[bad.key]._left) + ' ขวด' :
       anyRej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : anyRej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' :
       Object.keys(vs).length > 1 ? 'ใบที่มีของผ่านเกณฑ์เป็นคนละสายพันธุ์ — 1 Batch = สายพันธุ์เดียว เลือกรับทีละสายพันธุ์' :
-      pass > 0 && (ro == null || mo == null) ? 'จำนวนเร่งราก / แม่พันธุ์ต้องเป็นจำนวนเต็ม' :
-      pass > 0 && ro + mo < 1 ? 'ใส่จำนวนขวดหลังตัดแยกเนื้อเยื่อ (เร่งรากหรือแม่พันธุ์) อย่างน้อย 1' :
-      pass > 0 && ro > 0 && !$('rv-medium').value ? 'กรุณาเลือกสูตรอาหารเร่งราก' :
-      pass > 0 && mo > 0 && !$('rv-mmedium').value ? 'กรุณาเลือกสูตรอาหารเลี้ยงต้น (แม่พันธุ์)' : '';
+      '';
     $('rv-error').textContent = err; if (err) return;
     var why = /^อื่นๆ/.test(reason) ? note : reason;
-    if (!pass) { ro = 0; mo = 0; }
     var btn = $('rv-save'), label = btn.textContent; saving(btn, true);
     sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null,
-      p_mother: mo, p_root: ro, p_medium: ro ? $('rv-medium').value : null, p_size: ro ? ($('rv-rsize').value || null) : null,
-      p_mother_medium: mo ? $('rv-mmedium').value : null, p_mother_size: mo ? ($('rv-msize').value || null) : null,
       p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close}; })}).then(function(r){
       saving(btn, false, label);
       if (r.error) throw r.error;
       rvModal.hidden = true; selected = {};
       var o = r.data || {};
-      toast(o.root || o.mother
-        ? 'รับเข้าเป็น Batch แล้ว: ' + [o.root ? o.root + ' (เร่งราก ' + n(ro) + ' ขวด)' : '', o.mother ? o.mother + ' (แม่พันธุ์ ' + n(mo) + ' ขวด)' : ''].filter(Boolean).join(', ') + (o.backdated ? ' (บันทึกย้อนหลัง)' : '')
+      toast(o.batch_id
+        ? 'รับเข้าเป็น Batch ' + o.batch_id + ' แล้ว · ' + n(pass) + ' ขวด (รอเปลี่ยนขวด)' + (o.backdated ? ' (บันทึกย้อนหลัง)' : '')
         : 'บันทึกการรับแล้ว · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch' + (o.backdated ? ' (บันทึกย้อนหลัง)' : ''));
       return loadData();
     }).catch(function(e){ saving(btn, false, label); $('rv-error').textContent = errText(e); });
