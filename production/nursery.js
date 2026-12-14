@@ -34,7 +34,7 @@
            units: ['g', 'mg', 'kg', 'mL', 'L', 'ขวด'], purpose: 'เช่น เตรียมอาหารพืช สูตร M20', nav: 'chem'}
   };
   function kindOf(m){ return m && m.kind === 'chem' ? 'chem' : 'material'; }
-  var regPick = {}, regF = {q: '', k: ''};
+  var regPick = {}, regF = {q: '', k: ''}, regTab = 'in';
 
   // ---------- คำนวณ ----------
   function vName(v){
@@ -160,6 +160,8 @@
     var all = regRows(), rowsIn = all.filter(inLab).map(rowOf), rowsOut = all.filter(function(x){ return !inLab(x); }).map(rowOf);
     var theadReg = '<th class="pd-check"></th><th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th><th></th>';
     var emptyReg = B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — รับกล้าที่หน้า "รับจาก R&amp;D" หรือ "รับจาก Supplier" แล้วจะเป็น Batch ทันที';
+    var regActs = '<button type="button" class="btn lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>' +
+        (leftover ? '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch" title="ของที่ตรวจรับไว้ในคลังก่อนเปลี่ยนระบบ ยังไม่ได้ตั้ง Batch">' + ICON_PLUS + 'นำของค้างเข้า Batch (' + n(leftover) + ' รายการ)</button>' : '');
     host.innerHTML = head('ทะเบียนกล้าไผ่', 'Batch ทั้งหมด — รับจาก R&amp;D / Supplier แล้วเป็น Batch ทันที · กดรายการหรือสแกน QR ที่ป้าย Batch เพื่อทำกิจกรรม (ย้ายขั้น / ดูแล / ตรวจการเติบโต / ต้นตาย)',
         '<button type="button" class="btn lab-head-btn" data-act="scan">' + ICON_SCAN + 'สแกน QR Batch</button>') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
@@ -171,12 +173,14 @@
         '<input type="search" id="nr-q" placeholder="ค้นหารหัส Batch / สายพันธุ์" aria-label="ค้นหา Batch" value="' + esc(regF.q) + '"></label>' +
         '<select class="dept-focus-select psl-select" id="nr-k" aria-label="ประเภท Batch">' + opt('', 'ประเภท: ทั้งหมด', !regF.k) + opt('active', 'ประเภท: กำลังเลี้ยง', regF.k === 'active') +
           ['mother', 'root', 'bag', 'legacy'].map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
-      panel('ในห้อง LAB (' + n(rowsIn.length) + ')', 'แม่พันธุ์ · เร่งราก ขั้นที่ 6–10B · รอเปลี่ยนขวด (หน่วยขวด) — ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน',
-        '<div id="nr-reg-table">' + table('pd-table', theadReg, rowsIn, emptyReg, 9) + '</div>',
-        '<button type="button" class="btn lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>' +
-        (leftover ? '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch" title="ของที่ตรวจรับไว้ในคลังก่อนเปลี่ยนระบบ ยังไม่ได้ตั้ง Batch">' + ICON_PLUS + 'นำของค้างเข้า Batch (' + n(leftover) + ' รายการ)</button>' : '')) +
-      panel('นอกห้อง LAB (' + n(rowsOut.length) + ')', 'เร่งรากขั้นที่ 11–15 · เปลี่ยนถุง · รอเปลี่ยนถุง (หน่วยต้น) · FG พร้อมส่ง · ข้อมูลทดสอบเดิม',
-        '<div id="nr-reg-table-out">' + table('pd-table', theadReg, rowsOut, emptyReg, 9) + '</div>');
+      '<div class="mini-tab-row rr-data-tabs" role="tablist">' +
+        '<button type="button" class="mini-tab" role="tab" data-reg-tab="in" aria-selected="' + (regTab === 'in') + '">ในห้อง LAB (' + n(rowsIn.length) + ')</button>' +
+        '<button type="button" class="mini-tab" role="tab" data-reg-tab="out" aria-selected="' + (regTab === 'out') + '">นอกห้อง LAB (' + n(rowsOut.length) + ')</button></div>' +
+      (regTab === 'in'
+        ? panel('ในห้อง LAB (' + n(rowsIn.length) + ')', 'แม่พันธุ์ · เร่งราก ขั้นที่ 6–10B · รอเปลี่ยนขวด (หน่วยขวด) — ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน',
+            '<div id="nr-reg-table">' + table('pd-table', theadReg, rowsIn, emptyReg, 9) + '</div>', regActs)
+        : panel('นอกห้อง LAB (' + n(rowsOut.length) + ')', 'เร่งรากขั้นที่ 11–15 · เปลี่ยนถุง · รอเปลี่ยนถุง (หน่วยต้น) · FG พร้อมส่ง · ข้อมูลทดสอบเดิม — ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน',
+            '<div id="nr-reg-table">' + table('pd-table', theadReg, rowsOut, emptyReg, 9) + '</div>', regActs));
   }
 
   // ---------- หน้า: รายละเอียด Batch ----------
@@ -339,6 +343,7 @@
   host.addEventListener('input', function(ev){
     if (ev.target.id === 'nr-q') { regF.q = ev.target.value; var t = $('nr-reg-table'); var pos = ev.target.selectionStart; renderReg(); var q = $('nr-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} }
   });
+  host.addEventListener('click', function(ev){ var t = ev.target.closest('[data-reg-tab]'); if (t) { regTab = t.getAttribute('data-reg-tab'); renderReg(); } });
   host.addEventListener('change', function(ev){ if (ev.target.id === 'nr-k') { regF.k = ev.target.value; renderReg(); } });
 
   function act(k, el){
