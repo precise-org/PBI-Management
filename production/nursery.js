@@ -723,19 +723,23 @@
     });
   }
   function openSplitRoot(x){
+    var tgtOpts = x.kids.map(function(k){ return BY[k.batch_id]; }).filter(function(k, i, arr){ return k && k.kind === 'root' && k.left > 0 && String(k.step) === '10B' && arr.indexOf(k) === i; })
+      .map(function(k){ return '<option value="' + esc(k.id) + '">เติมเข้า ' + esc(k.id) + ' · คงเหลือ ' + n(k.left) + ' ขวด</option>'; }).join('');
     var m = modal('nr-sr-modal', 'แบ่งไปเร่งราก · ' + x.id);
     show(m, '<p class="lab-span pd-modal-info">ตอนนี้ ' + esc(stepText(x.step, x.cycle)) + ' · คงเหลือ ' + n(x.left) + ' ขวด — ส่วนที่แบ่งตั้งเป็น Batch เร่งรากใหม่ (ขั้นที่ 10B)</p>' +
+      field('แบ่งเข้า Batch', '<select class="dept-focus-select psl-select" id="sr-target"><option value="">สร้าง Batch เร่งรากใหม่</option>' + tgtOpts + '</select>', {span: true, hint: 'แบ่งไปเร่งรากได้หลายครั้ง — เลือกเติมเข้า Batch ที่แบ่งไว้ก่อนหน้า (ยังอยู่ขั้น 10B) หรือตั้งใหม่'}) +
       dateF('sr-date', x.since) + field('ขวดที่นำมาแบ่ง', num('sr-qty', '', 1, x.left), {req: true}) +
       field('ขวดในเร่งราก', num('sr-got', '', 1), {hint: 'ว่าง = เท่ากับที่นำมาแบ่ง'}) +
-      field('สูตรอาหารเร่งราก', '<select class="dept-focus-select psl-select" id="sr-medium">' + mediaOptions('Rooting') + '</select>', {req: true}) +
+      field("สูตรอาหารเร่งราก", '<select class="dept-focus-select psl-select" id="sr-medium">' + mediaOptions('Rooting') + '</select>', {hint: "ไม่ต้องเลือกถ้าเติมเข้า Batch เดิม"}) +
       field('ขนาดขวด', sel('sr-size', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), '')) +
       field('หมายเหตุ', txt('sr-note'), {span: true}), 'ตั้ง Batch เร่งราก', function(fail){
       var q = intv('sr-qty'), g = intv('sr-got');
       var err = dateCheck('sr-date', x.since) || (!(q >= 1 && q <= x.left) ? 'ขวดที่นำมาแบ่งต้องอยู่ระหว่าง 1 ถึง ' + n(x.left) : g !== null && !(g >= 1) ? 'ขวดในเร่งรากต้องมากกว่า 0' :
-        !$('sr-medium').value ? 'กรุณาเลือกสูตรอาหาร' : '');
+        !$('sr-target').value && !$('sr-medium').value ? 'กรุณาเลือกสูตรอาหาร' : '');
       if (err) { fail(err); return; }
       return rpc('prod_split_root', {p_email: me().email, p_bu: BU, p_batch: x.id, p_on: $('sr-date').value, p_qty: q, p_got: g, p_medium: $('sr-medium').value,
-        p_size: $('sr-size').value || null, p_note: $('sr-note').value.trim() || null}).then(function(r){ return 'ตั้ง Batch เร่งราก ' + r.batch_id + ' แล้ว'; });
+        p_size: $('sr-size').value || null, p_note: $('sr-note').value.trim() || null, p_target: $('sr-target').value || null})
+        .then(function(r){ return (r.added ? 'เติมเข้า Batch เร่งราก ' : 'ตั้ง Batch เร่งราก ') + r.batch_id + ' แล้ว'; });
     });
   }
   function openLoss(x){
