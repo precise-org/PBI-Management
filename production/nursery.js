@@ -488,6 +488,7 @@
       field('ไม่ผ่านเกณฑ์ (ต้น)', num('si-rej', 0, 0), {hint: 'นับเป็นของเสียตอนรับ ไม่เข้า Batch'}) +
       field('สาเหตุที่ไม่ผ่าน', sel('si-reason', [['', '— ไม่มี / เลือกสาเหตุ —']].concat(SUP_REASONS.map(function(r){ return [r, r]; })), '')) +
       field('ต้นทุน/ต้น (บาท)', '<input type="number" id="si-cost" step="0.01" min="0" inputmode="decimal">') +
+      field('รับเข้า Batch', '<select class="dept-focus-select psl-select" id="si-batch"></select>', {span: true, hint: 'เลือก Batch รอเปลี่ยนถุงที่ยังไม่เสร็จสิ้น (สายพันธุ์เดียวกัน) เพื่อเติมเข้าไป — หรือสร้าง Batch ใหม่'}) +
       '<p class="lab-span pd-modal-info" id="si-sum"></p>' +
       field('หมายเหตุ', txt('si-note'), {span: true}), 'รับเข้าเป็น Batch', function(fail){
       var sent = intv('si-sent'), rej = intv('si-rej') || 0, reason = $('si-reason').value, note = $('si-note').value.trim(), cost = $('si-cost').value.trim();
@@ -496,9 +497,9 @@
         rej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : rej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' : cost !== '' && !(+cost >= 0) ? 'ต้นทุนต่อต้นไม่ถูกต้อง' : '');
       if (err) { fail(err); return; }
       return rpc('prod_receive_supplier', {p_email: me().email, p_bu: BU, p_on: $('si-date').value, p_supplier: $('si-sup').value.trim(), p_variety: varietyCode($('si-var').value),
-        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null})
+        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null, p_batch: $('si-batch').value || null})
         .then(function(r){
-          return (r.batch_id ? 'รับเข้าเป็น Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง — บันทึกการเปลี่ยนถุงที่หน้า Batch)' : 'บันทึกการรับแล้ว ' + r.intake_no + ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
+          return (r.batch_id && r.added ? 'เติมเข้า Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง)' : r.batch_id ? 'รับเข้าเป็น Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง — บันทึกการเปลี่ยนถุงที่หน้า Batch)' : 'บันทึกการรับแล้ว ' + r.intake_no + ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
             (r.backdated ? ' (บันทึกย้อนหลัง)' : '');
         });
     });
@@ -506,7 +507,13 @@
       var sent = intv('si-sent') || 0, rej = intv('si-rej') || 0, pass = Math.max(0, sent - rej);
       $('si-sum').textContent = sent ? 'ผ่านเกณฑ์ ' + n(pass) + ' ต้น' + (pass ? ' → เข้า Batch "รอเปลี่ยนถุง" ' + n(pass) + ' ต้น' : ' — ไม่สร้าง Batch') : '';
     };
-    m.querySelector('form').oninput = sumUp; sumUp();
+    var fillBatch = function(){
+      var code = varietyCode($('si-var').value), cur = $('si-batch').value;
+      var list = B.filter(function(x){ return x.kind === 'in_sup' && x.left > 0 && code && x.b.variety === code; });
+      $('si-batch').innerHTML = opt('', 'สร้าง Batch ใหม่') + list.map(function(x){ return opt(x.id, 'เติมเข้า ' + x.id + ' · คงเหลือรอเปลี่ยน ' + n(x.left) + ' ต้น · ' + dmy(x.b.received_on)); }).join('');
+      if (cur && list.some(function(x){ return x.id === cur; })) $('si-batch').value = cur;
+    };
+    m.querySelector('form').oninput = function(){ sumUp(); fillBatch(); }; m.querySelector('form').onchange = fillBatch; sumUp(); fillBatch();
   }
   // ---------- รับเข้ากระบวนการ (ตั้ง Batch) — ปุ่มหลักที่หัวตาราง Batch ของทะเบียนกล้าไผ่ ----------
   // R&D: ใช้ขวดจากคลัง X ขวด → ตัดแยกเนื้อเยื่อได้ Y ขวด → เร่งราก (สูตรเร่งราก) + แม่พันธุ์ (สูตรเลี้ยงต้น) = Y (migration 0039)
