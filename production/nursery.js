@@ -158,6 +158,8 @@
         '<td>' + dmy(x.b.received_on) + '</td><td>' + (x.kind === 'legacy' ? '—' : esc(stepText(x.step, x.cycle)) + '<span class="pd-sub">' + esc(STEP_NAME[x.step] || '') + ' · ' + n(daysSince(x.since)) + ' วัน</span>') + '</td>' +
         '<td class="num"><b>' + n(x.left) + '</b> <span class="pd-sub">' + esc(x.unit) + '</span></td><td>' + au + '</td><td class="num">' + (x.kind !== 'legacy' && !isIn(x) && !inLab(x) && x.left > 0 && x.step === '15' ? '<button type="button" class="btn lab-head-btn" data-act="to-fg" data-batch-id="' + esc(x.id) + '">เปลี่ยนเป็น FG</button>' : '') + '</td></tr>';
     };
+    var kindsTab = regTab === 'in' ? ['in_rnd', 'mother', 'root'] : ['root', 'bag', 'in_sup', 'legacy'];
+    if (regF.k && regF.k !== 'active' && kindsTab.indexOf(regF.k) < 0) regF.k = '';
     var all = regRows(), rowsIn = all.filter(inLab).map(rowOf), rowsOut = all.filter(function(x){ return !inLab(x); }).map(rowOf);
     var theadCols0 = '<th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th><th></th>';
     var theadIn = theadCols0, theadOut = '<th class="pd-check"></th>' + theadCols0;
@@ -171,13 +173,13 @@
         tile('แม่พันธุ์', n(cnt('mother')) + ' Batch', n(live.filter(function(x){ return x.kind === 'mother'; }).reduce(function(s, x){ return s + x.left; }, 0)) + ' ขวด') +
         tile('เร่งราก', n(cnt('root')) + ' Batch', n(live.filter(function(x){ return x.kind === 'root'; }).reduce(function(s, x){ return s + x.left; }, 0)) + ' ขวด/ต้น') +
         tile('เปลี่ยนถุง', n(cnt('bag')) + ' Batch', n(live.filter(function(x){ return x.kind === 'bag'; }).reduce(function(s, x){ return s + x.left; }, 0)) + ' ต้น') + '</div>' +
-      '<div class="lab-route-filters pd-route-filters"><label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
-        '<input type="search" id="nr-q" placeholder="ค้นหารหัส Batch / สายพันธุ์" aria-label="ค้นหา Batch" value="' + esc(regF.q) + '"></label>' +
-        '<select class="dept-focus-select psl-select" id="nr-k" aria-label="ประเภท Batch">' + opt('', 'ประเภท: ทั้งหมด', !regF.k) + opt('active', 'ประเภท: กำลังเลี้ยง', regF.k === 'active') +
-          ['mother', 'root', 'bag', 'legacy'].map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
       '<div class="mini-tab-row rr-data-tabs" role="tablist">' +
         '<button type="button" class="mini-tab" role="tab" data-reg-tab="in" aria-selected="' + (regTab === 'in') + '">ในห้อง LAB (' + n(rowsIn.length) + ')</button>' +
         '<button type="button" class="mini-tab" role="tab" data-reg-tab="out" aria-selected="' + (regTab === 'out') + '">นอกห้อง LAB (' + n(rowsOut.length) + ')</button></div>' +
+      '<div class="lab-route-filters pd-route-filters"><label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+        '<input type="search" id="nr-q" placeholder="ค้นหารหัส Batch / สายพันธุ์" aria-label="ค้นหา Batch" value="' + esc(regF.q) + '"></label>' +
+        '<select class="dept-focus-select psl-select" id="nr-k" aria-label="ประเภท Batch">' + opt('', 'ประเภท: ทั้งหมด', !regF.k) + opt('active', 'ประเภท: กำลังเลี้ยง', regF.k === 'active') +
+          kindsTab.map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
       (regTab === 'in'
         ? panel('ในห้อง LAB (' + n(rowsIn.length) + ')', 'แม่พันธุ์ · เร่งราก ขั้นที่ 6–10B · รอเปลี่ยนขวด (หน่วยขวด) — งานในห้อง LAB คือย้ายขั้นอย่างเดียว ไม่มีบันทึกการดูแล',
             '<div id="nr-reg-table">' + table('pd-table', theadIn, rowsIn, emptyReg, 8) + '</div>', '')
@@ -241,8 +243,38 @@
         '<td class="num">−' + n(s.qty + (s.lost || 0)) + '</td><td>' + esc(k ? k.b.receiver : '—') + '</td></tr>');
     });
     var srcs = x.sources.map(function(s){ return '<span class="pd-src">' + srcText(s) + ' · ' + n(s.qty) + (s.lost ? ' (เสีย ' + n(s.lost) + ')' : '') + '</span>'; }).join('');
-    host.innerHTML = '<a class="app-back-link" href="#reg"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับทะเบียนกล้าไผ่</a>' +
-      head('Batch ' + esc(x.id) + ' ' + kindPill(x.kind), esc(vName(b.variety)) + (x.kind === 'legacy' ? ' · Batch ช่วงทดสอบเดิม (รับแล้วเป็น Batch ทันที) — ทำกิจกรรมไม่ได้' : ''), acts) +
+    var back = '<a class="app-back-link" href="#reg"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับทะเบียนกล้าไผ่</a>';
+
+    var histPanel = '<div class="rr-panel lab-route"><div class="rr-panel-body"><table class="rev-table lab-route-table"><thead><tr><th>วันที่</th><th>รายการ</th><th class="num">จำนวน</th><th>ผู้บันทึก</th></tr></thead><tbody>' + hist.join('') + '</tbody></table></div></div>';
+    if (inLab(x) && x.kind !== 'legacy') {
+      var late = false, due = '';
+      var btns = '';
+      if (live) {
+        if (x.kind === 'in_rnd') btns += '<button type="button" class="btn btn-primary" data-act="conv-rnd">บันทึกการเปลี่ยนขวด</button>';
+        if (moveTargets(x).length) btns += '<button type="button" class="btn btn-primary" data-act="move">ย้ายขั้น</button>';
+        btns += '<button type="button" class="btn" data-act="loss">บันทึกต้นตาย</button>';
+        if (x.kind === 'mother') btns += '<button type="button" class="btn" data-act="split-root">แบ่งไปเร่งราก</button>';
+      }
+      btns += '<button type="button" class="btn" data-act="qr">ป้าย QR</button>';
+      host.innerHTML = back + '<header class="org-page-head lab-head"><div><h1 class="org-page-title">Batch ' + esc(x.id) + ' ' + kindPill(x.kind) + '</h1>' +
+        '<p class="lab-lot-meta"><span>สายพันธุ์ <b>' + esc(vName(b.variety)) + '</b></span><span>ประเภท <b>' + esc((KIND[x.kind] || KIND.legacy)[0]) + '</b></span>' +
+        '<span>ตั้ง Batch <b>' + dmy(b.received_on) + '</b></span>' + (b.start_step ? '<span>ขั้นเริ่มต้น <b>' + esc(stepText(b.start_step, b.start_cycle)) + '</b></span>' : '') +
+        (b.medium ? '<span>สูตรอาหารเริ่มต้น <b>' + esc(b.medium) + '</b></span>' : '') + '<span>ผู้บันทึก <b>' + esc(b.receiver || '—') + '</b></span></p></div></header>' +
+        '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
+          tile('ขวดเริ่มต้น', b.start_qty != null ? n(b.start_qty) : '—', 'ตั้งเมื่อ ' + dmy(b.received_on), 'is-plain') +
+          tile('ขวดคงเหลือ', n(x.left) + ' ' + esc(x.unit), 'ใน Batch นี้ตอนนี้', x.left ? 'is-plain' : 'is-fail') +
+          tile('ขั้นปัจจุบัน', esc(stepText(x.step, x.cycle)), esc(STEP_NAME[x.step] || '')) +
+          tile('อายุ Batch', n(daysSince(b.received_on)) + ' วัน', 'อยู่ในขั้นนี้ ' + n(daysSince(x.since)) + ' วัน') + '</div>' +
+        '<div class="lab-sec-head"><h2 class="rnd-dash-title">จัดการข้อมูล Batch</h2><p class="lab-sec-sub">ตำแหน่งของขวดใน Batch นี้ตอนนี้ — บันทึกการย้ายขั้นและขวดเสียได้จากที่นี่</p></div>' +
+        '<div class="lab-pos-list"><article class="rr-panel lab-pos-card"><div class="lab-pos-main"><h3 class="lab-pos-title">ขั้นที่ ' + esc(x.step) + ' · ' + esc(STEP_NAME[x.step] || '') + '</h3>' +
+          '<p class="lab-pos-sub">' + esc(x.cycle || 'C0') + ' · เข้าขั้นเมื่อ ' + dmy(x.since) + ' · ' + n(daysSince(x.since)) + ' วัน</p>' +
+          '<div class="lab-pos-btns">' + btns + '</div></div>' +
+          '<div class="lab-pos-count"><b>' + n(x.left) + '</b><span>' + esc(x.unit) + '</span></div></article></div>' +
+        (srcs ? '<div class="lab-sec-head"><h2 class="rnd-dash-title">ที่มาของ Batch</h2></div><div class="pd-srcs">' + srcs + '</div>' : '') +
+        '<div class="lab-sec-head"><h2 class="rnd-dash-title">ประวัติ Batch</h2></div>' + histPanel;
+      return;
+    }
+    host.innerHTML = back + head('Batch ' + esc(x.id) + ' ' + kindPill(x.kind), esc(vName(b.variety)) + (x.kind === 'legacy' ? ' · Batch ช่วงทดสอบเดิม (รับแล้วเป็น Batch ทันที) — ทำกิจกรรมไม่ได้' : ''), acts) +
       stepsBar(x) +
       (x.kind === 'mother' ? '<p class="lab-sec-sub pd-note">แม่พันธุ์ทำในห้อง LAB ของ Production — Sub-culture ขั้นที่ 6 → 9 แล้ววนจากขั้นที่ 9 กลับขั้นที่ 6 รอบถัดไป (ถึง C3) · แบ่งไปเร่งรากได้ตั้งแต่ขั้นที่ 6 (ตั้งเป็น Batch เร่งรากใหม่) · เลือกสูตรอาหารทุกครั้งที่ย้ายขั้น</p>' : '') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
@@ -601,25 +633,47 @@
     }
     return out;
   }
+  function segHtml(id, val){
+    return '<input type="hidden" id="' + id + '" value="' + esc(val || '') + '"><div class="lab-seg" data-seg="' + id + '">' +
+      SIZES.map(function(z){ return '<button type="button" class="btn' + (z === val ? ' btn-primary' : '') + '" data-value="' + z + '">' + z + '</button>'; }).join('') + '</div>';
+  }
   function openMove(x, pre){
     var tg = moveTargets(x); if (!tg.length) return;
     var preTo = pre && tg.some(function(t){ return t.to === pre; }) ? pre : tg[0].to;
-    var mo = x.kind === 'mother';
+    var mo = x.kind === 'mother', lab = inLab(x);
     var m = modal('nr-move-modal', 'ย้ายขั้น · ' + x.id);
-    show(m, '<p class="lab-span pd-modal-info">ตอนนี้ ' + esc(stepText(x.step, x.cycle)) + ' · คงเหลือ ' + n(x.left) + ' ' + esc(x.unit) + ' — ย้ายทั้ง Batch</p>' +
-      dateF('mv-date', x.since) + field('ไปขั้น', sel('mv-to', tg.map(function(t){ return [t.to, t.label]; }), preTo), {req: true}) +
-      field('ตายระหว่างย้าย (' + esc(x.unit) + ')', num('mv-lost', 0, 0, x.left)) +
-      (mo ? field('ขวดที่ได้ในขั้นใหม่', num('mv-got', x.left, 1), {req: true, hint: 'Sub-culture ขวดเพิ่มได้'}) +
-        field('สูตรอาหาร', '<select class="dept-focus-select psl-select" id="mv-medium">' + mediaOptions('Multiplication') + '</select>', {req: true}) +
-        field('ขนาดขวดใหม่', sel('mv-size', [['', '— ไม่ระบุ —']].concat(SIZES.map(function(z){ return [z, z]; })), '')) : '') +
-      field('หมายเหตุ', txt('mv-note'), {span: true}), 'บันทึกย้ายขั้น', function(fail){
-      var lost = intv('mv-lost') || 0, got = mo ? intv('mv-got') : null;
-      var err = dateCheck('mv-date', x.since) || (!(lost >= 0) || lost > x.left ? 'ตายระหว่างย้ายต้องอยู่ระหว่าง 0 ถึง ' + n(x.left) :
-        mo && !(got >= 1) ? 'ขวดที่ได้ต้องมากกว่า 0' : !mo && lost >= x.left ? 'ถ้าตายหมดให้ใช้ "บันทึกต้นตาย"' : mo && !$('mv-medium').value ? 'กรุณาเลือกสูตรอาหาร' : '');
+    var body;
+    if (lab) {
+      body = dateF('mv-date', x.since) + field('ย้ายไปขั้น', sel('mv-to', tg.map(function(t){ return [t.to, t.label]; }), preTo), {req: true, span: true}) +
+        '<div class="lab-fieldset lab-span"><label class="adm-field"><span>จำนวนขวดที่นำมาย้าย <i class="lab-req">*</i></span><input type="number" id="mv-moved" value="' + x.left + '" readonly><span class="hint">มีอยู่ ' + n(x.left) + ' ' + esc(x.unit) + ' · ย้ายทั้ง Batch</span></label>' +
+        '<div class="adm-field"><span>ขนาด</span><span class="hint">ใช้ขนาดเดิมของ Batch</span></div></div>' +
+        '<div class="lab-fieldset lab-span"><label class="adm-field"><span>จำนวนขวดที่ได้ <i class="lab-req">*</i></span>' + num('mv-got', x.left, 1, mo ? null : x.left) +
+        '<span class="hint">' + (mo ? 'Sub-culture ขวดเพิ่มได้' : 'น้อยกว่าที่นำมาย้าย = ขวดเสียระหว่างย้าย') + '</span></label>' +
+        '<div class="adm-field"><span>ขนาด</span>' + segHtml('mv-size', '') + '</div></div>' +
+        (mo ? field('สูตรอาหารในขั้นใหม่', '<select class="dept-focus-select psl-select" id="mv-medium">' + mediaOptions('Multiplication') + '</select>', {req: true, span: true}) : '') +
+        field('หมายเหตุ', txt('mv-note'), {span: true});
+    } else {
+      body = '<p class="lab-span pd-modal-info">ตอนนี้ ' + esc(stepText(x.step, x.cycle)) + ' · คงเหลือ ' + n(x.left) + ' ' + esc(x.unit) + ' — ย้ายทั้ง Batch</p>' +
+        dateF('mv-date', x.since) + field('ไปขั้น', sel('mv-to', tg.map(function(t){ return [t.to, t.label]; }), preTo), {req: true}) +
+        field('ตายระหว่างย้าย (' + esc(x.unit) + ')', num('mv-lost', 0, 0, x.left)) + field('หมายเหตุ', txt('mv-note'), {span: true});
+    }
+    show(m, body, lab ? 'ย้ายขั้น' : 'บันทึกย้ายขั้น', function(fail){
+      var got = lab ? intv('mv-got') : null, lost = lab ? (mo ? 0 : x.left - (got || 0)) : (intv('mv-lost') || 0);
+      var err = dateCheck('mv-date', x.since) || (lab ? (!(got >= 1) ? 'จำนวนขวดที่ได้ต้องมากกว่า 0' : !mo && got > x.left ? 'ขวดที่ได้ต้องไม่เกิน ' + n(x.left) :
+        mo && !$('mv-medium').value ? 'กรุณาเลือกสูตรอาหาร' : '') :
+        (!(lost >= 0) || lost > x.left ? 'ตายระหว่างย้ายต้องอยู่ระหว่าง 0 ถึง ' + n(x.left) : lost >= x.left ? 'ถ้าตายหมดให้ใช้ "บันทึกต้นตาย"' : ''));
       if (err) { fail(err); return; }
       return rpc('prod_move_batch', {p_email: me().email, p_bu: BU, p_batch: x.id, p_on: $('mv-date').value, p_to: $('mv-to').value, p_got: got, p_lost: lost,
-        p_medium: mo ? $('mv-medium').value : null, p_size: mo ? ($('mv-size').value || null) : null, p_note: $('mv-note').value.trim() || null})
+        p_medium: mo ? $('mv-medium').value : null, p_size: lab ? ($('mv-size').value || null) : null, p_note: $('mv-note').value.trim() || null})
         .then(function(r){ return x.id + (r.step === 'FG' ? ' เปลี่ยนเป็น FG (พร้อมส่ง)' : ' ย้ายไปขั้นที่ ' + r.step) + (r.cycle && r.cycle !== 'C0' ? ' (' + r.cycle + ')' : '') + ' แล้ว · ' + n(r.left) + ' ' + x.unit; });
+    });
+    m.querySelectorAll('[data-seg] [data-value]').forEach(function(bt){
+      bt.addEventListener('click', function(){
+        var wrap = bt.parentNode, id = wrap.getAttribute('data-seg'), on = bt.classList.contains('btn-primary');
+        wrap.querySelectorAll('.btn').forEach(function(o){ o.classList.remove('btn-primary'); });
+        if (!on) bt.classList.add('btn-primary');
+        $(id).value = on ? '' : bt.getAttribute('data-value');
+      });
     });
   }
   // บันทึกการเปลี่ยนขวด / เปลี่ยนถุง (ทยอยได้หลายครั้ง) — กรอกแค่ "ใช้ไป" กับ "ได้"; ของเสียบันทึกที่ขั้นถัดไปของ Batch ปลายทาง
