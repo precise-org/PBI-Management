@@ -87,9 +87,9 @@
     return '<header class="org-page-head lab-head"><div><h1 class="org-page-title">' + title + '</h1>' + (sub ? '<p class="lab-sec-sub">' + sub + '</p>' : '') + '</div>' +
       (actions ? '<div class="pd-head-actions">' + actions + '</div>' : '') + '</header>';
   }
-  function panel(title, sub, body, actions){
+  function panel(title, sub, body, actions, filters){
     return '<section class="rr-panel rr-panel-gap"><div class="rr-panel-head"><div><h2 class="rr-panel-title">' + title + '</h2>' + (sub ? '<p class="rr-panel-sub">' + sub + '</p>' : '') +
-      '</div>' + (actions ? '<div class="pd-head-actions">' + actions + '</div>' : '') + '</div><div class="rr-panel-body">' + body + '</div></section>';
+      '</div>' + (actions ? '<div class="pd-head-actions">' + actions + '</div>' : '') + '</div>' + (filters || '') + '<div class="rr-panel-body">' + body + '</div></section>';
   }
   function table(cls, headHtml, rows, empty, cols){
     return '<table class="rr-data-table lab-table ' + (cls || '') + '"><thead><tr>' + headHtml + '</tr></thead><tbody>' +
@@ -160,12 +160,17 @@
     };
     var kindsTab = regTab === 'in' ? ['in_rnd', 'mother', 'root'] : ['root', 'bag', 'in_sup', 'legacy'];
     if (regF.k && regF.k !== 'active' && kindsTab.indexOf(regF.k) < 0) regF.k = '';
+    var filtHtml;
     var all = regRows(), rowsIn = all.filter(inLab).map(rowOf), rowsOut = all.filter(function(x){ return !inLab(x); }).map(rowOf);
     var theadCols0 = '<th>รหัส Batch</th><th>ประเภท</th><th>สายพันธุ์</th><th>ตั้งเมื่อ</th><th>ขั้นปัจจุบัน</th><th class="num">คงเหลือ</th><th>ตรวจเติบโตล่าสุด</th><th></th>';
     var theadIn = theadCols0, theadOut = '<th class="pd-check"></th>' + theadCols0;
     var emptyReg = B.length ? 'ไม่มี Batch ตามตัวกรอง' : 'ยังไม่มี Batch — รับกล้าที่หน้า "รับจาก R&amp;D" หรือ "รับจาก Supplier" แล้วจะเป็น Batch ทันที';
     var regActs = '<button type="button" class="btn lab-head-btn" data-act="care-many"' + (picked.length ? '' : ' disabled') + '>บันทึกการดูแล' + (picked.length ? ' (' + n(picked.length) + ' Batch)' : '') + '</button>' +
         (leftover ? '<button type="button" class="btn btn-primary lab-head-btn" data-act="new-batch" title="ของที่ตรวจรับไว้ในคลังก่อนเปลี่ยนระบบ ยังไม่ได้ตั้ง Batch">' + ICON_PLUS + 'นำของค้างเข้า Batch (' + n(leftover) + ' รายการ)</button>' : '');
+    filtHtml = '<div class="rr-panel-filters pd-reg-filters"><label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+        '<input type="search" id="nr-q" placeholder="ค้นหารหัส Batch / สายพันธุ์" aria-label="ค้นหา Batch" value="' + esc(regF.q) + '"></label>' +
+        '<select class="dept-focus-select psl-select" id="nr-k" aria-label="ประเภท Batch">' + opt('', 'ประเภท: ทั้งหมด', !regF.k) + opt('active', 'ประเภท: กำลังเลี้ยง', regF.k === 'active') +
+          kindsTab.map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>';
     host.innerHTML = head('ทะเบียนกล้าไผ่', 'Batch ทั้งหมด — รับจาก R&amp;D / Supplier แล้วเป็น Batch ทันที · กดรายการหรือสแกน QR ที่ป้าย Batch เพื่อทำกิจกรรม (ย้ายขั้น / ดูแล / ตรวจการเติบโต / ต้นตาย)',
         '<button type="button" class="btn lab-head-btn" data-act="scan">' + ICON_SCAN + 'สแกน QR Batch</button>') +
       '<div class="stat-tiles rr-sum-tiles lab-sum-tiles">' +
@@ -176,15 +181,11 @@
       '<div class="mini-tab-row rr-data-tabs" role="tablist">' +
         '<button type="button" class="mini-tab" role="tab" data-reg-tab="in" aria-selected="' + (regTab === 'in') + '">ในห้อง LAB (' + n(rowsIn.length) + ')</button>' +
         '<button type="button" class="mini-tab" role="tab" data-reg-tab="out" aria-selected="' + (regTab === 'out') + '">นอกห้อง LAB (' + n(rowsOut.length) + ')</button></div>' +
-      '<div class="lab-route-filters pd-route-filters"><label class="lab-search"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
-        '<input type="search" id="nr-q" placeholder="ค้นหารหัส Batch / สายพันธุ์" aria-label="ค้นหา Batch" value="' + esc(regF.q) + '"></label>' +
-        '<select class="dept-focus-select psl-select" id="nr-k" aria-label="ประเภท Batch">' + opt('', 'ประเภท: ทั้งหมด', !regF.k) + opt('active', 'ประเภท: กำลังเลี้ยง', regF.k === 'active') +
-          kindsTab.map(function(k){ return opt(k, 'ประเภท: ' + KIND[k][0], regF.k === k); }).join('') + '</select></div>' +
       (regTab === 'in'
         ? panel('ในห้อง LAB (' + n(rowsIn.length) + ')', 'แม่พันธุ์ · เร่งราก ขั้นที่ 6–10B · รอเปลี่ยนขวด (หน่วยขวด) — งานในห้อง LAB คือย้ายขั้นอย่างเดียว ไม่มีบันทึกการดูแล',
-            '<div id="nr-reg-table">' + table('pd-table', theadIn, rowsIn, emptyReg, 8) + '</div>', '')
+            '<div id="nr-reg-table">' + table('pd-table', theadIn, rowsIn, emptyReg, 8) + '</div>', '', filtHtml)
         : panel('นอกห้อง LAB (' + n(rowsOut.length) + ')', 'เร่งรากขั้นที่ 11–15 · เปลี่ยนถุง · รอเปลี่ยนถุง (หน่วยต้น) · FG พร้อมส่ง · ข้อมูลทดสอบเดิม — ติ๊กหลาย Batch เพื่อบันทึกการดูแลพร้อมกัน',
-            '<div id="nr-reg-table">' + table('pd-table', theadOut, rowsOut, emptyReg, 9) + '</div>', regActs));
+            '<div id="nr-reg-table">' + table('pd-table', theadOut, rowsOut, emptyReg, 9) + '</div>', regActs, filtHtml));
   }
 
   // ---------- หน้า: รายละเอียด Batch ----------
