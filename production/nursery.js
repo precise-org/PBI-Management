@@ -19,7 +19,7 @@
   function stepsOf(x){ return x.kind === 'bag' && x.step === '14' ? ['14', '15', 'FG'] : STEPS[x.kind]; }
   var STEP_NAME = {'6': 'Sub-culture #2', '7': 'Sub-culture #3', '8': 'Sub-culture #4', '9': 'Sub-culture #5', '10B': 'เร่งราก (Rooting)',
     '11': 'ปรับอุณหภูมิ / เตรียม Hardening', '12': 'ล้างราก + แช่ยากันเชื้อรา', '13': 'ลงตะกร้า / เข้า Greenhouse',
-    '14': 'ถุงดำ 3 นิ้ว', '15': 'ถุงดำ 5 นิ้ว', 'FG': 'พร้อมส่ง (Finished Goods)'};
+    '14': 'ถุงดำ 3 นิ้ว', '15': 'ถุงดำ 5 นิ้ว', 'FG': 'กล้าสูง 100 ซม. (Finished Goods)'};
   var LOSS_CAUSES = ['เหี่ยว / แห้ง', 'โรค / เชื้อรา', 'แมลง', 'ปนเปื้อน', 'รากเสีย', 'อื่นๆ (ระบุในหมายเหตุ)'];
   var SUP_REASONS = ['ต้นเล็ก / แคระ', 'โรค / แมลง', 'รากเสีย', 'ไม่ตรงพันธุ์', 'อื่นๆ (ระบุในหมายเหตุ)'];
   var CARE_TOPICS = ['การให้น้ำ', 'การให้ปุ๋ย', 'ฮอร์โมน', 'กำจัดวัชพืช', 'พ่นยาป้องกันโรค/แมลง', 'พรางแสง'];
@@ -595,7 +595,7 @@
       var c = +(String(x.cycle || 'C0').replace(/\D/g, '') || 0);
       if (x.step === '9' && c < 3) out.push({to: '6', label: 'Sub-culture → ขั้นที่ 6 รอบถัดไป (C' + (c + 1) + ')'});
     } else {
-      st.slice(i + 1).forEach(function(k){ out.push({to: k, label: k === 'FG' ? 'FG · พร้อมส่ง (เปลี่ยนเป็น Finished Goods)' : 'ขั้นที่ ' + k + ' · ' + STEP_NAME[k]}); });
+      st.slice(i + 1).forEach(function(k){ out.push({to: k, label: k === 'FG' ? 'FG · กล้าสูง 100 ซม. (Finished Goods)' : 'ขั้นที่ ' + k + ' · ' + STEP_NAME[k]}); });
     }
     return out;
   }
