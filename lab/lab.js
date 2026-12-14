@@ -223,6 +223,22 @@
     return list.sort(function(a, b){ return cycleNum(a.cycle) - cycleNum(b.cycle) || stepIdx(a.step) - stepIdx(b.step); });
   }
 
+  // สถานะของ 1 ตำแหน่ง (Cycle × ขั้น): kind = unknown | future | noplan | ok (over = วันที่อยู่ในขั้น − กำหนด)
+  function posState(p, t){
+    if (p.step == null) return {kind: 'unknown'};
+    var plan = PLAN[p.step] ? PLAN[p.step].days : 0, inStep = days(p.since, t);
+    if (inStep < 0) return {kind: 'future'};
+    if (!plan) return {kind: 'noplan'};
+    return {kind: 'ok', over: inStep - plan};
+  }
+  function stFromOver(worst, future, unknown){
+    if (worst != null && worst > 0) return {key: 'late', text: 'เลยกำหนด ' + n(worst) + ' วัน', cls: 'is-late'};
+    if (worst != null) return {key: 'ontime', text: 'ตามกำหนด', cls: ''};
+    if (future) return {key: 'none', text: 'วันที่บันทึกเกินวันนี้', cls: 'is-none'};
+    if (unknown) return {key: 'none', text: 'ไม่ทราบขั้น', cls: 'is-none'};
+    return {key: 'none', text: 'ไม่มีกำหนด', cls: 'is-none'};
+  }
+
   var G = {};
   function compute(){
     var t = today();
@@ -235,26 +251,34 @@
       var live = all.filter(function(p){ return p.bottles > 0; });
       var remain = live.reduce(function(s, p){ return s + p.bottles; }, 0);
       var inLab = !c && remain > 0;
-      // สถานะ = ตำแหน่งที่เลยกำหนดมากที่สุด
+      // สถานะ = ตำแหน่งที่เลยกำหนดมากที่สุด (กติกาเดียวกับสถานะรายขั้นใน posState)
       var worst = null, unknown = false, noPlan = false, future = false;
       live.forEach(function(p){
-        if (p.step == null) { unknown = true; return; }
-        var plan = PLAN[p.step] ? PLAN[p.step].days : 0, inStep = days(p.since, t);
-        if (inStep < 0) { future = true; return; }
-        if (!plan) { noPlan = true; return; }
-        var over = inStep - plan;
-        if (worst == null || over > worst) worst = over;
+        var s = posState(p, t);
+        if (s.kind === 'unknown') unknown = true;
+        else if (s.kind === 'future') future = true;
+        else if (s.kind === 'noplan') noPlan = true;
+        else if (worst == null || s.over > worst) worst = s.over;
       });
       var st;
       if (!inLab) st = {key: 'out', text: c ? (c.result || 'ปิด Lot แล้ว') : 'ไม่มีขวดคงเหลือ', cls: 'is-none'};
-      else if (worst != null && worst > 0) st = {key: 'late', text: 'เลยกำหนด ' + n(worst) + ' วัน', cls: 'is-late'};
-      else if (worst != null) st = {key: 'ontime', text: 'ตามกำหนด', cls: ''};
-      else if (future) st = {key: 'none', text: 'วันที่บันทึกเกินวันนี้', cls: 'is-none'};
-      else if (unknown) st = {key: 'none', text: 'ไม่ทราบขั้น', cls: 'is-none'};
-      else st = {key: 'none', text: 'ไม่มีกำหนด', cls: 'is-none'};
+      else st = stFromOver(worst, future, unknown);
+      // รายการย่อยรายขั้นตอน: รวมทุก Cycle ที่อยู่ขั้นเดียวกัน (ขวดรวมกัน, สถานะ = ตัวที่เลยกำหนดมากที่สุดของขั้นนั้น)
+      var byStep = {}, groups = [];
+      live.forEach(function(p){
+        var k = p.step == null ? '?' : p.step, g = byStep[k];
+        if (!g) { g = byStep[k] = {step: p.step, bottles: 0, worst: null, unknown: false, future: false}; groups.push(g); }
+        g.bottles += p.bottles;
+        var s = posState(p, t);
+        if (s.kind === 'unknown') g.unknown = true;
+        else if (s.kind === 'future') g.future = true;
+        else if (s.kind === 'ok' && (g.worst == null || s.over > g.worst)) g.worst = s.over;
+      });
+      groups.sort(function(a, b){ return stepIdx(a.step) - stepIdx(b.step); });
+      groups.forEach(function(g){ g.status = stFromOver(g.worst, g.future, g.unknown); });
       var steps = live.map(function(p){ return p.step; });
       return {lot: l, id: l.lot_id, variety: varietyName(l.variety_code), steps: steps, positions: all, live: live,
-              remain: remain, inLab: inLab, status: st, closure: c};
+              remain: remain, inLab: inLab, status: st, closure: c, groups: groups};
     }).sort(function(a, b){ return a.lot.start_date < b.lot.start_date ? 1 : a.lot.start_date > b.lot.start_date ? -1 : (a.id < b.id ? 1 : -1); });
   }
 
@@ -388,10 +412,20 @@
     $('lab-count').textContent = n(inLab) + ' รายการ';
     $('lab-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ';
     $('lab-rows').innerHTML = rows.length ? rows.map(function(x){
-      return '<tr class="lab-row" tabindex="0" data-lot="' + esc(x.id) + '" title="ดูรายละเอียด Lot">' +
-        '<td>' + esc(x.id) + '</td><td>' + esc(x.variety) + '</td>' +
+      var multi = x.inLab && x.groups.length > 1, lot = esc(x.id);
+      var main = '<tr class="lab-row' + (multi ? ' has-sub' : '') + '" tabindex="0" data-lot="' + lot + '" title="ดูรายละเอียด Lot">' +
+        '<td>' + lot + '</td><td>' + esc(x.variety) + '</td>' +
         '<td>' + (x.remain == null ? '—' : n(x.remain) + ' ขวด') + '</td><td>' + dmy(x.lot.start_date) + '</td>' +
-        '<td class="lab-step-cell">' + stepCell(x.steps) + '</td><td><span class="rr-due ' + x.status.cls + '">' + esc(x.status.text) + '</span></td></tr>';
+        '<td class="lab-step-cell">' + (multi ? '<span class="lab-sub-count">' + n(x.groups.length) + ' ขั้นตอน</span>' : stepCell(x.steps)) + '</td>' +
+        '<td><span class="rr-due ' + x.status.cls + '">' + esc(x.status.text) + '</span></td></tr>';
+      if (!multi) return main;
+      // รายการย่อย: บรรทัดละขั้นตอน พร้อมจำนวนขวดและสถานะของขั้นนั้น
+      return main + x.groups.map(function(g, i){
+        return '<tr class="lab-row lab-subrow' + (i === x.groups.length - 1 ? ' is-last' : '') + '" tabindex="-1" data-lot="' + lot + '" title="ดูรายละเอียด Lot">' +
+          '<td></td><td></td><td>' + n(g.bottles) + ' ขวด</td><td></td>' +
+          '<td class="lab-step-cell">' + stepCell([g.step]) + '</td>' +
+          '<td><span class="rr-due ' + g.status.cls + '">' + esc(g.status.text) + '</span></td></tr>';
+      }).join('');
     }).join('') : '<tr><td colspan="6"><div class="adm-empty">ไม่พบ Lot ที่ตรงกับตัวกรอง</div></td></tr>';
   }
   ['lab-q', 'lab-f-status', 'lab-f-year', 'lab-f-month'].forEach(function(id){
