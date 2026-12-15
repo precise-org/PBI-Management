@@ -2589,3 +2589,13 @@ a.adm-link{text-decoration:none;}
 .pd-pick-row{display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:13px;}
 .pd-pick-row:last-child{border-bottom:0;}
 .pd-pick-row input{flex:none; width:18px; height:18px;}
+
+/* Production: ช่องเซ็นชื่อผู้ตรวจรับ (วาดด้วยนิ้ว/ปากกาบนแท็บเล็ต) — layout เท่านั้น */
+.pd-sign{position:relative; border:1.5px dashed var(--line); border-radius:10px; background:#fff; overflow:hidden;}
+.pd-sign canvas{display:block; width:100%; height:auto; aspect-ratio:10 / 3; touch-action:none; cursor:crosshair;}
+.pd-sign-hint{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--ink-soft); pointer-events:none;}
+.pd-sign-hint[hidden]{display:none;}
+.pd-sign-tools{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;}
+.pd-sign.is-view{border-style:solid; padding:8px;}
+.pd-sign.is-view img{display:block; width:100%; height:auto; background:#fff;}
+.pd-table .adm-link[data-sig]{white-space:nowrap;}

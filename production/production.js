@@ -20,7 +20,7 @@
   var TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   var NAMES = {};
   var $ = function(id){ return document.getElementById(id); };
-  var me = null, D = null;
+  var me = null, D = null, SIG = {};
   var LOTS = {}, VARS = {};
   var PEND = [], REJ = [], STOCK = [];
   var selected = {};       // ใบส่งมอบที่ติ๊ก: key "delivery_no|lot_id" → true
@@ -136,11 +136,13 @@
     var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
     })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
-    return Promise.all(T.map(fetchAll).concat([names])).then(function(res){
+    var sigs = sb.from('prod_receipt_signatures').select('intake_no,signed_by,signed_at').then(function(r){ return r.error ? [] : (r.data || []); }, function(){ return []; });
+    return Promise.all(T.map(fetchAll).concat([names, sigs])).then(function(res){
       D = {varieties: res[0], lots: res[1], deliveries: res[2], batches: res[3], receipts: res[4], intakes: res[5], sources: res[6],
            events: res[7], materials: res[8], requisitions: res[9], matMoves: res[10], media: res[11],
            mediaPreps: res[12], soilRecipes: res[13], soilPreps: res[14], bottles: res[15], chemUsage: res[16]};
       NAMES = res[T.length] || {};
+      SIG = {}; (res[T.length + 1] || []).forEach(function(x){ SIG[x.intake_no] = x; });
       compute(); fillFilters(); route(true);
     }).catch(function(e){ toast('โหลดข้อมูลไม่สำเร็จ: ' + errText(e), true); });
   }
@@ -319,15 +321,15 @@
     var rows = rd.concat(sp).sort(function(a, b){ return a.on < b.on ? 1 : a.on > b.on ? -1 : (a.no < b.no ? 1 : -1); });
     $('pd-stock-tab').textContent = 'ประวัติการรับเข้า (' + n(rows.length) + ')';
     $('pd-stock-body').innerHTML = '<table class="rr-data-table lab-table pd-table"><thead><tr><th>เลขที่รับ</th><th>วันที่รับ</th><th>รับจาก</th><th>เอกสาร (ใบส่งมอบ / PO)</th><th>สายพันธุ์</th>' +
-      '<th class="num">ผ่านเกณฑ์</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>ผู้รับ</th></tr></thead><tbody>' +
+      '<th class="num">ผ่านเกณฑ์</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>ผู้รับ</th><th>ลายเซ็น</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function(x){
         var bt = x.batches.filter(function(b, i){ return x.batches.indexOf(b) === i; });
         return '<tr><td><b>' + esc(x.no) + '</b>' + (x.back ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(x.on) + '</td><td>' + x.from + '</td>' +
           '<td>' + x.doc + '</td><td>' + esc(x.variety) + '</td>' +
           '<td class="num">' + n(x.pass) + ' <span class="pd-sub">' + x.unit + '</span></td><td class="num">' + (x.rej ? n(x.rej) + (x.why ? '<span class="pd-sub is-fail">' + esc(x.why) + '</span>' : '') : '—') + '</td>' +
           '<td>' + (bt.length ? bt.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ') : '—') + '</td>' +
-          '<td>' + esc(x.who || '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="9"><div class="adm-empty">ยังไม่มีประวัติการรับเข้า — กด "รับกล้า"</div></td></tr>') + '</tbody></table>';
+          '<td>' + esc(x.who || '—') + '</td><td>' + (x.from === 'R&D' && SIG[x.no] ? '<button type="button" class="adm-link" data-sig="' + esc(x.no) + '">ดูลายเซ็น</button>' : '—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="10"><div class="adm-empty">ยังไม่มีประวัติการรับเข้า — กด "รับกล้า"</div></td></tr>') + '</tbody></table>';
   }
   function renderRejects(){
 
@@ -427,7 +429,7 @@
   ['input', 'change'].forEach(function(t){ $('pd-recv-form').addEventListener(t, rvSync); });
   function openReceive(){
     rvSlips = selectedSlips(); if (!rvSlips.length) return;
-    $('pd-recv-form').reset(); $('rv-error').textContent = '';
+    $('pd-recv-form').reset(); $('rv-error').textContent = ''; signPad.clear(); $('rv-sign-name').textContent = me ? me.name : '';
     rvDateReset(maxDate(rvSlips));
     $('rv-items').innerHTML = '<div class="pd-recv-head pd-recv-3"><span>ใบส่งมอบ / Lot</span><span class="num">รอรับ</span><span>ผ่านเกณฑ์</span><span>ไม่ผ่าน</span></div>' +
       rvSlips.map(function(d){
@@ -449,6 +451,41 @@
     rvSync();
     rvModal.hidden = false; $('rv-date').focus();
   }
+  // ---------- ลายเซ็นผู้ตรวจรับ (วาดบนแท็บเล็ต เก็บเป็นรูป PNG) ----------
+  var signPad = (function(){
+    var cv = $('rv-sign'), ctx = cv.getContext('2d'), down = false, ink = false, last = null;
+    function pt(e){ var r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height}; }
+    function style(){ ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a44'; }
+    function hint(){ $('rv-sign-hint').hidden = ink; }
+    function clear(){ ctx.clearRect(0, 0, cv.width, cv.height); ink = false; last = null; hint(); }
+    cv.addEventListener('pointerdown', function(e){
+      e.preventDefault(); down = true; last = pt(e); style();
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, 6.3); ctx.fillStyle = '#1f2a44'; ctx.fill(); ink = true; hint();
+    });
+    cv.addEventListener('pointermove', function(e){
+      if (!down) return; e.preventDefault(); var p = pt(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ cv.addEventListener(t, function(){ down = false; }); });
+    $('rv-sign-clear').addEventListener('click', clear);
+    return {clear: clear, has: function(){ return ink; }, data: function(){
+      var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height;
+      var c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height); c.drawImage(cv, 0, 0);
+      return o.toDataURL('image/png');
+    }};
+  })();
+  var sgModal = $('pd-sig-modal'); bindModal(sgModal);
+  $('pd-stock-body').addEventListener('click', function(e){
+    var b = e.target.closest('[data-sig]'); if (!b) return;
+    var no = b.getAttribute('data-sig'); $('pd-sig-error').textContent = ''; $('pd-sig-img').removeAttribute('src'); $('pd-sig-meta').textContent = 'กำลังโหลด…'; sgModal.hidden = false;
+    sb.from('prod_receipt_signatures').select('signature,signed_by,signed_at,delivery_no').eq('intake_no', no).limit(1).then(function(r){
+      if (r.error) throw r.error;
+      var x = (r.data || [])[0]; if (!x) { $('pd-sig-meta').textContent = ''; $('pd-sig-error').textContent = 'ไม่พบลายเซ็นของเลขที่รับนี้'; return; }
+      $('pd-sig-img').src = x.signature;
+      $('pd-sig-meta').textContent = 'เลขที่รับ ' + no + ' · ใบส่งมอบ ' + x.delivery_no + ' · เซ็นโดย ' + x.signed_by + ' · ' + dmy((x.signed_at || '').slice(0, 10));
+    }).catch(function(er){ $('pd-sig-meta').textContent = ''; $('pd-sig-error').textContent = errText(er); });
+  });
   $('pd-receive-btn').addEventListener('click', openReceive);
   $('rv-save').addEventListener('click', function(){
     var d = $('rv-date').value, items = rvItems(), minD = maxDate(rvSlips), reason = $('rv-reason').value, note = $('rv-note').value.trim();
@@ -462,11 +499,12 @@
       bad ? 'ใบ ' + bySlip[bad.key].delivery_no + ': ผ่าน + ไม่ผ่านต้องเป็นจำนวนเต็ม 1 ถึง ' + n(bySlip[bad.key]._left) + ' ขวด' :
       anyRej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : anyRej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' :
       Object.keys(vs).length > 1 ? 'ใบที่มีของผ่านเกณฑ์เป็นคนละสายพันธุ์ — 1 Batch = สายพันธุ์เดียว เลือกรับทีละสายพันธุ์' :
+      !signPad.has() ? 'กรุณาเซ็นชื่อผู้ตรวจรับในช่องลายเซ็น' :
       '';
     $('rv-error').textContent = err; if (err) return;
     var why = /^อื่นๆ/.test(reason) ? note : reason;
     var btn = $('rv-save'), label = btn.textContent; saving(btn, true);
-    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null, p_batch: $('rv-batch').value || null,
+    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null, p_batch: $('rv-batch').value || null, p_signature: signPad.data(),
       p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close}; })}).then(function(r){
       saving(btn, false, label);
       if (r.error) throw r.error;
