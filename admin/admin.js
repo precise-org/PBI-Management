@@ -26,7 +26,8 @@
     { title: 'กรอกข้อมูล — Production', perms: [
       ['prod_entry', 'กรอกข้อมูล Production', 'ตรวจรับการส่งมอบจาก R&D เข้าเป็น Batch ในหน้า Production'],
       ['prod_approve', 'อนุมัติ Production (หัวหน้าการผลิต)', 'อนุมัติใบเบิกวัสดุปลูก / สารอาหารในหน้า Production'],
-      ['prod_soil_recipe', 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', 'ตั้ง/แก้/ลบสูตรดินในหน้า Production (เมนูสูตรดิน)']
+      ['prod_soil_recipe', 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', 'ตั้ง/แก้/ลบสูตรดินในหน้า Production (เมนูสูตรดิน)'],
+      ['prod_po', 'ออกใบสั่งซื้อ (PO) Production', 'ออก/แก้/ปิดใบสั่งซื้อ (PO) Supplier ในหน้า Production (เมนูใบสั่งซื้อ)']
     ] }
   ];
   var PERM_DEFS = [];
@@ -35,7 +36,7 @@
   var PENDING_ENFORCE = { cells_edit: 'process_edit', staff_edit: 'plan_edit', load_edit: 'plan_edit', master_edit: 'plan_edit' };
   // lab_view เลิกใช้แล้ว (ทุกบัญชีดูหน้า LAB ได้) — คง label ไว้ให้ประวัติการแก้ไขเก่าแสดงชื่อถูก
   var PERM_LABEL = { org_edit: 'แก้ผังองค์กร', process_edit: 'แก้กระบวนการทำงาน', lab_entry: 'กรอกข้อมูล LAB', lab_recipe: 'ตั้งสูตรอาหาร LAB',
-                     lab_view: 'ดูข้อมูล LAB', cells_edit: 'แก้หน่วยการผลิต', staff_edit: 'จัดการบุคลากร', load_edit: 'จัดการภาระงาน', master_edit: 'แก้ค่ามาตรฐานการผลิต', lab_variety: 'จัดการสายพันธุ์', prod_entry: 'กรอกข้อมูล Production', prod_approve: 'อนุมัติ Production (หัวหน้าการผลิต)', prod_soil_recipe: 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', plan_edit: 'แก้แผนการผลิต (Batch)', manage_users: 'จัดการผู้ใช้' };
+                     lab_view: 'ดูข้อมูล LAB', cells_edit: 'แก้หน่วยการผลิต', staff_edit: 'จัดการบุคลากร', load_edit: 'จัดการภาระงาน', master_edit: 'แก้ค่ามาตรฐานการผลิต', lab_variety: 'จัดการสายพันธุ์', prod_entry: 'กรอกข้อมูล Production', prod_approve: 'อนุมัติ Production (หัวหน้าการผลิต)', prod_soil_recipe: 'ตั้งสูตรดิน (หัวหน้าสายการผลิตนอกห้องทดลอง)', prod_po: 'ออกใบสั่งซื้อ (PO) Production', plan_edit: 'แก้แผนการผลิต (Batch)', manage_users: 'จัดการผู้ใช้' };
   var CAT_LABEL = { lab: 'ข้อมูล LAB', production: 'ข้อมูล Production', access: 'ผู้ใช้/Role' };
 
   var ROLES = [], PERMS = [], USERS = [], AUDIT = [];
