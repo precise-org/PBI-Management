@@ -354,7 +354,9 @@
   // ลิงก์กลับ Portal เฉพาะหน้า "รับจาก R&D" — หน้าอื่นมีเมนูซ้าย/ปุ่มกลับของตัวเอง
   var portalOk = false;
   function syncPortalLink(){
-    $('pd-portal-link').hidden = !portalOk || !me || navKey() !== 'rnd' || location.hash === '#pending';
+    var h = location.hash.replace(/^#/, '');
+    $('pd-portal-link').hidden = !portalOk || !me || navKey() !== 'rnd' || h === 'pending' || h === 'sup';
+    $('pd-sup-back').hidden = h !== 'sup';
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
 
