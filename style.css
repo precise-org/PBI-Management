@@ -2232,6 +2232,8 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .lab-table .rr-due{font-weight:500;}
 .lab-deliv-table{min-width:880px;}   /* ประวัติการส่งมอบ (#deliveries) — เลื่อนแนวนอนในแผงบนจอแคบเหมือน .lab-table */
 .lab-deliv-table .num .lab-note{display:block; font-weight:400;}
+.lab-deliv-table .adm-link{white-space:nowrap;}
+.lab-toast-act{color:#fff; text-decoration:underline; font-weight:600; background:none; border:0; padding:0; margin-left:6px; cursor:pointer; font:inherit;}
 .lab-var-table{min-width:640px;}   /* จำนวนขวดตามสายพันธุ์ (#varieties) */
 .lab-var-table .lab-muted{color:var(--ink-soft); font-weight:400;}
 .lab-var-table .lab-var-total td{border-top:2px solid var(--line);}

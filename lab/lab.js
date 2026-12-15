@@ -56,9 +56,11 @@
     return m;
   }
   var toastTimer = null;
-  function toast(msg, isErr){
-    var t = $('lab-toast'); t.textContent = msg; t.className = 'adm-toast' + (isErr ? ' is-error' : ''); t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.hidden = true; }, 3200);
+  function toast(msg, isErr, action){
+    var t = $('lab-toast'); t.textContent = msg;
+    if (action) { var b = document.createElement('button'); b.type = 'button'; b.className = 'adm-link lab-toast-act'; b.textContent = action.label; b.addEventListener('click', function(){ t.hidden = true; action.run(); }); t.appendChild(document.createTextNode(' ')); t.appendChild(b); }
+    t.dataset.act = action ? '1' : ''; t.className = 'adm-toast' + (isErr ? ' is-error' : ''); t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.hidden = true; }, action ? 12000 : 3200);
   }
   function fetchAll(table){
     var out = [];
@@ -655,7 +657,8 @@
         (d.status === 'Production รับบางส่วน' ? ' (รับแล้ว ' + n(d.received_bottles || 0) + ' ขวด)' :
          d.status === 'Production รับแล้ว' && d.received_bottles != null && +d.received_bottles !== +d.sent_bottles ? ' (รับจริง ' + n(d.received_bottles) + ' ขวด)' : '') +
         (d.batch_id ? ' · Batch ' + esc(d.batch_id) : '') +
-        (d.status === 'ตีกลับ' ? ' ' + dmy(d.received_on) + (d.reject_reason ? ' — ' + esc(d.reject_reason) : '') + ' · ขวดกลับเข้า Lot' : ''), d.sender);
+        (d.status === 'ตีกลับ' ? ' ' + dmy(d.received_on) + (d.reject_reason ? ' — ' + esc(d.reject_reason) : '') + ' · ขวดกลับเข้า Lot' : '') +
+        (d.delivery_no ? ' · <button type="button" class="adm-link" data-dl-doc="' + esc(d.delivery_no) + '">ดูตัวอย่างเอกสาร</button>' : ''), d.sender);
     });
     if (x.closure) push(x.closure, null, x.closure.closed_on, x.closure.auto ? 'ปิด Lot อัตโนมัติ' : 'ปิด Lot', esc(x.closure.last_step || '—'),
       esc(x.closure.result || '') + (x.closure.remaining ? ' · คงเหลือ ' + n(x.closure.remaining) + ' ขวด' : '') + (x.closure.note ? ' · ' + esc(x.closure.note) : ''), x.closure.approver);
@@ -668,6 +671,37 @@
           '</td><td>' + esc(e.who || '—') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
+
+  // ---------- เอกสารใบส่งมอบ (ดูตัวอย่าง / พิมพ์ / PDF — ../entry/delivery-doc.js ใช้ร่วมกับหน้า Production) ----------
+  // 1 ใบส่งมอบ (delivery_no) = 1 เอกสาร; ใบเดียวกันที่มีหลายแถว (หลาย Lot) แสดงเป็นหลายบรรทัด
+  // สูตรอาหาร/ขนาดขวดอ่านจากตำแหน่ง (Cycle + ขั้น) ที่ส่งออกมาจาก ledger — ไม่มีข้อมูล = ขีด
+  function deliveryDocFor(no){
+    var rows = (D.deliveries || []).filter(function(d){ return d.delivery_no === no; });
+    if (!rows.length) return null;
+    var first = rows[0];
+    return {
+      delivery_no: no, sent_on: first.sent_on, sender: first.sender, status: first.status, note: first.note,
+      receiver: first.receiver, received_on: first.received_on, bu: BU,
+      lines: rows.map(function(d){
+        var lot = LOTS.filter(function(x){ return x.id === d.lot_id; })[0];
+        var pos = lot ? lot.positions.filter(function(p){ return p.cycle === d.cycle && (p.step == null ? null : p.step) === (d.from_step == null ? null : d.from_step); })[0] : null;
+        var lt = D.lots.filter(function(l){ return l.lot_id === d.lot_id; })[0];
+        return {lot_id: d.lot_id, variety: lot ? lot.variety : '', tissue: lt ? lt.tissue_type : '', cycle: d.cycle, step: d.from_step,
+          step_name: d.from_step == null ? '' : stepName(d.from_step), medium: pos && pos.medium, size: pos && pos.size,
+          bottles: d.sent_bottles, received_bottles: d.received_bottles};
+      })
+    };
+  }
+  function openDeliveryDoc(no){
+    var doc = deliveryDocFor(no);
+    if (!doc) { toast('ไม่พบใบส่งมอบ ' + no, true); return; }
+    if (!window.pslDeliveryDoc) { toast('โหลดตัวสร้างเอกสารไม่สำเร็จ — รีเฟรชหน้าแล้วลองใหม่', true); return; }
+    window.pslDeliveryDoc.open(doc);
+  }
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-dl-doc]');
+    if (b) { ev.preventDefault(); openDeliveryDoc(b.getAttribute('data-dl-doc')); }
+  });
 
   // ---------- ประวัติการส่งมอบ (#deliveries) ----------
   // ทุกใบส่งมอบจาก rnd_deliveries กรองตามเดือน/ปีของวันที่ส่งมอบ (sent_on) — ยอดรวมไม่นับใบที่ถูกตีกลับ (ขวดกลับเข้า Lot แล้ว)
@@ -716,8 +750,9 @@
         '<td>' + esc(d.cycle || '—') + ' · ' + (d.from_step == null ? 'ไม่ทราบขั้น' : 'ขั้นที่ ' + stepLabel(d.from_step)) + '</td>' +
         '<td class="num"><b>' + n(d.sent_bottles || 0) + '</b> ' + got + '</td>' +
         '<td><span class="rr-pill ' + (DELIV_STATUS[d.status] || 'is-wip') + '">' + esc(d.status || '—') + '</span></td>' +
-        '<td>' + esc(d.sender || '—') + '</td></tr>';
-    }).join('') : '<tr><td colspan="8"><div class="adm-empty">' + (D.deliveries.length ? 'ไม่มีการส่งมอบในช่วงที่เลือก' : 'ยังไม่มีการส่งมอบ') + '</div></td></tr>';
+        '<td>' + esc(d.sender || '—') + '</td>' +
+        '<td>' + (d.delivery_no ? '<button type="button" class="adm-link" data-dl-doc="' + esc(d.delivery_no) + '">ดูเอกสาร</button>' : '—') + '</td></tr>';
+    }).join('') : '<tr><td colspan="9"><div class="adm-empty">' + (D.deliveries.length ? 'ไม่มีการส่งมอบในช่วงที่เลือก' : 'ยังไม่มีการส่งมอบ') + '</div></td></tr>';
   }
   ['lab-d-year', 'lab-d-month'].forEach(function(id){ $(id).addEventListener('change', renderDeliveries); });
   $('lab-stats').addEventListener('click', function(ev){
@@ -812,7 +847,7 @@
   }
   function intOf(el){ var v = el.value.trim(); return /^\d+$/.test(v) ? +v : null; }
   function saving(btn, on, label){ btn.disabled = on; btn.textContent = on ? 'กำลังบันทึก…' : label; }
-  function afterSave(msg){ toast(msg); return loadData(); }
+  function afterSave(msg, action){ return loadData().then(function(){ toast(msg, false, action); }); }
   function checkDate(d, p){
     if (!d) return 'กรุณาระบุวันที่';
     if (d > today()) return 'วันที่ต้องไม่เกินวันนี้';
@@ -955,8 +990,9 @@
       saving(btn, false, 'บันทึกการส่งมอบ');
       if (r.error) throw r.error;
       dlModal.hidden = true;
-      return afterSave('บันทึกการส่งมอบ ' + r.data.delivery_no + ' แล้ว' + (r.data.backdated ? ' (บันทึกย้อนหลัง)' : '') +
-        (r.data.closed ? ' · ส่งมอบหมด ระบบปิด Lot ให้แล้ว' : ''));
+      var dno = r.data.delivery_no;
+      return afterSave('บันทึกการส่งมอบ ' + dno + ' แล้ว' + (r.data.backdated ? ' (บันทึกย้อนหลัง)' : '') +
+        (r.data.closed ? ' · ส่งมอบหมด ระบบปิด Lot ให้แล้ว' : ''), {label: 'ดูตัวอย่างเอกสาร', run: function(){ openDeliveryDoc(dno); }});
     }).catch(function(e){ saving(btn, false, 'บันทึกการส่งมอบ'); $('dl-error').textContent = errText(e); });
   });
 
