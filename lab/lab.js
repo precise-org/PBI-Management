@@ -692,11 +692,33 @@
       })
     };
   }
+  // การรับของ Production ตามเลขใบส่งมอบ: แถวการรับ (prod_receipts — ใบหนึ่งรับได้หลายครั้ง) + ลายเซ็นผู้ตรวจรับของแต่ละครั้ง
+  // (prod_receipt_signatures อ่านได้เฉพาะผู้เข้าระบบ, ดึงตอนเปิดเอกสารเท่านั้นเพราะเป็นรูป — ดึงไม่ได้ก็แสดงเอกสารต่อโดยไม่มีลายเซ็น)
+  function fetchSignatures(no){
+    return sb.from('prod_receipt_signatures').select('*').eq('delivery_no', no).then(function(r){ return r.error ? [] : (r.data || []); }, function(){ return []; });
+  }
+  function attachReceipts(doc, sigs){
+    var bySig = {}; sigs.forEach(function(g){ bySig[g.intake_no] = g; });
+    var rc = (D.prod_receipts || []).filter(function(r){ return r.delivery_no === doc.delivery_no; });
+    var seen = {};
+    doc.receipts = rc.map(function(r){
+      var g = r.intake_no ? bySig[r.intake_no] : null; if (g) seen[g.intake_no] = 1;
+      return {intake_no: r.intake_no, received_on: r.received_on, received: r.received, receiver: r.receiver,
+        signed_by: g && g.signed_by, signed_at: g && g.signed_at, signature: g && g.signature};
+    });
+    // ลายเซ็นที่ไม่มีแถวใน prod_receipts (เช่น การรับถูกจัดการต่อ) — ยังแสดงให้ครบ
+    sigs.forEach(function(g){ if (!seen[g.intake_no]) doc.receipts.push({intake_no: g.intake_no, received_on: (g.signed_at || '').slice(0, 10), received: null, signed_by: g.signed_by, signed_at: g.signed_at, signature: g.signature}); });
+    var names = []; doc.receipts.forEach(function(r){ var w = r.signed_by || r.receiver; if (w && names.indexOf(w) < 0) names.push(w); });
+    if (names.length) doc.receiver = names.join(', ');
+    var last = doc.receipts.map(function(r){ return r.received_on || ''; }).sort().pop();
+    if (last) doc.received_on = last;
+    return doc;
+  }
   function openDeliveryDoc(no){
     var doc = deliveryDocFor(no);
     if (!doc) { toast('ไม่พบใบส่งมอบ ' + no, true); return; }
     if (!window.pslDeliveryDoc) { toast('โหลดตัวสร้างเอกสารไม่สำเร็จ — รีเฟรชหน้าแล้วลองใหม่', true); return; }
-    window.pslDeliveryDoc.open(doc);
+    return fetchSignatures(no).then(function(sigs){ window.pslDeliveryDoc.open(attachReceipts(doc, sigs)); });
   }
   document.addEventListener('click', function(ev){
     var b = ev.target.closest && ev.target.closest('[data-dl-doc]');
