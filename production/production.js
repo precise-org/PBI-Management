@@ -201,10 +201,11 @@
   }
 
   // ---------- การ์ดสรุป ----------
-  function tile(label, value, sub, cls){
+  function tile(label, value, sub, cls, extra){
     return '<div class="stat-tile rr-sum-tile"><div class="rr-sum-tile-head"><span class="rr-sum-label">' + label + '</span></div>' +
-      '<div class="rr-sum-value ' + (cls || 'is-plain') + '">' + value + '</div><p class="stat-sub">' + sub + '</p></div>';
+      '<div class="rr-sum-value ' + (cls || 'is-plain') + '">' + value + '</div><p class="stat-sub">' + sub + '</p>' + (extra || '') + '</div>';
   }
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-pend-page]')) location.hash = 'pending'; });
   function renderStats(){
     var pendBottles = PEND.reduce(function(s, d){ return s + d._left; }, 0);
     var partial = PEND.filter(function(d){ return d.status === PARTIAL; }).length;
@@ -219,16 +220,10 @@
     var sentClosed = closed.reduce(function(s, d){ return s + (+d.sent_bottles || 0); }, 0);
     var lost = closed.reduce(function(s, d){ return s + lostOf(d); }, 0);
     $('pd-stats').innerHTML =
-      tile('ใบส่งมอบรอตรวจรับ', n(PEND.length) + ' ใบ', 'รอรับอีก ' + n(pendBottles) + ' ขวด' + (partial ? ' · รับบางส่วนแล้ว ' + n(partial) + ' ใบ' : ''), PEND.length ? 'is-pending' : 'is-plain') +
+      tile('ใบส่งมอบรอตรวจรับ', n(PEND.length) + ' ใบ', 'รอรับอีก ' + n(pendBottles) + ' ขวด' + (partial ? ' · รับบางส่วนแล้ว ' + n(partial) + ' ใบ' : ''), PEND.length ? 'is-pending' : 'is-plain', '<div><button type="button" class="rr-link-chip" data-pend-page>ดูใบส่งมอบรอตรวจรับ</button></div>') +
       tile('Batch ที่ตั้งจากการรับเดือนนี้', n(Object.keys(monthBatches).length) + ' Batch', stockRows ? 'ยังมีของค้างจากก่อนหน้านี้ ' + n(stockLeft) + ' ขวด — นำเข้า Batch ที่ทะเบียนกล้าไผ่' : 'รับแล้วเป็น Batch ทันที') +
       tile('ตรวจรับเดือนนี้', n(monthPass) + ' ขวด / ' + mon, monthRc.length ? 'ผ่านเกณฑ์ · ' + n(monthRc.length) + ' ครั้ง' + (monthRej ? ' · ไม่ผ่าน ' + n(monthRej) + ' ขวด' : '') : 'ยังไม่มีการตรวจรับเดือนนี้') +
       tile('เสียระหว่างรับ', n(lost) + ' ขวด', sentClosed ? 'ไม่ผ่านเกณฑ์/ไม่ได้รับ ของใบที่ปิดแล้ว (' + (Math.round(lost / sentClosed * 1000) / 10) + '% ของที่ส่ง)' : 'ไม่ผ่านเกณฑ์/ไม่ได้รับ ของใบที่ปิดแล้ว', lost ? 'is-fail' : 'is-plain');
-    var t0 = $('pd-stats').firstElementChild;
-    if (t0) {
-      t0.insertAdjacentHTML('beforeend', '<a class="rr-link-chip" href="#pending">ดูใบส่งมอบรอตรวจรับ</a>');
-      t0.style.cursor = 'pointer';
-      t0.addEventListener('click', function(e){ if (!e.target.closest('a')) location.hash = 'pending'; });
-    }
   }
 
   // ---------- ตัวกรอง ----------
