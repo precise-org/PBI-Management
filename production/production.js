@@ -207,7 +207,7 @@
     return '<div class="stat-tile rr-sum-tile"><div class="rr-sum-tile-head"><span class="rr-sum-label">' + label + '</span></div>' +
       '<div class="rr-sum-value ' + (cls || 'is-plain') + '">' + value + '</div><p class="stat-sub">' + sub + '</p>' + (extra || '') + '</div>';
   }
-  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-pend-page]')) location.hash = 'pending'; });
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-pend-page]')) location.hash = 'incoming'; });
   function renderStats(){
     // สรุปเดือนนี้ — รวมทั้งรับจาก R&D (หน่วยขวด) และ Supplier / กล้า Hardening (หน่วยต้น)
     var pendBottles = PEND.reduce(function(s, d){ return s + d._left; }, 0);
@@ -229,44 +229,75 @@
   }
 
   // ---------- ตัวกรอง ----------
+  var ST_OPEN = 'open';   // ค้างรับ = รอรับ + รับบางส่วน (ค่าตั้งต้น)
+  var STATUS_OPTS = [[ST_OPEN, 'สถานะ: ค้างรับ'], ['all', 'สถานะ: ทั้งหมด'], [PENDING, 'สถานะ: รอตรวจรับ'], [PARTIAL, 'สถานะ: รับบางส่วน'], [RECEIVED, 'สถานะ: รับแล้ว'], [REJECTED, 'สถานะ: ตีกลับ']];
   function fillFilters(){
     var keep = $('pd-f-variety').value, pv = {};
-    PEND.forEach(function(d){ pv[varietyName(d.lot_id)] = 1; });
+    D.deliveries.forEach(function(d){ pv[varietyName(d.lot_id)] = 1; });
     $('pd-f-variety').innerHTML = opt('', 'เลือกสายพันธุ์: ทั้งหมด') + Object.keys(pv).sort(function(a, b){ return a.localeCompare(b, 'th'); })
       .map(function(v){ return opt(v, 'เลือกสายพันธุ์: ' + v, v === keep); }).join('');
+    var ks = $('pd-f-status').value;
+    $('pd-f-status').innerHTML = STATUS_OPTS.map(function(o){ return opt(o[0], o[1], (ks || ST_OPEN) === o[0]); }).join('');
+    var km = $('pd-f-month').value, ky = $('pd-f-year').value, ys = {};
+    D.deliveries.forEach(function(d){ if (d.sent_on) ys[d.sent_on.slice(0, 4)] = 1; });
+    $('pd-f-month').innerHTML = opt('', 'เดือน: ทั้งหมด') + TH_MONTH.map(function(m, i){ var v = String(i + 1); return opt(v, 'เดือน: ' + m, v === km); }).join('');
+    $('pd-f-year').innerHTML = opt('', 'ปี: ทั้งหมด') + Object.keys(ys).sort().reverse().map(function(y){ return opt(y, 'ปี: ' + y, y === ky); }).join('');
   }
+  function statusPill(d){
+    return d.status === PARTIAL ? '<span class="rr-pill is-wip">รับบางส่วน</span>' : d.status === RECEIVED ? '<span class="rr-pill is-ok">รับแล้ว</span>'
+      : d.status === REJECTED ? '<span class="rr-pill is-fail">ตีกลับ</span>' : '<span class="rr-pill">รอตรวจรับ</span>';
+  }
+  var isOpen = function(d){ return d.status === PENDING || d.status === PARTIAL; };
 
-  // ---------- ตาราง: รอตรวจรับ ----------
+  // ---------- ตาราง: ใบแจ้งของเข้า ----------
   function pendRows(){
-    var q = $('pd-q').value.trim().toLowerCase(), fv = $('pd-f-variety').value;
-    return PEND.filter(function(d){
+    var q = $('pd-q').value.trim().toLowerCase(), fv = $('pd-f-variety').value, fs = $('pd-f-status').value,
+        fm = $('pd-f-month').value, fy = $('pd-f-year').value;
+    return D.deliveries.filter(function(d){
+      if (fs === ST_OPEN ? !isOpen(d) : (fs && fs !== 'all' && d.status !== fs)) return false;
       if (fv && varietyName(d.lot_id) !== fv) return false;
+      if (fm && +(d.sent_on || '').slice(5, 7) !== +fm) return false;
+      if (fy && (d.sent_on || '').slice(0, 4) !== fy) return false;
       if (q && (d.delivery_no + ' ' + d.lot_id + ' ' + varietyName(d.lot_id)).toLowerCase().indexOf(q) < 0) return false;
       return true;
-    });
+    }).sort(function(a, b){ return a.sent_on < b.sent_on ? 1 : a.sent_on > b.sent_on ? -1 : (a.delivery_no < b.delivery_no ? 1 : -1); });
+  }
+  function renderIncomingStats(){
+    var by = function(st){ return D.deliveries.filter(function(d){ return d.status === st; }); };
+    var sum = function(arr, f){ return arr.reduce(function(s, d){ return s + f(d); }, 0); };
+    var open = PEND, wait = by(PENDING), part = by(PARTIAL), done = by(RECEIVED), rej = by(REJECTED);
+    $('pd-in-stats').innerHTML =
+      tile('ค้างรับทั้งหมด', n(sum(open, function(d){ return d._left; })) + ' ขวด', n(open.length) + ' ใบ · R&D ' + n(open.length) + ' · Supplier 0 (ยังไม่มี PO)', open.length ? 'is-pending' : 'is-plain') +
+      tile('รอตรวจรับ', n(wait.length) + ' ใบ', 'ยังไม่เคยรับ ' + n(sum(wait, function(d){ return +d.sent_bottles || 0; })) + ' ขวด', wait.length ? 'is-pending' : 'is-plain') +
+      tile('รับบางส่วน', n(part.length) + ' ใบ', 'รับแล้ว ' + n(sum(part, function(d){ return d._got; })) + ' · ค้าง ' + n(sum(part, function(d){ return d._left; })) + ' ขวด', 'is-plain') +
+      tile('รับแล้ว / ตีกลับ', n(done.length) + ' / ' + n(rej.length) + ' ใบ', 'รับครบ ' + n(done.length) + ' ใบ · ตีกลับ ' + n(rej.length) + ' ใบ', rej.length ? 'is-fail' : 'is-plain');
   }
   function renderPending(){
     var rows = pendRows();
-    $('pd-pending-count').textContent = n(PEND.length) + ' ใบ';
+    renderIncomingStats();
+    $('pd-pending-count').textContent = n(D.deliveries.length) + ' ใบ';
     $('pd-pending-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ';
     $('pd-pending-rows').innerHTML = rows.length ? rows.map(function(d){
-      var k = keyOf(d), on = !!selected[k], nm = posTitle(d);
+      var k = keyOf(d), open = isOpen(d), on = open && !!selected[k], nm = posTitle(d);
+      var got = open ? d._got : (d.status === REJECTED ? 0 : (d._rc.length ? d._got : (d.received_bottles != null ? +d.received_bottles : +d.sent_bottles)));
+      var left = open ? d._left : 0;
       return '<tr class="pd-row' + (on ? ' is-selected' : '') + '" data-key="' + esc(k) + '">' +
-        '<td class="pd-check"><input type="checkbox" data-pick aria-label="เลือก ' + esc(d.delivery_no) + '"' + (on ? ' checked' : '') + '></td>' +
-        '<td><b>' + esc(d.delivery_no) + '</b></td><td>' + esc(d.lot_id) + '</td>' +
+        '<td class="pd-check">' + (open ? '<input type="checkbox" data-pick aria-label="เลือก ' + esc(d.delivery_no) + '"' + (on ? ' checked' : '') + '>' : '') + '</td>' +
+        '<td><b>' + esc(d.delivery_no) + '</b><span class="pd-sub">R&amp;D · ' + esc(d.lot_id) + '</span></td>' +
         '<td>' + esc(varietyName(d.lot_id)) + (tissueOf(d.lot_id) ? '<span class="pd-sub">' + esc(tissueOf(d.lot_id)) + '</span>' : '') + '</td>' +
         '<td>' + posText(d) + (nm ? '<span class="pd-sub">' + esc(nm) + '</span>' : '') + '</td>' +
-        '<td>' + dmy(d.sent_on) + '</td><td class="num"><b>' + n(d.sent_bottles) + '</b>' +
-        (d.status === PARTIAL ? '<span class="pd-sub">รับแล้ว ' + n(d._got) + ' · รอรับ ' + n(d._left) + '</span>' : '') + '</td>' +
-        '<td>' + (d.status === PARTIAL ? '<span class="rr-pill is-wip">รับบางส่วน</span>' : '<span class="rr-pill">รอตรวจรับ</span>') + '</td>' +
-        '<td>' + esc(d.sender || '—') + '</td>' +
-        '<td class="pd-act">' + (d.status === PARTIAL ? '<button type="button" class="adm-link" data-close-slip>ปิดใบ</button>'
-          : '<button type="button" class="adm-link is-danger" data-reject>ตีกลับ</button>') + '</td></tr>';
-    }).join('') : '<tr><td colspan="10"><div class="adm-empty">' + (PEND.length ? 'ไม่พบใบส่งมอบที่ตรงกับตัวกรอง' : 'ไม่มีใบส่งมอบรอตรวจรับ — R&D ส่งมอบจากหน้า LAB แล้วจะขึ้นที่นี่') + '</div></td></tr>';
-    var allOn = rows.length && rows.every(function(d){ return selected[keyOf(d)]; });
+        '<td>' + dmy(d.sent_on) + '</td><td class="num"><b>' + n(d.sent_bottles) + '</b></td>' +
+        '<td class="num">' + n(got) + '</td><td class="num">' + (left ? '<b>' + n(left) + '</b>' : '—') + '</td>' +
+        '<td>' + statusPill(d) + '</td><td>' + esc(d.sender || '—') + '</td>' +
+        '<td class="pd-act"><button type="button" class="adm-link" data-view-doc>ดูใบ</button>' +
+        (d.status === PARTIAL ? '<br><button type="button" class="adm-link" data-close-slip>ปิดใบ</button>'
+          : d.status === PENDING ? '<br><button type="button" class="adm-link is-danger" data-reject>ตีกลับ</button>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="10"><div class="adm-empty">' + (D.deliveries.length ? 'ไม่พบใบที่ตรงกับตัวกรอง' : 'ยังไม่มีใบส่งมอบ — R&D ส่งมอบจากหน้า LAB แล้วจะขึ้นที่นี่') + '</div></td></tr>';
+    var pick = rows.filter(isOpen);
+    var allOn = pick.length && pick.every(function(d){ return selected[keyOf(d)]; });
     $('pd-check-all').checked = !!allOn;
-    $('pd-check-all').indeterminate = !allOn && rows.some(function(d){ return selected[keyOf(d)]; });
-    $('pd-check-all').disabled = !rows.length;
+    $('pd-check-all').indeterminate = !allOn && pick.some(function(d){ return selected[keyOf(d)]; });
+    $('pd-check-all').disabled = !pick.length;
     syncSelected();
   }
   function selectedSlips(){ return PEND.filter(function(d){ return selected[keyOf(d)]; }); }
@@ -276,16 +307,18 @@
     $('pd-receive-btn').disabled = !s.length;
     $('pd-receive-label').textContent = s.length ? 'รับเข้าเป็น Batch (' + n(s.length) + ' ใบ)' : 'รับเข้าเป็น Batch';
   }
-  ['pd-q', 'pd-f-variety'].forEach(function(id){ $(id).addEventListener(id === 'pd-q' ? 'input' : 'change', renderPending); });
+  ['pd-q', 'pd-f-variety', 'pd-f-status', 'pd-f-month', 'pd-f-year'].forEach(function(id){ $(id).addEventListener(id === 'pd-q' ? 'input' : 'change', renderPending); });
   $('pd-check-all').addEventListener('change', function(){
     var on = this.checked;
-    pendRows().forEach(function(d){ if (on) selected[keyOf(d)] = true; else delete selected[keyOf(d)]; });
+    pendRows().filter(isOpen).forEach(function(d){ if (on) selected[keyOf(d)] = true; else delete selected[keyOf(d)]; });
     renderPending();
   });
   $('pd-pending-rows').addEventListener('click', function(ev){
     var tr = ev.target.closest('tr[data-key]'); if (!tr) return;
     var k = tr.getAttribute('data-key');
-    var d = PEND.filter(function(x){ return keyOf(x) === k; })[0]; if (!d) return;
+    var d = D.deliveries.filter(function(x){ return keyOf(x) === k; })[0]; if (!d) return;
+    if (ev.target.closest('[data-view-doc]')) { openDeliveryDoc(d.delivery_no); return; }
+    if (!isOpen(d)) return;
     if (ev.target.closest('[data-reject]')) { openReject(d); return; }
     if (ev.target.closest('[data-close-slip]')) { openCloseSlip(d); return; }
     if (selected[k]) delete selected[k]; else selected[k] = true;   // คลิกที่แถวหรือ checkbox = สลับเลือก
@@ -350,8 +383,9 @@
     if (/^batch\//.test(h)) return 'reg';
     var m = /^(fprep|sprep)(-new|-edit)?(\/|$)/.exec(h);
     if (m) return m[1];
-    if (h === 'sup' || h === 'pending') return 'rnd';   // ประวัติรับจาก Supplier อยู่ใต้เมนู "รับกล้า"
-    return ['sup', 'reg', 'stock', 'req', 'chem', 'chemreq', 'soil'].indexOf(h) >= 0 ? h : 'rnd';
+    if (h === 'incoming' || h === 'pending') return 'incoming';
+    if (h === 'sup') return 'rnd';   // ประวัติรับจาก Supplier อยู่ใต้เมนู "รับกล้า"
+    return ['incoming', 'sup', 'reg', 'stock', 'req', 'chem', 'chemreq', 'soil'].indexOf(h) >= 0 ? h : 'rnd';
   }
   function route(keepScroll){
     var k = navKey();
@@ -361,7 +395,8 @@
     });
     var hh = location.hash.replace(/^#/, '');
     if (hh === 'sup') { location.replace('#rnd'); return; }
-    var ov = k === 'rnd' && hh !== 'sup' && hh !== 'pending', pg = hh === 'pending';
+    if (hh === 'pending') { location.replace('#incoming'); return; }
+    var ov = k === 'rnd', pg = k === 'incoming';
     $('pd-overview').hidden = !ov; $('pd-pending-page').hidden = !pg; $('pd-nursery').hidden = ov || pg;
     if (ov || pg) { renderStats(); renderPending(); renderStock(); renderRejects(); }
     else if (window.pslProdRoute) window.pslProdRoute(location.hash.replace(/^#/, ''));
@@ -372,7 +407,7 @@
   var portalOk = false;
   function syncPortalLink(){
     var h = location.hash.replace(/^#/, '');
-    $('pd-portal-link').hidden = !portalOk || !me || navKey() !== 'rnd' || h === 'pending' || h === 'sup';
+    $('pd-portal-link').hidden = !portalOk || !me || navKey() !== 'rnd' || h === 'sup';
     $('pd-sup-back').hidden = h !== 'sup';
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });

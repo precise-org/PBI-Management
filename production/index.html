@@ -41,6 +41,7 @@
     <nav class="app-sidebar" id="pd-sidebar" aria-label="เมนูหน้ากรอกข้อมูล Production" hidden>
       <span class="app-nav-label">จัดการกล้าไผ่</span>
       <a class="app-nav-item" href="#" data-pd-nav="rnd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>รับกล้า</span></a>
+      <a class="app-nav-item" href="#incoming" data-pd-nav="incoming"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7.5L16 6v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 2.5V6H16M8 12.5l2 2 3-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ใบแจ้งของเข้า</span></a>
       <a class="app-nav-item" href="#reg" data-pd-nav="reg"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3.8" cy="5" r="1" fill="currentColor"/><circle cx="3.8" cy="10" r="1" fill="currentColor"/><circle cx="3.8" cy="15" r="1" fill="currentColor"/></svg><span>ทะเบียนกล้าไผ่</span></a>
       <span class="app-nav-label is-group">จัดการอาหารพืช</span>
       <a class="app-nav-item" href="#chem" data-pd-nav="chem"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z M3 6.5 10 10l7-3.5M10 10v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>สต็อกสารอาหาร</span></a>
@@ -103,13 +104,22 @@
     <!-- รับจาก Supplier / ทะเบียนกล้าไผ่ / รายละเอียด Batch / สต็อกวัสดุ / เบิกใช้วัสดุ — สร้างโดย nursery.js -->
     <!-- หน้าแยก: ใบส่งมอบรอตรวจรับ (#pending) เปิดจากการ์ด "ใบส่งมอบรอตรวจรับ" -->
     <section id="pd-pending-page" hidden>
-      <a class="app-back-link" href="#rnd" id="pd-pending-back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปรับกล้า</a>
-      <!-- ใบส่งมอบจาก R&D ที่รอตรวจรับ -->
+      <header class="org-page-head lab-head">
+        <div>
+          <h1 class="org-page-title">ใบแจ้งของเข้า</h1>
+          <p class="lab-sec-sub">เอกสารแจ้งว่าจะมีของเข้ามาเท่าไร — ใบส่งมอบจาก R&amp;D (และ PO ของ Supplier เมื่อเปิดใช้) · ตรวจรับได้ทีละรอบจนครบ</p>
+        </div>
+        <div class="lab-date-picks">
+          <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="pd-f-month" aria-label="เดือนที่ส่ง"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+          <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="pd-f-year" aria-label="ปีที่ส่ง"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
+        </div>
+      </header>
+      <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-in-stats"></div>
       <section class="rr-panel rr-panel-gap">
         <div class="rr-panel-head">
           <div>
-            <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D รอตรวจรับ</h2>
-            <p class="rr-panel-sub">ติ๊กเลือกใบที่จะรับ (เลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน) แล้วกด "รับเข้าเป็น Batch" — แบ่งรับคนละวันได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" · ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
+            <h2 class="rr-panel-title">ใบส่งมอบจาก R&amp;D</h2>
+            <p class="rr-panel-sub">ติ๊กเลือกใบที่ค้างรับ (เลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน) แล้วกด "รับเข้าเป็น Batch" — แบ่งรับคนละวันได้ ใบจะเป็น "รับบางส่วน" จนรับครบหรือกด "ปิดใบ" · ใบที่ไม่รับเลยให้กด "ตีกลับ" ขวดจะกลับไปที่ Lot ฝั่ง R&amp;D</p>
           </div>
           <div class="pd-head-actions">
             <span class="rr-panel-chip" id="pd-pending-count"></span>
@@ -123,13 +133,14 @@
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <input type="search" id="pd-q" placeholder="ค้นหาเลขที่ใบส่งมอบ / รหัส Lot / สายพันธุ์" aria-label="ค้นหาใบส่งมอบ">
           </label>
+          <select class="dept-focus-select psl-select" id="pd-f-status" aria-label="เลือกสถานะ"></select>
           <select class="dept-focus-select psl-select" id="pd-f-variety" aria-label="เลือกสายพันธุ์"></select>
         </div>
         <div class="rr-panel-body">
           <table class="rr-data-table lab-table pd-table">
             <thead><tr>
               <th class="pd-check"><input type="checkbox" id="pd-check-all" aria-label="เลือกทั้งหมด"></th>
-              <th>เลขที่ใบส่งมอบ</th><th>รหัส Lot</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th class="num">จำนวนขวด</th><th>สถานะ</th><th>ผู้ส่ง</th><th></th>
+              <th>เลขที่ใบส่งมอบ / ที่มา</th><th>สายพันธุ์</th><th>Cycle · ขั้น</th><th>วันที่ส่ง</th><th class="num">แจ้งส่ง (ขวด)</th><th class="num">รับแล้ว</th><th class="num">ค้างรับ</th><th>สถานะ</th><th>ผู้ส่ง</th><th></th>
             </tr></thead>
             <tbody id="pd-pending-rows"></tbody>
           </table>
