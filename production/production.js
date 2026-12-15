@@ -429,8 +429,7 @@
   ['input', 'change'].forEach(function(t){ $('pd-recv-form').addEventListener(t, rvSync); });
   function openReceive(){
     rvSlips = selectedSlips(); if (!rvSlips.length) return;
-    $('pd-recv-form').reset(); $('rv-error').textContent = ''; signPad.clear(); $('rv-sign-name').textContent = me ? me.name : '';
-    rvDateReset(maxDate(rvSlips));
+    $('pd-recv-form').reset(); $('rv-error').textContent = '';     rvDateReset(maxDate(rvSlips));
     $('rv-items').innerHTML = '<div class="pd-recv-head pd-recv-3"><span>ใบส่งมอบ / Lot</span><span class="num">รอรับ</span><span>ผ่านเกณฑ์</span><span>ไม่ผ่าน</span></div>' +
       rvSlips.map(function(d){
         return '<div class="pd-recv-row pd-recv-3" data-key="' + esc(keyOf(d)) + '"><div class="pd-recv-src"><b>' + esc(d.delivery_no) + '</b>' +
@@ -440,8 +439,15 @@
           '<div class="pd-recv-in"><input type="number" min="0" max="' + esc(d._left) + '" step="1" inputmode="numeric" value="' + esc(d._left) +
           '" aria-label="ผ่านเกณฑ์ ' + esc(d.delivery_no) + '">' +
           '<label class="pd-recv-close"><input type="checkbox"> ปิดใบ</label></div>' +
-          '<div class="pd-recv-in"><input type="number" min="0" max="' + esc(d._left) + '" step="1" inputmode="numeric" value="0" aria-label="ไม่ผ่านเกณฑ์ ' + esc(d.delivery_no) + '"></div></div>';
+          '<div class="pd-recv-in"><input type="number" min="0" max="' + esc(d._left) + '" step="1" inputmode="numeric" value="0" aria-label="ไม่ผ่านเกณฑ์ ' + esc(d.delivery_no) + '"></div>' +
+          '<div class="pd-recv-sign"><span class="pd-recv-sign-label">ลายเซ็นผู้ตรวจรับ — ' + esc(d.delivery_no) + ' <i class="lab-req">*</i></span>' +
+          '<div class="pd-sign"><canvas width="600" height="150" aria-label="ช่องเซ็นชื่อผู้ตรวจรับ ' + esc(d.delivery_no) + '"></canvas><span class="pd-sign-hint">เซ็นชื่อในกรอบด้วยนิ้วหรือปากกา</span></div>' +
+          '<div class="pd-sign-tools"><button type="button" class="btn" data-sign-clear>ล้างลายเซ็น</button><span class="hint">ผู้ตรวจรับ: <b>' + esc(me ? me.name : '') + '</b></span></div></div></div>';
       }).join('');
+    rvPads = {};
+    [].forEach.call($('rv-items').querySelectorAll('[data-key]'), function(row){
+      rvPads[row.getAttribute('data-key')] = makePad(row.querySelector('canvas'), row.querySelector('.pd-sign-hint'), row.querySelector('[data-sign-clear]'));
+    });
     var vars = {}; rvSlips.forEach(function(d){ var l = lotOf(d.lot_id); if (l) vars[l.variety_code] = 1; });
     var childQty = {}; (D.sources || []).forEach(function(s){ if (s.parent_batch) childQty[s.parent_batch] = (childQty[s.parent_batch] || 0) + (+s.qty || 0) + (+s.lost || 0); });
     var open = (D.batches || []).filter(function(b){ return b.kind === 'in_rnd' && vars[b.variety] && (+b.start_qty || 0) - (childQty[b.batch_id] || 0) > 0; })
@@ -452,11 +458,11 @@
     rvModal.hidden = false; $('rv-date').focus();
   }
   // ---------- ลายเซ็นผู้ตรวจรับ (วาดบนแท็บเล็ต เก็บเป็นรูป PNG) ----------
-  var signPad = (function(){
-    var cv = $('rv-sign'), ctx = cv.getContext('2d'), down = false, ink = false, last = null;
+  function makePad(cv, hintEl, clearBtn){
+    var ctx = cv.getContext('2d'), down = false, ink = false, last = null;
     function pt(e){ var r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height}; }
     function style(){ ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a44'; }
-    function hint(){ $('rv-sign-hint').hidden = ink; }
+    function hint(){ hintEl.hidden = ink; }
     function clear(){ ctx.clearRect(0, 0, cv.width, cv.height); ink = false; last = null; hint(); }
     cv.addEventListener('pointerdown', function(e){
       e.preventDefault(); down = true; last = pt(e); style();
@@ -468,13 +474,15 @@
       ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ cv.addEventListener(t, function(){ down = false; }); });
-    $('rv-sign-clear').addEventListener('click', clear);
+    clearBtn.addEventListener('click', clear);
     return {clear: clear, has: function(){ return ink; }, data: function(){
       var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height;
       var c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height); c.drawImage(cv, 0, 0);
       return o.toDataURL('image/png');
     }};
-  })();
+  }
+  var rvPads = {};   // key ใบส่งมอบ → ช่องเซ็นของใบนั้น (เซ็นแยกใบ)
+  $('rv-items').addEventListener('pointerdown', function(e){ if (e.target.closest('canvas')) $('rv-error').textContent = ''; });
   var sgModal = $('pd-sig-modal'); bindModal(sgModal);
   $('pd-stock-body').addEventListener('click', function(e){
     var b = e.target.closest('[data-sig]'); if (!b) return;
@@ -499,13 +507,13 @@
       bad ? 'ใบ ' + bySlip[bad.key].delivery_no + ': ผ่าน + ไม่ผ่านต้องเป็นจำนวนเต็ม 1 ถึง ' + n(bySlip[bad.key]._left) + ' ขวด' :
       anyRej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : anyRej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' :
       Object.keys(vs).length > 1 ? 'ใบที่มีของผ่านเกณฑ์เป็นคนละสายพันธุ์ — 1 Batch = สายพันธุ์เดียว เลือกรับทีละสายพันธุ์' :
-      !signPad.has() ? 'กรุณาเซ็นชื่อผู้ตรวจรับในช่องลายเซ็น' :
+      items.filter(function(it){ return !rvPads[it.key] || !rvPads[it.key].has(); })[0] ? 'กรุณาเซ็นชื่อผู้ตรวจรับให้ครบทุกใบ (ใบ ' + bySlip[items.filter(function(it){ return !rvPads[it.key] || !rvPads[it.key].has(); })[0].key].delivery_no + ')' :
       '';
     $('rv-error').textContent = err; if (err) return;
     var why = /^อื่นๆ/.test(reason) ? note : reason;
     var btn = $('rv-save'), label = btn.textContent; saving(btn, true);
-    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null, p_batch: $('rv-batch').value || null, p_signature: signPad.data(),
-      p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close}; })}).then(function(r){
+    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null, p_batch: $('rv-batch').value || null,
+      p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close, signature: rvPads[it.key].data()}; })}).then(function(r){
       saving(btn, false, label);
       if (r.error) throw r.error;
       rvModal.hidden = true; selected = {};

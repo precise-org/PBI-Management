@@ -2601,3 +2601,5 @@ a.adm-link{text-decoration:none;}
 .pd-sign.is-view{border-style:solid; padding:8px;}
 .pd-sign.is-view img{display:block; width:100%; height:auto; background:#fff;}
 .pd-table .adm-link[data-sig]{white-space:nowrap;}
+.pd-recv-sign{grid-column:1 / -1; margin-top:4px;}
+.pd-recv-sign-label{display:block; font-size:12.5px; font-weight:600; color:var(--ink); margin-bottom:6px;}
