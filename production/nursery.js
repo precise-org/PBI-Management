@@ -108,7 +108,7 @@
       var i = x.i, ok = x.left > 0;
       return '<tr data-intake="' + esc(i.intake_no) + '">' +
         '<td><b>' + esc(i.intake_no) + '</b>' + (i.backdated ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(i.received_on) + '</td>' +
-        '<td>' + esc(i.supplier) + '</td><td>' + esc(vName(i.variety)) + '</td><td class="num">' + n(i.sent_qty) + '</td>' +
+        '<td>' + esc(i.supplier) + '</td><td>' + (i.po_no ? esc(i.po_no) : '—') + '<span class="pd-sub">ใบส่งของ ' + (i.dn_no ? esc(i.dn_no) : '—') + '</span></td><td>' + esc(vName(i.variety)) + '</td><td class="num">' + n(i.sent_qty) + '</td>' +
         '<td class="num">' + (i.rejected ? n(i.rejected) + (i.reject_reason ? '<span class="pd-sub is-fail">' + esc(i.reject_reason) + '</span>' : '') : '—') + '</td>' +
         '<td>' + (x.batches.length ? x.batches.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ') : '—') + '</td>' +
         '<td>' + (ok ? '<span class="rr-pill is-wip">ค้างในคลัง ' + n(x.left) + ' ต้น</span>' : x.batches.length ? '<span class="rr-pill is-ok">เข้า Batch แล้ว</span>' : '<span class="rr-pill is-none">ไม่ผ่านทั้งหมด</span>') + '</td></tr>';
@@ -121,8 +121,8 @@
         tile('ไม่ผ่านเกณฑ์เดือนนี้', n(month.reduce(function(s, i){ return s + i.rejected; }, 0)) + ' ต้น', 'นับเป็นของเสียตอนรับ',
              month.some(function(i){ return i.rejected; }) ? 'is-fail' : 'is-plain') + '</div>' +
       panel('ประวัติการรับจาก Supplier', 'การรับแต่ละครั้งและ Batch ที่ตั้งจากการรับนั้น',
-        table('pd-table', '<th>เลขที่รับ</th><th>วันที่รับ</th><th>Supplier</th><th>สายพันธุ์</th><th class="num">มาส่ง</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>สถานะ</th>',
-          rows, 'ยังไม่มีการรับกล้าจาก Supplier — กด "รับกล้าเข้าเป็น Batch"', 8),
+        table('pd-table', '<th>เลขที่รับ</th><th>วันที่รับ</th><th>Supplier</th><th>ใบสั่งซื้อ / ใบส่งของ</th><th>สายพันธุ์</th><th class="num">มาส่ง</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>สถานะ</th>',
+          rows, 'ยังไม่มีการรับกล้าจาก Supplier — กด "รับกล้า"', 9),
         '<a class="btn lab-head-btn" href="#reg">ไปทะเบียนกล้าไผ่ →</a>' +
         '<button type="button" class="btn btn-primary lab-head-btn" data-act="sup-new">' + ICON_PLUS + 'รับกล้าเข้าเป็น Batch</button>');
     if (!me) return;
@@ -525,6 +525,8 @@
     var sups = []; D.intakes.forEach(function(i){ if (sups.indexOf(i.supplier) < 0) sups.push(i.supplier); });
     show(m, dateF('si-date') +
       field('Supplier', txt('si-sup', 'ชื่อ Supplier', '', sups), {req: true}) +
+      field('เลขที่ใบสั่งซื้อ (PO)', txt('si-po', 'เช่น PO-2612-001'), {req: true}) +
+      field('เลขที่ใบส่งของ', txt('si-dn', 'เลขที่ในใบส่งของจาก Supplier'), {req: true}) +
       field('สายพันธุ์', txt('si-var', 'เลือกจากทะเบียนหรือพิมพ์', '', varietyList()), {req: true}) +
       field('จำนวนที่มาส่ง (ต้น)', num('si-sent', '', 1), {req: true}) +
       field('ไม่ผ่านเกณฑ์ (ต้น)', num('si-rej', 0, 0), {hint: 'นับเป็นของเสียตอนรับ ไม่เข้า Batch'}) +
@@ -534,12 +536,13 @@
       '<p class="lab-span pd-modal-info" id="si-sum"></p>' +
       field('หมายเหตุ', txt('si-note'), {span: true}), 'รับเข้าเป็น Batch', function(fail){
       var sent = intv('si-sent'), rej = intv('si-rej') || 0, reason = $('si-reason').value, note = $('si-note').value.trim(), cost = $('si-cost').value.trim();
-      var err = dateCheck('si-date') || (!$('si-sup').value.trim() ? 'กรุณาระบุ Supplier' : !$('si-var').value.trim() ? 'กรุณาระบุสายพันธุ์' :
+      var err = dateCheck('si-date') || (!$('si-sup').value.trim() ? 'กรุณาระบุ Supplier' : !$('si-po').value.trim() ? 'กรุณาระบุเลขที่ใบสั่งซื้อ' : !$('si-dn').value.trim() ? 'กรุณาระบุเลขที่ใบส่งของ' : !$('si-var').value.trim() ? 'กรุณาระบุสายพันธุ์' :
         !(sent >= 1) ? 'จำนวนที่มาส่งต้องเป็นจำนวนเต็มมากกว่า 0' : !(rej >= 0) || rej > sent ? 'ไม่ผ่านเกณฑ์ต้องอยู่ระหว่าง 0 ถึง ' + n(sent) :
         rej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : rej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' : cost !== '' && !(+cost >= 0) ? 'ต้นทุนต่อต้นไม่ถูกต้อง' : '');
       if (err) { fail(err); return; }
       return rpc('prod_receive_supplier', {p_email: me().email, p_bu: BU, p_on: $('si-date').value, p_supplier: $('si-sup').value.trim(), p_variety: varietyCode($('si-var').value),
-        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null, p_batch: $('si-batch').value || null})
+        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null, p_batch: $('si-batch').value || null,
+        p_po: $('si-po').value.trim(), p_dn: $('si-dn').value.trim()})
         .then(function(r){
           return (r.batch_id && r.added ? 'เติมเข้า Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง)' : r.batch_id ? 'รับเข้าเป็น Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง — บันทึกการเปลี่ยนถุงที่หน้า Batch)' : 'บันทึกการรับแล้ว ' + r.intake_no + ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
             (r.backdated ? ' (บันทึกย้อนหลัง)' : '');
