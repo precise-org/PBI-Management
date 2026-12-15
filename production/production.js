@@ -221,7 +221,7 @@
     var rej = (rcRej ? n(rcRej) + ' ขวด' : '') + (rcRej && spRej ? ' · ' : '') + (spRej ? n(spRej) + ' ต้น' : '');
     $('pd-stats').innerHTML =
       tile('ใบส่งมอบรอตรวจรับ (R&D)', n(PEND.length) + ' ใบ', 'รอรับอีก ' + n(pendBottles) + ' ขวด' + (partial ? ' · รับบางส่วนแล้ว ' + n(partial) + ' ใบ' : ''), PEND.length ? 'is-pending' : 'is-plain', '<div><button type="button" class="rr-link-chip" data-pend-page>ดูใบส่งมอบรอตรวจรับ</button></div>') +
-      tile('รับเข้าเดือนนี้ (' + mon + ')', n(rc.length + sp.length) + ' ครั้ง', (rc.length || sp.length) ? 'R&D ' + n(rcPass) + ' ขวด · Supplier / Hardening ' + n(spPass) + ' ต้น (ผ่านเกณฑ์)' : 'ยังไม่มีการรับเดือนนี้') +
+      tile('รับเข้าเดือนนี้ (' + mon + ')', (rc.length || sp.length) ? n(rcPass) + ' ขวด · ' + n(spPass) + ' ต้น' : '0', (rc.length || sp.length) ? 'ผ่านเกณฑ์ — R&D ' + n(rc.length) + ' ครั้ง · Supplier / Hardening ' + n(sp.length) + ' ครั้ง' : 'ยังไม่มีการรับเดือนนี้') +
       tile('Batch ที่ตั้งจากการรับเดือนนี้', n(bm.length) + ' Batch', bm.length ? 'รอเปลี่ยนขวด ' + n(bmRd) + ' · รอเปลี่ยนถุง ' + n(bm.length - bmRd) : 'รับแล้วเป็น Batch ทันที') +
       tile('ไม่ผ่านเกณฑ์เดือนนี้', rej || '0', 'นับเป็นของเสียตอนรับ', rej ? 'is-fail' : 'is-plain');
   }
