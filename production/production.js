@@ -299,21 +299,35 @@
     });
   });
   function renderStock(){
-    var rows = STOCK;
+    // ประวัติการรับทั้งหมด = รับจาก R&D (ใบส่งมอบ, หน่วยขวด) + รับจาก Supplier / กล้า Hardening (หน่วยต้น) เรียงวันที่ใหม่→เก่า
+    var rd = D.receipts.filter(function(r){ return r.intake_no; }).map(function(r){
+      var bt = (D.sources || []).filter(function(x){ return x.receipt_id === r.id && x.qty > 0; }).map(function(x){ return x.batch_id; });
+      if (r.batch_id) bt.push(r.batch_id);
+      return {on: r.received_on, no: r.intake_no, from: 'R&D', unit: 'ขวด', back: r.backdated,
+        doc: esc(r.delivery_no) + '<span class="pd-sub">' + esc(r.lot_id) + '</span>', variety: varietyName(r.lot_id),
+        pass: +r.received || 0, rej: +r.rejected || 0, why: r.reject_reason, batches: bt, who: r.receiver};
+    });
+    var sp = (D.intakes || []).map(function(i){
+      var bt = (D.sources || []).filter(function(x){ return x.intake_no === i.intake_no && x.batch_id; }).map(function(x){ return x.batch_id; });
+      var v = VARS[i.variety];
+      var isRd = i.supplier === 'R&D';
+      return {on: i.received_on, no: i.intake_no, from: isRd ? 'R&D (กล้า Hardening)' : esc(i.supplier), unit: 'ต้น', back: i.backdated,
+        doc: isRd ? esc(i.dn_no || '—') : (i.po_no ? esc(i.po_no) : '—') + '<span class="pd-sub">ใบส่งของ ' + (i.dn_no ? esc(i.dn_no) : '—') + '</span>',
+        variety: v ? (v.th_name || v.sci_name || i.variety) : i.variety,
+        pass: (+i.sent_qty || 0) - (+i.rejected || 0), rej: +i.rejected || 0, why: i.reject_reason, batches: bt, who: i.receiver};
+    });
+    var rows = rd.concat(sp).sort(function(a, b){ return a.on < b.on ? 1 : a.on > b.on ? -1 : (a.no < b.no ? 1 : -1); });
     $('pd-stock-tab').textContent = 'ประวัติการรับเข้า (' + n(rows.length) + ')';
-    $('pd-stock-body').innerHTML = '<table class="rr-data-table lab-table pd-table"><thead><tr><th>เลขที่รับ</th><th>วันที่รับ</th><th>ใบส่งมอบ / Lot</th><th>สายพันธุ์</th>' +
+    $('pd-stock-body').innerHTML = '<table class="rr-data-table lab-table pd-table"><thead><tr><th>เลขที่รับ</th><th>วันที่รับ</th><th>รับจาก</th><th>เอกสาร (ใบส่งมอบ / PO)</th><th>สายพันธุ์</th>' +
       '<th class="num">ผ่านเกณฑ์</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>ผู้รับ</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function(x){
-        var r = x.r;
-        return '<tr data-rid="' + r.id + '">' +
-          '<td><b>' + esc(r.intake_no) + '</b>' + (r.backdated ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(r.received_on) + '</td>' +
-          '<td>' + esc(r.delivery_no) + '<span class="pd-sub">' + esc(r.lot_id) + '</span></td><td>' + esc(varietyName(r.lot_id)) + '</td>' +
-          '<td class="num">' + n(r.received) + '</td><td class="num">' + (r.rejected ? n(r.rejected) + (r.reject_reason ? '<span class="pd-sub is-fail">' + esc(r.reject_reason) + '</span>' : '') : '—') + '</td>' +
-          '<td>' + (x.batches.length ? x.batches.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ')
-                    : x.left > 0 ? '<span class="rr-pill is-wip">ค้างในคลัง ' + n(x.left) + ' ขวด</span>' : '—') +
-            (x.batches.length && x.left > 0 ? '<span class="pd-sub is-fail">ยังค้างในคลัง ' + n(x.left) + ' ขวด</span>' : '') + '</td>' +
-          '<td>' + esc(r.receiver || '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="8"><div class="adm-empty">ยังไม่มีประวัติการรับเข้า — เลือกใบส่งมอบด้านบนแล้วกด "รับเข้าเป็น Batch"</div></td></tr>') + '</tbody></table>';
+        var bt = x.batches.filter(function(b, i){ return x.batches.indexOf(b) === i; });
+        return '<tr><td><b>' + esc(x.no) + '</b>' + (x.back ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(x.on) + '</td><td>' + x.from + '</td>' +
+          '<td>' + x.doc + '</td><td>' + esc(x.variety) + '</td>' +
+          '<td class="num">' + n(x.pass) + ' <span class="pd-sub">' + x.unit + '</span></td><td class="num">' + (x.rej ? n(x.rej) + (x.why ? '<span class="pd-sub is-fail">' + esc(x.why) + '</span>' : '') : '—') + '</td>' +
+          '<td>' + (bt.length ? bt.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ') : '—') + '</td>' +
+          '<td>' + esc(x.who || '—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="9"><div class="adm-empty">ยังไม่มีประวัติการรับเข้า — กด "รับกล้า"</div></td></tr>') + '</tbody></table>';
   }
   function renderRejects(){
 
@@ -344,6 +358,7 @@
       a.classList.toggle('is-active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var hh = location.hash.replace(/^#/, '');
+    if (hh === 'sup') { location.replace('#rnd'); return; }
     var ov = k === 'rnd' && hh !== 'sup' && hh !== 'pending', pg = hh === 'pending';
     $('pd-overview').hidden = !ov; $('pd-pending-page').hidden = !pg; $('pd-nursery').hidden = ov || pg;
     if (ov || pg) { renderStats(); renderPending(); renderStock(); renderRejects(); }
