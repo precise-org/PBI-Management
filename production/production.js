@@ -207,23 +207,23 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-pend-page]')) location.hash = 'pending'; });
   function renderStats(){
+    // สรุปเดือนนี้ — รวมทั้งรับจาก R&D (หน่วยขวด) และ Supplier / กล้า Hardening (หน่วยต้น)
     var pendBottles = PEND.reduce(function(s, d){ return s + d._left; }, 0);
     var partial = PEND.filter(function(d){ return d.status === PARTIAL; }).length;
     var ym = today().slice(0, 7), mon = TH_MONTH[+ym.slice(5, 7) - 1];
-    var monthRc = D.receipts.filter(function(r){ return (r.received_on || '').slice(0, 7) === ym; });
-    var monthPass = monthRc.reduce(function(s, r){ return s + (+r.received || 0); }, 0);
-    var monthRej = monthRc.reduce(function(s, r){ return s + (+r.rejected || 0); }, 0);
-    var stockLeft = STOCK.reduce(function(s, x){ return s + x.left; }, 0), stockRows = STOCK.filter(function(x){ return x.left > 0; }).length;
-    var monthBatches = {};
-    STOCK.forEach(function(x){ if ((x.r.received_on || '').slice(0, 7) === ym) x.batches.forEach(function(b){ monthBatches[b] = 1; }); });
-    var closed = D.deliveries.filter(function(d){ return d.status === RECEIVED; });
-    var sentClosed = closed.reduce(function(s, d){ return s + (+d.sent_bottles || 0); }, 0);
-    var lost = closed.reduce(function(s, d){ return s + lostOf(d); }, 0);
+    var inM = function(d){ return (d || '').slice(0, 7) === ym; };
+    var rc = D.receipts.filter(function(r){ return r.intake_no && inM(r.received_on); });
+    var sp = (D.intakes || []).filter(function(i){ return inM(i.received_on); });
+    var rcPass = rc.reduce(function(s, r){ return s + (+r.received || 0); }, 0), rcRej = rc.reduce(function(s, r){ return s + (+r.rejected || 0); }, 0);
+    var spPass = sp.reduce(function(s, i){ return s + (+i.sent_qty || 0) - (+i.rejected || 0); }, 0), spRej = sp.reduce(function(s, i){ return s + (+i.rejected || 0); }, 0);
+    var bm = D.batches.filter(function(b){ return (b.kind === 'in_rnd' || b.kind === 'in_sup') && inM(b.received_on); });
+    var bmRd = bm.filter(function(b){ return b.kind === 'in_rnd'; }).length;
+    var rej = (rcRej ? n(rcRej) + ' ขวด' : '') + (rcRej && spRej ? ' · ' : '') + (spRej ? n(spRej) + ' ต้น' : '');
     $('pd-stats').innerHTML =
-      tile('ใบส่งมอบรอตรวจรับ', n(PEND.length) + ' ใบ', 'รอรับอีก ' + n(pendBottles) + ' ขวด' + (partial ? ' · รับบางส่วนแล้ว ' + n(partial) + ' ใบ' : ''), PEND.length ? 'is-pending' : 'is-plain', '<div><button type="button" class="rr-link-chip" data-pend-page>ดูใบส่งมอบรอตรวจรับ</button></div>') +
-      tile('Batch ที่ตั้งจากการรับเดือนนี้', n(Object.keys(monthBatches).length) + ' Batch', stockRows ? 'ยังมีของค้างจากก่อนหน้านี้ ' + n(stockLeft) + ' ขวด — นำเข้า Batch ที่ทะเบียนกล้าไผ่' : 'รับแล้วเป็น Batch ทันที') +
-      tile('ตรวจรับเดือนนี้', n(monthPass) + ' ขวด / ' + mon, monthRc.length ? 'ผ่านเกณฑ์ · ' + n(monthRc.length) + ' ครั้ง' + (monthRej ? ' · ไม่ผ่าน ' + n(monthRej) + ' ขวด' : '') : 'ยังไม่มีการตรวจรับเดือนนี้') +
-      tile('เสียระหว่างรับ', n(lost) + ' ขวด', sentClosed ? 'ไม่ผ่านเกณฑ์/ไม่ได้รับ ของใบที่ปิดแล้ว (' + (Math.round(lost / sentClosed * 1000) / 10) + '% ของที่ส่ง)' : 'ไม่ผ่านเกณฑ์/ไม่ได้รับ ของใบที่ปิดแล้ว', lost ? 'is-fail' : 'is-plain');
+      tile('ใบส่งมอบรอตรวจรับ (R&D)', n(PEND.length) + ' ใบ', 'รอรับอีก ' + n(pendBottles) + ' ขวด' + (partial ? ' · รับบางส่วนแล้ว ' + n(partial) + ' ใบ' : ''), PEND.length ? 'is-pending' : 'is-plain', '<div><button type="button" class="rr-link-chip" data-pend-page>ดูใบส่งมอบรอตรวจรับ</button></div>') +
+      tile('รับเข้าเดือนนี้ (' + mon + ')', n(rc.length + sp.length) + ' ครั้ง', (rc.length || sp.length) ? 'R&D ' + n(rcPass) + ' ขวด · Supplier / Hardening ' + n(spPass) + ' ต้น (ผ่านเกณฑ์)' : 'ยังไม่มีการรับเดือนนี้') +
+      tile('Batch ที่ตั้งจากการรับเดือนนี้', n(bm.length) + ' Batch', bm.length ? 'รอเปลี่ยนขวด ' + n(bmRd) + ' · รอเปลี่ยนถุง ' + n(bm.length - bmRd) : 'รับแล้วเป็น Batch ทันที') +
+      tile('ไม่ผ่านเกณฑ์เดือนนี้', rej || '0', 'นับเป็นของเสียตอนรับ', rej ? 'is-fail' : 'is-plain');
   }
 
   // ---------- ตัวกรอง ----------
