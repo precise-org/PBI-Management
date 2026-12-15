@@ -305,7 +305,7 @@
     var rd = D.receipts.filter(function(r){ return r.intake_no; }).map(function(r){
       var bt = (D.sources || []).filter(function(x){ return x.receipt_id === r.id && x.qty > 0; }).map(function(x){ return x.batch_id; });
       if (r.batch_id) bt.push(r.batch_id);
-      return {on: r.received_on, no: r.intake_no, from: 'R&D', unit: 'ขวด', back: r.backdated,
+      return {on: r.received_on, no: r.intake_no, dno: r.delivery_no, from: 'R&D', unit: 'ขวด', back: r.backdated,
         doc: esc(r.delivery_no) + '<span class="pd-sub">' + esc(r.lot_id) + '</span>', variety: varietyName(r.lot_id),
         pass: +r.received || 0, rej: +r.rejected || 0, why: r.reject_reason, batches: bt, who: r.receiver};
     });
@@ -321,14 +321,14 @@
     var rows = rd.concat(sp).sort(function(a, b){ return a.on < b.on ? 1 : a.on > b.on ? -1 : (a.no < b.no ? 1 : -1); });
     $('pd-stock-tab').textContent = 'ประวัติการรับเข้า (' + n(rows.length) + ')';
     $('pd-stock-body').innerHTML = '<table class="rr-data-table lab-table pd-table"><thead><tr><th>เลขที่รับ</th><th>วันที่รับ</th><th>รับจาก</th><th>เอกสาร (ใบส่งมอบ / PO)</th><th>สายพันธุ์</th>' +
-      '<th class="num">ผ่านเกณฑ์</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>ผู้รับ</th><th>ลายเซ็น</th></tr></thead><tbody>' +
+      '<th class="num">ผ่านเกณฑ์</th><th class="num">ไม่ผ่าน</th><th>Batch ที่ตั้ง</th><th>ผู้รับ</th><th>ใบรับ / ลายเซ็น</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function(x){
         var bt = x.batches.filter(function(b, i){ return x.batches.indexOf(b) === i; });
         return '<tr><td><b>' + esc(x.no) + '</b>' + (x.back ? '<span class="pd-sub">บันทึกย้อนหลัง</span>' : '') + '</td><td>' + dmy(x.on) + '</td><td>' + x.from + '</td>' +
           '<td>' + x.doc + '</td><td>' + esc(x.variety) + '</td>' +
           '<td class="num">' + n(x.pass) + ' <span class="pd-sub">' + x.unit + '</span></td><td class="num">' + (x.rej ? n(x.rej) + (x.why ? '<span class="pd-sub is-fail">' + esc(x.why) + '</span>' : '') : '—') + '</td>' +
           '<td>' + (bt.length ? bt.map(function(b){ return '<a class="adm-link" href="#batch/' + encodeURIComponent(b) + '">' + esc(b) + '</a>'; }).join(', ') : '—') + '</td>' +
-          '<td>' + esc(x.who || '—') + '</td><td>' + (x.from === 'R&D' && SIG[x.no] ? '<button type="button" class="adm-link" data-sig="' + esc(x.no) + '">ดูลายเซ็น</button>' : '—') + '</td></tr>';
+          '<td>' + esc(x.who || '—') + '</td><td>' + (x.from === 'R&D' ? '<button type="button" class="adm-link" data-doc="' + esc(x.dno) + '">ดูใบรับ</button>' + (SIG[x.no] ? '<br><button type="button" class="adm-link" data-sig="' + esc(x.no) + '">ดูลายเซ็น</button>' : '') : '—') + '</td></tr>';
       }).join('') : '<tr><td colspan="10"><div class="adm-empty">ยังไม่มีประวัติการรับเข้า — กด "รับกล้า"</div></td></tr>') + '</tbody></table>';
   }
   function renderRejects(){
@@ -483,6 +483,33 @@
   }
   var rvPads = {};   // key ใบส่งมอบ → ช่องเซ็นของใบนั้น (เซ็นแยกใบ)
   $('rv-items').addEventListener('pointerdown', function(e){ if (e.target.closest('canvas')) $('rv-error').textContent = ''; });
+  // ---------- ใบรับ = เอกสารใบส่งมอบ (entry/delivery-doc.js ใช้ร่วมกับหน้า LAB) พร้อมผลตรวจรับและลายเซ็นผู้ตรวจรับทุกครั้ง ----------
+  function openDeliveryDoc(no){
+    var rows = (D.deliveries || []).filter(function(d){ return d.delivery_no === no; });
+    if (!rows.length) { toast('ไม่พบใบส่งมอบ ' + no, true); return; }
+    if (!window.pslDeliveryDoc) { toast('โหลดตัวสร้างเอกสารไม่สำเร็จ — รีเฟรชหน้าแล้วลองใหม่', true); return; }
+    var first = rows[0];
+    var doc = {delivery_no: no, sent_on: first.sent_on, sender: first.sender, status: first.status, note: first.note, bu: BU,
+      lines: rows.map(function(d){
+        return {lot_id: d.lot_id, variety: varietyName(d.lot_id), tissue: tissueOf(d.lot_id), cycle: d.cycle, step: d.from_step,
+          step_name: d.from_step == null ? '' : stepName(d.from_step), bottles: d.sent_bottles, received_bottles: d.received_bottles};
+      })};
+    return sb.from('prod_receipt_signatures').select('*').eq('delivery_no', no).then(function(r){ return r.error ? [] : (r.data || []); }, function(){ return []; }).then(function(sigs){
+      var bySig = {}; sigs.forEach(function(g){ bySig[g.intake_no] = g; });
+      doc.receipts = D.receipts.filter(function(r){ return r.delivery_no === no && r.intake_no; }).map(function(r){
+        var g = bySig[r.intake_no];
+        return {intake_no: r.intake_no, received_on: r.received_on, received: r.received, receiver: r.receiver,
+          signed_by: g && g.signed_by, signed_at: g && g.signed_at, signature: g && g.signature};
+      });
+      var names = []; doc.receipts.forEach(function(r){ var w = r.signed_by || r.receiver; if (w && names.indexOf(w) < 0) names.push(w); });
+      if (names.length) doc.receiver = names.join(', ');
+      var last = doc.receipts.map(function(r){ return r.received_on || ''; }).sort().pop(); if (last) doc.received_on = last;
+      window.pslDeliveryDoc.open(doc);
+    });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-doc]'); if (b) { e.preventDefault(); openDeliveryDoc(b.getAttribute('data-doc')); }
+  });
   var sgModal = $('pd-sig-modal'); bindModal(sgModal);
   $('pd-stock-body').addEventListener('click', function(e){
     var b = e.target.closest('[data-sig]'); if (!b) return;
