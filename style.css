@@ -2583,3 +2583,8 @@ a.adm-link{text-decoration:none;}
 .pd-bar.is-low > i{background:#C2410C;}
 .pd-bar.is-empty > i{background:var(--line);}
 .pd-row-off td{opacity:.6;}
+
+/* Production: Modal รับกล้า — รายการใบส่งมอบที่เลือกได้ (layout เท่านั้น) */
+.pd-pick-row{display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:13px;}
+.pd-pick-row:last-child{border-bottom:0;}
+.pd-pick-row input{flex:none; width:18px; height:18px;}

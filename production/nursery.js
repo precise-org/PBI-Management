@@ -423,7 +423,7 @@
 
   function act(k, el){
     var x = BY[(/^batch\/(.+)$/.exec(curHash) || [])[1] && decodeURIComponent(/^batch\/(.+)$/.exec(curHash)[1])];
-    if (k === 'sup-new') openSupIntake();
+    if (k === 'sup-new') { if (window.pslProdPick) { location.hash = ''; window.pslProdPick(); } else openSupIntake(); }
     else if (k === 'new-batch') openNewBatch();
     else if (k === 'scan') openScan();
     else if (k === 'care-many') openCare(Object.keys(regPick));
@@ -516,10 +516,11 @@
   }
   var me = function(){ return P.me(); };
   window.pslProdUI = {mediaOptions: mediaOptions, modal: modal, show: show, field: field, txt: txt, sel: sel, head: head, panel: panel, table: table, rpc: rpc, dateF: dateF, dateCheck: dateCheck,
-    ICON_PLUS: ICON_PLUS, mat: function(){ return MAT; }, rerender: function(){ rerender(); }};
+    ICON_PLUS: ICON_PLUS, mat: function(){ return MAT; }, openSupIntake: openSupIntake, rerender: function(){ rerender(); }};
 
   // รับกล้าจาก Supplier
-  function openSupIntake(){
+  function openSupIntake(preSup){
+    compute();
     var m = modal('nr-sup-modal', 'รับกล้าจาก Supplier เข้าเป็น Batch');
     var sups = []; D.intakes.forEach(function(i){ if (sups.indexOf(i.supplier) < 0) sups.push(i.supplier); });
     show(m, dateF('si-date') +
@@ -544,6 +545,7 @@
             (r.backdated ? ' (บันทึกย้อนหลัง)' : '');
         });
     });
+    if (preSup) $('si-sup').value = preSup;
     var sumUp = function(){
       var sent = intv('si-sent') || 0, rej = intv('si-rej') || 0, pass = Math.max(0, sent - rej);
       $('si-sum').textContent = sent ? 'ผ่านเกณฑ์ ' + n(pass) + ' ต้น' + (pass ? ' → เข้า Batch "รอเปลี่ยนถุง" ' + n(pass) + ' ต้น' : ' — ไม่สร้าง Batch') : '';

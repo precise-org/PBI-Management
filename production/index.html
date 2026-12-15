@@ -40,8 +40,7 @@
   <div class="app-body">
     <nav class="app-sidebar" id="pd-sidebar" aria-label="เมนูหน้ากรอกข้อมูล Production" hidden>
       <span class="app-nav-label">จัดการกล้าไผ่</span>
-      <a class="app-nav-item" href="#" data-pd-nav="rnd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>รับจาก R&amp;D</span></a>
-      <a class="app-nav-item" href="#sup" data-pd-nav="sup"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h9v8h-9zM11.5 8.5h3.3l2.7 2.7v2.3h-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="6" cy="14.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="14.5" cy="14.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>รับจาก Supplier</span></a>
+      <a class="app-nav-item" href="#" data-pd-nav="rnd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5V9.5M10 9.5C10 6.5 7.8 4.6 4.5 4.6c0 3.2 2.2 4.9 5.5 4.9ZM10 12c0-3 2.2-4.9 5.5-4.9 0 3.2-2.2 4.9-5.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>รับกล้า</span></a>
       <a class="app-nav-item" href="#reg" data-pd-nav="reg"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3.8" cy="5" r="1" fill="currentColor"/><circle cx="3.8" cy="10" r="1" fill="currentColor"/><circle cx="3.8" cy="15" r="1" fill="currentColor"/></svg><span>ทะเบียนกล้าไผ่</span></a>
       <span class="app-nav-label is-group">จัดการอาหารพืช</span>
       <a class="app-nav-item" href="#chem" data-pd-nav="chem"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z M3 6.5 10 10l7-3.5M10 10v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>สต็อกสารอาหาร</span></a>
@@ -67,8 +66,12 @@
     <section id="pd-overview">
       <header class="org-page-head lab-head">
         <div>
-          <h1 class="org-page-title">รับจาก R&amp;D</h1>
-          <p class="lab-sec-sub">รับใบส่งมอบจาก R&amp;D เข้าเป็น Batch ทันที — ตรวจรับ (ผ่าน / ไม่ผ่านเกณฑ์) แล้วแบ่งแม่พันธุ์ / เร่งรากในขั้นตอนเดียว</p>
+          <h1 class="org-page-title">รับกล้า</h1>
+          <p class="lab-sec-sub">รับกล้าเข้าเป็น Batch — กด "รับกล้า" เลือกประเภทการรับ (กลุ่มกล้าในขวด / กล้าตุ้มตอน) และรับจาก (R&amp;D / Supplier) แล้วกรอกผลตรวจรับ</p>
+        </div>
+        <div class="pd-head-actions">
+          <a class="btn lab-head-btn" href="#sup">ประวัติรับจาก Supplier →</a>
+          <button type="button" class="btn btn-primary lab-head-btn" id="pd-pick-btn"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>รับกล้า</button>
         </div>
       </header>
 
@@ -135,6 +138,43 @@
     <section id="pd-nursery" hidden></section>
   </div>
 </main>
+  </div>
+</div>
+
+<!-- Modal: รับกล้า (เลือกประเภทการรับ + รับจาก) -->
+<div class="modal-overlay" id="pd-pick-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="pd-pick-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="pd-pick-title">รับกล้า</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="pd-pick-form" novalidate onsubmit="return false">
+      <div class="adm-field lab-span">
+        <span>ประเภทการรับ <i class="lab-req">*</i></span>
+        <input type="hidden" id="pk-type" value="bottle">
+        <div class="lab-seg" data-seg="pk-type">
+          <button type="button" class="btn btn-primary" data-value="bottle">รับกลุ่มกล้าในขวด</button>
+          <button type="button" class="btn" data-value="plug">รับกล้าตุ้มตอน</button>
+        </div>
+      </div>
+      <label class="adm-field lab-span">
+        <span>รับจาก <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="pk-from"></select>
+      </label>
+      <label class="adm-field lab-span" id="pk-sup-wrap" hidden>
+        <span>ชื่อ Supplier <i class="lab-req">*</i></span>
+        <input type="text" id="pk-sup" list="pk-sup-list" autocomplete="off" placeholder="ชื่อ Supplier">
+        <datalist id="pk-sup-list"></datalist>
+      </label>
+      <div class="adm-field lab-span" id="pk-slips-wrap" hidden>
+        <span>ใบส่งมอบจาก R&amp;D ที่รอตรวจรับ <i class="lab-req">*</i></span>
+        <div class="pd-recv-items" id="pk-slips"></div>
+        <span class="hint">ติ๊กเลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน — กรอกผลตรวจรับในขั้นถัดไป</span>
+      </div>
+      <p class="lab-span pd-modal-info" id="pk-info"></p>
+      <div class="adm-error lab-span" id="pk-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="pk-next">ถัดไป</button></div>
   </div>
 </div>
 
