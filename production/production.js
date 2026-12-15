@@ -223,6 +223,12 @@
       tile('Batch ที่ตั้งจากการรับเดือนนี้', n(Object.keys(monthBatches).length) + ' Batch', stockRows ? 'ยังมีของค้างจากก่อนหน้านี้ ' + n(stockLeft) + ' ขวด — นำเข้า Batch ที่ทะเบียนกล้าไผ่' : 'รับแล้วเป็น Batch ทันที') +
       tile('ตรวจรับเดือนนี้', n(monthPass) + ' ขวด / ' + mon, monthRc.length ? 'ผ่านเกณฑ์ · ' + n(monthRc.length) + ' ครั้ง' + (monthRej ? ' · ไม่ผ่าน ' + n(monthRej) + ' ขวด' : '') : 'ยังไม่มีการตรวจรับเดือนนี้') +
       tile('เสียระหว่างรับ', n(lost) + ' ขวด', sentClosed ? 'ไม่ผ่านเกณฑ์/ไม่ได้รับ ของใบที่ปิดแล้ว (' + (Math.round(lost / sentClosed * 1000) / 10) + '% ของที่ส่ง)' : 'ไม่ผ่านเกณฑ์/ไม่ได้รับ ของใบที่ปิดแล้ว', lost ? 'is-fail' : 'is-plain');
+    var t0 = $('pd-stats').firstElementChild;
+    if (t0) {
+      t0.insertAdjacentHTML('beforeend', '<a class="rr-link-chip" href="#pending">ดูใบส่งมอบรอตรวจรับ</a>');
+      t0.style.cursor = 'pointer';
+      t0.addEventListener('click', function(e){ if (!e.target.closest('a')) location.hash = 'pending'; });
+    }
   }
 
   // ---------- ตัวกรอง ----------
@@ -333,7 +339,7 @@
     if (/^batch\//.test(h)) return 'reg';
     var m = /^(fprep|sprep)(-new|-edit)?(\/|$)/.exec(h);
     if (m) return m[1];
-    if (h === 'sup') return 'rnd';   // ประวัติรับจาก Supplier อยู่ใต้เมนู "รับกล้า"
+    if (h === 'sup' || h === 'pending') return 'rnd';   // ประวัติรับจาก Supplier อยู่ใต้เมนู "รับกล้า"
     return ['sup', 'reg', 'stock', 'req', 'chem', 'chemreq', 'soil'].indexOf(h) >= 0 ? h : 'rnd';
   }
   function route(keepScroll){
@@ -342,9 +348,10 @@
       var on = a.getAttribute('data-pd-nav') === k;
       a.classList.toggle('is-active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    var ov = k === 'rnd' && location.hash.replace(/^#/, '') !== 'sup';
-    $('pd-overview').hidden = !ov; $('pd-nursery').hidden = ov;
-    if (ov) { renderStats(); renderPending(); renderStock(); renderRejects(); }
+    var hh = location.hash.replace(/^#/, '');
+    var ov = k === 'rnd' && hh !== 'sup' && hh !== 'pending', pg = hh === 'pending';
+    $('pd-overview').hidden = !ov; $('pd-pending-page').hidden = !pg; $('pd-nursery').hidden = ov || pg;
+    if (ov || pg) { renderStats(); renderPending(); renderStock(); renderRejects(); }
     else if (window.pslProdRoute) window.pslProdRoute(location.hash.replace(/^#/, ''));
     syncPortalLink();
     if (!keepScroll) window.scrollTo(0, 0);
@@ -352,7 +359,7 @@
   // ลิงก์กลับ Portal เฉพาะหน้า "รับจาก R&D" — หน้าอื่นมีเมนูซ้าย/ปุ่มกลับของตัวเอง
   var portalOk = false;
   function syncPortalLink(){
-    $('pd-portal-link').hidden = !portalOk || !me || navKey() !== 'rnd';
+    $('pd-portal-link').hidden = !portalOk || !me || navKey() !== 'rnd' || location.hash === '#pending';
   }
   window.addEventListener('hashchange', function(){ if (D) route(); });
 

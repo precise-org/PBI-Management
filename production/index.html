@@ -77,6 +77,34 @@
 
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-stats"></div>
 
+      <!-- ประวัติการรับเข้า / ใบที่ตีกลับ -->
+      <div class="mini-tab-row rr-data-tabs" id="pd-tabs" role="tablist">
+        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-stock" aria-selected="true" id="pd-stock-tab">ประวัติการรับเข้า</button>
+        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
+      </div>
+      <div id="pd-tab-stock">
+        <section class="rr-panel">
+          <div class="rr-panel-head">
+            <div>
+              <h2 class="rr-panel-title">ประวัติการรับเข้าจาก R&amp;D</h2>
+              <p class="rr-panel-sub">การรับแต่ละครั้งและ Batch ที่ตั้งจากการรับนั้น — รับเข้าแล้วเป็น Batch ทันที</p>
+            </div>
+            <div class="pd-head-actions">
+              <a class="btn lab-head-btn" href="#reg">ไปทะเบียนกล้าไผ่ →</a>
+            </div>
+          </div>
+          <div class="rr-panel-body" id="pd-stock-body"></div>
+        </section>
+      </div>
+      <div id="pd-tab-rejects" hidden>
+        <div class="rr-panel lab-route"><div class="rr-panel-body" id="pd-reject-body"></div></div>
+      </div>
+    </section>
+
+    <!-- รับจาก Supplier / ทะเบียนกล้าไผ่ / รายละเอียด Batch / สต็อกวัสดุ / เบิกใช้วัสดุ — สร้างโดย nursery.js -->
+    <!-- หน้าแยก: ใบส่งมอบรอตรวจรับ (#pending) เปิดจากการ์ด "ใบส่งมอบรอตรวจรับ" -->
+    <section id="pd-pending-page" hidden>
+      <a class="app-back-link" href="#rnd" id="pd-pending-back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับไปรับกล้า</a>
       <!-- ใบส่งมอบจาก R&D ที่รอตรวจรับ -->
       <section class="rr-panel rr-panel-gap">
         <div class="rr-panel-head">
@@ -110,31 +138,8 @@
         <div class="rr-panel-foot"><span id="pd-pending-shown"></span><span id="pd-selected"></span></div>
       </section>
 
-      <!-- ประวัติการรับเข้า / ใบที่ตีกลับ -->
-      <div class="mini-tab-row rr-data-tabs" id="pd-tabs" role="tablist">
-        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-stock" aria-selected="true" id="pd-stock-tab">ประวัติการรับเข้า</button>
-        <button type="button" class="mini-tab" role="tab" aria-controls="pd-tab-rejects" aria-selected="false" id="pd-reject-tab">ใบที่ตีกลับ</button>
-      </div>
-      <div id="pd-tab-stock">
-        <section class="rr-panel">
-          <div class="rr-panel-head">
-            <div>
-              <h2 class="rr-panel-title">ประวัติการรับเข้าจาก R&amp;D</h2>
-              <p class="rr-panel-sub">การรับแต่ละครั้งและ Batch ที่ตั้งจากการรับนั้น — รับเข้าแล้วเป็น Batch ทันที</p>
-            </div>
-            <div class="pd-head-actions">
-              <a class="btn lab-head-btn" href="#reg">ไปทะเบียนกล้าไผ่ →</a>
-            </div>
-          </div>
-          <div class="rr-panel-body" id="pd-stock-body"></div>
-        </section>
-      </div>
-      <div id="pd-tab-rejects" hidden>
-        <div class="rr-panel lab-route"><div class="rr-panel-body" id="pd-reject-body"></div></div>
-      </div>
     </section>
 
-    <!-- รับจาก Supplier / ทะเบียนกล้าไผ่ / รายละเอียด Batch / สต็อกวัสดุ / เบิกใช้วัสดุ — สร้างโดย nursery.js -->
     <section id="pd-nursery" hidden></section>
   </div>
 </main>
