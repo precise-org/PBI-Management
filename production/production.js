@@ -40,7 +40,7 @@
   function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function errText(e){
     var m = (e && (e.message || e.error_description)) || String(e || '');
-    if (/prod_whoami|prod_receive_|prod_intake_rnd|prod_close_slip|prod_receipts|prod_reject|prod_batches|prod_supplier_intakes|prod_batch_|prod_material|prod_requisitions|schema cache|does not exist/i.test(m)) return 'ระบบ Production ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
+    if (/prod_whoami|prod_receive_|prod_intake_rnd|prod_close_slip|prod_receipts|prod_reject|prod_batches|prod_supplier_intakes|prod_batch_|prod_po|prod_purchase|prod_material|prod_requisitions|schema cache|does not exist/i.test(m)) return 'ระบบ Production ยังไม่เปิดใช้ในฐานข้อมูล — ติดต่อผู้ดูแลระบบ';
     return m;
   }
   var toastTimer = null;
@@ -106,7 +106,7 @@
   function enter(){
     return sb.rpc('prod_whoami', {p_bu: BU}).then(function(r){
       if (r.error) throw r.error;
-      me = {email: r.data.email, name: r.data.name, canApprove: !!r.data.can_approve, canSoilRecipe: !!r.data.can_soil_recipe};
+      me = {email: r.data.email, name: r.data.name, canApprove: !!r.data.can_approve, canSoilRecipe: !!r.data.can_soil_recipe, canPo: !!r.data.can_po};
       // บรรทัดล่างของชิปผู้ใช้ = ตำแหน่งที่ Admin กรอก (ไม่กรอก = ชื่อทีม / บัญชีผู้ใช้)
       $('pd-who-name').textContent = me.name; $('pd-who-pos').textContent = r.data.staff ? staff.positionOf(r.data) : (r.data.position || 'บัญชีผู้ใช้');
       $('pd-menu-name').textContent = me.name; $('pd-menu-sub').textContent = me.email;
@@ -132,7 +132,7 @@
   function loadData(){
     var T = ['rnd_varieties', 'rnd_lots', 'rnd_deliveries', 'prod_batches', 'prod_receipts', 'prod_supplier_intakes', 'prod_batch_sources',
       'prod_batch_events', 'prod_materials', 'prod_requisitions', 'prod_material_moves', 'rnd_media',
-      'prod_media_preps', 'prod_soil_recipes', 'prod_soil_preps', 'prod_chem_bottles', 'prod_chem_usage'];
+      'prod_media_preps', 'prod_soil_recipes', 'prod_soil_preps', 'prod_chem_bottles', 'prod_chem_usage', 'prod_purchase_orders', 'prod_po_lines'];
     var names = Promise.all(['process_roles', 'process_zones', 'process_nodes'].map(function(t){
       return sb.from(t).select('*').eq('bu', BU).then(function(r){ if (r.error) throw r.error; return r.data || []; });
     })).then(function(r){ return stageNamesFrom(r[0], r[1], r[2]); }, function(){ return {}; });
@@ -140,7 +140,7 @@
     return Promise.all(T.map(fetchAll).concat([names, sigs])).then(function(res){
       D = {varieties: res[0], lots: res[1], deliveries: res[2], batches: res[3], receipts: res[4], intakes: res[5], sources: res[6],
            events: res[7], materials: res[8], requisitions: res[9], matMoves: res[10], media: res[11],
-           mediaPreps: res[12], soilRecipes: res[13], soilPreps: res[14], bottles: res[15], chemUsage: res[16]};
+           mediaPreps: res[12], soilRecipes: res[13], soilPreps: res[14], bottles: res[15], chemUsage: res[16], pos: res[17], poLines: res[18]};
       NAMES = res[T.length] || {};
       SIG = {}; (res[T.length + 1] || []).forEach(function(x){ SIG[x.intake_no] = x; });
       compute(); fillFilters(); route(true);
@@ -220,10 +220,11 @@
     var spPass = sp.reduce(function(s, i){ return s + (+i.sent_qty || 0) - (+i.rejected || 0); }, 0), spRej = sp.reduce(function(s, i){ return s + (+i.rejected || 0); }, 0);
     var bm = D.batches.filter(function(b){ return (b.kind === 'in_rnd' || b.kind === 'in_sup') && inM(b.received_on); });
     var bmRd = bm.filter(function(b){ return b.kind === 'in_rnd'; }).length;
+    var poL = window.pslProdPO ? window.pslProdPO.left() : {po: 0, qty: 0};
     var rej = (rcRej ? n(rcRej) + ' ขวด' : '') + (rcRej && spRej ? ' · ' : '') + (spRej ? n(spRej) + ' ต้น' : '');
     $('pd-stats').innerHTML =
-      tile('ใบส่งมอบรอตรวจรับ (R&D)', n(PEND.length) + ' ใบ', 'รอรับอีก ' + n(pendBottles) + ' ขวด' + (partial ? ' · รับบางส่วนแล้ว ' + n(partial) + ' ใบ' : ''), PEND.length ? 'is-pending' : 'is-plain', '<div><button type="button" class="rr-link-chip" data-pend-page>ดูใบส่งมอบรอตรวจรับ</button></div>') +
-      tile('รับเข้าเดือนนี้ (' + mon + ')', (rc.length || sp.length) ? n(rcPass) + ' ขวด · ' + n(spPass) + ' ต้น' : '0', (rc.length || sp.length) ? 'ผ่านเกณฑ์ — R&D ' + n(rc.length) + ' ครั้ง · Supplier / Hardening ' + n(sp.length) + ' ครั้ง' : 'ยังไม่มีการรับเดือนนี้') +
+      tile('รายการรับของเดือนนี้ (' + mon + ')', n(rc.length + sp.length) + ' รายการ', (rc.length || sp.length) ? 'R&D ' + n(rc.length) + ' ครั้ง · ' + n(rcPass) + ' ขวด | Supplier / Hardening ' + n(sp.length) + ' ครั้ง · ' + n(spPass) + ' ต้น (ผ่านเกณฑ์)' : 'ยังไม่มีการรับเดือนนี้', (rc.length || sp.length) ? '' : 'is-plain') +
+      tile('รายการรอรับ', n(PEND.length + poL.po) + ' รายการ', 'R&D ' + n(PEND.length) + ' ใบ · ' + n(pendBottles) + ' ขวด | Supplier PO ' + n(poL.po) + ' ใบ · ' + n(poL.qty) + ' ต้น', (PEND.length + poL.po) ? 'is-pending' : 'is-plain', '<div><button type="button" class="rr-link-chip" data-pend-page>ดูใบแจ้งของเข้า</button></div>') +
       tile('Batch ที่ตั้งจากการรับเดือนนี้', n(bm.length) + ' Batch', bm.length ? 'รอเปลี่ยนขวด ' + n(bmRd) + ' · รอเปลี่ยนถุง ' + n(bm.length - bmRd) : 'รับแล้วเป็น Batch ทันที') +
       tile('ไม่ผ่านเกณฑ์เดือนนี้', rej || '0', 'นับเป็นของเสียตอนรับ', rej ? 'is-fail' : 'is-plain');
   }
@@ -262,19 +263,25 @@
       return true;
     }).sort(function(a, b){ return a.sent_on < b.sent_on ? 1 : a.sent_on > b.sent_on ? -1 : (a.delivery_no < b.delivery_no ? 1 : -1); });
   }
+  document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-in-tab]'); if (b) { inTab = b.getAttribute('data-in-tab'); renderPending(); } });
   function renderIncomingStats(){
     var by = function(st){ return D.deliveries.filter(function(d){ return d.status === st; }); };
     var sum = function(arr, f){ return arr.reduce(function(s, d){ return s + f(d); }, 0); };
+    var poLeft = window.pslProdPO ? window.pslProdPO.left() : {po: 0, qty: 0};
     var open = PEND, wait = by(PENDING), part = by(PARTIAL), done = by(RECEIVED), rej = by(REJECTED);
     $('pd-in-stats').innerHTML =
-      tile('ค้างรับทั้งหมด', n(sum(open, function(d){ return d._left; })) + ' ขวด', n(open.length) + ' ใบ · R&D ' + n(open.length) + ' · Supplier 0 (ยังไม่มี PO)', open.length ? 'is-pending' : 'is-plain') +
+      tile('ค้างรับทั้งหมด', n(sum(open, function(d){ return d._left; })) + ' ขวด' + (poLeft.qty ? ' + ' + n(poLeft.qty) + ' ต้น' : ''), n(open.length) + ' ใบส่งมอบ R&D · PO Supplier ' + n(poLeft.po) + ' ใบ (ค้าง ' + n(poLeft.qty) + ' ต้น)', open.length ? 'is-pending' : 'is-plain') +
       tile('รอตรวจรับ', n(wait.length) + ' ใบ', 'ยังไม่เคยรับ ' + n(sum(wait, function(d){ return +d.sent_bottles || 0; })) + ' ขวด', wait.length ? 'is-pending' : 'is-plain') +
       tile('รับบางส่วน', n(part.length) + ' ใบ', 'รับแล้ว ' + n(sum(part, function(d){ return d._got; })) + ' · ค้าง ' + n(sum(part, function(d){ return d._left; })) + ' ขวด', 'is-plain') +
       tile('รับแล้ว / ตีกลับ', n(done.length) + ' / ' + n(rej.length) + ' ใบ', 'รับครบ ' + n(done.length) + ' ใบ · ตีกลับ ' + n(rej.length) + ' ใบ', rej.length ? 'is-fail' : 'is-plain');
   }
+  var inTab = 'rnd';
   function renderPending(){
     var rows = pendRows();
     renderIncomingStats();
+    [].forEach.call(document.querySelectorAll('[data-in-tab]'), function(b){ b.setAttribute('aria-selected', b.getAttribute('data-in-tab') === inTab ? 'true' : 'false'); });
+    $('pd-in-rnd').hidden = inTab !== 'rnd'; $('pd-in-po').hidden = inTab !== 'po';
+    if (inTab === 'po' && window.pslProdPO) window.pslProdPO.render($('pd-in-po'));
     $('pd-pending-count').textContent = n(D.deliveries.length) + ' ใบ';
     $('pd-pending-shown').textContent = 'แสดง ' + n(rows.length) + ' รายการ';
     $('pd-pending-rows').innerHTML = rows.length ? rows.map(function(d){
@@ -646,7 +653,7 @@
 
   // ---------- ใช้ร่วมกับ nursery.js ----------
   window.pslProd = {
-    sb: sb, BU: BU, me: function(){ return me; }, data: function(){ return D; }, reload: loadData, toast: toast, errText: errText,
+    sb: sb, setInTab: function(t){ inTab = t; renderPending(); }, BU: BU, me: function(){ return me; }, data: function(){ return D; }, reload: loadData, toast: toast, errText: errText,
     esc: esc, n: n, dmy: dmy, today: today, fmtTime: fmtTime, opt: opt, tile: tile, bindModal: bindModal, dateField: dateField,
     saving: saving, intOf: intOf, varietyName: varietyName, lotOf: lotOf, stepName: stepName, names: function(){ return NAMES; },
     vars: function(){ return VARS; }

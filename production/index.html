@@ -115,6 +115,11 @@
         </div>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="pd-in-stats"></div>
+      <div class="mini-tab-row rr-data-tabs" id="pd-in-tabs" role="tablist">
+        <button type="button" class="mini-tab" role="tab" data-in-tab="rnd" aria-selected="true">ใบส่งมอบ R&amp;D</button>
+        <button type="button" class="mini-tab" role="tab" data-in-tab="po" aria-selected="false">ใบสั่งซื้อ (PO) Supplier</button>
+      </div>
+      <div id="pd-in-rnd">
       <section class="rr-panel rr-panel-gap">
         <div class="rr-panel-head">
           <div>
@@ -147,6 +152,8 @@
         </div>
         <div class="rr-panel-foot"><span id="pd-pending-shown"></span><span id="pd-selected"></span></div>
       </section>
+      </div>
+      <div id="pd-in-po" hidden></div>
 
     </section>
 
@@ -327,6 +334,7 @@
     document.write('<script src="production.js' + bust + '"><\/script>');
     document.write('<script src="nursery.js' + bust + '"><\/script>');
     document.write('<script src="plant.js' + bust + '"><\/script>');
+    document.write('<script src="po.js' + bust + '"><\/script>');
   })();
 </script>
 </body>
