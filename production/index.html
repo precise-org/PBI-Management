@@ -67,10 +67,10 @@
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">รับกล้า</h1>
-          <p class="lab-sec-sub">รับกล้าเข้าเป็น Batch — กด "รับกล้า" เลือกประเภทการรับ (กลุ่มกล้าในขวด / กล้าตุ้มตอน) และรับจาก (R&amp;D / Supplier) แล้วกรอกผลตรวจรับ</p>
+          <p class="lab-sec-sub">รับกล้าเข้าเป็น Batch — กด "รับกล้า" เลือกรับจาก (R&amp;D / Supplier) และสิ่งที่รับ แล้วกรอกผลตรวจรับ</p>
         </div>
         <div class="pd-head-actions">
-          <a class="btn lab-head-btn" href="#sup">ประวัติรับจาก Supplier →</a>
+          <a class="btn lab-head-btn" href="#sup">ประวัติตุ้มตอน / กล้า Hardening →</a>
           <button type="button" class="btn btn-primary lab-head-btn" id="pd-pick-btn"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>รับกล้า</button>
         </div>
       </header>
@@ -149,17 +149,13 @@
       <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
     </div>
     <form class="lab-form-grid" id="pd-pick-form" novalidate onsubmit="return false">
-      <div class="adm-field lab-span">
-        <span>ประเภทการรับ <i class="lab-req">*</i></span>
-        <input type="hidden" id="pk-type" value="bottle">
-        <div class="lab-seg" data-seg="pk-type">
-          <button type="button" class="btn btn-primary" data-value="bottle">รับกลุ่มกล้าในขวด</button>
-          <button type="button" class="btn" data-value="plug">รับกล้าตุ้มตอน</button>
-        </div>
-      </div>
       <label class="adm-field lab-span">
         <span>รับจาก <i class="lab-req">*</i></span>
         <select class="dept-focus-select psl-select" id="pk-from"></select>
+      </label>
+      <label class="adm-field lab-span">
+        <span>สิ่งที่รับ <i class="lab-req">*</i></span>
+        <select class="dept-focus-select psl-select" id="pk-prod"></select>
       </label>
       <label class="adm-field lab-span" id="pk-sup-wrap" hidden>
         <span>ชื่อ Supplier <i class="lab-req">*</i></span>
