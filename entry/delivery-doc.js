@@ -66,12 +66,16 @@
     '.dd-spacer{flex:1; min-height:16px;}' +
     '.dd-sign-box{page-break-inside:avoid;}' +
     '.dd-sign{display:grid; grid-template-columns:1fr 1fr; gap:36px; margin-top:28px;}' +
-    '.dd-sign-box{border:1px solid #9ca3af; border-radius:4px; padding:10px 14px 12px; min-height:150px; display:flex; flex-direction:column;}' +
+    '.dd-sign-box{border:1px solid #9ca3af; border-radius:4px; padding:10px 14px 14px; display:flex; flex-direction:column;}' +
     '.dd-sign-role{font-family:Kanit,sans-serif; font-weight:500; font-size:14px;}' +
     '.dd-sign-role small{font-family:Sarabun,sans-serif; font-weight:400; color:#6b7280; margin-left:4px;}' +
-    '.dd-sign-line{margin-top:auto; border-top:1px solid #111827; padding-top:5px; text-align:center; font-size:13px;}' +
-    '.dd-sign-name{min-height:18px; text-align:center; font-weight:500; margin-top:4px;}' +
-    '.dd-sign-date{margin-top:6px; font-size:13px; color:#374151;}' +
+    '.dd-sign-sets{display:flex; flex-wrap:wrap; gap:14px 16px; margin-top:6px;}' +
+    '.dd-sign-set{flex:1 1 130px; min-width:0; display:flex; flex-direction:column;}' +
+    '.dd-sign-space{height:64px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:2px;}' +
+    '.dd-sign-space img{max-width:100%; max-height:60px; height:auto;}' +
+    '.dd-sign-line{border-top:1px solid #111827; margin-top:2px;}' +
+    '.dd-sign-name{min-height:20px; text-align:center; font-weight:500; margin-top:5px; font-size:13px; word-break:break-word;}' +
+    '.dd-sign-date{margin-top:3px; font-size:13px; color:#374151; text-align:center;}' +
     '.dd-recv-fill{margin-top:6px; font-size:13px; color:#374151;}' +
     '.dd-foot{margin-top:18px; padding-top:6px; border-top:1px solid #d1d5db; display:flex; justify-content:space-between; font-size:11px; color:#6b7280;}' +
     /* พิมพ์: ซ่อนทุกอย่างยกเว้นหน้าเอกสาร */
@@ -103,16 +107,31 @@
     if (!rc.length) return '';
     var rows = rc.map(function(r, i){
       var who = r.signed_by || r.receiver || '';
-      var sig = r.signature && /^data:image\/png;base64,/.test(r.signature)
-        ? '<img class="dd-sig-img" alt="ลายเซ็นผู้ตรวจรับ" src="' + esc(r.signature) + '">'
-        : '<span class="dd-sig-none">ไม่มีลายเซ็น (รับก่อนเริ่มเก็บลายเซ็น)</span>';
       return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.intake_no || '—') + '</td><td>' + dmy(r.received_on) + '</td><td class="num">' + (r.received != null ? n(r.received) : '—') + '</td>' +
-        '<td>' + esc(who || '—') + (r.signed_at ? '<div class="dd-sig-none">เซ็นเมื่อ ' + esc(dmyTime(r.signed_at)) + '</div>' : '') + '</td><td>' + sig + '</td></tr>';
+        '<td>' + esc(who || '—') + (r.signed_at ? '<div class="dd-sig-none">เซ็นเมื่อ ' + esc(dmyTime(r.signed_at)) + '</div>' : '') + '</td></tr>';
     }).join('');
     var tot = rc.reduce(function(t, r){ return t + (+r.received || 0); }, 0);
     return '<div class="dd-recv-title">ผลการตรวจรับ<small>Production · ' + n(rc.length) + ' ครั้ง</small></div>' +
-      '<table class="dd-table"><thead><tr><th style="width:30px">#</th><th>เลขที่รับ</th><th>วันที่รับ</th><th class="num">จำนวนที่รับ</th><th>ผู้ตรวจรับ</th><th style="width:160px">ลายเซ็น</th></tr></thead><tbody>' + rows + '</tbody>' +
-      '<tfoot><tr><td colspan="3" style="text-align:right">รับรวม</td><td class="num">' + n(tot) + '</td><td colspan="2"></td></tr></tfoot></table>';
+      '<table class="dd-table"><thead><tr><th style="width:30px">#</th><th>เลขที่รับ</th><th>วันที่รับ</th><th class="num">จำนวนที่รับ</th><th>ผู้ตรวจรับ</th></tr></thead><tbody>' + rows + '</tbody>' +
+      '<tfoot><tr><td colspan="3" style="text-align:right">รับรวม</td><td class="num">' + n(tot) + '</td><td></td></tr></tfoot></table>';
+  }
+
+  // ช่องลงนามแบบเป็นทางการ: ลายเซ็น (รูป/ที่ว่างให้เซ็น) → เส้น → (ชื่อ) → วันที่ — 1 ชุดต่อคนที่ลงนาม
+  function signSet(x){
+    var img = x.signature && /^data:image\/png;base64,/.test(x.signature) ? '<img alt="ลายเซ็น" src="' + esc(x.signature) + '">' : '';
+    return '<div class="dd-sign-set"><div class="dd-sign-space">' + img + '</div><div class="dd-sign-line"></div>' +
+      '<div class="dd-sign-name">' + (x.name ? '(' + esc(x.name) + ')' : '(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)') + '</div>' +
+      '<div class="dd-sign-date">วันที่ ' + (x.date ? dmy(x.date) : '____ / ____ / ________') + '</div></div>';
+  }
+  function signBox(role, sub, sets, extra){
+    return '<div class="dd-sign-box"><div class="dd-sign-role">' + role + '<small>' + sub + '</small></div>' + (extra || '') +
+      '<div class="dd-sign-sets">' + sets.map(signSet).join('') + '</div></div>';
+  }
+  // ผู้รับ: 1 ชุดต่อการรับ (ใบหนึ่งรับได้หลายครั้ง, ผู้ตรวจรับแต่ละครั้งเซ็นของตัวเอง) — ยังไม่มีการรับ = ชุดว่างให้เซ็น
+  function recvSets(doc){
+    var rc = (doc.receipts || []).slice().sort(function(a, b){ return String(a.received_on || '') + String(a.intake_no || '') < String(b.received_on || '') + String(b.intake_no || '') ? -1 : 1; });
+    if (!rc.length) return [{name: doc.receiver, date: doc.received_on}];
+    return rc.map(function(r){ return {name: r.signed_by || r.receiver, date: r.received_on, signature: r.signature}; });
   }
 
   function render(doc){
@@ -123,10 +142,9 @@
       return '<tr><td>' + (i + 1) + '</td><td>' + esc(l.lot_id || '—') + '</td><td>' + esc(l.variety || '—') + '</td><td>' + esc(l.tissue || '—') + '</td>' +
         '<td>' + stepTxt + '</td><td>' + esc(l.medium || '—') + '</td><td>' + esc(sizeText(l.size)) + '</td><td class="num">' + n(l.bottles) + '</td></tr>';
     }).join('') : '<tr><td colspan="8" style="text-align:center;color:#6b7280">ไม่มีรายการ</td></tr>';
-    var hasSig = (doc.receipts || []).some(function(r){ return !!r.signature; });
     var recvLine = '';
     var rcTotal = (doc.receipts || []).reduce(function(t, r){ return t + (+r.received || 0); }, 0);
-    if (rcTotal) recvLine = '<div class="dd-recv-fill">จำนวนที่รับจริง: <b>' + n(rcTotal) + ' ขวด</b></div>';
+    if (rcTotal) recvLine = '';
     else if (doc.status === 'Production รับแล้ว' || doc.status === 'Production รับบางส่วน' || hasRecv) {
       recvLine = '<div class="dd-recv-fill">จำนวนที่รับจริง: ' + (hasRecv ? '<b>' + n(recvTotal) + ' ขวด</b>' : '..............') + '</div>';
     } else recvLine = '<div class="dd-recv-fill">จำนวนที่รับจริง: .............. ขวด</div>';
@@ -146,18 +164,8 @@
       receiptsHtml(doc) +
       (doc.note ? '<p class="dd-note"><b>หมายเหตุ:</b> ' + esc(doc.note) + '</p>' : '') +
       '<div class="dd-spacer"></div>' +
-      '<div class="dd-sign">' +
-        '<div class="dd-sign-box"><div class="dd-sign-role">ผู้ส่ง<small>(R&amp;D / LAB)</small></div>' +
-          '<div class="dd-sign-name">' + esc(doc.sender || '') + '</div>' +
-          '<div class="dd-sign-line">ลายมือชื่อ</div>' +
-          '<div class="dd-sign-date">วันที่ ' + (doc.sent_on ? dmy(doc.sent_on) : '____ / ____ / ________') + '</div></div>' +
-        '<div class="dd-sign-box"><div class="dd-sign-role">ผู้รับ<small>(Production)</small></div>' +
-          recvLine +
-          '<div class="dd-sign-name">' + esc(doc.receiver || '') + '</div>' +
-          (hasSig ? '<div class="dd-sig-none" style="text-align:center">ลงลายมือชื่อรับแล้ว — ดูตาราง "ผลการตรวจรับ"</div>' : '') +
-          '<div class="dd-sign-line">ลายมือชื่อ</div>' +
-          '<div class="dd-sign-date">วันที่ ' + (doc.received_on ? dmy(doc.received_on) : '____ / ____ / ________') + '</div></div>' +
-      '</div>' +
+      '<div class="dd-sign">' + signBox('ผู้ส่ง', '(R&amp;D / LAB)', [{name: doc.sender, date: doc.sent_on}]) +
+        signBox('ผู้รับ', '(Production)', recvSets(doc), recvLine) + '</div>' +
       '<div class="dd-foot"><span>' + esc(doc.delivery_no || '') + ' · ใบส่งมอบกล้าไผ่</span><span>พิมพ์เมื่อ ' + nowText() + '</span></div>' +
     '</div>';
   }
