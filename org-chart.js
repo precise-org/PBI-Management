@@ -410,7 +410,6 @@
     html += '<div class="box-detail-k" style="margin-top:14px;">Stage ที่เกี่ยวข้อง (เลือกได้มากกว่า 1)</div>';
     html += '<div class="org-detail-stage-list" id="org-detail-stage-list">' + listHtml + '</div>';
     html += '<div class="side-dialog-actions" style="margin-top:16px;">' +
-      (!isRoot ? '<button type="button" class="btn btn-ghost-danger" id="org-detail-delete-btn">ลบกล่องนี้</button>' : '') +
       '<button type="button" class="btn" id="org-detail-cancel-btn">ยกเลิก</button>' +
       '<button type="button" class="btn btn-primary" id="org-detail-save-btn">บันทึก</button>' +
     '</div>';
@@ -440,20 +439,20 @@
       render(); // rebuilds the cards too, so the updated title/owner/job detail show on the card right away
       renderNodeDetailView(node);
     });
-    var deleteBtn2 = document.getElementById('org-detail-delete-btn');
-    if (deleteBtn2) deleteBtn2.addEventListener('click', function(){
-      if (childrenOf(node.id).length > 0) {
-        alert('ลบกล่องนี้ไม่ได้ เพราะยังมีกล่องระดับถัดไปสังกัดอยู่ — ย้ายหรือลบกล่องเหล่านั้นก่อน');
-        return;
-      }
-      if (!confirm('ลบกล่องนี้ออกจากผัง?')) return;
-      NODES = NODES.filter(function(n){ return n.id !== node.id; });
-      markDirty();
-      render();
-      var overlay = document.getElementById('box-detail-overlay');
-      if (overlay) overlay.hidden = true;
-      document.body.style.overflow = '';
-    });
+  }
+
+  // delete a box straight from its card (trash icon, edit mode, non-root) — no longer lives inside
+  // the "แก้ไขบทบาท" form
+  function deleteNode(node){
+    if (!node) return;
+    if (childrenOf(node.id).length > 0) {
+      alert('ลบกล่องนี้ไม่ได้ เพราะยังมีกล่องระดับถัดไปสังกัดอยู่ — ย้ายหรือลบกล่องเหล่านั้นก่อน');
+      return;
+    }
+    if (!confirm('ลบกล่องนี้ออกจากผัง?')) return;
+    NODES = NODES.filter(function(n){ return n.id !== node.id; });
+    markDirty();
+    render();
   }
 
   function openNodeDetail(nodeId, startInEdit){
@@ -539,6 +538,7 @@
     // DEPARTMENT cards are the tall ones in the mockup, tier 3/4 cards are compact
     var tier = idx < 0 ? 3 : Math.min(idx, 3);
     var addBtn = canAddChild ? '<button type="button" class="org-node-add-btn" data-act="add-child" title="เพิ่มกล่องใต้กล่องนี้" aria-label="เพิ่มกล่องใต้กล่องนี้">+</button>' : '';
+    var delBtn = (canEdit && idx > 0) ? '<button type="button" class="qwp-icon is-red org-node-del-btn" data-act="delete-node" title="ลบกล่องนี้" aria-label="ลบกล่องนี้"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 4.8h9M6.4 4.8V3.3h3.2v1.5M4.8 4.8l.6 8h5.2l.6-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>' : '';
     var titleHtml = '<div class="org-node-title">' + esc(node.title) + '</div>';
     return '' +
       '<div class="org-node-card is-tier-' + tier + '"' +
@@ -560,6 +560,7 @@
           '<button type="button" class="org-node-detail-btn" data-act="view-detail">' +
             (canEdit ? 'แก้ไขบทบาท' : 'ดูรายละเอียด') + '<span class="org-node-detail-chev" aria-hidden="true">›</span>' +
           '</button>' +
+          delBtn +
         '</div>' +
       '</div>';
   }
@@ -632,6 +633,11 @@
       var addBtn = card.querySelector('[data-act="add-child"]');
       if (addBtn) addBtn.addEventListener('click', function(){
         window.pslOrg.openAddDialogFor(card.getAttribute('data-node-id'));
+      });
+      var delNodeBtn = card.querySelector('[data-act="delete-node"]');
+      if (delNodeBtn) delNodeBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        deleteNode(nodeById(card.getAttribute('data-node-id')));
       });
       var detailBtn = card.querySelector('[data-act="view-detail"]');
       if (detailBtn) detailBtn.addEventListener('click', function(){
