@@ -438,15 +438,7 @@
       var its = Object.keys(bc).map(function(k){ var g = bc[k]; return {label: k, value: sum(g, function(r){ return r.bottles; }), cls: /^ปนเปื้อน/.test(k) ? 'lab-rp-bad' : 'lab-rp-s3', tipLabel: 'ขวดเสีย'}; }).sort(function(x, y){ return y.value - x.value; });
       out += '<h3 class="lab-rp-sub">ตามสาเหตุ</h3>' + hbars('h-lc-' + key, its, {fmt: function(v){ return n(v) + ' ขวด'; }});
     }
-    // ตามสายพันธุ์: ขวดเข้า vs ขวดเสีย ในขั้นที่เลือก
-    var bv = {};
-    ent.forEach(function(e){ var k = vcode(e.lot); (bv[k] = bv[k] || {k: k, inn: 0, lost: 0, contam: 0}).inn += e.b; });
-    rows.forEach(function(r){ var k = vcode(r.lot_id), g = (bv[k] = bv[k] || {k: k, inn: 0, lost: 0, contam: 0}); g.lost += +r.bottles || 0; if (r.is_contamination) g.contam += +r.bottles || 0; });
-    var vr = Object.keys(bv).map(function(k){ return bv[k]; }).filter(function(g){ return g.inn || g.lost; }).sort(function(x, y){ return y.lost - x.lost || y.inn - x.inn; });
-    if (vr.length) out += '<h3 class="lab-rp-sub">ตามสายพันธุ์</h3>' + table([['สายพันธุ์'], ['ขวดเข้า', 1], ['ขวดเสีย', 1], ['ปนเปื้อน', 1], ['สาเหตุอื่น', 1], ['% เสีย', 1]], vr.map(function(g){
-      return '<tr><td>' + esc(vname(g.k)) + '</td><td class="num">' + n(g.inn) + '</td><td class="num">' + n(g.lost) + '</td><td class="num">' + n(g.contam) + '</td><td class="num">' + n(g.lost - g.contam) +
-        '</td><td class="num' + (g.inn && g.lost / g.inn >= 0.1 ? ' lab-rp-low' : '') + '">' + pct(g.lost, g.inn) + '</td></tr>'; })) +
-      note('เลือก "ขั้นที่ดู" ด้านบนเพื่อเทียบเฉพาะขั้นที่สนใจ · ตัวแดง = เสียตั้งแต่ 10% ของขวดเข้า · นับตามวันที่เสียในช่วงที่เลือก');
+    out += note('นับตามวันที่เสียในช่วงที่เลือก · ตัวเลือก "ขั้นที่ดู" เปลี่ยนทุกตัวเลขในส่วนนี้ · ดูแยกตามสายพันธุ์ได้ในตารางด้านล่างของหน้านี้');
     return P('เทียบขวดเสีย — เลือกขั้น', chip + ' · ' + scopeText(), out);
   }
 
