@@ -78,6 +78,7 @@
     var tot = months.map(function(_, i){ return o.stacked ? sum(series, function(s){ return s.vals[i]; }) : Math.max.apply(null, series.map(function(s){ return s.vals[i] || 0; })); });
     var raw = Math.max.apply(null, tot.concat([0])), step = 1, max, TK;
     if (raw > 0) { var q = raw / 4, pw = Math.pow(10, Math.floor(Math.log(q) / Math.LN10)), rr = q / pw; step = (rr <= 1 ? 1 : rr <= 2 ? 2 : rr <= 5 ? 5 : 10) * pw; }
+    if (!o.fmt && step < 1) step = 1;   // กราฟนับขวด: แกน Y เป็นจำนวนเต็มเสมอ (กันป้าย 2,2,1,1,0)
     max = step * Math.max(1, Math.ceil(raw / step - 1e-9)); TK = Math.round(max / step);   // แกน Y เป็นเลขกลมๆ ทุกขีด
     var band = iw / N, gw = o.stacked ? Math.min(24, band * 0.6) : Math.min(series.length * 22 + (series.length - 1) * 2, band * 0.8);
     var bw = o.stacked ? gw : (gw - (series.length - 1) * 2) / series.length;
