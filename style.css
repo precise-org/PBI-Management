@@ -1522,6 +1522,15 @@ a.org-tool-btn{text-decoration:none;}   /* ปุ่มที่เป็นล�
 }
 .org-node-actions{display:flex; align-items:center; justify-content:flex-start; margin-top:auto; padding-top:10px;}
 .org-node-del-btn{margin-left:auto;}
+/* org-chart "ดูรายละเอียด": each field is its own titled section (header strip + body) */
+#box-detail-body > .box-detail-title{padding-bottom:12px; margin-bottom:14px; border-bottom:2px solid var(--line);}
+#box-detail-body > .box-detail-section{border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:12px;}
+#box-detail-body > .box-detail-section > .box-detail-k{
+  margin:0; padding:8px 14px; background:var(--surface-2); border-bottom:1px solid var(--line);
+  border-left:4px solid var(--org-accent,#2563EB); font-size:12.5px; font-weight:700; color:var(--ink);
+  text-transform:none; letter-spacing:0;
+}
+#box-detail-body > .box-detail-section > .box-detail-v{padding:12px 14px;}
 /* org-chart detail/edit overlay = centered modal (layout only; look comes from .modal-overlay/.modal-panel) */
 #box-detail-overlay.modal-overlay .box-detail-panel.modal-panel{height:auto; width:min(640px,100%);}
 .org-node-detail-btn{
