@@ -816,7 +816,7 @@
     var md = /^#(media(\/|$)|prep\/|prep-new(\/|$)|prep-edit\/)/.test(location.hash);   // สูตรอาหาร + การเตรียมอาหาร — lab/media.js
     var rc = location.hash === '#recipes';                     // ตั้งสูตรอาหาร — lab/recipes.js
     var br = location.hash === '#breeds';                      // ทะเบียนสายพันธุ์ — lab/varieties.js
-    var rp = location.hash === '#report';                      // รายงาน R&D — lab/report.js
+    var rp = /^#report(\/|$)/.test(location.hash);                      // รายงาน R&D — lab/report.js
     $('lab-overview').hidden = !!m || dv || vr || md || rc || br || rp; $('lab-lot').hidden = !m; $('lab-deliv').hidden = !dv; $('lab-var').hidden = !vr;
     var navKey = md ? 'media' : rc ? 'recipes' : br ? 'breeds' : rp ? 'report' : 'lots';
     [].forEach.call(document.querySelectorAll('[data-app-tab]'), function(t){
@@ -827,7 +827,7 @@
     if (window.pslMedia) window.pslMedia.route(md ? location.hash : null);
     if (window.pslRecipes) window.pslRecipes.route(rc);
     if (window.pslBreeds) window.pslBreeds.route(br);
-    if (window.pslReport) window.pslReport.route(rp);
+    if (window.pslReport) window.pslReport.route(rp, rp ? location.hash.slice(8) : '');
     if (md || rc || br || rp) CUR = null;
     else if (m) renderLot(decodeURIComponent(m[1]));
     else if (dv) { CUR = null; fillDelivFilters(); renderDeliveries(); }
