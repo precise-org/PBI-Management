@@ -226,15 +226,33 @@
   }
 
   // ---------- Initiation (ขั้นที่ 1) ----------
-  function s1Panels(C){
-    var out = {}, months = monthList(C.s1.map(function(r){ return r.lot.start_date; }));
-    var by = groupBy(C.s1, function(r){ return r.ym; });
-    var a = months.map(function(m){ return sum(by[m] || [], function(r){ return r.start; }); }), b = months.map(function(m){ return sum(by[m] || [], function(r){ return r.survive; }); });
-    var rows = months.map(function(m, i){ return '<tr><td>' + esc(monLabel(m, true)) + '</td><td class="num">' + n(a[i]) + '</td><td class="num">' + n(b[i]) + '</td><td class="num">' + pct(b[i], a[i]) + '</td></tr>'; });
-    var start = sum(C.s1, function(r){ return r.start; });
-    out.monthly = P('Initiation: เพาะ vs รอด รายเดือน (ขั้นที่ 1)', 'ตามวันเริ่มเพาะ · ' + scopeText(),
-      months.length && start ? keys([['lab-rp-s1', 'เพาะ'], ['lab-rp-s2', 'รอด']]) + colChart('c-s1', months, [{name: 'เพาะ (ขวด)', cls: 'lab-rp-s1', vals: a}, {name: 'รอด (ขวด)', cls: 'lab-rp-s2', vals: b}], {label: 'ขวดที่เพาะและขวดที่รอดรายเดือน', compact: cp}) +
-        tv([['เดือน'], ['เพาะ (ขวด)', 1], ['รอด (ขวด)', 1], ['% รอด', 1]], rows) : none());
+  var s1Step = '1';   // ขั้นที่เลือกในกราฟรายเดือนของหน้า Initiation (Dashboard ใช้ขั้น 1 เสมอ)
+  function s1Panels(C, step){
+    step = step || '1';
+    var out = {}, months, a, b, rows, start, keyset, ttl, chip, hasData;
+    if (step === '1') {
+      months = monthList(C.s1.map(function(r){ return r.lot.start_date; }));
+      var by = groupBy(C.s1, function(r){ return r.ym; });
+      a = months.map(function(m){ return sum(by[m] || [], function(r){ return r.start; }); }); b = months.map(function(m){ return sum(by[m] || [], function(r){ return r.survive; }); });
+      start = sum(C.s1, function(r){ return r.start; }); hasData = months.length && start;
+      ttl = 'Initiation: เพาะ vs รอด รายเดือน (ขั้นที่ 1)'; chip = 'ตามวันเริ่มเพาะ · ' + scopeText(); keyset = ['เพาะ', 'รอด'];
+    } else {
+      // ขั้น 2–4: เข้า = ขวดใหม่จากการย้ายเข้า + ยอดยกมาที่เข้าขั้นนั้น (ตามวันที่) · รอด = เข้า − ขวดเสียของขั้นนั้นในเดือนเดียวกัน
+      var ents = entries(C).filter(function(e){ return e.step === step; });
+      var ls = (C.D.losses || []).filter(function(r){ return String(r.step) === step && ok(r.lost_on); });
+      months = monthList(ents.map(function(e){ return e.on; }).concat(ls.map(function(r){ return r.lost_on; })));
+      var be = groupBy(ents, function(e){ return e.on.slice(0, 7); }), bl = groupBy(ls, function(r){ return r.lost_on.slice(0, 7); });
+      a = months.map(function(m){ return sum(be[m] || [], function(e){ return e.b; }); });
+      b = months.map(function(m, i){ return Math.max(0, a[i] - sum(bl[m] || [], function(r){ return r.bottles; })); });
+      hasData = ents.length || ls.length;
+      ttl = 'Initiation: เข้า vs รอด รายเดือน (ขั้นที่ ' + step + ')'; chip = 'ตามวันที่เข้าขั้น · ' + scopeText(); keyset = ['เข้า', 'รอด'];
+    }
+    rows = months.map(function(m, i){ return '<tr><td>' + esc(monLabel(m, true)) + '</td><td class="num">' + n(a[i]) + '</td><td class="num">' + n(b[i]) + '</td><td class="num">' + pct(b[i], a[i]) + '</td></tr>'; });
+    var bar = cp ? '' : '<div class="lab-rp-filterbar"><label for="rp-s1-step">ขั้นที่ดู</label><select id="rp-s1-step" class="dept-focus-select psl-select" data-rp-s1>' +
+      ['1', '2', '3', '4'].map(function(k){ return L.opt(k, 'ขั้นที่ ' + k + (L.stepName(k) ? ' — ' + L.stepName(k) : ''), k === step); }).join('') + '</select></div>';
+    out.monthly = P(ttl, chip, bar + (hasData ? keys([['lab-rp-s1', keyset[0]], ['lab-rp-s2', keyset[1]]]) + colChart('c-s1', months, [{name: keyset[0] + ' (ขวด)', cls: 'lab-rp-s1', vals: a}, {name: keyset[1] + ' (ขวด)', cls: 'lab-rp-s2', vals: b}], {label: 'ขวดที่' + keyset[0] + 'และขวดที่รอดรายเดือน', compact: cp}) +
+        tv([['เดือน'], [keyset[0] + ' (ขวด)', 1], ['รอด (ขวด)', 1], ['% รอด', 1]], rows) +
+        (step === '1' ? '' : nt('เข้า = ขวดใหม่จากการย้ายเข้าขั้นนี้ + ยอดยกมาที่เข้าขั้นนี้ · รอด = เข้า − ขวดเสียของขั้นนี้ในเดือนเดียวกัน (ขั้นที่ 1 ใช้ นิยามเดิม: เพาะ − ขวดเสียขั้น 1)')) : none()));
     // สถานะล็อต
     var sb = sentByLot(C), cnt = {}; L.lots().forEach(function(x){ if (C.cohort[x.id]) { var k = lotStatus(x, sb[x.id] || 0); cnt[k] = (cnt[k] || 0) + 1; } });
     var items = ST.filter(function(s){ return cnt[s[0]] || ['died', 'init', 'multi', 'mother', 'delivered'].indexOf(s[0]) >= 0; })
@@ -376,9 +394,9 @@
   };
   // เหตุการณ์ "ขวดเข้า" ของทุกขั้นในช่วงที่เลือก: ขั้น 1 = ขวดที่เพาะของล็อตที่เริ่มในช่วง · ขั้นอื่น = ขวดใหม่จากการย้ายเข้า + ยอดยกมาที่เข้าขั้นนั้นในช่วง
   function entries(C){
-    var out = C.s1.map(function(r){ return {lot: r.lot.lot_id, step: '1', b: r.start}; });
-    C.moves.forEach(function(m){ if (m.to_step != null && String(m.to_step) !== '1') out.push({lot: m.lot_id, step: String(m.to_step), b: +m.new_bottles || 0}); });
-    (C.D.lab_lot_opening || []).forEach(function(o){ if (o.step != null && String(o.step) !== '1' && ok(o.since)) out.push({lot: o.lot_id, step: String(o.step), b: +o.bottles || 0}); });
+    var out = C.s1.map(function(r){ return {lot: r.lot.lot_id, step: '1', b: r.start, on: r.lot.start_date}; });
+    C.moves.forEach(function(m){ if (m.to_step != null && String(m.to_step) !== '1') out.push({lot: m.lot_id, step: String(m.to_step), b: +m.new_bottles || 0, on: m.moved_on}); });
+    (C.D.lab_lot_opening || []).forEach(function(o){ if (o.step != null && String(o.step) !== '1' && ok(o.since)) out.push({lot: o.lot_id, step: String(o.step), b: +o.bottles || 0, on: o.since}); });
     return out;
   }
   function stepStats(C, steps){
@@ -474,7 +492,7 @@
     (p.c ? '<span class="rr-panel-chip">' + esc(p.c) + '</span>' : '') + '</div><a class="lab-rp-more" href="' + href + '">ดูรายละเอียด <span aria-hidden="true">›</span></a></div><div class="rr-panel-body lab-rp-body">' + p.b + '</div></section>'; }
   function dashboard(C){
     cp = true;
-    var s1 = s1Panels(C), tr = trPanels(C), md = mdPanels(C), rt = rtPanels(C);
+    var s1 = s1Panels(C, '1'), tr = trPanels(C), md = mdPanels(C), rt = rtPanels(C);
     cp = false;
     return stripHtml(C) + tilesHtml(C) + '<div class="lab-rp-cards">' +
       linkHead(s1.monthly, '#report/step1') + linkHead(s1.status, '#report/step1') +
@@ -486,7 +504,7 @@
 
   // ---------- หน้ารายละเอียด (กดจากการ์ดบน Dashboard) ----------
   var DET = {
-    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C); return [stepPanel(C, 'step1'), p.monthly, p.status, p.variety]; }],
+    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C, s1Step); return [stepPanel(C, 'step1'), p.monthly, p.status, p.variety]; }],
     transfer: [GROUPS.transfer.title, function(C){ var p = trPanels(C); return [stepPanel(C, 'transfer'), p.monthly, p.result, p.variety]; }],
     medium: ['การเตรียม Medium', function(C){ var p = mdPanels(C); return [p.monthly, p.phase, p.top]; }],
     rooting: ['Rooting — ขั้นที่ 10B', function(C){ var p = rtPanels(C); return [p.tiles, p.monthly, p.variety, p.medium]; }]
@@ -514,6 +532,10 @@
   function build(){
     if (built) return; built = true;
     ['rp-year', 'rp-month'].forEach(function(id){ $(id).addEventListener('change', render); });
+    $('rp-body').addEventListener('change', function(ev){
+      var el = ev.target.closest && ev.target.closest('[data-rp-s1]'); if (!el) return;
+      s1Step = el.value; render(); var again = $('rp-s1-step'); if (again) again.focus();
+    });
   }
   // sub = '' (Dashboard) หรือ step1 | transfer | medium | rooting (หน้ารายละเอียด ผ่าน #report/<sub>)
   function route(on, s){
