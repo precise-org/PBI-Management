@@ -8,7 +8,8 @@
    - นิยามที่ผู้ใช้ยืนยัน (2026-12-21): รอด(ขั้น 1) = (เพาะ − ขวดเสียขั้น 1) ÷ เพาะ · ปริมาณอาหาร = ลิตร ·
      สถานะล็อต = ตายหมด / Initiation (ขั้น 1–4) / Multiplication (ขั้น 5–9) / Mother stock (10A หรือรอบ C1 ขึ้นไป) / ส่งมอบ
    - รูปแบบ Dashboard หน้าเดียว (ไม่มีแท็บ, ผู้ใช้สั่ง 2026-12-21): เส้นทางขั้นตอน → การ์ดสรุป 6 ใบ → การ์ดกราฟย่อ 8 ใบ ; กด "ดูรายละเอียด" ไปหน้าย่อย #report/step1|transfer|medium|rooting (ปุ่มกลับภาพรวม)
-   - นิยามขั้น: Initiation 1–4 · Multiplication 5–9 · Rooting 10B (LAB ดูแล) · Hardening 11–13 · Nursery 14–15 (Production ดูแล — แสดงเป็นปลายทางเท่านั้น)
+   - นิยามขั้น: Initiation 1–4 · Multiplication 5–9 · Rooting 10B (LAB ดูแล) → ส่งมอบ (ไป Production; Hardening 11–13/Nursery 14–15 อยู่ฝั่ง Production ไม่แสดงในรายงานนี้)
+   - หน้า Initiation/Multiplication: กราฟ+ตารางแยกรายขั้น และส่วน "เทียบขวดเสีย" มีตัวเลือกขั้น (#rp-loss-step)
    - โหลดหลัง lab.js เสมอ (ใช้ window.pslLab) — lab.js เรียก window.pslReport.route(on, sub) ทุกครั้งที่ route */
 (function(){
   var L = window.pslLab;
@@ -73,7 +74,7 @@
   function colChart(id, months, series, o){
     o = o || {};
     var W = o.compact ? 560 : 760, H = o.compact ? 215 : 250, pl = 46, pr = 8, pt = 12, pb = 30, iw = W - pl - pr, ih = H - pt - pb, N = months.length;
-    var multiYear = months.length && months[0].slice(0, 4) !== months[N - 1].slice(0, 4);
+    var multiYear = !o.cats && months.length && months[0].slice(0, 4) !== months[N - 1].slice(0, 4);
     var tot = months.map(function(_, i){ return o.stacked ? sum(series, function(s){ return s.vals[i]; }) : Math.max.apply(null, series.map(function(s){ return s.vals[i] || 0; })); });
     var raw = Math.max.apply(null, tot.concat([0])), step = 1, max, TK;
     if (raw > 0) { var q = raw / 4, pw = Math.pow(10, Math.floor(Math.log(q) / Math.LN10)), rr = q / pw; step = (rr <= 1 ? 1 : rr <= 2 ? 2 : rr <= 5 ? 5 : 10) * pw; }
@@ -107,11 +108,11 @@
       } else {
         series.forEach(function(s, j){ var v = s.vals[i] || 0, h = v / max * ih; svg += bar(gx + j * (bw + 2), pt + ih - h, h, s.cls, true); });
       }
-      svg += '<text class="lab-rp-tick" x="' + (pl + band * i + band / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(monLabel(ym, multiYear)) + '</text>';
+      svg += '<text class="lab-rp-tick" x="' + (pl + band * i + band / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(o.cats ? o.cats[i] : monLabel(ym, multiYear)) + '</text>';
       // พื้นที่รับเมาส์/โฟกัสใหญ่กว่าแท่ง — ทั้งช่องเดือน
       svg += '<rect class="lab-rp-hit" data-chart="' + id + '" data-i="' + i + '" tabindex="0" x="' + (pl + band * i) + '" y="' + pt + '" width="' + band + '" height="' + ih + '"/>';
     });
-    CH[id] = {months: months, series: series, multiYear: multiYear, fmt: o.fmt || n, stacked: !!o.stacked};
+    CH[id] = {months: months, series: series, multiYear: multiYear, fmt: o.fmt || n, stacked: !!o.stacked, cats: o.cats || null};
     return svg + '</svg>';
   }
   // แท่งแนวนอน (HTML): items [{label, value, cls, tip}] ; ref = เส้นอ้างอิง (เช่น 1×) ; max กำหนดได้
@@ -153,7 +154,7 @@
     var c, i = +el.getAttribute('data-i');
     if (el.hasAttribute('data-chart')) {
       c = CH[el.getAttribute('data-chart')]; if (!c) return;
-      showTip(pt[0], pt[1], monLabel(c.months[i], true), c.series.map(function(s){ return [s.cls, s.name, c.fmt(s.vals[i] || 0)]; }));
+      showTip(pt[0], pt[1], c.cats ? c.cats[i] : monLabel(c.months[i], true), c.series.map(function(s){ return [s.cls, s.name, c.fmt(s.vals[i] || 0)]; }));
     } else if (el.hasAttribute('data-hchart')) {
       c = CH[el.getAttribute('data-hchart')]; if (!c) return;
       var it = c.items[i]; showTip(pt[0], pt[1], it.label, [[it.cls || 'lab-rp-s1', it.tipLabel || 'ค่า', it.text != null ? it.text : c.fmt(it.value)]].concat(it.extra || []));
@@ -367,6 +368,94 @@
     return out;
   }
 
+  // ---------- แยกรายขั้น (Initiation 1–4 / Multiplication 5–9) + เทียบขวดเสีย (เลือกขั้นได้) ----------
+  var GROUPS = {
+    step1: {title: 'Initiation — ขั้นที่ 1–4', steps: ['1', '2', '3', '4']},
+    transfer: {title: 'Multiplication — ขั้นที่ 5–9', steps: ['5', '6', '7', '8', '9']}
+  };
+  var lossSel = {};   // ขั้นที่เลือกในส่วนเทียบขวดเสีย (ต่อหน้า)
+  // เหตุการณ์ "ขวดเข้า" ของทุกขั้นในช่วงที่เลือก: ขั้น 1 = ขวดที่เพาะของล็อตที่เริ่มในช่วง · ขั้นอื่น = ขวดใหม่จากการย้ายเข้า + ยอดยกมาที่เข้าขั้นนั้นในช่วง
+  function entries(C){
+    var out = C.s1.map(function(r){ return {lot: r.lot.lot_id, step: '1', b: r.start}; });
+    C.moves.forEach(function(m){ if (m.to_step != null && String(m.to_step) !== '1') out.push({lot: m.lot_id, step: String(m.to_step), b: +m.new_bottles || 0}); });
+    (C.D.lab_lot_opening || []).forEach(function(o){ if (o.step != null && String(o.step) !== '1' && ok(o.since)) out.push({lot: o.lot_id, step: String(o.step), b: +o.bottles || 0}); });
+    return out;
+  }
+  function stepStats(C, steps){
+    var st = {}, list = [];
+    steps.forEach(function(s){ st[s] = {s: s, inn: 0, out: 0, lost: 0, contam: 0, now: 0, lots: {}}; list.push(st[s]); });
+    entries(C).forEach(function(e){ if (st[e.step]) st[e.step].inn += e.b; });
+    C.moves.forEach(function(m){ var k = m.from_step == null ? '' : String(m.from_step); if (st[k]) st[k].out += +m.good_bottles || 0; });
+    (C.D.losses || []).forEach(function(r){
+      var k = r.step == null ? '' : String(r.step); if (!st[k] || !ok(r.lost_on)) return;
+      st[k].lost += +r.bottles || 0; if (r.is_contamination) st[k].contam += +r.bottles || 0;
+    });
+    L.lots().forEach(function(x){ if (x.closure) return; x.live.forEach(function(p){ var k = p.step == null ? '' : String(p.step); if (st[k]) { st[k].now += p.bottles; st[k].lots[x.id] = 1; } }); });
+    return list;
+  }
+  // ขั้นของกลุ่ม: Multiplication เพิ่ม 10A (Mother stock) เมื่อมีข้อมูล
+  function stepsFor(C, key){
+    var steps = GROUPS[key].steps.slice();
+    if (key === 'transfer') { var m = stepStats(C, ['10A'])[0]; if (m.inn || m.out || m.lost || m.now) steps.push('10A'); }
+    return steps;
+  }
+  function stepLbl(s){ return s === '10A' ? '10A Mother stock' : 'ขั้นที่ ' + s; }
+  function rangeText(steps){ return steps[0] + '–' + steps[steps.length - 1]; }
+
+  function stepPanel(C, key){
+    var steps = stepsFor(C, key), S = stepStats(C, steps);
+    var cats = S.map(function(r){ return 'ขั้น ' + r.s; });
+    var any = S.some(function(r){ return r.inn || r.out || r.lost || r.now; });
+    var rows = S.map(function(r){
+      var low = r.inn > 0 && r.lost / r.inn >= 0.1;
+      return '<tr><td><b>' + esc(stepLbl(r.s)) + '</b>' + (L.stepName(r.s) ? ' <span class="lab-muted">' + esc(L.stepName(r.s)) + '</span>' : '') + '</td><td class="num">' + n(r.inn) + '</td><td class="num">' + n(r.out) + '</td><td class="num">' + n(r.lost) +
+        '</td><td class="num">' + n(r.contam) + '</td><td class="num' + (low ? ' lab-rp-low' : '') + '">' + pct(r.lost, r.inn) + '</td><td class="num">' + n(r.now) + ' <span class="lab-muted">(' + n(Object.keys(r.lots).length) + ' ล็อต)</span></td></tr>'; });
+    var hb = S.map(function(r){ return {label: stepLbl(r.s), value: r.inn > 0 ? r.lost / r.inn * 100 : 0, text: pct(r.lost, r.inn), cls: 'lab-rp-bad', tipLabel: '% ขวดเสีย', extra: [['', 'ขวดเสีย ÷ ขวดเข้า', n(r.lost) + ' ÷ ' + n(r.inn)]]}; });
+    return P('แยกตามขั้น — ' + rangeText(steps), scopeText(), any ?
+      keys([['lab-rp-s1', 'ขวดเข้า'], ['lab-rp-bad', 'ขวดเสีย']]) +
+      colChart('c-st-' + key, cats, [{name: 'ขวดเข้า (ขวด)', cls: 'lab-rp-s1', vals: S.map(function(r){ return r.inn; })}, {name: 'ขวดเสีย (ขวด)', cls: 'lab-rp-bad', vals: S.map(function(r){ return r.lost; })}],
+        {cats: cats, label: 'ขวดเข้าและขวดเสียของแต่ละขั้น'}) +
+      '<h3 class="lab-rp-sub">% ขวดเสียของแต่ละขั้น</h3>' + hbars('h-st-' + key, hb, {max: Math.max(10, niceMax(Math.max.apply(null, hb.map(function(x){ return x.value; })))), fmt: function(v){ return dec(v) + '%'; }}) +
+      table([['ขั้น'], ['ขวดเข้า', 1], ['นำไปย้าย', 1], ['ขวดเสีย', 1], ['ปนเปื้อน', 1], ['% เสีย', 1], ['คงเหลือตอนนี้', 1]], rows) +
+      note('ขวดเข้า/นำไปย้าย/ขวดเสีย นับตามวันที่เกิดเหตุการณ์ในช่วงที่เลือก (ขั้นที่ 1: ขวดเข้า = ขวดที่เพาะของล็อตที่เริ่มในช่วงนั้น) · % เสีย = ขวดเสีย ÷ ขวดเข้า · ตัวแดง = เสียตั้งแต่ 10% · คงเหลือตอนนี้ไม่ขึ้นกับตัวกรอง') : none());
+  }
+
+  function lossPanel(C, key){
+    var steps = stepsFor(C, key), sel = steps.indexOf(lossSel[key]) >= 0 ? lossSel[key] : '', use = sel ? [sel] : steps;
+    var bar = '<div class="lab-rp-filterbar"><label for="rp-loss-step">ขั้นที่ดู</label><select id="rp-loss-step" class="dept-focus-select psl-select" data-rp-loss="' + key + '">' +
+      L.opt('', 'ทุกขั้นในกลุ่ม (ขั้น ' + rangeText(steps) + ')', !sel) + steps.map(function(s){ return L.opt(s, stepLbl(s) + (L.stepName(s) ? ' — ' + L.stepName(s) : ''), s === sel); }).join('') + '</select></div>';
+    var rows = (C.D.losses || []).filter(function(r){ return r.step != null && use.indexOf(String(r.step)) >= 0 && ok(r.lost_on); });
+    var ent = entries(C).filter(function(e){ return use.indexOf(e.step) >= 0; });
+    var inn = sum(ent, function(e){ return e.b; }), lost = sum(rows, function(r){ return r.bottles; }), contam = sum(rows.filter(function(r){ return r.is_contamination; }), function(r){ return r.bottles; });
+    var chip = sel ? stepLbl(sel) : 'ทุกขั้น ' + rangeText(steps);
+    if (!rows.length && !inn) return P('เทียบขวดเสีย — เลือกขั้น', chip + ' · ' + scopeText(), bar + none());
+    var months = monthList(rows.map(function(r){ return r.lost_on; })), by = groupBy(rows, function(r){ return r.lost_on.slice(0, 7); });
+    var ca = months.map(function(m){ return sum((by[m] || []).filter(function(r){ return r.is_contamination; }), function(r){ return r.bottles; }); });
+    var ot = months.map(function(m){ return sum((by[m] || []).filter(function(r){ return !r.is_contamination; }), function(r){ return r.bottles; }); });
+    var out = bar + '<div class="stat-tiles rr-sum-tiles lab-sum-tiles lab-rp-tiles">' + L.tile('ขวดเข้า', n(inn) + ' ขวด', chip) +
+      L.tile('ขวดเสีย', n(lost) + ' ขวด', inn ? pct(lost, inn) + ' ของขวดเข้า' : 'ไม่มีขวดเข้าในช่วงนี้', lost ? 'is-fail' : 'is-plain') +
+      L.tile('ปนเปื้อน', n(contam) + ' ขวด', lost ? pct(contam, lost) + ' ของขวดเสีย' : '—', contam ? 'is-fail' : 'is-plain') +
+      L.tile('สาเหตุอื่น', n(lost - contam) + ' ขวด', lost ? pct(lost - contam, lost) + ' ของขวดเสีย' : '—') + '</div>';
+    out += rows.length ? '<h3 class="lab-rp-sub">ขวดเสียรายเดือน</h3>' + keys([['lab-rp-bad', 'ปนเปื้อน'], ['lab-rp-s3', 'สาเหตุอื่น']]) +
+      colChart('c-ls-' + key, months, [{name: 'ปนเปื้อน (ขวด)', cls: 'lab-rp-bad', vals: ca}, {name: 'สาเหตุอื่น (ขวด)', cls: 'lab-rp-s3', vals: ot}], {stacked: true, label: 'ขวดเสียรายเดือนแยกปนเปื้อนและสาเหตุอื่น'}) +
+      asTable([['เดือน'], ['ปนเปื้อน', 1], ['สาเหตุอื่น', 1], ['รวม', 1]], months.map(function(m, i){ return '<tr><td>' + esc(monLabel(m, true)) + '</td><td class="num">' + n(ca[i]) + '</td><td class="num">' + n(ot[i]) + '</td><td class="num">' + n(ca[i] + ot[i]) + '</td></tr>'; })) : '';
+    if (rows.length) {
+      var bc = groupBy(rows, function(r){ return r.loss_type || 'ไม่ระบุสาเหตุ'; });
+      var its = Object.keys(bc).map(function(k){ var g = bc[k]; return {label: k, value: sum(g, function(r){ return r.bottles; }), cls: /^ปนเปื้อน/.test(k) ? 'lab-rp-bad' : 'lab-rp-s3', tipLabel: 'ขวดเสีย'}; }).sort(function(x, y){ return y.value - x.value; });
+      out += '<h3 class="lab-rp-sub">ตามสาเหตุ</h3>' + hbars('h-lc-' + key, its, {fmt: function(v){ return n(v) + ' ขวด'; }});
+    }
+    // ตามสายพันธุ์: ขวดเข้า vs ขวดเสีย ในขั้นที่เลือก
+    var bv = {};
+    ent.forEach(function(e){ var k = vcode(e.lot); (bv[k] = bv[k] || {k: k, inn: 0, lost: 0, contam: 0}).inn += e.b; });
+    rows.forEach(function(r){ var k = vcode(r.lot_id), g = (bv[k] = bv[k] || {k: k, inn: 0, lost: 0, contam: 0}); g.lost += +r.bottles || 0; if (r.is_contamination) g.contam += +r.bottles || 0; });
+    var vr = Object.keys(bv).map(function(k){ return bv[k]; }).filter(function(g){ return g.inn || g.lost; }).sort(function(x, y){ return y.lost - x.lost || y.inn - x.inn; });
+    if (vr.length) out += '<h3 class="lab-rp-sub">ตามสายพันธุ์</h3>' + table([['สายพันธุ์'], ['ขวดเข้า', 1], ['ขวดเสีย', 1], ['ปนเปื้อน', 1], ['สาเหตุอื่น', 1], ['% เสีย', 1]], vr.map(function(g){
+      return '<tr><td>' + esc(vname(g.k)) + '</td><td class="num">' + n(g.inn) + '</td><td class="num">' + n(g.lost) + '</td><td class="num">' + n(g.contam) + '</td><td class="num">' + n(g.lost - g.contam) +
+        '</td><td class="num' + (g.inn && g.lost / g.inn >= 0.1 ? ' lab-rp-low' : '') + '">' + pct(g.lost, g.inn) + '</td></tr>'; })) +
+      note('เลือก "ขั้นที่ดู" ด้านบนเพื่อเทียบเฉพาะขั้นที่สนใจ · ตัวแดง = เสียตั้งแต่ 10% ของขวดเข้า · นับตามวันที่เสียในช่วงที่เลือก');
+    return P('เทียบขวดเสีย — เลือกขั้น', chip + ' · ' + scopeText(), out);
+  }
+
   // ---------- การ์ดสรุป 6 ใบ ----------
   function tilesHtml(C){
     var start = sum(C.s1, function(r){ return r.start; }), lost = sum(C.s1, function(r){ return r.lost; }), surv = start - lost;
@@ -410,12 +499,10 @@
       '<span class="lab-rp-arrow" aria-hidden="true">›</span>' +
       card('is-s4', 'Rooting', 'ขั้นที่ 10B', n(g.root.b) + ' ขวด', n(lotsOf('root')) + ' ล็อต', '#report/rooting') +
       '<span class="lab-rp-arrow" aria-hidden="true">›</span>' +
-      card('is-prod', 'Hardening', 'ขั้นที่ 11–13', '<span class="lab-rp-stage-na">ฝั่ง Production</span>', 'ติดตามที่หน้า Production') +
-      '<span class="lab-rp-arrow" aria-hidden="true">›</span>' +
-      card('is-prod', 'Nursery', 'ขั้นที่ 14–15', '<span class="lab-rp-stage-na">ฝั่ง Production</span>', 'ติดตามที่หน้า Production') +
-      '</div><p class="lab-rp-strip-note">จำนวนขวดในแต่ละขั้น ณ ตอนนี้ (ไม่ขึ้นกับตัวกรองเดือน/ปี)' +
+      card('is-s5', 'ส่งมอบ', 'ไป Production', n(sent) + ' ขวด', n(sentRows.length) + ' ใบส่งมอบ (สะสม)', '#deliveries') +
+      '</div><p class="lab-rp-strip-note">จำนวนขวดในแต่ละขั้น ณ ตอนนี้ และยอดส่งมอบสะสม (ไม่ขึ้นกับตัวกรองเดือน/ปี)' +
       (g.unk.b ? ' · ไม่ทราบขั้น ' + n(g.unk.b) + ' ขวด (ข้อมูลเดิม)' : '') +
-      ' · ส่งมอบให้ Production แล้วสะสม ' + n(sent) + ' ขวด (' + n(sentRows.length) + ' ใบ) <a class="adm-link" href="#deliveries">ดูประวัติการส่งมอบ</a></p></section>';
+      '</p></section>';
     return h;
   }
 
@@ -436,8 +523,8 @@
 
   // ---------- หน้ารายละเอียด (กดจากการ์ดบน Dashboard) ----------
   var DET = {
-    step1: ['Initiation — ขั้นที่ 1', function(C){ var p = s1Panels(C); return [p.monthly, p.status, p.variety]; }],
-    transfer: ['การย้ายขวด (Transfer)', function(C){ var p = trPanels(C); return [p.monthly, p.result, p.variety]; }],
+    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C); return [stepPanel(C, 'step1'), lossPanel(C, 'step1'), p.monthly, p.status, p.variety]; }],
+    transfer: [GROUPS.transfer.title, function(C){ var p = trPanels(C); return [stepPanel(C, 'transfer'), lossPanel(C, 'transfer'), p.monthly, p.result, p.variety]; }],
     medium: ['การเตรียม Medium', function(C){ var p = mdPanels(C); return [p.monthly, p.phase, p.top]; }],
     rooting: ['Rooting — ขั้นที่ 10B', function(C){ var p = rtPanels(C); return [p.tiles, p.monthly, p.variety, p.medium]; }]
   };
@@ -464,6 +551,11 @@
   function build(){
     if (built) return; built = true;
     ['rp-year', 'rp-month'].forEach(function(id){ $(id).addEventListener('change', render); });
+    $('rp-body').addEventListener('change', function(ev){
+      var el = ev.target.closest && ev.target.closest('[data-rp-loss]'); if (!el) return;
+      lossSel[el.getAttribute('data-rp-loss')] = el.value; render();
+      var again = $('rp-loss-step'); if (again) again.focus();
+    });
   }
   // sub = '' (Dashboard) หรือ step1 | transfer | medium | rooting (หน้ารายละเอียด ผ่าน #report/<sub>)
   function route(on, s){
