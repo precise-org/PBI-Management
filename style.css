@@ -2234,8 +2234,8 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .lab-deliv-table{min-width:880px;}   /* ประวัติการส่งมอบ (#deliveries) — เลื่อนแนวนอนในแผงบนจอแคบเหมือน .lab-table */
 .lab-deliv-table .num .lab-note{display:block; font-weight:400;}
 .lab-deliv-table .adm-link{white-space:nowrap;}
-/* รายงาน R&D (#lab-report, lab/report.js) — ชุดสีกราฟเฉพาะหน้านี้ (ผ่าน validate_palette: slot 1–4 ของชุดอ้างอิง) ไม่แตะ token กลาง */
-#lab-report{--rp-s1:#257de0; --rp-s2:#f47230; --rp-s3:#00b894; --rp-s4:#f2a600; --rp-s5:#6a4ce2; --rp-bad:#dc3c3d; --rp-mute:#b6bfcc; --rp-grid:#e7ebf1;}
+/* รายงาน R&D (#lab-report, lab/report.js) — สีกราฟใช้สีแบรนด์ (ผู้ใช้สั่ง 2026-12-21): น้ำเงินแบรนด์ + น้ำเงินอ่อน (แท่งคู่/ก่อน-หลัง) → เขียวน้ำทะเล --prod → ทอง --decision → ม่วง --main-dept ; ลำดับคู่ติดกันแยกกันได้ (ΔE ปกติ ≥ 15, CVD ≥ 10) แต่ชุดนี้เข้มกว่าชุดมาตรฐาน จึงมีป้ายชื่อ/legend/tooltip/ตารางกำกับทุกกราฟ */
+#lab-report{--rp-s1:var(--brand); --rp-s2:color-mix(in srgb, var(--brand) 55%, #fff); --rp-s3:var(--prod); --rp-s4:var(--decision); --rp-s5:var(--main-dept); --rp-bad:#C53030; --rp-mute:var(--line-strong); --rp-grid:var(--line);}
 .lab-rp-tiles{margin-bottom:6px;}
 .lab-rp-body{padding:8px 22px 18px;}
 .lab-rp-body .adm-empty{margin:10px 0;}
