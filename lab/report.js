@@ -494,7 +494,7 @@
 
   // ---------- หน้ารายละเอียด (กดจากการ์ดบน Dashboard) ----------
   var DET = {
-    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C); return [stepPanel(C, 'step1'), p.monthly, p.status, p.variety]; }],
+    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C); return [stepPanel(C, 'step1'), p.monthly, p.variety]; }],
     transfer: [GROUPS.transfer.title, function(C){ var p = trPanels(C); return [stepPanel(C, 'transfer'), p.monthly, p.result, p.variety]; }],
     medium: ['การเตรียม Medium', function(C){ var p = mdPanels(C); return [p.monthly, p.phase, p.top]; }],
     rooting: ['Rooting — ขั้นที่ 10B', function(C){ var p = rtPanels(C); return [p.tiles, p.monthly, p.variety, p.medium]; }]
