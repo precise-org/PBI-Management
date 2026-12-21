@@ -9,7 +9,7 @@
      สถานะล็อต = ตายหมด / Initiation (ขั้น 1–4) / Multiplication (ขั้น 5–9) / Mother stock (10A หรือรอบ C1 ขึ้นไป) / ส่งมอบ
    - รูปแบบ Dashboard หน้าเดียว (ไม่มีแท็บ, ผู้ใช้สั่ง 2026-12-21): เส้นทางขั้นตอน → การ์ดสรุป 6 ใบ → การ์ดกราฟย่อ 8 ใบ ; กด "ดูรายละเอียด" ไปหน้าย่อย #report/step1|transfer|medium|rooting (ปุ่มกลับภาพรวม)
    - นิยามขั้น: Initiation 1–4 · Multiplication 5–9 · Rooting 10B (LAB ดูแล) → ส่งมอบ (ไป Production; Hardening 11–13/Nursery 14–15 อยู่ฝั่ง Production ไม่แสดงในรายงานนี้)
-   - หน้า Initiation/Multiplication: กราฟ+ตารางแยกรายขั้น และส่วน "เทียบขวดเสีย" มีตัวเลือกขั้น (#rp-loss-step)
+   - หน้า Initiation/Multiplication: กราฟ+ตารางแยกรายขั้น (ไม่มีส่วนเทียบขวดเสียแยกแล้ว — ผู้ใช้สั่งตัด 2026-12-21)
    - โหลดหลัง lab.js เสมอ (ใช้ window.pslLab) — lab.js เรียก window.pslReport.route(on, sub) ทุกครั้งที่ route */
 (function(){
   var L = window.pslLab;
@@ -369,12 +369,11 @@
     return out;
   }
 
-  // ---------- แยกรายขั้น (Initiation 1–4 / Multiplication 5–9) + เทียบขวดเสีย (เลือกขั้นได้) ----------
+  // ---------- แยกรายขั้น (Initiation 1–4 / Multiplication 5–9) ----------
   var GROUPS = {
     step1: {title: 'Initiation — ขั้นที่ 1–4', steps: ['1', '2', '3', '4']},
     transfer: {title: 'Multiplication — ขั้นที่ 5–9', steps: ['5', '6', '7', '8', '9']}
   };
-  var lossSel = {};   // ขั้นที่เลือกในส่วนเทียบขวดเสีย (ต่อหน้า)
   // เหตุการณ์ "ขวดเข้า" ของทุกขั้นในช่วงที่เลือก: ขั้น 1 = ขวดที่เพาะของล็อตที่เริ่มในช่วง · ขั้นอื่น = ขวดใหม่จากการย้ายเข้า + ยอดยกมาที่เข้าขั้นนั้นในช่วง
   function entries(C){
     var out = C.s1.map(function(r){ return {lot: r.lot.lot_id, step: '1', b: r.start}; });
@@ -418,28 +417,6 @@
         {cats: cats, extra: ex, minBar: 3, label: 'ขวดเข้าและขวดเสียของแต่ละขั้น'}) +
       table([['ขั้น'], ['ขวดเข้า', 1], ['นำไปย้าย', 1], ['ขวดเสีย', 1], ['ปนเปื้อน', 1], ['% เสีย', 1], ['คงเหลือตอนนี้', 1]], rows) +
       note('ขวดเข้า/นำไปย้าย/ขวดเสีย นับตามวันที่เกิดเหตุการณ์ในช่วงที่เลือก (ขั้นที่ 1: ขวดเข้า = ขวดที่เพาะของล็อตที่เริ่มในช่วงนั้น) · % เสีย = ขวดเสีย ÷ ขวดเข้า (ชี้แท่งในกราฟเพื่อดู %) · ตัวแดง = เสียตั้งแต่ 10% · แท่งขวดเสียที่น้อยมากแสดงความสูงขั้นต่ำเพื่อให้มองเห็น · คงเหลือตอนนี้ไม่ขึ้นกับตัวกรอง') : none());
-  }
-
-  function lossPanel(C, key){
-    var steps = stepsFor(C, key), sel = steps.indexOf(lossSel[key]) >= 0 ? lossSel[key] : '', use = sel ? [sel] : steps;
-    var bar = '<div class="lab-rp-filterbar"><label for="rp-loss-step">ขั้นที่ดู</label><select id="rp-loss-step" class="dept-focus-select psl-select" data-rp-loss="' + key + '">' +
-      L.opt('', 'ทุกขั้นในกลุ่ม (ขั้น ' + rangeText(steps) + ')', !sel) + steps.map(function(s){ return L.opt(s, stepLbl(s) + (L.stepName(s) ? ' — ' + L.stepName(s) : ''), s === sel); }).join('') + '</select></div>';
-    var rows = (C.D.losses || []).filter(function(r){ return r.step != null && use.indexOf(String(r.step)) >= 0 && ok(r.lost_on); });
-    var ent = entries(C).filter(function(e){ return use.indexOf(e.step) >= 0; });
-    var inn = sum(ent, function(e){ return e.b; }), lost = sum(rows, function(r){ return r.bottles; }), contam = sum(rows.filter(function(r){ return r.is_contamination; }), function(r){ return r.bottles; });
-    var chip = sel ? stepLbl(sel) : 'ทุกขั้น ' + rangeText(steps);
-    if (!rows.length && !inn) return P('เทียบขวดเสีย — เลือกขั้น', chip + ' · ' + scopeText(), bar + none());
-    var out = bar + '<div class="stat-tiles rr-sum-tiles lab-sum-tiles lab-rp-tiles">' + L.tile('ขวดเข้า', n(inn) + ' ขวด', chip) +
-      L.tile('ขวดเสีย', n(lost) + ' ขวด', inn ? pct(lost, inn) + ' ของขวดเข้า' : 'ไม่มีขวดเข้าในช่วงนี้', lost ? 'is-fail' : 'is-plain') +
-      L.tile('ปนเปื้อน', n(contam) + ' ขวด', lost ? pct(contam, lost) + ' ของขวดเสีย' : '—', contam ? 'is-fail' : 'is-plain') +
-      L.tile('สาเหตุอื่น', n(lost - contam) + ' ขวด', lost ? pct(lost - contam, lost) + ' ของขวดเสีย' : '—') + '</div>';
-    if (rows.length) {
-      var bc = groupBy(rows, function(r){ return r.loss_type || 'ไม่ระบุสาเหตุ'; });
-      var its = Object.keys(bc).map(function(k){ var g = bc[k]; return {label: k, value: sum(g, function(r){ return r.bottles; }), cls: /^ปนเปื้อน/.test(k) ? 'lab-rp-bad' : 'lab-rp-s3', tipLabel: 'ขวดเสีย'}; }).sort(function(x, y){ return y.value - x.value; });
-      out += '<h3 class="lab-rp-sub">ตามสาเหตุ</h3>' + hbars('h-lc-' + key, its, {fmt: function(v){ return n(v) + ' ขวด'; }});
-    }
-    out += note('นับตามวันที่เสียในช่วงที่เลือก · ตัวเลือก "ขั้นที่ดู" เปลี่ยนทุกตัวเลขในส่วนนี้ · ดูแยกตามสายพันธุ์ได้ในตารางด้านล่างของหน้านี้');
-    return P('เทียบขวดเสีย — เลือกขั้น', chip + ' · ' + scopeText(), out);
   }
 
   // ---------- การ์ดสรุป 6 ใบ ----------
@@ -509,8 +486,8 @@
 
   // ---------- หน้ารายละเอียด (กดจากการ์ดบน Dashboard) ----------
   var DET = {
-    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C); return [stepPanel(C, 'step1'), lossPanel(C, 'step1'), p.monthly, p.status, p.variety]; }],
-    transfer: [GROUPS.transfer.title, function(C){ var p = trPanels(C); return [stepPanel(C, 'transfer'), lossPanel(C, 'transfer'), p.monthly, p.result, p.variety]; }],
+    step1: [GROUPS.step1.title, function(C){ var p = s1Panels(C); return [stepPanel(C, 'step1'), p.monthly, p.status, p.variety]; }],
+    transfer: [GROUPS.transfer.title, function(C){ var p = trPanels(C); return [stepPanel(C, 'transfer'), p.monthly, p.result, p.variety]; }],
     medium: ['การเตรียม Medium', function(C){ var p = mdPanels(C); return [p.monthly, p.phase, p.top]; }],
     rooting: ['Rooting — ขั้นที่ 10B', function(C){ var p = rtPanels(C); return [p.tiles, p.monthly, p.variety, p.medium]; }]
   };
@@ -537,11 +514,6 @@
   function build(){
     if (built) return; built = true;
     ['rp-year', 'rp-month'].forEach(function(id){ $(id).addEventListener('change', render); });
-    $('rp-body').addEventListener('change', function(ev){
-      var el = ev.target.closest && ev.target.closest('[data-rp-loss]'); if (!el) return;
-      lossSel[el.getAttribute('data-rp-loss')] = el.value; render();
-      var again = $('rp-loss-step'); if (again) again.focus();
-    });
   }
   // sub = '' (Dashboard) หรือ step1 | transfer | medium | rooting (หน้ารายละเอียด ผ่าน #report/<sub>)
   function route(on, s){
