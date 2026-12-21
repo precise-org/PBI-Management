@@ -460,6 +460,12 @@
     var overlay = document.getElementById('box-detail-overlay');
     var body = document.getElementById('box-detail-body');
     if (!node || !overlay || !body) return;
+    // the org chart is the only user of #box-detail-overlay now (Process boxes use the WI modal),
+    // so it renders as the shared centered modal (.modal-overlay/.modal-panel) instead of the old
+    // side drawer — classes added here so the BU shell markup doesn't need to change
+    overlay.classList.add('modal-overlay');
+    var panel = overlay.querySelector('.box-detail-panel');
+    if (panel) panel.classList.add('modal-panel');
     // "แก้ไขบทบาท" (edit mode) skips the read-first view and opens straight into the edit form;
     // "ดูรายละเอียด" (general mode) still opens to the view as always
     if (startInEdit) renderNodeDetailEdit(node); else renderNodeDetailView(node);
