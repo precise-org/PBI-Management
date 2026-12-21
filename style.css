@@ -2236,6 +2236,48 @@ body.lab-page{max-width:none; padding:0;}   /* the page sets its own width/gutte
 .lab-deliv-table{min-width:880px;}   /* ประวัติการส่งมอบ (#deliveries) — เลื่อนแนวนอนในแผงบนจอแคบเหมือน .lab-table */
 .lab-deliv-table .num .lab-note{display:block; font-weight:400;}
 .lab-deliv-table .adm-link{white-space:nowrap;}
+/* รายงาน R&D (#lab-report, lab/report.js) — สีกราฟใช้สีแบรนด์ (ผู้ใช้สั่ง 2026-12-21): น้ำเงินแบรนด์ + น้ำเงินอ่อน (แท่งคู่/ก่อน-หลัง) → เขียวน้ำทะเล --prod → ทอง --decision → ม่วง --main-dept ; ลำดับคู่ติดกันแยกกันได้ (ΔE ปกติ ≥ 15, CVD ≥ 10) แต่ชุดนี้เข้มกว่าชุดมาตรฐาน จึงมีป้ายชื่อ/legend/tooltip/ตารางกำกับทุกกราฟ */
+#lab-report{--rp-s1:var(--brand); --rp-s2:color-mix(in srgb, var(--brand) 55%, #fff); --rp-s3:var(--prod); --rp-s4:var(--decision); --rp-s5:var(--main-dept); --rp-bad:#C53030; --rp-mute:var(--line-strong); --rp-grid:var(--line);}
+.lab-rp-tiles{margin-bottom:6px;}
+.lab-rp-body{padding:8px 22px 18px;}
+.lab-rp-body .adm-empty{margin:10px 0;}
+.lab-rp-note{margin:12px 0 0; padding:10px 14px; background:var(--surface-2); border-radius:8px; font-size:13px; color:var(--ink-soft);}
+.lab-rp-keys{display:flex; flex-wrap:wrap; gap:6px 18px; margin:2px 0 4px; font-size:13px; color:var(--ink-soft);}
+.lab-rp-key{display:inline-flex; align-items:center; gap:7px;}
+.lab-rp-key i, .lab-rp-tip-r i{display:inline-block; width:10px; height:10px; border-radius:3px;}
+.lab-rp-chart{width:100%; height:auto; display:block;}
+.lab-rp-grid{stroke:var(--rp-grid); stroke-width:1;}
+.lab-rp-grid.is-base{stroke:#c9d1dc;}
+.lab-rp-tick{font-size:11px; fill:var(--ink-soft); font-family:Sarabun,sans-serif;}
+.lab-rp-hit{fill:transparent; outline:none;}
+.lab-rp-hit:hover, .lab-rp-hit:focus-visible{fill:rgba(22,35,58,.05);}
+.lab-rp-s1{fill:var(--rp-s1); background:var(--rp-s1);} .lab-rp-s2{fill:var(--rp-s2); background:var(--rp-s2);}
+.lab-rp-s3{fill:var(--rp-s3); background:var(--rp-s3);} .lab-rp-s4{fill:var(--rp-s4); background:var(--rp-s4);}
+.lab-rp-s5{fill:var(--rp-s5); background:var(--rp-s5);} .lab-rp-bad{fill:var(--rp-bad); background:var(--rp-bad);}
+.lab-rp-mute{fill:var(--rp-mute); background:var(--rp-mute);}
+/* แท่งแนวนอน */
+.lab-rp-hb{display:grid; gap:8px; margin:6px 0 4px;}
+.lab-rp-hb-row{display:grid; grid-template-columns:minmax(120px, 230px) 1fr 70px; align-items:center; gap:12px; font-size:13px; border-radius:6px; outline:none;}
+.lab-rp-hb-row:hover, .lab-rp-hb-row:focus-visible{background:rgba(22,35,58,.04);}
+.lab-rp-hb-label{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.lab-rp-hb-track{position:relative; display:block; height:14px;}
+.lab-rp-hb-track i{display:block; height:100%; min-width:2px; border-radius:0 4px 4px 0;}
+.lab-rp-hb-val{text-align:right; font-weight:600; font-variant-numeric:tabular-nums;}
+.lab-rp-ref{position:absolute; top:-3px; bottom:-3px; width:0; border-left:1.5px dashed var(--ink-soft); text-decoration:none;}
+@media (max-width:640px){ .lab-rp-hb-row{grid-template-columns:1fr 60px; gap:4px 10px;} .lab-rp-hb-label{grid-column:1 / -1;} .lab-rp-body{padding:8px 14px 16px;} }
+/* ตาราง */
+.lab-rp-scroll{overflow-x:auto; margin-top:12px;}
+.lab-rp-table{min-width:520px;}
+.lab-rp-table .lab-rp-low{color:#C53030; font-weight:600;}
+.lab-rp-view{margin-top:10px;}
+.lab-rp-view summary{cursor:pointer; font-size:13px; color:var(--brand); width:fit-content;}
+.lab-rp-view summary:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px;}
+/* tooltip */
+.lab-rp-tip{position:fixed; z-index:90; pointer-events:none; background:var(--ink); color:#fff; padding:8px 11px; border-radius:8px; font-size:12.5px; line-height:1.45; box-shadow:0 4px 14px rgba(22,35,58,.25); max-width:260px;}
+.lab-rp-tip[hidden]{display:none;}
+.lab-rp-tip-h{font-weight:600; margin-bottom:3px;}
+.lab-rp-tip-r{display:flex; align-items:center; gap:7px;}
+.lab-rp-tip-r b{font-weight:700; font-variant-numeric:tabular-nums;} .lab-rp-tip-r span{opacity:.8;}
 .lab-toast-act{color:#fff; text-decoration:underline; font-weight:600; background:none; border:0; padding:0; margin-left:6px; cursor:pointer; font:inherit;}
 .lab-var-table{min-width:640px;}   /* จำนวนขวดตามสายพันธุ์ (#varieties) */
 .lab-var-table .lab-muted{color:var(--ink-soft); font-weight:400;}
