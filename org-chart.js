@@ -887,7 +887,7 @@
     var renameWrap = document.createElement('div');
     renameWrap.className = 'org-rename-level-wrap';
     right.appendChild(renameWrap);
-    var renameBtn = iconBtn('org-rename-level-btn', ICONS.edit || '', 'แก้ไขระดับ');
+    var renameBtn = iconBtn('org-rename-level-btn', ICONS.edit || '', 'แก้ไขชื่อระดับ');
     renameBtn.hidden = true;
     renameWrap.appendChild(renameBtn);
     var renameMenu = document.createElement('div');
