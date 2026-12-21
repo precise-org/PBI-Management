@@ -429,16 +429,10 @@
     var inn = sum(ent, function(e){ return e.b; }), lost = sum(rows, function(r){ return r.bottles; }), contam = sum(rows.filter(function(r){ return r.is_contamination; }), function(r){ return r.bottles; });
     var chip = sel ? stepLbl(sel) : 'ทุกขั้น ' + rangeText(steps);
     if (!rows.length && !inn) return P('เทียบขวดเสีย — เลือกขั้น', chip + ' · ' + scopeText(), bar + none());
-    var months = monthList(rows.map(function(r){ return r.lost_on; })), by = groupBy(rows, function(r){ return r.lost_on.slice(0, 7); });
-    var ca = months.map(function(m){ return sum((by[m] || []).filter(function(r){ return r.is_contamination; }), function(r){ return r.bottles; }); });
-    var ot = months.map(function(m){ return sum((by[m] || []).filter(function(r){ return !r.is_contamination; }), function(r){ return r.bottles; }); });
     var out = bar + '<div class="stat-tiles rr-sum-tiles lab-sum-tiles lab-rp-tiles">' + L.tile('ขวดเข้า', n(inn) + ' ขวด', chip) +
       L.tile('ขวดเสีย', n(lost) + ' ขวด', inn ? pct(lost, inn) + ' ของขวดเข้า' : 'ไม่มีขวดเข้าในช่วงนี้', lost ? 'is-fail' : 'is-plain') +
       L.tile('ปนเปื้อน', n(contam) + ' ขวด', lost ? pct(contam, lost) + ' ของขวดเสีย' : '—', contam ? 'is-fail' : 'is-plain') +
       L.tile('สาเหตุอื่น', n(lost - contam) + ' ขวด', lost ? pct(lost - contam, lost) + ' ของขวดเสีย' : '—') + '</div>';
-    out += rows.length ? '<h3 class="lab-rp-sub">ขวดเสียรายเดือน</h3>' + keys([['lab-rp-bad', 'ปนเปื้อน'], ['lab-rp-s3', 'สาเหตุอื่น']]) +
-      colChart('c-ls-' + key, months, [{name: 'ปนเปื้อน (ขวด)', cls: 'lab-rp-bad', vals: ca}, {name: 'สาเหตุอื่น (ขวด)', cls: 'lab-rp-s3', vals: ot}], {stacked: true, label: 'ขวดเสียรายเดือนแยกปนเปื้อนและสาเหตุอื่น'}) +
-      asTable([['เดือน'], ['ปนเปื้อน', 1], ['สาเหตุอื่น', 1], ['รวม', 1]], months.map(function(m, i){ return '<tr><td>' + esc(monLabel(m, true)) + '</td><td class="num">' + n(ca[i]) + '</td><td class="num">' + n(ot[i]) + '</td><td class="num">' + n(ca[i] + ot[i]) + '</td></tr>'; })) : '';
     if (rows.length) {
       var bc = groupBy(rows, function(r){ return r.loss_type || 'ไม่ระบุสาเหตุ'; });
       var its = Object.keys(bc).map(function(k){ var g = bc[k]; return {label: k, value: sum(g, function(r){ return r.bottles; }), cls: /^ปนเปื้อน/.test(k) ? 'lab-rp-bad' : 'lab-rp-s3', tipLabel: 'ขวดเสีย'}; }).sort(function(x, y){ return y.value - x.value; });
