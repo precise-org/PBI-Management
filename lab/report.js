@@ -106,13 +106,13 @@
           acc += h;
         });
       } else {
-        series.forEach(function(s, j){ var v = s.vals[i] || 0, h = v / max * ih; svg += bar(gx + j * (bw + 2), pt + ih - h, h, s.cls, true); });
+        series.forEach(function(s, j){ var v = s.vals[i] || 0, h = v / max * ih; if (v > 0 && o.minBar) h = Math.max(h, o.minBar); svg += bar(gx + j * (bw + 2), pt + ih - h, h, s.cls, true); });
       }
       svg += '<text class="lab-rp-tick" x="' + (pl + band * i + band / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(o.cats ? o.cats[i] : monLabel(ym, multiYear)) + '</text>';
       // พื้นที่รับเมาส์/โฟกัสใหญ่กว่าแท่ง — ทั้งช่องเดือน
       svg += '<rect class="lab-rp-hit" data-chart="' + id + '" data-i="' + i + '" tabindex="0" x="' + (pl + band * i) + '" y="' + pt + '" width="' + band + '" height="' + ih + '"/>';
     });
-    CH[id] = {months: months, series: series, multiYear: multiYear, fmt: o.fmt || n, stacked: !!o.stacked, cats: o.cats || null};
+    CH[id] = {months: months, series: series, multiYear: multiYear, fmt: o.fmt || n, stacked: !!o.stacked, cats: o.cats || null, extra: o.extra || null};
     return svg + '</svg>';
   }
   // แท่งแนวนอน (HTML): items [{label, value, cls, tip}] ; ref = เส้นอ้างอิง (เช่น 1×) ; max กำหนดได้
@@ -154,7 +154,7 @@
     var c, i = +el.getAttribute('data-i');
     if (el.hasAttribute('data-chart')) {
       c = CH[el.getAttribute('data-chart')]; if (!c) return;
-      showTip(pt[0], pt[1], c.cats ? c.cats[i] : monLabel(c.months[i], true), c.series.map(function(s){ return [s.cls, s.name, c.fmt(s.vals[i] || 0)]; }));
+      showTip(pt[0], pt[1], c.cats ? c.cats[i] : monLabel(c.months[i], true), c.series.map(function(s){ return [s.cls, s.name, c.fmt(s.vals[i] || 0)]; }).concat(c.extra ? c.extra[i] : []));
     } else if (el.hasAttribute('data-hchart')) {
       c = CH[el.getAttribute('data-hchart')]; if (!c) return;
       var it = c.items[i]; showTip(pt[0], pt[1], it.label, [[it.cls || 'lab-rp-s1', it.tipLabel || 'ค่า', it.text != null ? it.text : c.fmt(it.value)]].concat(it.extra || []));
@@ -410,14 +410,13 @@
       var low = r.inn > 0 && r.lost / r.inn >= 0.1;
       return '<tr><td><b>' + esc(stepLbl(r.s)) + '</b>' + (L.stepName(r.s) ? ' <span class="lab-muted">' + esc(L.stepName(r.s)) + '</span>' : '') + '</td><td class="num">' + n(r.inn) + '</td><td class="num">' + n(r.out) + '</td><td class="num">' + n(r.lost) +
         '</td><td class="num">' + n(r.contam) + '</td><td class="num' + (low ? ' lab-rp-low' : '') + '">' + pct(r.lost, r.inn) + '</td><td class="num">' + n(r.now) + ' <span class="lab-muted">(' + n(Object.keys(r.lots).length) + ' ล็อต)</span></td></tr>'; });
-    var hb = S.map(function(r){ return {label: stepLbl(r.s), value: r.inn > 0 ? r.lost / r.inn * 100 : 0, text: pct(r.lost, r.inn), cls: 'lab-rp-bad', tipLabel: '% ขวดเสีย', extra: [['', 'ขวดเสีย ÷ ขวดเข้า', n(r.lost) + ' ÷ ' + n(r.inn)]]}; });
+    var ex = S.map(function(r){ return [['', '% ขวดเสีย (เสีย ÷ เข้า)', pct(r.lost, r.inn)], ['', 'ปนเปื้อน', n(r.contam) + ' ขวด'], ['', 'นำไปย้าย', n(r.out) + ' ขวด'], ['', 'คงเหลือตอนนี้', n(r.now) + ' ขวด']]; });
     return P('แยกตามขั้น — ' + rangeText(steps), scopeText(), any ?
       keys([['lab-rp-s1', 'ขวดเข้า'], ['lab-rp-bad', 'ขวดเสีย']]) +
       colChart('c-st-' + key, cats, [{name: 'ขวดเข้า (ขวด)', cls: 'lab-rp-s1', vals: S.map(function(r){ return r.inn; })}, {name: 'ขวดเสีย (ขวด)', cls: 'lab-rp-bad', vals: S.map(function(r){ return r.lost; })}],
-        {cats: cats, label: 'ขวดเข้าและขวดเสียของแต่ละขั้น'}) +
-      '<h3 class="lab-rp-sub">% ขวดเสียของแต่ละขั้น</h3>' + hbars('h-st-' + key, hb, {max: Math.max(10, niceMax(Math.max.apply(null, hb.map(function(x){ return x.value; })))), fmt: function(v){ return dec(v) + '%'; }}) +
+        {cats: cats, extra: ex, minBar: 3, label: 'ขวดเข้าและขวดเสียของแต่ละขั้น'}) +
       table([['ขั้น'], ['ขวดเข้า', 1], ['นำไปย้าย', 1], ['ขวดเสีย', 1], ['ปนเปื้อน', 1], ['% เสีย', 1], ['คงเหลือตอนนี้', 1]], rows) +
-      note('ขวดเข้า/นำไปย้าย/ขวดเสีย นับตามวันที่เกิดเหตุการณ์ในช่วงที่เลือก (ขั้นที่ 1: ขวดเข้า = ขวดที่เพาะของล็อตที่เริ่มในช่วงนั้น) · % เสีย = ขวดเสีย ÷ ขวดเข้า · ตัวแดง = เสียตั้งแต่ 10% · คงเหลือตอนนี้ไม่ขึ้นกับตัวกรอง') : none());
+      note('ขวดเข้า/นำไปย้าย/ขวดเสีย นับตามวันที่เกิดเหตุการณ์ในช่วงที่เลือก (ขั้นที่ 1: ขวดเข้า = ขวดที่เพาะของล็อตที่เริ่มในช่วงนั้น) · % เสีย = ขวดเสีย ÷ ขวดเข้า (ชี้แท่งในกราฟเพื่อดู %) · ตัวแดง = เสียตั้งแต่ 10% · แท่งขวดเสียที่น้อยมากแสดงความสูงขั้นต่ำเพื่อให้มองเห็น · คงเหลือตอนนี้ไม่ขึ้นกับตัวกรอง') : none());
   }
 
   function lossPanel(C, key){
