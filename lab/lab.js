@@ -319,7 +319,7 @@
   function opt(v, label, sel){ return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(label) + '</option>'; }
   // ---------- dropdown เลือกได้หลายค่า (.psl-multi — component กลาง ดู style.css) ----------
   function multiSelect(host, onChange){
-    var label = host.getAttribute('data-label') || '', all = [], sel = [];
+    var label = host.getAttribute('data-label') || '', all = [], sel = [], searchable = host.hasAttribute('data-search'), qtext = '';
     host.innerHTML = '<button type="button" class="dept-focus-select psl-select psl-multi-btn" aria-haspopup="listbox" aria-expanded="false"></button>' +
       '<div class="psl-multi-panel" role="listbox" aria-multiselectable="true" hidden></div>';
     var btn = host.firstChild, panel = host.lastChild;
@@ -328,11 +328,19 @@
       btn.textContent = 'เลือก' + label + ': ' + (!names.length ? 'ทั้งหมด' : names.length <= 1 ? names[0] : names.length + ' รายการ');
       btn.title = names.join(', ');
     }
+    function listHtml(){
+      var q = qtext.trim().toLowerCase(), rows = all.filter(function(o){ return !q || String(o.label).toLowerCase().indexOf(q) >= 0; });
+      return rows.length ? rows.map(function(o){
+        return '<label class="psl-multi-opt"><input type="checkbox" value="' + esc(o.v) + '"' + (sel.indexOf(o.v) >= 0 ? ' checked' : '') + '><span>' + esc(o.label) + '</span>' +
+          (o.q != null ? '<em class="psl-multi-q">' + esc(o.q) + '</em>' : '') + '</label>';
+      }).join('') : '<div class="psl-multi-none">ไม่พบรายการ</div>';
+    }
     function draw(){
-      panel.innerHTML = '<div class="psl-multi-head"><span>เลือกได้หลายรายการ</span><button type="button" class="adm-link" data-clear' + (sel.length ? '' : ' disabled') + '>ล้างที่เลือก</button></div>' +
-        '<div class="psl-multi-list">' + all.map(function(o){
-          return '<label class="psl-multi-opt"><input type="checkbox" value="' + esc(o.v) + '"' + (sel.indexOf(o.v) >= 0 ? ' checked' : '') + '><span>' + esc(o.label) + '</span></label>';
-        }).join('') + '</div>';
+      panel.innerHTML = '<div class="psl-multi-head"><span>เลือกได้หลายรายการ</span><span class="psl-multi-acts">' +
+        (searchable ? '<button type="button" class="adm-link" data-all>เลือกทั้งหมด</button>' : '') +
+        '<button type="button" class="adm-link" data-clear' + (sel.length ? '' : ' disabled') + '>ล้างที่เลือก</button></span></div>' +
+        (searchable ? '<input type="search" class="psl-multi-search" placeholder="พิมพ์เพื่อค้นหา" aria-label="ค้นหา' + esc(label) + '" value="' + esc(qtext) + '">' : '') +
+        '<div class="psl-multi-list">' + listHtml() + '</div>';
     }
     function place(){
       var r = btn.getBoundingClientRect(), room = window.innerHeight - r.bottom - 12;
@@ -341,16 +349,24 @@
     }
     function open(){
       document.querySelectorAll('.psl-multi-panel:not([hidden])').forEach(function(p){ p.hidden = true; p.parentNode.firstChild.setAttribute('aria-expanded', 'false'); });
-      draw(); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); place();
+      qtext = ''; draw(); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); place();
+      var si = panel.querySelector('.psl-multi-search'); if (si) si.focus();
     }
     function close(){ panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
     btn.addEventListener('click', function(){ panel.hidden ? open() : close(); });
     panel.addEventListener('change', function(ev){
       var c = ev.target; if (c.type !== 'checkbox') return;
-      sel = [].map.call(panel.querySelectorAll('input:checked'), function(i){ return i.value; });
+      // ค้นหาอยู่: เก็บค่าที่เลือกไว้ก่อนหน้าที่ถูกกรองออกจากรายการด้วย
+      var shown = [].map.call(panel.querySelectorAll('.psl-multi-list input'), function(i){ return i.value; });
+      sel = sel.filter(function(v){ return shown.indexOf(v) < 0; }).concat([].map.call(panel.querySelectorAll('.psl-multi-list input:checked'), function(i){ return i.value; }));
       text(); panel.querySelector('[data-clear]').disabled = !sel.length; onChange();
     });
+    panel.addEventListener('input', function(ev){
+      if (!ev.target.classList.contains('psl-multi-search')) return;
+      qtext = ev.target.value; panel.querySelector('.psl-multi-list').innerHTML = listHtml();
+    });
     panel.addEventListener('click', function(ev){
+      if (ev.target.closest('[data-all]')) { sel = all.map(function(o){ return o.v; }); text(); draw(); onChange(); return; }
       if (!ev.target.closest('[data-clear]')) return;
       sel = []; text(); draw(); onChange();
     });
@@ -834,7 +850,7 @@
     else if (vr) { CUR = null; renderVarieties(); }
     else { CUR = null; renderStats(); renderTable(); }
     syncPortalLink();
-    if (!keepScroll) window.scrollTo(0, 0);
+    if (!keepScroll && !rp) window.scrollTo(0, 0);   // รายงาน R&D จัดการตำแหน่งเลื่อนเอง (report.js: จำ/คืนตำแหน่งเมื่อกลับจากหน้าย่อย)
   }
   // ลิงก์กลับ Portal เฉพาะหน้าหลัก (ภาพรวม / เตรียมอาหารพืช / ตั้งสูตร) — หน้าย่อยมีปุ่มกลับของตัวเอง ให้เหลือปุ่มย้อนกลับปุ่มเดียว
   var portalOk = false;

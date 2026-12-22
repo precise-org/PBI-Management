@@ -17,7 +17,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var esc = L.esc, n = L.n, dmy = L.dmy;
   var MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  var sub = '', built = false, CH = {};   // CH = ข้อมูลของกราฟที่วาดอยู่ (ไว้ให้ tooltip อ่าน)
+  var sub = '', built = false, CH = {}, VF = null, MODS = {}, memo = {}, lastKey = null, isOn = false;   // CH = ข้อมูลของกราฟที่วาดอยู่ (ไว้ให้ tooltip อ่าน)
 
   // ---------- ตัวช่วย ----------
   function pct(a, b){ return b > 0 ? (Math.round(a / b * 1000) / 10) + '%' : '—'; }
@@ -26,10 +26,12 @@
   function sum(list, f){ return list.reduce(function(s, x){ return s + (+f(x) || 0); }, 0); }
   function cycleNum(c){ return +(String(c || 'C0').slice(1)) || 0; }
   function f(){ return {y: $('rp-year').value, m: $('rp-month').value}; }
+  function vSel(){ return VF ? VF.get() : []; }   // รหัสสายพันธุ์ที่เลือก ([] = ทั้งหมด)
   function ok(d){ var q = f(); return !!d && (!q.y || d.slice(0, 4) === q.y) && (!q.m || d.slice(5, 7) === q.m); }
   function scopeText(){
     var q = f();
-    return q.m ? 'เดือน ' + MON[+q.m - 1] + (q.y ? ' ' + q.y : ' (ทุกปี)') : q.y ? 'ปี ' + q.y : 'ข้อมูลทั้งหมด';
+    var t = q.m ? 'เดือน ' + MON[+q.m - 1] + (q.y ? ' ' + q.y : ' (ทุกปี)') : q.y ? 'ปี ' + q.y : 'ข้อมูลทั้งหมด', v = vSel();
+    return t + (v.length ? ' · ' + v.length + ' สายพันธุ์' : '');
   }
   function groupBy(list, key){ var m = {}; list.forEach(function(x){ var k = key(x); (m[k] = m[k] || []).push(x); }); return m; }
   function lotMap(){ var m = {}; (L.data().lots || []).forEach(function(l){ m[l.lot_id] = l; }); return m; }
@@ -153,7 +155,9 @@
   function tipFor(el, ev){
     var pt = ev.clientX != null && ev.type !== 'focusin' ? [ev.clientX, ev.clientY] : (function(){ var r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })();
     var c, i = +el.getAttribute('data-i');
-    if (el.hasAttribute('data-chart')) {
+    if (el.hasAttribute('data-tip') && !el.hasAttribute('data-chart') && !el.hasAttribute('data-hchart')) {
+      var parts = el.getAttribute('data-tip').split('\n'); showTip(pt[0], pt[1], parts[0], parts.slice(1).map(function(t){ return ['', t, '']; }));
+    } else if (el.hasAttribute('data-chart')) {
       c = CH[el.getAttribute('data-chart')]; if (!c) return;
       showTip(pt[0], pt[1], c.cats ? c.cats[i] : monLabel(c.months[i], true), c.series.map(function(s){ return [s.cls, s.name, c.fmt(s.vals[i] || 0)]; }).concat(c.extra ? c.extra[i] : []));
     } else if (el.hasAttribute('data-hchart')) {
@@ -162,17 +166,23 @@
     }
   }
   document.addEventListener('pointermove', function(ev){
-    var el = ev.target.closest && ev.target.closest('.lab-rp-hit, .lab-rp-hb-row');
+    var el = ev.target.closest && ev.target.closest('.lab-rp-hit, .lab-rp-hb-row, [data-tip]');
     if (el && !$('lab-report').hidden) tipFor(el, ev); else hideTip();
   });
-  document.addEventListener('focusin', function(ev){ var el = ev.target.closest && ev.target.closest('.lab-rp-hit, .lab-rp-hb-row'); if (el) tipFor(el, ev); });
+  document.addEventListener('focusin', function(ev){ var el = ev.target.closest && ev.target.closest('.lab-rp-hit, .lab-rp-hb-row, [data-tip]'); if (el) tipFor(el, ev); });
   document.addEventListener('focusout', hideTip);
   document.addEventListener('scroll', hideTip, true);
 
   // ---------- คำนวณ ----------
   function calc(){
-    var D = L.data(), LM = lotMap(), q = f();
-    var lots = (D.lots || []).filter(function(l){ return ok(l.start_date); });
+    var D0 = L.data(), LM = lotMap(), q = f(), vs = vSel(), D = {};
+    // ตัวกรองสายพันธุ์ใช้กับทุกส่วนที่ผูกกับล็อต (ล็อต/การย้าย/ขวดเสีย/ส่งมอบ/ยอดยกมา) — การเตรียมอาหาร (media_preps) ไม่ผูกกับสายพันธุ์ จึงไม่ถูกกรอง
+    Object.keys(D0).forEach(function(k){ D[k] = D0[k]; });
+    function keepLot(id){ var l = LM[id]; return !vs.length || (l && vs.indexOf(l.variety_code) >= 0); }
+    D.lots = (D0.lots || []).filter(function(l){ return !vs.length || vs.indexOf(l.variety_code) >= 0; });
+    ['moves', 'losses', 'deliveries', 'closures', 'lab_lot_opening', 'prod_receipts'].forEach(function(k){ D[k] = (D0[k] || []).filter(function(r){ return keepLot(r.lot_id); }); });
+    var LOTSX = L.lots().filter(function(x){ return keepLot(x.id); });
+    var lots = D.lots.filter(function(l){ return ok(l.start_date); });
     var cohort = {}; lots.forEach(function(l){ cohort[l.lot_id] = 1; });
     // ขวดเสียขั้นที่ 1 ของล็อตในช่วง (ผูกกับล็อต ไม่ผูกวันที่เสีย)
     var loss1 = {};
@@ -187,7 +197,7 @@
     });
     var moves = (D.moves || []).filter(function(m){ return ok(m.moved_on); });
     var preps = (D.media_preps || []).filter(function(p){ return ok(p.prepared_on); });
-    return {D: D, LM: LM, lots: lots, cohort: cohort, s1: s1, moves: moves, preps: preps, q: q};
+    return {D: D, D0: D0, LM: LM, lots: lots, cohort: cohort, s1: s1, moves: moves, preps: preps, q: q, LOTS: LOTSX, vs: vs};
   }
 
   // สถานะล็อต (ตามที่ผู้ใช้กำหนด): ตายหมด / Initiation 1–4 / Multiplication 5–9 / Mother stock (10A หรือรอบ C1+) / ส่งมอบ — + เร่งราก 10B, ไม่ทราบขั้น, ปิดเหตุผลอื่น (แสดงเมื่อมี)
@@ -244,7 +254,7 @@
         return '<tr><td>' + esc(stepLbl(r.k)) + (L.stepName(r.k) ? ' <span class="lab-muted">' + esc(L.stepName(r.k)) + '</span>' : '') + '</td><td class="num">' + n(r.times) + '</td><td class="num">' + n(r.b) + '</td><td class="num">' + n(r.a) + '</td><td class="num">' + ratio(r.a, r.b) + '</td></tr>'; })) +
       nt('ขั้น = ขั้นที่ขวดถูกย้ายออก · ก่อนย้าย = ขวดที่นำมาย้าย · หลังย้าย = ขวดที่ได้ในขั้นปลายทาง · อัตราเพิ่ม = หลัง ÷ ก่อน (ชี้แท่งเพื่อดูจำนวนครั้งและอัตราเพิ่ม)' + (unk ? ' · ไม่รวมการย้ายที่ไม่ทราบขั้น ' + n(unk) + ' ครั้ง' : '')) : none());
     // สถานะล็อต
-    var sb = sentByLot(C), cnt = {}; L.lots().forEach(function(x){ if (C.cohort[x.id]) { var k = lotStatus(x, sb[x.id] || 0); cnt[k] = (cnt[k] || 0) + 1; } });
+    var sb = sentByLot(C), cnt = {}; C.LOTS.forEach(function(x){ if (C.cohort[x.id]) { var k = lotStatus(x, sb[x.id] || 0); cnt[k] = (cnt[k] || 0) + 1; } });
     var items = ST.filter(function(s){ return cnt[s[0]] || ['died', 'init', 'multi', 'mother', 'delivered'].indexOf(s[0]) >= 0; })
       .map(function(s){ return {label: s[1], value: cnt[s[0]] || 0, cls: s[2], tipLabel: 'ล็อต'}; });
     var tot = C.lots.length, died = cnt.died || 0, contam = sum(C.s1, function(r){ return r.contam; });
@@ -398,7 +408,7 @@
       var k = r.step == null ? '' : String(r.step); if (!st[k] || !ok(r.lost_on)) return;
       st[k].lost += +r.bottles || 0; if (r.is_contamination) st[k].contam += +r.bottles || 0;
     });
-    L.lots().forEach(function(x){ if (x.closure) return; x.live.forEach(function(p){ var k = p.step == null ? '' : String(p.step); if (st[k]) { st[k].now += p.bottles; st[k].lots[x.id] = 1; } }); });
+    C.LOTS.forEach(function(x){ if (x.closure) return; x.live.forEach(function(p){ var k = p.step == null ? '' : String(p.step); if (st[k]) { st[k].now += p.bottles; st[k].lots[x.id] = 1; } }); });
     return list;
   }
   // ขั้นของกลุ่ม: Multiplication เพิ่ม 10A (Mother stock) เมื่อมีข้อมูล
@@ -431,7 +441,7 @@
   function tilesHtml(C){
     var start = sum(C.s1, function(r){ return r.start; }), lost = sum(C.s1, function(r){ return r.lost; }), surv = start - lost;
     var died = 0, sb = sentByLot(C);
-    L.lots().forEach(function(x){ if (C.cohort[x.id] && lotStatus(x, sb[x.id] || 0) === 'died') died++; });
+    C.LOTS.forEach(function(x){ if (C.cohort[x.id] && lotStatus(x, sb[x.id] || 0) === 'died') died++; });
     var before = sum(C.moves, function(m){ return m.good_bottles; }), after = sum(C.moves, function(m){ return m.new_bottles; });
     var vol = sum(C.preps, function(p){ return p.volume_l; });
     var t = L.tile;
@@ -448,7 +458,7 @@
   // Initiation 1–4 · Multiplication 5–9 · Rooting 10B (LAB ดูแล) → Hardening 11–13 · Nursery 14–15 (Production ดูแล)
   function stripHtml(C){
     var g = {init: {b: 0, l: {}}, multi: {b: 0, l: {}}, mother: {b: 0, l: {}}, root: {b: 0, l: {}}, unk: {b: 0, l: {}}};
-    L.lots().forEach(function(x){
+    C.LOTS.forEach(function(x){
       if (x.closure) return;
       x.live.forEach(function(p){
         var k = p.step == null ? 'unk' : p.step === '10B' ? 'root' : p.step === '10A' ? 'mother' : ['1', '2', '3', '4'].indexOf(p.step) >= 0 ? 'init' : 'multi';
@@ -484,7 +494,7 @@
     cp = true;
     var s1 = s1Panels(C), tr = trPanels(C), md = mdPanels(C), rt = rtPanels(C);
     cp = false;
-    return stripHtml(C) + tilesHtml(C) + '<div class="lab-rp-cards">' +
+    return stripHtml(C) + tilesHtml(C) + (MODS.overview ? MODS.overview.html(C) : '') + '<div class="lab-rp-cards">' +
       linkHead(s1.monthly, '#report/step1') + linkHead(s1.status, '#report/step1') +
       linkHead(tr.monthly, '#report/transfer') + linkHead(tr.variety, '#report/transfer') +
       linkHead(rt.monthly, '#report/rooting') + linkHead(md.monthly, '#report/medium') +
@@ -501,35 +511,99 @@
   };
   function detail(C, sub){
     var d = DET[sub];
-    return '<a class="adm-link lab-back" href="#report"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับภาพรวม (Dashboard)</a>' +
+    return '<a class="adm-link lab-back" href="#report"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับภาพรวม</a>' +
       '<h2 class="lab-rp-dtitle">' + esc(d[0]) + '</h2>' +
       d[1](C).map(function(x){ return typeof x === 'string' ? x : panel(x.t, x.c, x.b); }).join('');
   }
 
   // ---------- ตัวกรอง/วาด ----------
+  var TABN = {plan: 'ระยะเวลาและแผน', loss: 'สูญเสียและปนเปื้อน', recipe: 'สูตรอาหาร × สายพันธุ์'};   // แท็บอื่นนอกจาก "ภาพรวม" (key = ส่วนของ hash: #report/<key>)
   function fillFilters(){
     var D = L.data(), years = {}, keepY = $('rp-year').value, keepM = $('rp-month').value;
     [].concat((D.lots || []).map(function(r){ return r.start_date; }), (D.moves || []).map(function(r){ return r.moved_on; }), (D.media_preps || []).map(function(r){ return r.prepared_on; }),
       (D.deliveries || []).map(function(r){ return r.sent_on; })).forEach(function(d){ if (d) years[d.slice(0, 4)] = 1; });
     $('rp-year').innerHTML = L.opt('', 'ปี: ทั้งหมด') + Object.keys(years).sort().reverse().map(function(y){ return L.opt(y, 'ปี: ' + y, y === keepY); }).join('');
     $('rp-month').innerHTML = L.opt('', 'เดือน: ทั้งหมด') + MON.map(function(m, i){ var v = (i < 9 ? '0' : '') + (i + 1); return L.opt(v, 'เดือน: ' + m, v === keepM); }).join('');
+    // สายพันธุ์: จำนวนขวดที่เพาะ (Σ start_bottles) ข้างชื่อ เรียงมาก → น้อย
+    var q = {}; (D.lots || []).forEach(function(l){ q[l.variety_code] = (q[l.variety_code] || 0) + (+l.start_bottles || 0); });
+    VF.set(Object.keys(q).sort(function(a, b){ return q[b] - q[a] || a.localeCompare(b); }).map(function(c){ return {v: c, label: vname(c), q: n(q[c])}; }));
+  }
+  // เวลาอัปเดตล่าสุด = เวลาบันทึกล่าสุดจริงในฐานข้อมูล (created_at) ไม่ใช่เวลาที่เปิดหน้า
+  function asOfText(){
+    var D = L.data(), best = '', bestDay = '';
+    ['lots', 'moves', 'losses', 'deliveries', 'closures', 'media_preps', 'prod_receipts'].forEach(function(t){ (D[t] || []).forEach(function(r){ if (r.created_at && String(r.created_at) > best) best = String(r.created_at); }); });
+    [['lots', 'start_date'], ['moves', 'moved_on'], ['losses', 'lost_on'], ['deliveries', 'sent_on'], ['media_preps', 'prepared_on']].forEach(function(p){ (D[p[0]] || []).forEach(function(r){ if (r[p[1]] && r[p[1]] > bestDay) bestDay = r[p[1]]; }); });
+    if (best) {
+      var d = new Date(best);
+      if (!isNaN(d)) {
+        var o = {}; new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Bangkok', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}).formatToParts(d).forEach(function(x){ o[x.type] = x.value; });
+        return 'ข้อมูลอัปเดตล่าสุด: ' + (+o.day) + ' ' + MON[+o.month - 1] + ' ' + o.year + ' ' + o.hour + ':' + o.minute + ' น. (เวลาที่บันทึกล่าสุดในฐานข้อมูล)';
+      }
+    }
+    return bestDay ? 'ข้อมูลล่าสุดถึงวันที่ ' + dmy(bestDay) + ' (ข้อมูลเดิมไม่มีเวลาบันทึก)' : 'ยังไม่มีข้อมูล';
+  }
+  function parseRoute(s){
+    var p = String(s || '').split('/').map(function(x){ try { return decodeURIComponent(x); } catch (e) { return x; } }).filter(function(x, i){ return x !== '' || i > 0; });
+    if (p[0] && DET[p[0]]) return {tab: '', detail: p[0], rest: []};
+    if (p[0] && (TABN[p[0]] || MODS[p[0]])) return {tab: p[0], detail: null, rest: p.slice(1)};
+    return {tab: '', detail: null, rest: []};
+  }
+  function routeKey(R){ return R.detail ? R.detail : R.tab + (R.rest.length ? '/' + R.rest.join('/') : ''); }
+  function parentHash(R){ return R.detail ? '#report' : R.rest.length ? '#report/' + R.tab : '#report'; }
+  function tabsHtml(R){
+    return [['', 'ภาพรวม']].concat(Object.keys(TABN).filter(function(k){ return MODS[k]; }).map(function(k){ return [k, TABN[k]]; })).map(function(t){
+      return '<button type="button" class="mini-tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === R.tab) + '">' + esc(t[1]) + '</button>'; }).join('');
   }
   function render(){
-    var D = L.data(); if (!D) return;
+    var D = L.data(); if (!D || !VF) return;
     CH = {}; hideTip(); cp = false;
-    $('rp-body').innerHTML = DET[sub] ? detail(calc(), sub) : dashboard(calc());
+    var R = parseRoute(sub), C = calc(), deep = !!R.detail || R.rest.length > 0, body;
+    $('rp-tabs').hidden = deep; $('rp-tabs').innerHTML = deep ? '' : tabsHtml(R);
+    if (R.detail) body = detail(C, R.detail);
+    else if (R.tab && MODS[R.tab]) body = MODS[R.tab].html(C, R.rest);
+    else body = dashboard(C);
+    if (body == null) { location.hash = '#report' + (R.tab ? '/' + R.tab : ''); return; }   // หน้าย่อยที่หาไม่เจอ (เช่นล็อตถูกกรองออก) → กลับหน้าหลักของแท็บ
+    $('rp-body').innerHTML = body;
+    $('rp-asof').textContent = asOfText();
+    var mod = R.detail ? null : (R.tab ? MODS[R.tab] : MODS.overview);
+    if (mod && mod.after) mod.after(C, R.rest, $('rp-body'));
   }
   function build(){
     if (built) return; built = true;
+    VF = L.multiSelect($('rp-variety'), render);
     ['rp-year', 'rp-month'].forEach(function(id){ $(id).addEventListener('change', render); });
+    $('rp-tabs').addEventListener('click', function(ev){ var b = ev.target.closest('[data-tab]'); if (b) location.hash = '#report' + (b.getAttribute('data-tab') ? '/' + b.getAttribute('data-tab') : ''); });
+    // ปุ่ม "‹ กลับ" ของหน้าย่อย + Esc กลับหน้าก่อนหน้า (หน้าหลักของแท็บ/ภาพรวม) — จำตำแหน่งเลื่อนเดิม (memo)
+    $('rp-body').addEventListener('click', function(ev){
+      if (ev.target.closest('[data-rp-back]')) { location.hash = parentHash(parseRoute(sub)); return; }
+      var g = ev.target.closest('[data-rp-go]'); if (g) location.hash = '#report/' + g.getAttribute('data-rp-go');
+    });
+    document.addEventListener('keydown', function(ev){
+      if (ev.key !== 'Escape' || !isOn || document.querySelector('.psl-multi-panel:not([hidden])')) return;
+      var R = parseRoute(sub); if (R.detail || R.rest.length) location.hash = parentHash(R);
+    });
+    var rz; window.addEventListener('resize', function(){ if (!isOn) return; clearTimeout(rz); rz = setTimeout(function(){ var R = parseRoute(sub), mod = R.detail ? null : (R.tab ? MODS[R.tab] : MODS.overview); if (mod && mod.resize) mod.resize(calc(), R.rest, $('rp-body')); }, 150); });
   }
-  // sub = '' (Dashboard) หรือ step1 | transfer | medium | rooting (หน้ารายละเอียด ผ่าน #report/<sub>)
+  // sub = '' (ภาพรวม) | step1 | transfer | medium | rooting (หน้ารายละเอียดของการ์ด) | plan | loss (แท็บ) | plan/lots · plan/lot/<id> · plan/step/<k> (หน้าย่อยของแท็บระยะเวลาและแผน)
   function route(on, s){
-    $('lab-report').hidden = !on;
+    $('lab-report').hidden = !on; isOn = on;
     if (!on) { hideTip(); return; }
-    var prev = sub; sub = DET[s] ? s : '';
+    var prevKey = lastKey, prevDeep = lastKey != null && (lastKey.indexOf('/') > 0 || DET[lastKey]);
+    if (prevKey != null) memo[prevKey] = window.scrollY;
+    sub = String(s || '');
     build(); fillFilters(); render();
-    if (prev !== sub) window.scrollTo(0, 0);
+    var R = parseRoute(sub), key = routeKey(R); lastKey = key;
+    if (prevKey !== key) {
+      var back = prevDeep && !R.detail && R.rest.length === 0 && memo[key] != null;   // กลับจากหน้าย่อย → คืนตำแหน่งเลื่อนเดิม
+      window.scrollTo(0, back ? memo[key] : 0);
+    }
   }
-  window.pslReport = {route: route};
+  window.pslReport = {route: route, refresh: function(){ if (isOn) render(); }};
+  // ชุดเครื่องมือให้โมดูลแท็บอื่น (report-plan.js / report-loss.js) ใช้ร่วม
+  window.pslReportKit = {
+    L: L, $: $, esc: esc, n: n, dmy: dmy, pct: pct, ratio: ratio, dec: dec, sum: sum, groupBy: groupBy, vcode: vcode, vname: vname, mlink: mlink,
+    ok: ok, f: f, scopeText: scopeText, MON: MON, panel: panel, note: note, none: none, keys: keys, table: table, asTable: asTable, colChart: colChart, hbars: hbars,
+    monthList: monthList, monLabel: monLabel, niceMax: niceMax, entries: entries, stepStats: stepStats, stepLbl: stepLbl, cycleNum: cycleNum, lotStatus: lotStatus, DIED: DIED,
+    register: function(key, mod){ MODS[key] = mod; if (isOn) render(); }
+  };
 })();

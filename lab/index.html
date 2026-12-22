@@ -9,6 +9,8 @@
 <script>
   document.write('<link rel="stylesheet" href="../style.css' +
     ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
+  document.write('<link rel="stylesheet" href="report.css' +
+    ((location.protocol === "http:" || location.protocol === "https:") ? "?v=" + Date.now() : "") + '">');
 </script>
 </head>
 <body class="lab-page">
@@ -170,14 +172,17 @@
       <header class="org-page-head lab-head">
         <div>
           <h1 class="org-page-title">รายงาน R&amp;D</h1>
-          <p class="lab-lot-meta">สรุปจากข้อมูลที่บันทึกในระบบ — เดือน/ปีที่เลือกกรองตามวันที่ของข้อมูลแต่ละชนิด (วันเริ่มเพาะ · วันที่ย้าย · วันที่เตรียมอาหาร · วันที่ส่งมอบ)</p>
+          <p class="lab-lot-meta">สรุปจากข้อมูลที่บันทึกในระบบ — สายพันธุ์/เดือน/ปีที่เลือกใช้กับทุกส่วนที่ผูกกับล็อต (เดือน/ปีกรองตามวันที่ของข้อมูลแต่ละชนิด: วันเริ่มเพาะ · วันที่ย้าย · วันที่เตรียมอาหาร · วันที่ส่ง) · ตัวเลข ณ ตอนนี้ (ขวดในแต่ละขั้น ล็อตเทียบแผน) ไม่ขึ้นกับเดือน/ปี</p>
         </div>
-        <div class="lab-date-picks">
+        <div class="lab-date-picks lab-rp-filters">
+          <div class="psl-multi" id="rp-variety" data-label="สายพันธุ์" data-search="1"></div>
           <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="rp-month" aria-label="เดือน"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
           <label class="lab-date-pick"><select class="dept-focus-select psl-select" id="rp-year" aria-label="ปี"></select><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></label>
         </div>
       </header>
+      <div class="mini-tab-row rp-tabs" id="rp-tabs" role="tablist" aria-label="หมวดของรายงาน"></div>
       <div id="rp-body"></div>
+      <p class="rp-asof" id="rp-asof"></p>
     </section>
 
     <!-- จำนวนขวดตามสายพันธุ์ (#varieties) — เปิดจากการ์ด "จำนวน Lot ทั้งหมดใน LAB" ในหน้าการเพาะพันธุ์ -->
@@ -856,6 +861,9 @@
     document.write('<script src="recipes.js' + bust + '"><\/script>');
     document.write('<script src="varieties.js' + bust + '"><\/script>');
     document.write('<script src="report.js' + bust + '"><\/script>');
+    document.write('<script src="report-plan.js' + bust + '"><\/script>');
+    document.write('<script src="report-loss.js' + bust + '"><\/script>');
+    document.write('<script src="report-recipe.js' + bust + '"><\/script>');
   })();
 </script>
 </body>
