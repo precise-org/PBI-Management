@@ -98,14 +98,14 @@
         alerts.push('<li><span><b>' + esc(vname(r.c)) + '</b> ปนเปื้อนขั้นที่ 1 สูง ' + f1(r.p) + '% (เพาะ ' + n(r.n) + ' ขวด) เกินเป้า ≤ ' + ct + '%</span><a class="adm-link" href="#report/loss">ดู ›</a></li>'); });
     return panel('เทียบเป้า R&D และสัญญาณที่ต้องดู', 'ตามช่วงที่เลือก', '<div class="rp-signals">' + tiles +
       '<ul class="rp-alerts">' + (alerts.join('') || '<li class="rp-alert-none">ยังไม่มีสัญญาณที่ต้องดูจากข้อมูลตอนนี้</li>') + '</ul></div>' +
-      note('เป้าหมายอ่านจากตารางเป้า KPI ของ R&D (Contamination, Multiplication Rate) · "สูญเสียรวม" ไม่มีเป้าในระบบ จึงไม่ตัดสินถึง/ไม่ถึงเป้า · ทุกอัตราแสดงจำนวนขวด (n) กำกับ'));
+      '');
   }
 
   // ---------- ภาพรวม: ขั้นที่ 1 ไม่ปนเปื้อน vs ปนเปื้อน แยกสายพันธุ์ ----------
   function v1Html(C){
     var rows = C.s1, N = sum(rows, function(r){ return r.start; }), Cn = sum(rows, function(r){ return r.contam; }), ct = contamTarget();
     var head = 'ใช้นิยามเดียวกับรายงาน Looker Studio เดิม: เพาะ = Σ ขวดที่เพาะ · ปนเปื้อน = ขวดเสียขั้นที่ 1 ที่ระบุว่าปนเปื้อน · ไม่ปนเปื้อน = เพาะ − ปนเปื้อน (ขวดเสียสาเหตุอื่นนับรวมในไม่ปนเปื้อน) · นับตามล็อตและสัปดาห์ที่เริ่มเพาะ';
-    if (!rows.length || !N) return panel('ขั้นที่ 1 · ไม่ปนเปื้อน vs ปนเปื้อน แยกสายพันธุ์', K.scopeText(), note(head) + none('ไม่มีล็อตที่เริ่มเพาะในช่วงที่เลือก'));
+    if (!rows.length || !N) return panel('ขั้นที่ 1 · ไม่ปนเปื้อน vs ปนเปื้อน แยกสายพันธุ์', K.scopeText(), none('ไม่มีล็อตที่เริ่มเพาะในช่วงที่เลือก'));
     var tl = function(l, v, sub){ return L.tile(l, v, sub); };
     var tiles = '<div class="stat-tiles rr-sum-tiles lab-sum-tiles lab-rp-tiles rp-tiles3">' + tl('เพาะเลี้ยงเริ่มต้น', n(N) + ' ขวด', n(rows.length) + ' ล็อต') +
       tl('ไม่ปนเปื้อน', n(N - Cn) + ' ขวด', pct(N - Cn, N) + ' ของที่เพาะ (n = ' + n(N) + ')') + tl('ปนเปื้อน', n(Cn) + ' ขวด', pct(Cn, N) + ' ของที่เพาะ (n = ' + n(N) + ')') + '</div>';
@@ -162,11 +162,11 @@
       g += '<line class="rp-axis" x1="' + mm.l + '" x2="' + (w2 - mm.r) + '" y1="' + (h2 - mm.b) + '" y2="' + (h2 - mm.b) + '"/>';
       return '<div class="rp-sm-c"><div class="rp-sm-t"><b title="' + esc(vname(r.c)) + '">' + esc(vname(r.c)) + '</b><span>' + n(r.k) + ' / ' + n(r.n) + ' ขวด</span></div><svg class="rp-svg" viewBox="0 0 ' + w2 + ' ' + h2 + '" role="img" aria-label="ปนเปื้อนรายสัปดาห์ ' + esc(vname(r.c)) + '">' + g + '</svg></div>'; }).join('');
     return panel('ขั้นที่ 1 · ไม่ปนเปื้อน vs ปนเปื้อน แยกสายพันธุ์', K.scopeText(),
-      note(head) + tiles +
-      '<div class="rp-v1grid"><div><h3 class="rp-sub">% ปนเปื้อน เรียงจากมากไปน้อย</h3><p class="rp-subnote">แสดงจำนวนตัวอย่างทุกแถว · ลายทแยง = เพาะน้อยกว่า 30 ขวด อย่าเพิ่งสรุป' + (ct != null ? ' · เส้นประ = เป้า ' + ct + '%' : '') + '</p>' + rank + '</div>' +
+      tiles +
+      '<div class="rp-v1grid"><div><h3 class="rp-sub">% ปนเปื้อน เรียงจากมากไปน้อย</h3><p class="rp-subnote">ลายทแยง = เพาะน้อยกว่า 30 ขวด' + (ct != null ? ' · เส้นประ = เป้า ' + ct + '%' : '') + '</p>' + rank + '</div>' +
       '<div class="rp-v1two"><div><h3 class="rp-sub">รายสัปดาห์ · ไม่ปนเปื้อน vs ปนเปื้อน (ขวด)</h3>' + legend([['rp-sw-ok', 'ไม่ปนเปื้อน'], ['rp-sw-bad', 'ปนเปื้อน']]) + wkSvg + '</div>' +
-      '<div><h3 class="rp-sub">สะสมตั้งแต่ต้นช่วงที่เลือก (ขวด)</h3><p class="rp-subnote">แยกเป็นกราฟของตัวเองแทนแกนคู่ เพื่อไม่ให้สองสเกลหลอกตา</p>' + cumSvg + '</div></div></div>' +
-      '<h3 class="rp-sub rp-sub-gap">ปนเปื้อนรายสัปดาห์ แยกสายพันธุ์ (ขวด)</h3><p class="rp-subnote">ทุกกราฟใช้สเกลแกนตั้งเดียวกัน เทียบกันได้ตรงๆ · แท่งจาง = สัปดาห์ปัจจุบันที่ยังไม่ครบ' + (rk.length > 16 ? ' · แสดง 16 สายพันธุ์ที่ปนเปื้อน % สูงสุดจาก ' + n(rk.length) : '') + '</p><div class="rp-sm">' + sm + '</div>');
+      '<div><h3 class="rp-sub">สะสมตั้งแต่ต้นช่วงที่เลือก (ขวด)</h3>' + cumSvg + '</div></div></div>' +
+      '<h3 class="rp-sub rp-sub-gap">ปนเปื้อนรายสัปดาห์ แยกสายพันธุ์ (ขวด)</h3><p class="rp-subnote">สเกลแกนตั้งเดียวกันทุกกราฟ · แท่งจาง = สัปดาห์ปัจจุบันที่ยังไม่ครบ' + (rk.length > 16 ? ' · แสดง 16 สายพันธุ์ที่ปนเปื้อน % สูงสุดจาก ' + n(rk.length) : '') + '</p><div class="rp-sm">' + sm + '</div>');
   }
 
   // ---------- แท็บ สูญเสียและปนเปื้อน ----------
@@ -200,8 +200,7 @@
     return panel('เป้าหมาย R&D — แนวโน้มรายสัปดาห์', K.scopeText(),
       legend([['rp-sw-brand', 'สูญเสียรวม'], ['rp-sw-bad', 'ปนเปื้อน']].concat(ct != null ? [['rp-sw-dash', 'เป้าปนเปื้อน']] : [])) +
       '<svg class="rp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="อัตราสูญเสียและปนเปื้อนรายสัปดาห์">' + s + '</svg>' +
-      note('อัตรา = ขวดเสียในสัปดาห์ ÷ ขวดที่เข้าขั้น 1–9 ในสัปดาห์เดียวกัน (n อยู่ในกล่องข้อความเมื่อชี้จุด) · จุดกลวง = สัปดาห์ปัจจุบันที่ยังไม่ครบ · ช่วงที่ไม่มีขวดเข้าไม่คำนวณอัตรา (เส้นขาด) · ข้อมูลก่อน 9 ต.ค. 2026 มีเฉพาะยอดยกมา · รวมช่วงที่เลือก: เสีย ' + n(tot.lost) + ' ปนเปื้อน ' + n(tot.contam) + ' จากขวดเข้า ' + n(tot.inn) + ' ขวด' +
-        (ct == null ? ' · ไม่มีเป้าปนเปื้อนในตารางเป้า KPI' : '') + ' · ไม่มีเป้า "สูญเสียรวม" ในระบบ จึงไม่แสดงเส้นเป้านั้น'));
+      note('รวมช่วงที่เลือก: เสีย ' + n(tot.lost) + ' ปนเปื้อน ' + n(tot.contam) + ' จากขวดเข้า ' + n(tot.inn) + ' ขวด · จุดกลวง = สัปดาห์ปัจจุบันที่ยังไม่ครบ'));
   }
   function funnelHtml(C){
     var S = K.stepStats(C, STEPS).filter(function(r){ return r.inn || r.lost; });
@@ -216,7 +215,7 @@
     var top = S.filter(function(r){ return r.inn >= 20 && r.lost > 0; }).sort(function(a, b){ return tot(b) - tot(a); })[0];
     return panel('จำนวนของเสีย — รายขั้น', K.scopeText(), legend([['rp-sw-bad', 'ปนเปื้อน'], ['rp-sw-other', 'เสียจากสาเหตุอื่น']]) + rows +
       note(top ? 'ขั้นที่เสียสูงสุด (ขวดเข้า ≥ 20) คือ <b>ขั้น ' + esc(top.s) + '</b> ' + f1(tot(top)) + '% (' + n(top.lost) + ' จาก ' + n(top.inn) + ' ขวด) โดย <b>' + pct(top.contam, top.lost) + '</b> ของที่เสียเป็นปนเปื้อน' : 'ยังไม่มีขั้นที่มีขวดเข้า ≥ 20 ขวดและมีขวดเสีย') +
-      note('ขวดเข้า/ขวดเสียนับตามวันที่เกิดเหตุการณ์ในช่วงที่เลือก · % = ขวดเสีย ÷ ขวดเข้าของขั้นนั้น · ขั้นที่ไม่มีทั้งขวดเข้าและขวดเสียไม่แสดง'));
+      '');
   }
   function heatHtml(C){
     var ent = K.entries(C), lo = {};
@@ -245,15 +244,15 @@
       '<div class="rp-scroll"><table class="rp-heat">' + h + '</table></div>' +
       '<div class="rp-ramp"><span>0%</span><i></i><span>35%+</span><span class="rp-lowkey"></span><span>n &lt; 20</span><span class="rp-dash">—</span><span>ไม่มีข้อมูล</span></div>' +
       note(worst && worst.lost > 0 ? 'ช่องที่เสียสูงสุด (n ≥ 20) คือ <b>' + esc(vname(worst.v)) + ' ขั้น ' + esc(worst.s) + '</b> ' + f1(worst.p) + '% (' + n(worst.lost) + ' จาก ' + n(worst.n) + ' ขวด)' : 'ยังไม่มีช่องที่มีตัวอย่าง ≥ 20 ขวดและมีขวดเสีย') +
-      note('ช่องสีเทา = ขวดเข้าน้อยกว่า 20 ขวด แสดงตัวเลขไว้แต่ไม่นำไปสรุป · % = ขวดเสียทุกสาเหตุ ÷ ขวดเข้าของสายพันธุ์นั้นในขั้นนั้น'));
+      note('ช่องสีเทา = ขวดเข้าน้อยกว่า 20 ขวด'));
   }
   function riskHtml(C){
     var R = riskLots(C), steps = function(x){ return x.live.map(function(p){ return p.step == null ? '?' : p.step; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', '); };
     var rows = R.map(function(r){
       return '<tr><td><a class="adm-link" href="#report/plan/lot/' + encodeURIComponent(r.x.id) + '">' + esc(r.x.id) + '</a></td><td>' + esc(vname(r.x.lot.variety_code)) + '</td><td>ขั้น ' + esc(steps(r.x)) + '</td><td class="num">' + n(r.nsteps) + ' ขั้น</td><td class="num">' + n(r.lost) + ' / ' + n(r.inn) + ' (' + f1(r.rate * 100) + '%)</td><td>' +
-        (r.multi ? '<span class="rr-pill is-fail">เสียหลายขั้น</span> ' : '') + (r.high ? '<span class="rr-pill is-wip">สูงกว่าสายพันธุ์เดียวกัน</span>' : '') + '</td></tr>'; }).join('');
+        (r.multi ? '<span class="rr-pill is-fail" title="มีขวดเสียบันทึกใน 2 ขั้นขึ้นไป">เสียหลายขั้น</span> ' : '') + (r.high ? '<span class="rr-pill is-wip" title="ขวดเข้า ≥ 20, เสีย ≥ 10% และ ≥ 2 เท่าของสายพันธุ์เดียวกัน">สูงกว่าสายพันธุ์เดียวกัน</span>' : '') + '</td></tr>'; }).join('');
     return panel('ล็อตเสี่ยงตอนนี้', 'ล็อตที่ยังอยู่ใน LAB', (R.length ? table([['ล็อต'], ['สายพันธุ์'], ['ขั้นปัจจุบัน'], ['ขั้นที่มีขวดเสีย', 1], ['ขวดเสีย / เข้า (n)', 1], ['สัญญาณ']], [rows]) : none('ยังไม่มีล็อตเข้าเกณฑ์เสี่ยง')) +
-      note('เกณฑ์ (คำนวณจากข้อมูลทุกช่วงเวลา ไม่ขึ้นกับตัวกรองเดือน/ปี): <b>เสียหลายขั้น</b> = มีขวดเสียบันทึกใน 2 ขั้นขึ้นไป · <b>สูงกว่าสายพันธุ์เดียวกัน</b> = ขวดเข้าของล็อต ≥ 20, อัตราเสียของล็อต ≥ 10% และ ≥ 2 เท่าของอัตราเสียรวมของสายพันธุ์นั้น'));
+      '');
   }
   function sterKey(l){
     var a = Array.isArray(l.sterilization) ? l.sterilization : [];
@@ -267,8 +266,7 @@
         (k ? (low ? '<span class="rr-pill is-none">ตัวอย่างน้อย</span>' : '<span class="rr-pill is-ok">เทียบได้</span>') : '<span class="rr-pill is-none">ไม่มีข้อมูลสูตร</span>') + '</td></tr>'; });
     var cmp = Object.keys(g).filter(function(k){ return k && g[k].length >= 10; });
     return panel('สูตรฟอกฆ่าเชื้อ vs ปนเปื้อนขั้น 1', K.scopeText(), (tot ? table([['สูตรฟอกฆ่าเชื้อ'], ['ล็อต', 1], ['เพาะ (ขวด)', 1], ['% ปนเปื้อน ขั้น 1 (n)', 1], ['สถานะ']], [rows.join('')]) : none()) +
-      note(cmp.length >= 2 ? 'มี ' + cmp.length + ' สูตรที่เทียบได้ (≥ 10 ล็อต) — เทียบเฉพาะสายพันธุ์/ประเภทเนื้อเยื่อเดียวกันก่อนสรุป' : 'ยังเทียบสูตรไม่ได้: มีบันทึกสูตรฟอกฆ่าเชื้อเพียง <b>' + n(withRec) + '</b> จาก ' + n(tot) + ' ล็อต และไม่มีสูตรใดที่มีถึง 10 ล็อต (ล็อตเดิมจาก Excel ไม่มีข้อมูลนี้)') +
-      note('ใช้ข้อมูลฟอกฆ่าเชื้อที่กรอกตอนเปิดล็อต (สาร / ความเข้มข้น / นาที) · % ปนเปื้อน = ขวดปนเปื้อนขั้นที่ 1 ÷ ขวดที่เพาะ · นับตามล็อตที่เริ่มเพาะในช่วงที่เลือก'));
+      note(cmp.length >= 2 ? 'มี ' + cmp.length + ' สูตรที่เทียบได้ (≥ 10 ล็อต)' : 'ยังเทียบสูตรไม่ได้: มีบันทึกสูตรฟอกฆ่าเชื้อ <b>' + n(withRec) + '</b> จาก ' + n(tot) + ' ล็อต และไม่มีสูตรใดถึง 10 ล็อต'));
   }
   var LTYPES = ['ปนเปื้อน - เชื้อรา', 'ปนเปื้อน - แบคทีเรีย', 'ปนเปื้อน - ไม่ระบุเชื้อ', 'ตาย / สีน้ำตาล', 'ไม่เจริญเติบโต', 'ขวดแตก / อุบัติเหตุ', 'อื่นๆ'];
   function typesHtml(C){
@@ -279,7 +277,7 @@
     var topC = its.filter(function(x){ return /^ปนเปื้อน/.test(x.label); }).sort(function(a, b){ return b.value - a.value; })[0];
     return panel('ชนิดการสูญเสีย', K.scopeText(), its.length ? K.hbars('h-ltype', its, {fmt: function(v){ return n(v) + ' ขวด'; }}) +
       note('ปนเปื้อนคิดเป็น <b>' + pct(contam, tot) + '</b> ของขวดที่เสียทั้งหมด (' + n(contam) + ' จาก ' + n(tot) + ' ขวด)' + (topC && contam ? ' · ชนิดที่พบมากสุดในกลุ่มปนเปื้อน: <b>' + esc(topC.label.replace(/^ปนเปื้อน - /, '')) + '</b> ' + pct(topC.value, contam) + ' ของที่ปนเปื้อน' : '')) +
-      note('จากช่อง "ชนิดการสูญเสีย" ที่ LAB กรอกอยู่แล้ว · นับตามวันที่เสียในช่วงที่เลือก') : none('ยังไม่มีขวดเสียในช่วงที่เลือก'));
+      '' : none('ยังไม่มีขวดเสียในช่วงที่เลือก'));
   }
 
   K.register('overview', {html: function(C){ return goalHtml(C) + v1Html(C); }});

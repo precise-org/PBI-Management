@@ -61,7 +61,7 @@
     });
     return panel('สูตร (รหัส M) × สายพันธุ์', K.scopeText(), ctl + '<div class="rp-scroll"><table class="rp-heat rp-mx">' + h + '</table></div>' +
       '<div class="rp-ramp"><span>' + (MET === 'contam' ? 'ต่ำ = ดี' : 'ต่ำ') + '</span><i class="' + (MET === 'contam' ? 'is-bad' : 'is-good') + '"></i><span>' + (MET === 'contam' ? 'สูง = แย่' : 'สูง = ดี') + '</span><span class="rp-lowkey"></span><span>n &lt; ' + MIN_N + '</span><span class="rp-dash">—</span><span>ไม่มีข้อมูล</span></div>' +
-      note('เทียบเฉพาะสายพันธุ์และ phase เดียวกัน · แสดงสูตรเป็นรหัส M เท่านั้น (กดรหัสเพื่อดูสูตร — ส่วนผสมเป็นความลับ ผู้มีสิทธิ์เท่านั้นเห็น) · n = ' + (MET === 'rate' ? 'ขวดก่อนย้ายรวม' : 'ขวดที่เข้าตำแหน่งนั้นรวม') + ' · แสดง ' + ml.length + ' สูตรที่มีข้อมูลมากสุด'));
+      '');
   }
   function bestHtml(C){
     var cs = cells(C, PH), key = PH === 'mult' ? 'rate' : 'surv', rt = kpiNum('Multiplication Rate', /≥\s*([\d.]+)/), ct = kpiNum('Contamination', /≤\s*([\d.]+)\s*%/), st = kpiNum('Rooting', /≥\s*([\d.]+)\s*%/);
@@ -80,7 +80,7 @@
         (r.pass == null ? '<span class="rr-pill is-none">ไม่มีเป้าในระบบ</span>' : r.pass ? '<span class="rr-pill is-ok">ถึงเกณฑ์</span>' : '<span class="rr-pill is-fail">ยังไม่ถึงเกณฑ์</span>') + '</td></tr>'; }).join('');
     return panel('สูตรที่เหมาะต่อสายพันธุ์', (PH === 'mult' ? 'Multiplication · เรียงตามอัตราเพิ่ม' : 'Rooting · เรียงตาม % รอด') + ' · ' + K.scopeText(),
       rows.length ? '<div class="rp-scroll"><table class="rr-data-table lab-rp-table">' + th + body + '</table></div>' +
-        note('เกณฑ์อ่านจากเป้า KPI: ' + (PH === 'mult' ? (rt != null ? 'อัตราเพิ่ม ≥ ' + rt + '×' : 'ไม่มีเป้าอัตราเพิ่ม') : (st != null ? 'Rooting ≥ ' + st + '%' : 'ไม่มีเป้า Rooting')) + (ct != null ? ' และปนเปื้อน ≤ ' + ct + '%' : '') + ' · เลือกจากสูตรที่มีตัวอย่าง ≥ ' + MIN_N + ' ขวดเท่านั้น · เป็นข้อมูลเชิงสังเกต ไม่ใช่การทดลองควบคุม — สูตรที่ถูกใช้กับล็อตที่แข็งแรงกว่าจะดูดีเกินจริงได้') : none('ยังไม่มีข้อมูลใน phase นี้'));
+        '' : none('ยังไม่มีข้อมูลใน phase นี้'));
   }
   // อัตราเพิ่มตามรอบย้าย (cycle) ของแต่ละสายพันธุ์ — ถ้าลดลงตามรอบทั้งที่ใช้สูตรเดิม อาจเป็นสภาพพันธุ์ ไม่ใช่สูตร
   function cycleHtml(C){
@@ -101,12 +101,11 @@
     });
     return panel('อัตราเพิ่มตามรอบย้าย — พันธุ์เริ่มเสื่อมหรือไม่', K.scopeText(), K.keys(rows.map(function(r, i){ return ['rp-sw-' + (i === 0 ? 'brand' : i === 1 ? 'ok' : i === 2 ? 'wip' : 'bad'), vname(r.v)]; })) +
       '<svg class="rp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="อัตราเพิ่มตามรอบย้ายของแต่ละสายพันธุ์">' + s + '</svg>' +
-      note('แสดงเฉพาะสายพันธุ์ที่มีการย้ายขั้น 5–9 ตั้งแต่ 2 รอบ (Cycle) ขึ้นไป (สูงสุด 4 สายพันธุ์ที่ย้ายมากสุด) · อัตราเพิ่ม = ขวดหลังย้าย ÷ ขวดก่อนย้ายของรอบนั้น (n อยู่ในกล่องข้อความเมื่อชี้จุด) · จุดกลวง = ตัวอย่างน้อย (ขวดก่อนย้าย < ' + MIN_N + ' ขวด) อย่าเพิ่งสรุป · ถ้าเส้นลดลงตามรอบทั้งที่ใช้สูตรเดิม สาเหตุอาจเป็นสภาพพันธุ์ ไม่ใช่สูตร'));
+      '');
   }
 
   function html(C){
-    return '<div class="rp-stack">' + matrixHtml(C) + bestHtml(C) + cycleHtml(C) +
-      panel('อ่านรายงานนี้อย่างไร', '', '<ul class="rp-how"><li>เป็นข้อมูลเชิงสังเกตจากการใช้งานจริง ไม่ใช่การทดลองควบคุม — สูตรที่ถูกใช้กับล็อตที่แข็งแรงกว่าจะดูดีเกินจริงได้</li><li>ช่องที่มีตัวอย่างน้อยกว่า ' + MIN_N + ' ขวดแสดงเป็นสีเทา ไม่นำไปจัดอันดับ</li><li>จำนวนกล้าต่อขวดยังไม่มีในระบบ จึงไม่แสดง — ใช้ % รอดและ % ปนเปื้อนแทน</li><li>ข้อมูลก่อน 9 ต.ค. 2026 ไม่ครบ (มีเฉพาะยอดยกมา) · % ปนเปื้อนผูกกับสูตรที่ตำแหน่งนั้นใช้ล่าสุด</li></ul>') + '</div>';
+    return '<div class="rp-stack">' + matrixHtml(C) + bestHtml(C) + cycleHtml(C) + '</div>';
   }
   document.addEventListener('click', function(ev){
     var a = ev.target.closest && ev.target.closest('[data-rc-ph]'), b = ev.target.closest && ev.target.closest('[data-rc-met]');

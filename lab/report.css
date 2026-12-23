@@ -108,14 +108,6 @@
 #lab-report .rp-tile-sm{font-size:21px;} #lab-report .rp-tiles4{grid-template-columns:repeat(4,minmax(0,1fr));}
 @media (max-width:1000px){ #lab-report .rp-tiles4{grid-template-columns:repeat(2,minmax(0,1fr));} } @media (max-width:560px){ #lab-report .rp-tiles4{grid-template-columns:minmax(0,1fr);} }
 #lab-report .rp-stack-top{margin-top:16px;}
-#lab-report .rp-qa{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;}
-@media (max-width:900px){ #lab-report .rp-qa{grid-template-columns:minmax(0,1fr);} }
-#lab-report .rp-q{background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px; display:flex; flex-direction:column; gap:6px; min-width:0;}
-#lab-report .rp-q small{color:var(--ink-soft); font-size:12px; font-weight:600;}
-#lab-report .rp-q h3{margin:0; font-family:Kanit,sans-serif; font-size:16px; font-weight:600;}
-#lab-report .rp-q-big{font-family:Kanit,sans-serif; font-weight:700; font-size:24px; line-height:1.25;}
-#lab-report .rp-q-none{color:var(--ink-soft);}
-#lab-report .rp-q-row{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--ink-soft);} #lab-report .rp-q-row b{color:var(--ink);}
 #lab-report .rp-pv{display:grid; grid-template-columns:170px minmax(0,1fr) minmax(0,300px); gap:10px; align-items:center; padding:6px 0; font-size:12.5px; border-bottom:1px solid var(--line);}
 #lab-report .rp-pv:last-of-type{border-bottom:0;}
 #lab-report .rp-pv-lb small{display:block; color:var(--ink-soft); font-size:11.5px;}
@@ -155,7 +147,6 @@
 #lab-report .rp-ramp i.is-good{background:linear-gradient(90deg, color-mix(in srgb, var(--prod) 10%, transparent), color-mix(in srgb, var(--prod) 55%, transparent));}
 #lab-report .rp-ramp i.is-bad{background:linear-gradient(90deg, color-mix(in srgb, var(--rp-bad) 10%, transparent), color-mix(in srgb, var(--rp-bad) 55%, transparent));}
 #lab-report .rp-s-wip{stroke:var(--rp-wip);} #lab-report .rp-f-wip{fill:var(--rp-wip); background:var(--rp-wip);} #lab-report .rp-sw-wip{background:var(--rp-wip);}
-#lab-report .rp-how{margin:0; padding-left:18px; color:var(--ink-soft); font-size:12.5px; display:flex; flex-direction:column; gap:6px;}
 
 #lab-report .rp-lown{margin-left:6px;}
 #lab-report .rp-bcol .rr-pill{margin-top:auto;}

@@ -252,7 +252,7 @@
         {cats: cats, extra: ex, minBar: cp ? 0 : 3, compact: cp, label: 'ขวดก่อนย้ายและหลังย้ายของแต่ละขั้น'}) +
       tv([['ขั้น'], ['ครั้ง', 1], ['ก่อนย้าย', 1], ['หลังย้าย', 1], ['อัตราเพิ่ม', 1]], G.map(function(r){
         return '<tr><td>' + esc(stepLbl(r.k)) + (L.stepName(r.k) ? ' <span class="lab-muted">' + esc(L.stepName(r.k)) + '</span>' : '') + '</td><td class="num">' + n(r.times) + '</td><td class="num">' + n(r.b) + '</td><td class="num">' + n(r.a) + '</td><td class="num">' + ratio(r.a, r.b) + '</td></tr>'; })) +
-      nt('ขั้น = ขั้นที่ขวดถูกย้ายออก · ก่อนย้าย = ขวดที่นำมาย้าย · หลังย้าย = ขวดที่ได้ในขั้นปลายทาง · อัตราเพิ่ม = หลัง ÷ ก่อน (ชี้แท่งเพื่อดูจำนวนครั้งและอัตราเพิ่ม)' + (unk ? ' · ไม่รวมการย้ายที่ไม่ทราบขั้น ' + n(unk) + ' ครั้ง' : '')) : none());
+      '' : none());
     // สถานะล็อต
     var sb = sentByLot(C), cnt = {}; C.LOTS.forEach(function(x){ if (C.cohort[x.id]) { var k = lotStatus(x, sb[x.id] || 0); cnt[k] = (cnt[k] || 0) + 1; } });
     var items = ST.filter(function(s){ return cnt[s[0]] || ['died', 'init', 'multi', 'mother', 'delivered'].indexOf(s[0]) >= 0; })
@@ -260,7 +260,7 @@
     var tot = C.lots.length, died = cnt.died || 0, contam = sum(C.s1, function(r){ return r.contam; });
     out.status = P('จำนวนล็อตตามสถานะ', n(tot) + ' ล็อต', tot ? hbars('h-st' + (cp ? 'd' : ''), items, {fmt: n}) +
       tv([['สถานะ'], ['ล็อต', 1], ['% ของทุกล็อต', 1]], items.map(function(x){ return '<tr><td>' + esc(x.label) + '</td><td class="num">' + n(x.value) + '</td><td class="num">' + pct(x.value, tot) + '</td></tr>'; })) +
-      nt('สถานะดูจากตำแหน่งขวดปัจจุบัน — ถ้าล็อตอยู่หลายขั้นพร้อมกันนับตามขั้นที่ไกลที่สุด · ' + n(died) + ' จาก ' + n(tot) + ' ล็อต (' + pct(died, tot) + ') ตายหมด · ขวดปนเปื้อนในขั้นที่ 1 ' + n(contam) + ' ขวด') : none());
+      '' : none());
     // ตามสายพันธุ์
     var bv = groupBy(C.s1, function(r){ return r.code; });
     var vr = Object.keys(bv).map(function(k){
@@ -271,7 +271,7 @@
       var low = r.start > 0 && r.surv / r.start < 0.4;
       return '<tr><td>' + esc(r.code) + '</td><td>' + esc(vname(r.code)) + '</td><td class="num">' + n(r.lots) + '</td><td class="num">' + n(r.start) + '</td><td class="num">' + n(r.contam) +
         '</td><td class="num">' + n(r.surv) + '</td><td class="num' + (low ? ' lab-rp-low' : '') + '">' + pct(r.surv, r.start) + '</td></tr>'; })) +
-      (cp && vr.length > 5 ? note('แสดง 5 อันดับแรกจาก ' + n(vr.length) + ' สายพันธุ์') : nt('ตัวแดง = อัตรารอดต่ำกว่า 40%')) : none());
+      (cp && vr.length > 5 ? note('แสดง 5 อันดับแรกจาก ' + n(vr.length) + ' สายพันธุ์') : '') : none());
     return out;
   }
 
@@ -287,7 +287,7 @@
     out.monthly = P('Transfer รายเดือน', 'ตามวันที่ย้าย · ' + scopeText(), mv.length ? keys([['lab-rp-s1', 'ก่อนย้าย'], ['lab-rp-s2', 'หลังย้าย']]) +
       colChart('c-tr', months, [{name: 'ก่อนย้าย (ขวด)', cls: 'lab-rp-s1', vals: bf}, {name: 'หลังย้าย (ขวด)', cls: 'lab-rp-s2', vals: af}], {label: 'ขวดก่อนและหลังย้ายรายเดือน', compact: cp}) +
       tv([['เดือน'], ['ครั้ง', 1], ['ก่อนย้าย', 1], ['หลังย้าย', 1], ['อัตราเพิ่ม', 1]], rows) +
-      (cp ? note('อัตราเพิ่มรวม ' + ratio(ta, tb) + ' · ' + n(mv.length) + ' ครั้ง') : note('อัตราเพิ่มรวม = ขวดหลังย้าย ÷ ขวดก่อนย้าย = ' + n(ta) + ' ÷ ' + n(tb) + ' = ' + ratio(ta, tb) + ' · นับเฉพาะแถวที่มีทั้งสองค่า')) : none());
+      (cp ? note('อัตราเพิ่มรวม ' + ratio(ta, tb) + ' · ' + n(mv.length) + ' ครั้ง') : note('อัตราเพิ่มรวม ' + ratio(ta, tb) + ' · ' + n(mv.length) + ' ครั้ง')) : none());
     var up = mv.filter(function(m){ return +m.new_bottles > +m.good_bottles; }).length, eq = mv.filter(function(m){ return +m.new_bottles === +m.good_bottles; }).length, dn = mv.length - up - eq;
     var its = [{label: 'ขวดเพิ่ม (หลัง > ก่อน)', value: up, cls: 'lab-rp-s2', tipLabel: 'ครั้ง'}, {label: 'เท่าเดิม', value: eq, cls: 'lab-rp-s1', tipLabel: 'ครั้ง'}, {label: 'ขวดลด (หลัง < ก่อน)', value: dn, cls: 'lab-rp-bad', tipLabel: 'ครั้ง'}];
     out.result = P('จำนวนครั้งตามผลการย้าย', n(mv.length) + ' ครั้ง', mv.length ? hbars('h-tr', its, {fmt: n}) : none());
@@ -305,7 +305,7 @@
       (cp ? '' : table([['สายพันธุ์'], ['ครั้ง', 1], ['ก่อนย้าย', 1], ['หลังย้าย', 1], ['ปนเปื้อน', 1], ['อัตราเพิ่ม', 1], ['ย้ายล่าสุด', 1]], vr.map(function(r){
         return '<tr><td>' + esc(vname(r.code)) + '</td><td class="num">' + n(r.times) + '</td><td class="num">' + n(r.b) + '</td><td class="num">' + n(r.a) + '</td><td class="num">' + n(r.contam) +
           '</td><td class="num' + (r.rate < 1 && r.b ? ' lab-rp-low' : '') + '">' + ratio(r.a, r.b) + '</td><td class="num">' + dmy(r.last) + '</td></tr>'; })) +
-        note('ปนเปื้อน = ขวดเสียที่ระบุว่าปนเปื้อนในช่วงที่เลือก (ทุกขั้น)')) : none());
+        '') : none());
     return out;
   }
 
@@ -338,7 +338,7 @@
     var restRow = rest.length ? '<tr class="lab-var-total"><td>อื่นๆ (' + n(rest.length) + ' สูตร)</td><td class="num">' + n(sum(rest, function(r){ return r.times; })) + '</td><td class="num">' + dec(sum(rest, function(r){ return r.vol; })) +
       '</td><td class="num">—</td><td class="num">' + dmy(rest.map(function(r){ return r.last; }).sort().pop()) + '</td></tr>' : '';
     out.top = P('สูตรอาหารที่ใช้มากที่สุด', n(rowsM.length) + ' สูตร', rowsM.length ? table([['รหัสสูตร'], ['ครั้งที่เตรียม', 1], ['ปริมาณรวม (ลิตร)', 1], ['pH เฉลี่ย', 1], ['เตรียมล่าสุด', 1]], top.map(mrow).concat([restRow])) +
-      nt('แสดงเฉพาะรหัสสูตร — กดรหัสเพื่อดูสูตร (สูตรอาหารเป็นความลับ ผู้ที่มีสิทธิ์เท่านั้นเห็นส่วนผสม)') : none());
+      '' : none());
     return out;
   }
 
@@ -364,7 +364,7 @@
     out.monthly = P('Rooting: เข้า vs รอด รายเดือน (ขั้น 10B)', scopeText(), ins.length ? keys([['lab-rp-s1', 'เข้าเร่งราก'], ['lab-rp-s2', 'รอด']]) +
       colChart('c-rt', months, [{name: 'เข้าเร่งราก (ขวด)', cls: 'lab-rp-s1', vals: a}, {name: 'รอด (ขวด)', cls: 'lab-rp-s2', vals: b}], {label: 'ขวดเข้าเร่งรากและขวดที่รอดรายเดือน', compact: cp}) +
       tv([['เดือน'], ['เข้าเร่งราก', 1], ['รอด', 1]], months.map(function(m, i){ return '<tr><td>' + esc(monLabel(m, true)) + '</td><td class="num">' + n(a[i]) + '</td><td class="num">' + n(b[i]) + '</td></tr>'; })) +
-      (cp ? note('รอด ' + n(surv) + ' จาก ' + n(inB) + ' ขวด (' + pct(surv, inB) + ') · ปนเปื้อน ' + n(contam) + ' ขวด') : note('รอด = ขวดเข้าเร่งราก − ขวดเสียทุกสาเหตุที่ขั้น 10B (ระบบยังไม่เก็บจำนวนต้นกล้าที่ได้ จึงไม่แสดง)')) : none());
+      (cp ? note('รอด ' + n(surv) + ' จาก ' + n(inB) + ' ขวด (' + pct(surv, inB) + ') · ปนเปื้อน ' + n(contam) + ' ขวด') : note('รอด ' + n(surv) + ' จาก ' + n(inB) + ' ขวด (' + pct(surv, inB) + ') · ปนเปื้อน ' + n(contam) + ' ขวด')) : none());
     var lastMed = {}; ins.slice().sort(function(x, y){ return x.on < y.on ? -1 : 1; }).forEach(function(r){ if (r.medium) lastMed[r.lot] = r.medium; });
     function agg(keyIn, keyLoss){
       var g = {};
@@ -383,7 +383,7 @@
       table(heads('สายพันธุ์'), rowsOf(bv, function(k){ return esc(vname(k)); })) : none());
     var bm = agg(function(r){ return r.medium || '?'; }, function(r){ return lastMed[r.lot_id] || '?'; });
     out.medium = P('Rooting ตามรหัสสูตรอาหาร', n(bm.length) + ' สูตร', bm.length ? table(heads('รหัสสูตร'), rowsOf(bm, function(k){ return k === '?' ? '<span class="lab-muted">ไม่ระบุสูตร</span>' : mlink(k); })) +
-      note('ขวดเสียที่ 10B ผูกกับสูตรล่าสุดที่ล็อตนั้นเข้าเร่งราก') : none());
+      '' : none());
     return out;
   }
 
@@ -434,7 +434,7 @@
       colChart('c-st-' + key, cats, [{name: 'ขวดเข้า (ขวด)', cls: 'lab-rp-s1', vals: S.map(function(r){ return r.inn; })}, {name: 'ขวดเสีย (ขวด)', cls: 'lab-rp-bad', vals: S.map(function(r){ return r.lost; })}],
         {cats: cats, extra: ex, minBar: 3, label: 'ขวดเข้าและขวดเสียของแต่ละขั้น'}) +
       table([['ขั้น'], ['ขวดเข้า', 1], ['นำไปย้าย', 1], ['ขวดเสีย', 1], ['ปนเปื้อน', 1], ['% เสีย', 1], ['คงเหลือตอนนี้', 1]], rows) +
-      note('ขวดเข้า/นำไปย้าย/ขวดเสีย นับตามวันที่เกิดเหตุการณ์ในช่วงที่เลือก (ขั้นที่ 1: ขวดเข้า = ขวดที่เพาะของล็อตที่เริ่มในช่วงนั้น) · % เสีย = ขวดเสีย ÷ ขวดเข้า (ชี้แท่งในกราฟเพื่อดู %) · ตัวแดง = เสียตั้งแต่ 10% · แท่งขวดเสียที่น้อยมากแสดงความสูงขั้นต่ำเพื่อให้มองเห็น · คงเหลือตอนนี้ไม่ขึ้นกับตัวกรอง') : none());
+      '' : none());
   }
 
   // ---------- การ์ดสรุป 6 ใบ ----------
@@ -481,9 +481,7 @@
       card('is-s4', 'Rooting', 'ขั้นที่ 10B', n(g.root.b) + ' ขวด', n(lotsOf('root')) + ' ล็อต', '#report/rooting') +
       '<span class="lab-rp-arrow" aria-hidden="true">›</span>' +
       card('is-s5', 'ส่งมอบ', 'ไป Production', n(sent) + ' ขวด', n(sentRows.length) + ' ใบส่งมอบ (สะสม)', '#deliveries') +
-      '</div><p class="lab-rp-strip-note">จำนวนขวดในแต่ละขั้น ณ ตอนนี้ และยอดส่งมอบสะสม (ไม่ขึ้นกับตัวกรองเดือน/ปี)' +
-      (g.unk.b ? ' · ไม่ทราบขั้น ' + n(g.unk.b) + ' ขวด (ข้อมูลเดิม)' : '') +
-      '</p></section>';
+      '</div>' + (g.unk.b ? '<p class="lab-rp-strip-note">ไม่ทราบขั้น ' + n(g.unk.b) + ' ขวด</p>' : '') + '</section>';
     return h;
   }
 
@@ -499,7 +497,7 @@
       linkHead(tr.monthly, '#report/transfer') + linkHead(tr.variety, '#report/transfer') +
       linkHead(rt.monthly, '#report/rooting') + linkHead(md.monthly, '#report/medium') +
       linkHead(md.top, '#report/medium') + linkHead(s1.variety, '#report/step1') + '</div>' +
-      note('ตัวเลขทั้งหมดคำนวณจากข้อมูลที่บันทึกในระบบ · ข้อมูลช่วงก่อนเริ่มใช้ระบบกรอกนี้ (ก่อน 9 ต.ค. 2026) มาจากยอดยกมาและข้อมูลเดิมที่นำเข้า อาจไม่ครบทุกรายการ · ไม่แสดงจำนวนกล้า (ต้น) เพราะระบบยังไม่ได้เก็บข้อมูลนี้');
+      '';
   }
 
   // ---------- หน้ารายละเอียด (กดจากการ์ดบน Dashboard) ----------
