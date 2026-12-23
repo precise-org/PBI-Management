@@ -3,7 +3,7 @@
    (ของเดิม .lab-rp-* รอบแรกอยู่ท้าย style.css กลุ่ม lab-* — ไม่ย้าย เพื่อไม่ให้ของที่ทำงานอยู่พัง)
    token สีใช้ของ style.css (+ สีสถานะตาม STYLE-GUIDE: ok/wip/fail) ตั้งเป็นตัวแปรใน #lab-report เท่านั้น ห้ามใส่ hex ตรงๆ ในกฎด้านล่าง */
 #lab-report{
-  --rp-ok:#15803D; --rp-ok-soft:#E3F6EC; --rp-wip:#B45309; --rp-wip-soft:#FFF1D6; --rp-bad-soft:#FDE8E8; --rp-bad-hatch:#F4B4B4;
+  --rp-ok:#15803D; --rp-ok-soft:#E3F6EC; --rp-wip:#B45309; --rp-wip-soft:#FFF1D6; --rp-bad-soft:#FDE8E8; --rp-bad-hatch:#F4B4B4; --rp-cur:#4A5DB9; --rp-past:#A2C5EE; --rp-plan:#AAB9CC;
 }
 
 /* ---------- ตัวกรองสายพันธุ์ (ขยายจาก .psl-multi: ช่องค้นหา / เลือกทั้งหมด / จำนวนขวดข้างชื่อ) ---------- */
@@ -115,23 +115,7 @@
 #lab-report .rp-pv-tx{white-space:nowrap; font-variant-numeric:tabular-nums;}
 @media (max-width:760px){ #lab-report .rp-pv{grid-template-columns:minmax(0,1fr);} #lab-report .rp-pv-tx{white-space:normal;} }
 /* Gantt */
-#lab-report .rp-gtop{display:flex; justify-content:flex-end; margin:0 0 8px;}
 #lab-report .rp-gl-note{margin:6px 0 10px; color:var(--ink-soft); font-size:12px;}
-#lab-report .rp-sw-act{background:var(--brand);} #lab-report .rp-sw-plan{background:var(--line-strong);}
-#lab-report .rp-sw-over{background:repeating-linear-gradient(45deg, var(--rp-bad) 0 4px, var(--rp-bad-hatch) 4px 6px);}
-#lab-report .rp-gscroll{position:relative;}
-#lab-report .rp-gwrap{display:flex; align-items:flex-start; width:max-content; min-width:100%;}
-#lab-report .rp-gcol{position:sticky; left:0; z-index:3; flex:0 0 150px; width:150px; background:var(--surface);}
-#lab-report .rp-glab{display:block; width:100%; box-sizing:border-box; padding:3px 6px 0 2px; text-align:left; background:none; border:0; border-radius:6px; cursor:pointer; font:inherit; color:var(--ink); overflow:hidden;}
-#lab-report .rp-glab:hover{background:var(--surface-2);} #lab-report .rp-glab:focus-visible{outline:2px solid var(--brand); outline-offset:-2px;}
-#lab-report .rp-glab b{display:block; font-family:'IBM Plex Mono',monospace; font-size:11px; line-height:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-#lab-report .rp-glab span{display:block; font-size:10.5px; color:var(--ink-soft); line-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-#lab-report .rp-gsvg{flex:0 0 auto; display:block;} #lab-report .rp-gsvg text{font-family:Sarabun,sans-serif;}
-#lab-report .rp-g-act{fill:var(--brand);} #lab-report .rp-g-ok{fill:var(--rp-ok);} #lab-report .rp-g-plan{fill:var(--line-strong);}
-#lab-report .rp-g-num{fill:var(--surface); font-size:10px; font-weight:700; pointer-events:none; paint-order:stroke; stroke:rgba(22,35,58,.25); stroke-width:2px;} #lab-report .rp-g-num.is-dark{fill:var(--ink); stroke:none;}
-#lab-report .rp-g-dia{fill:var(--ink-soft); stroke:var(--surface); stroke-width:1.5;} #lab-report .rp-g-dia.is-late{fill:var(--rp-bad);}
-#lab-report .rp-g-lab{font-size:10.5px; font-weight:600; fill:var(--ink-soft); paint-order:stroke; stroke:var(--surface); stroke-width:3px;} #lab-report .rp-g-lab.is-late{fill:var(--rp-bad);}
-#lab-report .rp-g-today{stroke:var(--ink); stroke-width:1.4; stroke-dasharray:4 3; pointer-events:none;} #lab-report .rp-g-todaylab{font-size:11px; font-weight:700; fill:var(--ink);}
 #lab-report .rr-data-table tr.is-cur td{background:var(--brand-soft);} #lab-report .rr-data-table tr.is-proj td{color:var(--ink-soft); font-style:italic;}
 
 /* ---------- แท็บ สูตรอาหาร × สายพันธุ์ ---------- */
@@ -143,7 +127,6 @@
 #lab-report .rp-s-wip{stroke:var(--rp-wip);} #lab-report .rp-f-wip{fill:var(--rp-wip); background:var(--rp-wip);} #lab-report .rp-sw-wip{background:var(--rp-wip);}
 
 #lab-report .rp-lown{margin-left:6px;}
-#lab-report .rp-gtop .lab-rp-more{font-size:13px;}
 
 
 /* กระดานการดำเนินงานตามขั้นตอน */
@@ -159,3 +142,30 @@
 #lab-report .rp-bpl, #lab-report .rp-bnb{font-size:11.5px; color:var(--ink-soft);}
 #lab-report .rp-bn{font-family:Kanit,sans-serif; font-weight:700; font-size:20px; line-height:1.1;} #lab-report .rp-bn small{font-size:11px; font-weight:500; color:var(--ink-soft);}
 #lab-report .rp-bcol .rr-pill{margin-top:4px; white-space:normal; max-width:100%; text-align:left;}
+
+/* Gantt ตารางเวลาตามแผน */
+#lab-report .rp-gscroll{position:relative; border:1px solid var(--line); border-radius:12px; background:var(--surface); margin-top:10px;}
+#lab-report .rp-gwrap{display:flex; align-items:flex-start; width:max-content; min-width:100%;}
+#lab-report .rp-gcol, #lab-report .rp-gstat{position:sticky; z-index:3; flex:none; background:var(--surface);}
+#lab-report .rp-gcol{left:0; border-right:1px solid var(--line);} #lab-report .rp-gstat{right:0; border-left:1px solid var(--line);}
+#lab-report .rp-ghead{box-sizing:border-box; display:flex; align-items:flex-end; padding:0 14px 12px; background:var(--paper); border-bottom:1px solid var(--line); font-weight:600; font-size:12.5px; color:var(--ink);}
+#lab-report .rp-glab, #lab-report .rp-gst{box-sizing:border-box; width:100%; display:flex; flex-direction:column; justify-content:center; gap:1px; padding:0 14px; border-bottom:1px solid var(--line); text-align:left; background:none; border-top:0; border-left:0; border-right:0; font:inherit; color:var(--ink); overflow:hidden;}
+#lab-report .rp-gcol .rp-glab:last-child, #lab-report .rp-gstat .rp-gst:last-child{border-bottom:0;}
+#lab-report .rp-glab{cursor:pointer; border-radius:0;} #lab-report .rp-glab:hover{background:var(--surface-2);} #lab-report .rp-glab:focus-visible{outline:2px solid var(--brand); outline-offset:-2px;}
+#lab-report .rp-glab b{display:block; font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#lab-report .rp-glab span{display:block; font-size:12px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#lab-report .rp-gst{align-items:flex-start; gap:3px;} #lab-report .rp-gst small{font-size:11.5px; color:var(--ink-soft);}
+#lab-report .rp-gsvg{flex:0 0 auto; display:block;} #lab-report .rp-gsvg text{font-family:Sarabun,sans-serif;}
+#lab-report .rp-g-head{fill:var(--paper);} #lab-report .rp-g-sep{stroke:var(--line); stroke-width:1;}
+#lab-report .rp-g-tick{font-size:11.5px; font-weight:600; fill:var(--ink-soft);}
+#lab-report .rp-g-act{fill:var(--rp-past);} #lab-report .rp-g-ok{fill:var(--rp-cur);} #lab-report .rp-g-plan{fill:var(--rp-plan);} #lab-report .rp-g-plan.is-proj{fill:var(--rp-plan); opacity:.6;}
+#lab-report .rp-g-lateband{fill:var(--rp-bad-soft);} #lab-report .rp-g-latedot{stroke:var(--rp-bad); stroke-width:2; stroke-dasharray:1.5 3.5; stroke-linecap:round; opacity:.7;}
+#lab-report .rp-g-num{fill:#fff; font-size:10.5px; font-weight:700; pointer-events:none;} #lab-report .rp-g-num.is-dark{fill:var(--ink);}
+#lab-report .rp-g-dia{fill:var(--ink-soft); stroke:var(--surface); stroke-width:1.5;} #lab-report .rp-g-dia.is-late{fill:var(--rp-bad);}
+#lab-report .rp-g-today{stroke:var(--ink); stroke-width:1.3; stroke-dasharray:4 3; pointer-events:none;} #lab-report .rp-g-todaybox{fill:var(--ink);} #lab-report .rp-g-todaylab{font-size:12px; font-weight:700; fill:var(--surface);}
+#lab-report .rp-sw-past{background:var(--rp-past);} #lab-report .rp-sw-cur{background:var(--rp-cur);}
+#lab-report .rp-sw-late, #lab-report .rp-sw-planl{width:18px !important; height:0 !important; border-radius:0 !important; background:none !important;}
+#lab-report .rp-sw-late{border-top:2px dotted var(--rp-bad);} #lab-report .rp-sw-planl{border-top:3px solid var(--rp-plan);}
+#lab-report .rp-sw-dia{width:8px !important; height:8px !important; border-radius:1px !important; background:var(--ink-soft); transform:rotate(45deg);}
+#lab-report .rr-panel-head .lab-rp-more{align-self:center;}
+#lab-report .rp-gwrap.is-narrow .rp-gstat{position:static;} #lab-report .rp-gwrap.is-narrow .rp-ghead, #lab-report .rp-gwrap.is-narrow .rp-glab, #lab-report .rp-gwrap.is-narrow .rp-gst{padding-left:10px; padding-right:8px;}

@@ -58,9 +58,9 @@
   }
 
   // ---------- ชิ้นส่วน UI ----------
-  function panel(title, chip, body){
+  function panel(title, chip, body, action){
     return '<section class="rr-panel rr-panel-gap"><div class="rr-panel-head"><div class="lab-head-title"><h2 class="rr-panel-title">' + esc(title) + '</h2>' +
-      (chip ? '<span class="rr-panel-chip">' + esc(chip) + '</span>' : '') + '</div></div><div class="rr-panel-body lab-rp-body">' + body + '</div></section>';
+      (chip ? '<span class="rr-panel-chip">' + esc(chip) + '</span>' : '') + '</div>' + (action || '') + '</div><div class="rr-panel-body lab-rp-body">' + body + '</div></section>';
   }
   function note(html){ return '<p class="lab-rp-note">' + html + '</p>'; }
   function none(t){ return '<div class="adm-empty">' + esc(t || 'ยังไม่มีข้อมูลในช่วงที่เลือก') + '</div>'; }

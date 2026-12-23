@@ -141,56 +141,70 @@
       }).join('') + deliveryCol(C) + '</div></div>');
   }
 
-  // ---------- Gantt (แกนนอน = วันที่จริง · แถว = ล็อต) ----------
-  var LW = 150, LANE = 30;
-  function rowH(R){ return 40 + LANE * (R.lanes - 1); }
+  // ---------- Gantt (แกนนอน = วันที่จริง · แถว = ล็อต · ซ้าย = ล็อต/ขวด · ขวา = สถานะตามแผน) ----------
+  var LW = 190, RW = 132, LANE = 26, HEAD = 62;
+  function rowH(R){ return 28 + LANE * R.lanes; }
+  function statusCell(R, t){
+    var ms = mainSeg(R), pill, sub = '';
+    if (!ms) pill = '<span class="rr-pill is-none">ไม่อยู่ใน LAB</span>';
+    else if (!ms.plan) pill = '<span class="rr-pill is-none">ไม่มีกำหนดแผน</span>';
+    else {
+      pill = ms.over > 0 ? '<span class="rr-pill is-fail">เกิน ' + ms.over + ' วัน</span>' : '<span class="rr-pill is-ok">อยู่ในแผน</span>';
+      sub = '<small>แผนย้าย ' + dshort(ms.planOut) + '</small>';
+    }
+    return pill + sub;
+  }
   function drawGantt(host, lots, C, opt){
     opt = opt || {};
-    var scroll = host, rows = lots.map(function(x){ return buildLot(C, x); }), t = L.today(), cw = scroll.clientWidth || 900;
-    var minD = t, maxD = t, M = {l: 8, r: opt.future ? 24 : 176, t: 40, b: 10}, W = Math.max(cw - LW, 640);
+    var scroll = host, rows = lots.map(function(x){ return buildLot(C, x); }), t = L.today(), cw = scroll.clientWidth || 900, nar = cw < 640, lw = nar ? 124 : LW, rw = nar ? 104 : RW;
+    var minD = t, maxD = t, M = {l: 14, r: 28, t: HEAD, b: 0}, W = Math.max(cw - lw - rw, 560);
     rows.forEach(function(R){ R.segs.forEach(function(s){ if (s.entry < minD) minD = s.entry; if (s.planOut && s.live && s.planOut > maxD) maxD = s.planOut; if (s.end > maxD) maxD = s.end; });
       R.proj = opt.future ? project(R) : []; R.proj.forEach(function(p){ if (p.planOut > maxD) maxD = p.planOut; }); });
     minD = addD(minD, -4); maxD = addD(maxD, 8);
     var span = Date.parse(maxD) - Date.parse(minD), x = function(d){ return M.l + (W - M.l - M.r) * (Date.parse(d) - Date.parse(minD)) / span; }, longSpan = span / DAY > 200;
-    var heights = rows.map(rowH), H = M.t + sum(heights, function(h){ return h; }) + M.b, s = '<defs><pattern id="gh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="rp-hb-bad"/><rect width="2.5" height="6" class="rp-f-bad"/></pattern></defs>';
-    s += '<line class="rp-axis" x1="' + M.l + '" x2="' + (W - M.r) + '" y1="' + M.t + '" y2="' + M.t + '"/>';
+    var heights = rows.map(rowH), H = M.t + sum(heights, function(h){ return h; }), s = '<rect class="rp-g-head" x="0" y="0" width="' + W + '" height="' + M.t + '"/><line class="rp-g-sep" x1="0" x2="' + W + '" y1="' + M.t + '" y2="' + M.t + '"/>';
     for (var d = new Date(Date.parse(minD.slice(0, 7) + '-01T00:00:00Z')); d.toISOString().slice(0, 10) <= maxD; d.setUTCMonth(d.getUTCMonth() + 1)) {
       var ds = d.toISOString().slice(0, 10), mid = ds.slice(0, 8) + '15';
-      [[ds, longSpan ? MON[+ds.slice(5, 7) - 1] + (ds.slice(5, 7) === '01' ? ' ' + ds.slice(0, 4) : '') : dshort(ds)], [mid, longSpan ? null : '15']].forEach(function(q){
+      [[ds, longSpan ? MON[+ds.slice(5, 7) - 1] + (ds.slice(5, 7) === '01' ? ' ' + ds.slice(0, 4) : '') : dshort(ds)], [mid, longSpan ? null : '15 ' + MON[+ds.slice(5, 7) - 1]]].forEach(function(q){
         if (!q[1] || q[0] < minD || q[0] > maxD) return;
-        s += '<line class="lab-rp-grid" x1="' + x(q[0]) + '" x2="' + x(q[0]) + '" y1="' + M.t + '" y2="' + (H - M.b) + '"/><text class="lab-rp-tick" x="' + x(q[0]) + '" y="' + (M.t - 8) + '" text-anchor="middle">' + q[1] + '</text>'; });
+        s += '<line class="lab-rp-grid" x1="' + x(q[0]) + '" x2="' + x(q[0]) + '" y1="' + M.t + '" y2="' + H + '"/><text class="rp-g-tick" x="' + x(q[0]) + '" y="' + (M.t - 12) + '" text-anchor="middle">' + q[1] + '</text>'; });
     }
-    var y0 = M.t;
+    var y0 = M.t, BH = 15;
     rows.forEach(function(R, i){
+      if (i) s += '<line class="rp-g-sep" x1="0" x2="' + W + '" y1="' + y0 + '" y2="' + y0 + '"/>';
       s += '<g>';
       R.segs.forEach(function(sg){
-        var yy = y0 + sg.lane * LANE, x0 = x(sg.entry), x1 = Math.max(x0 + 1.5, x(sg.end)), dur = diff(sg.entry, sg.end), nm = R.id + ' ' + SL(sg.step) + (sg.cycle && sg.cycle !== 'C0' ? ' (' + sg.cycle + ')' : '');
+        var ty = y0 + 14 + sg.lane * LANE, x0 = x(sg.entry), x1 = Math.max(x0 + 1.5, x(sg.end)), dur = diff(sg.entry, sg.end), nm = R.id + ' ' + SL(sg.step) + (sg.cycle && sg.cycle !== 'C0' ? ' (' + sg.cycle + ')' : '');
         var t1 = nm + ': ' + dshort(sg.entry) + ' → ' + (sg.live ? 'วันนี้' : dshort(sg.end)) + ' · ' + dur + ' วัน' + (sg.plan ? ' (แผน ' + sg.plan + (sg.live && sg.over > 0 ? ' · เกิน ' + sg.over : !sg.live && dur > sg.plan ? ' · เกิน ' + (dur - sg.plan) : '') + ')' : ' (ไม่มีกำหนดแผน)') + (sg.live ? '\nอยู่ในขั้นนี้ ' + n(sg.bottles) + ' ขวด' : '') + (sg.opening ? '\nยอดยกมา: นับจากวันที่ยกมา ไม่ใช่วันเข้าขั้นจริง' : '');
-        if (!sg.live) s += '<rect class="rp-g-act" x="' + x0 + '" y="' + (yy + 7) + '" width="' + (x1 - x0) + '" height="14" rx="2"' + tip(t1) + '/>';
+        var barEnd = x1;
+        if (!sg.live) s += '<rect class="rp-g-act" x="' + x0 + '" y="' + ty + '" width="' + (x1 - x0) + '" height="' + BH + '" rx="3"' + tip(t1) + '/>';
         else {
-          var inEnd = sg.planOut && sg.planOut < sg.end ? sg.planOut : sg.end;
-          s += '<rect class="rp-g-ok" x="' + x0 + '" y="' + (yy + 7) + '" width="' + Math.max(1, x(inEnd) - x0) + '" height="14" rx="2"' + tip(t1) + '/>';
-          if (sg.planOut && sg.planOut < sg.end) s += '<rect x="' + x(sg.planOut) + '" y="' + (yy + 7) + '" width="' + Math.max(1, x1 - x(sg.planOut)) + '" height="14" rx="2" fill="url(#gh)"' + tip(t1) + '/>';
+          var late = sg.planOut && sg.planOut < sg.end; barEnd = late ? x(sg.planOut) : x1;
+          if (late) s += '<rect class="rp-g-lateband" x="' + barEnd + '" y="' + ty + '" width="' + Math.max(1, x1 - barEnd) + '" height="' + BH + '" rx="3"' + tip(t1) + '/><line class="rp-g-latedot" x1="' + barEnd + '" x2="' + x1 + '" y1="' + (ty + BH / 2) + '" y2="' + (ty + BH / 2) + '"/>';
+          s += '<rect class="rp-g-ok" x="' + x0 + '" y="' + ty + '" width="' + Math.max(1, barEnd - x0) + '" height="' + BH + '" rx="3"' + tip(t1) + '/>';
         }
-        if (x1 - x0 > 18) s += '<text class="rp-g-num" x="' + ((x0 + x1) / 2) + '" y="' + (yy + 18) + '" text-anchor="middle">' + esc(sg.step) + '</text>';
-        if (sg.planOut) s += '<rect class="rp-g-plan" x="' + x(sg.since) + '" y="' + (yy + 25) + '" width="' + Math.max(1, x(sg.planOut) - x(sg.since)) + '" height="5" rx="2"/>';
+        if (barEnd - x0 > 18) s += '<text class="rp-g-num" x="' + ((x0 + barEnd) / 2) + '" y="' + (ty + 11) + '" text-anchor="middle">' + esc(sg.step) + '</text>';
+        if (sg.planOut) s += '<rect class="rp-g-plan" x="' + x(sg.since) + '" y="' + (ty + BH + 3) + '" width="' + Math.max(1, x(sg.planOut) - x(sg.since)) + '" height="4" rx="2"/>';
       });
-      R.proj.forEach(function(p){ var w = x(p.planOut) - x(p.entry), yy = y0;
-        s += '<rect class="rp-g-plan" x="' + x(p.entry) + '" y="' + (yy + 7) + '" width="' + Math.max(1, w) + '" height="14" rx="2"' + tip(R.id + ' ' + SL(p.step) + ' (แผน): เข้าขั้นคาดว่า ' + dfull(p.entry) + ' → ย้ายออก ' + dfull(p.planOut) + ' · ' + planDays(p.step) + ' วัน') + '/>' + (w > 18 ? '<text class="rp-g-num is-dark" x="' + (x(p.entry) + w / 2) + '" y="' + (yy + 18) + '" text-anchor="middle">' + p.step + '</text>' : ''); });
+      R.proj.forEach(function(p){ var w = x(p.planOut) - x(p.entry), ty = y0 + 14;
+        s += '<rect class="rp-g-plan is-proj" x="' + x(p.entry) + '" y="' + ty + '" width="' + Math.max(1, w) + '" height="' + BH + '" rx="3"' + tip(R.id + ' ' + SL(p.step) + ' (แผน): เข้าขั้นคาดว่า ' + dfull(p.entry) + ' → ย้ายออก ' + dfull(p.planOut) + ' · ' + planDays(p.step) + ' วัน') + '/>' + (w > 18 ? '<text class="rp-g-num is-dark" x="' + (x(p.entry) + w / 2) + '" y="' + (ty + 11) + '" text-anchor="middle">' + p.step + '</text>' : ''); });
       R.live.forEach(function(sg){
-        if (!sg.planOut) return; var yy = y0 + sg.lane * LANE, px = x(sg.planOut), late = diff(sg.planOut, t) > 0;
-        s += '<polygon class="' + (late ? 'rp-g-dia is-late' : 'rp-g-dia') + '" points="' + px + ',' + (yy + 8) + ' ' + (px + 6) + ',' + (yy + 14) + ' ' + px + ',' + (yy + 20) + ' ' + (px - 6) + ',' + (yy + 14) + '"' + tip(R.id + ' ' + SL(sg.step) + ': แผนให้ย้ายขั้นถัดไปวันที่ ' + dfull(sg.planOut)) + '/>';
+        if (!sg.planOut) return; var ty = y0 + 14 + sg.lane * LANE, px = x(sg.planOut), cy = ty + BH / 2, late = diff(sg.planOut, t) > 0;
+        s += '<polygon class="' + (late ? 'rp-g-dia is-late' : 'rp-g-dia') + '" points="' + px + ',' + (cy - 6) + ' ' + (px + 6) + ',' + cy + ' ' + px + ',' + (cy + 6) + ' ' + (px - 6) + ',' + cy + '"' + tip(R.id + ' ' + SL(sg.step) + ': แผนให้ย้ายขั้นถัดไปวันที่ ' + dfull(sg.planOut)) + '/>';
       });
-      var ms = mainSeg(R);
-      if (!opt.future && ms && ms.planOut) s += '<text class="rp-g-lab' + (ms.over > 0 ? ' is-late' : '') + '" x="' + (Math.max(x(ms.planOut), x(t)) + 9) + '" y="' + (y0 + ms.lane * LANE + 18) + '">' + (ms.over > 0 ? 'แผนย้าย ' + dshort(ms.planOut) + ' · เกิน ' + ms.over + ' วัน' : 'แผนย้าย ' + dshort(ms.planOut)) + '</text>';
       s += '</g>'; y0 += heights[i];
     });
-    s += '<line class="rp-g-today" x1="' + x(t) + '" x2="' + x(t) + '" y1="' + (M.t - 4) + '" y2="' + (H - M.b) + '"/><text class="rp-g-todaylab" x="' + x(t) + '" y="' + (M.t - 24) + '" text-anchor="middle">วันนี้ ' + dshort(t) + '</text>';
-    var col = '<div class="rp-gcol" style="padding-top:' + M.t + 'px">' + rows.map(function(R, i){ return '<button type="button" class="rp-glab" style="height:' + heights[i] + 'px" data-rp-go="plan/lot/' + esc(enc(R.id)) + '" aria-label="เปิดรายละเอียดล็อต ' + esc(R.id) + '"><b>' + esc(R.id) + '</b><span>' + esc(vname(R.variety)) + ' · ' + n(R.bottles) + ' ขวด</span></button>'; }).join('') + '</div>';
-    scroll.innerHTML = '<div class="rp-gwrap">' + col + '<svg class="rp-gsvg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ตารางเวลาจริงของ ' + rows.length + ' ล็อต">' + s + '</svg></div>';
-    scroll.scrollLeft = Math.max(0, x(t) - .55 * (cw - LW));
+    var tx = x(t), lab = 'วันนี้ ' + dshort(t), tw = 26 + lab.length * 6.4, tg = Math.min(Math.max(tx, tw / 2 + 4), W - tw / 2 - 4);
+    s += '<line class="rp-g-today" x1="' + tx + '" x2="' + tx + '" y1="30" y2="' + H + '"/><rect class="rp-g-todaybox" x="' + (tg - tw / 2) + '" y="8" width="' + tw + '" height="22" rx="5"/><text class="rp-g-todaylab" x="' + tg + '" y="23" text-anchor="middle">' + lab + '</text>';
+    var col = '<div class="rp-gcol" style="width:' + lw + 'px"><div class="rp-ghead" style="height:' + M.t + 'px">ล็อต / จำนวนขวด</div>' + rows.map(function(R, i){ return '<button type="button" class="rp-glab" style="height:' + heights[i] + 'px" data-rp-go="plan/lot/' + esc(enc(R.id)) + '" aria-label="เปิดรายละเอียดล็อต ' + esc(R.id) + '"><b>' + esc(R.id) + '</b><span>' + esc(vname(R.variety)) + ' · ' + n(R.bottles) + ' ขวด</span></button>'; }).join('') + '</div>';
+    var st = '<div class="rp-gstat" style="width:' + rw + 'px"><div class="rp-ghead" style="height:' + M.t + 'px">สถานะตามแผน</div>' + rows.map(function(R, i){ return '<div class="rp-gst" style="height:' + heights[i] + 'px">' + statusCell(R, t) + '</div>'; }).join('') + '</div>';
+    scroll.innerHTML = '<div class="rp-gwrap' + (nar ? ' is-narrow' : '') + '">' + col + '<svg class="rp-gsvg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ตารางเวลาจริงของ ' + rows.length + ' ล็อต">' + s + '</svg>' + st + '</div>';
+    scroll.scrollLeft = Math.max(0, x(t) - .55 * (cw - lw - rw));
   }
-  var GLEG = K.keys([['rp-sw-act', 'ที่ผ่านมาแล้ว (Actual)'], ['rp-sw-ok', 'ขั้นปัจจุบัน · อยู่ในแผน'], ['rp-sw-over', 'ขั้นปัจจุบัน · เกินแผน'], ['rp-sw-plan', 'แผน (นับใหม่จากวันที่ย้ายจริง)']]) + '<p class="rp-gl-note">◆ วันที่แผนให้ย้ายขั้นถัดไป (แดงเมื่อเลยกำหนด) · เส้นประแนวตั้ง = วันนี้ · ตัวเลขในแถบ = เลขขั้น</p>';
+  function gantt(kind){
+    return K.keys([['rp-sw-past', 'ที่ผ่านมาแล้ว (Actual)'], ['rp-sw-cur', 'ขั้นปัจจุบัน · อยู่ในแผน'], ['rp-sw-late', 'ขั้นปัจจุบัน · เกินแผน'], ['rp-sw-planl', 'แผน (นับใหม่จากวันที่ย้ายจริง)'], ['rp-sw-dia', 'วันที่แผนให้ย้ายขั้นถัดไป']]) +
+      '<div class="rp-scroll rp-gscroll" data-gantt="' + kind + '"></div><p class="rp-gl-note">เส้นประแนวตั้ง = วันนี้ · ตัวเลขในแถบ = เลขขั้น · ข้าวหลามตัดสีแดง = เลยกำหนดย้ายขั้น</p>';
+  }
 
   // ---------- ตารางล็อตที่เลยกำหนด ----------
   function lateHtml(items){
@@ -207,15 +221,14 @@
   function mainHtml(C){
     var items = itemsOf(C), lots = inLabLots(C);
     return '<div class="rp-stack">' + qaHtml(C, items) + pvHtml(items) + boardHtml(items, C) +
-      panel('ตารางเวลาตามแผน', lots.length ? '5 ล็อตที่เริ่มล่าสุด จาก ' + n(lots.length) + ' ล็อต' : '', (lots.length ? '<div class="rp-gtop"><a class="lab-rp-more" href="#report/plan/lots">ดูทั้งหมด (' + n(lots.length) + ' ล็อต) ›</a></div>' + GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="front"></div>' : none('ยังไม่มีล็อตที่อยู่ใน LAB')) +
-        '') +
+      panel('ตารางเวลาตามแผน', lots.length ? '5 ล็อตที่เริ่มล่าสุด จาก ' + n(lots.length) + ' ล็อต' : '', (lots.length ? gantt('front') : none('ยังไม่มีล็อตที่อยู่ใน LAB')), lots.length ? '<a class="lab-rp-more" href="#report/plan/lots">ดูทั้งหมด (' + n(lots.length) + ' ล็อต) ›</a>' : '') +
       lateHtml(items) + '</div>';
   }
   // ---------- หน้าย่อย ----------
   function lotsPage(C){
     var lots = inLabLots(C);
     return back() + '<h2 class="lab-rp-dtitle">ล็อตทั้งหมด</h2><p class="rp-subnote">ทุกล็อตที่กำลังเดินอยู่ ' + n(lots.length) + ' ล็อต เรียงจากเริ่มล่าสุด </p>' +
-      panel('ตารางเวลาของทุกล็อต', '', lots.length ? GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="all"></div>' : none());
+      panel('ตารางเวลาของทุกล็อต', '', lots.length ? gantt('all') : none());
   }
   function stepPage(C, s){
     if (ALL.indexOf(s) < 0) return null;
@@ -247,7 +260,7 @@
       proj.map(function(p){ var oo = K.cycleNum(ms ? ms.cycle : 'C0') === 0 ? origOut(R, p.step) : null;
         return '<tr class="is-proj"><td>' + esc(SL(p.step)) + '</td><td class="num">คาดว่า ' + dfull(p.entry) + '</td><td class="num">(คาดการณ์) ' + dfull(p.planOut) + '</td><td class="num">—</td><td><span class="rr-pill is-none">ยังไม่ถึงขั้นนี้</span></td><td class="num rp-mu">' + (oo ? dfull(oo) : '—') + '</td></tr>'; }).join('');
     return back() + '<h2 class="lab-rp-dtitle">ล็อต <span class="rp-mono">' + esc(id) + '</span></h2><p class="rp-subnote">' + esc(vname(R.variety)) + ' · ' + n(R.bottles) + ' ขวด · เริ่ม ' + dfull(R.start) + '</p>' + tiles +
-      '<div class="rp-stack rp-stack-top">' + panel('ตารางเวลาของล็อตนี้', '', GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="one"></div>') +
+      '<div class="rp-stack rp-stack-top">' + panel('ตารางเวลาของล็อตนี้', '', gantt('one')) +
       panel('แผนรายขั้น', 'แผนให้ย้ายออกกับวันที่ย้ายจริงของแต่ละขั้น', table([['ขั้น'], ['เข้าขั้น'], ['แผนให้ย้ายออก'], ['ย้ายออกจริง'], ['ผล'], ['แผนเดิมตอนเริ่มล็อต', 1]], [rows]) +
         '') + '</div>';
   }
