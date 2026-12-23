@@ -118,9 +118,9 @@
   }
   // กระดานขั้นตอน: แถบ phase ด้านบน → วงกลมเลขขั้นต่อด้วยเส้น → แผน / ล็อต / ขวด / สถานะ (+ ส่งมอบไป Production ท้ายสุด)
   var BPH = [['Initiation', 4], ['Multiplication', 5], ['Mother stock', 1], ['Rooting', 1], ['ไป Production', 1]];
-  function bcol(tag, attrs, badge, planTxt, nl, b, pill, last, on){
-    return '<' + tag + ' class="rp-bcol' + (on ? ' is-on' : '') + '"' + attrs + '><span class="rp-bbadge-row"><span class="rp-bbadge' + (on ? ' is-on' : '') + (tag === 'a' ? ' is-pill' : '') + '">' + badge + '</span>' + (last ? '' : '<i class="rp-bline"></i>') + '</span>' +
-      '<span class="rp-bpl">' + planTxt + '</span><div class="rp-bn">' + n(nl) + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + pill + '</' + tag + '>';
+  function bcol(tag, attrs, badge, planTxt, nl, b, pill, last, on, mid){
+    return '<' + tag + ' class="rp-bcol' + (on ? ' is-on' : '') + '"' + attrs + '><span class="rp-bbadge-row"><span class="rp-bbadge' + (on ? ' is-on' : '') + (badge === 'ส่งมอบ' ? ' is-pill' : '') + '">' + badge + '</span>' + (last ? '' : '<i class="rp-bline"></i>') + '</span>' +
+      '<span class="rp-bpl">' + planTxt + '</span>' + (mid != null ? mid : '<div class="rp-bn">' + n(nl) + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>') + pill + '</' + tag + '>';
   }
   function deliveryCol(C){
     var rows = (C.D.deliveries || []).filter(function(d){ return d.status !== 'ตีกลับ'; }), lots = {};
@@ -129,6 +129,37 @@
     var nw = Object.keys(wait).length, nl = Object.keys(lots).length, b = sum(rows, function(d){ return +d.sent_bottles || 0; });
     return bcol('a', ' href="#deliveries" aria-label="เปิดประวัติการส่งมอบ"', 'ส่งมอบ', n(rows.length) + ' ใบส่งมอบ (สะสม)', nl, b,
       rows.length ? (nw ? '<span class="rr-pill is-wip">รอรับ ' + nw + ' ใบ</span>' : '<span class="rr-pill is-ok">Production รับครบแล้ว</span>') : '<span class="rr-pill is-none">ยังไม่มีการส่งมอบ</span>', true, rows.length > 0);
+  }
+  // กระดานขั้นตอนของล็อตเดียว (หน้าล็อต): ขั้นที่ผ่านแล้ว / ขั้นปัจจุบัน / ขั้นที่ยังไม่ถึง (คาดการณ์ตามแผน) + ส่งมอบ
+  function lotBoardHtml(C, R, proj){
+    var pj = {}; proj.forEach(function(q){ pj[q.step] = q; });
+    var cols = ALL.map(function(st){
+      var sg = R.segs.filter(function(g){ return g.step === st; }), live = sg.filter(function(g){ return g.live; }), plan = planDays(st), pill, mid;
+      if (!sg.length) {
+        var q = pj[st];
+        mid = '<div class="rp-bn rp-mu">—</div><div class="rp-bnb">' + (q ? 'คาดเข้า ' + dshort(q.entry) : '&nbsp;') + '</div>';
+        pill = '<span class="rr-pill is-none">ยังไม่ถึงขั้นนี้</span>';
+        return bcol('div', '', /^\d$/.test(st) ? '0' + st : st, plan ? 'แผน ' + plan + ' วัน' : 'ไม่มีกำหนดแผน', 0, 0, pill, false, false, mid);
+      }
+      var first = sg.reduce(function(m, g){ return g.entry < m ? g.entry : m; }, sg[0].entry), last = sg.reduce(function(m, g){ return g.end > m ? g.end : m; }, sg[0].end);
+      if (live.length) {
+        var bt = sum(live, function(g){ return g.bottles; }), ov = live.reduce(function(m, g){ return g.over != null && g.over > m ? g.over : m; }, 0), d0 = live.reduce(function(m, g){ return g.days > m ? g.days : m; }, 0);
+        mid = '<div class="rp-bn">' + n(bt) + ' <small>ขวด</small></div><div class="rp-bnb">เข้าขั้น ' + dshort(first) + ' · ' + d0 + ' วัน</div>';
+        pill = ov > 0 ? '<span class="rr-pill is-fail">เกินแผน ' + ov + ' วัน</span>' : plan ? '<span class="rr-pill is-ok">อยู่ในแผน</span>' : '<span class="rr-pill is-none">ไม่มีกำหนด</span>';
+      } else {
+        var dur = diff(first, last);
+        mid = '<div class="rp-bn">' + dur + ' <small>วัน</small></div><div class="rp-bnb">' + dshort(first) + ' – ' + dshort(last) + '</div>';
+        pill = plan && dur > plan ? '<span class="rr-pill is-fail">เกินแผน ' + (dur - plan) + ' วัน</span>' : '<span class="rr-pill is-ok">ผ่านแล้ว</span>';
+      }
+      return bcol('div', '', /^\d$/.test(st) ? '0' + st : st, plan ? 'แผน ' + plan + ' วัน' : 'ไม่มีกำหนดแผน', 0, 0, pill, false, true, mid);
+    }).join('');
+    var dl = (C.D.deliveries || []).filter(function(d){ return d.lot_id === R.id && d.status !== 'ตีกลับ'; }), slips = {}, wait = {};
+    dl.forEach(function(d){ slips[d.delivery_no] = 1; if (d.status !== 'Production รับแล้ว') wait[d.delivery_no] = 1; });
+    var nw = Object.keys(wait).length, nb = sum(dl, function(d){ return +d.sent_bottles || 0; });
+    cols += bcol('div', '', 'ส่งมอบ', n(Object.keys(slips).length) + ' ใบส่งมอบ', 0, 0,
+      dl.length ? (nw ? '<span class="rr-pill is-wip">รอรับ ' + nw + ' ใบ</span>' : '<span class="rr-pill is-ok">Production รับครบแล้ว</span>') : '<span class="rr-pill is-none">ยังไม่มีการส่งมอบ</span>', true, dl.length > 0,
+      '<div class="rp-bn">' + n(nb) + ' <small>ขวด</small></div><div class="rp-bnb">&nbsp;</div>');
+    return panel('การดำเนินงานตามขั้นตอน', 'ล็อต ' + R.id, '<div class="rp-scroll"><div class="rp-board">' + BPH.map(function(h){ return '<div class="rp-bband" style="grid-column:span ' + h[1] + '">' + h[0] + '</div>'; }).join('') + cols + '</div></div>');
   }
   function boardHtml(items, C){
     var g = perStep(items);
@@ -260,7 +291,7 @@
       proj.map(function(p){ var oo = K.cycleNum(ms ? ms.cycle : 'C0') === 0 ? origOut(R, p.step) : null;
         return '<tr class="is-proj"><td>' + esc(SL(p.step)) + '</td><td class="num">คาดว่า ' + dfull(p.entry) + '</td><td class="num">(คาดการณ์) ' + dfull(p.planOut) + '</td><td class="num">—</td><td><span class="rr-pill is-none">ยังไม่ถึงขั้นนี้</span></td><td class="num rp-mu">' + (oo ? dfull(oo) : '—') + '</td></tr>'; }).join('');
     return back() + '<h2 class="lab-rp-dtitle">ล็อต <span class="rp-mono">' + esc(id) + '</span></h2><p class="rp-subnote">' + esc(vname(R.variety)) + ' · ' + n(R.bottles) + ' ขวด · เริ่ม ' + dfull(R.start) + '</p>' + tiles +
-      '<div class="rp-stack rp-stack-top">' + panel('ตารางเวลาของล็อตนี้', '', gantt('one')) +
+      '<div class="rp-stack rp-stack-top">' + lotBoardHtml(C, R, proj) + panel('ตารางเวลาของล็อตนี้', '', gantt('one')) +
       panel('แผนรายขั้น', 'แผนให้ย้ายออกกับวันที่ย้ายจริงของแต่ละขั้น', table([['ขั้น'], ['เข้าขั้น'], ['แผนให้ย้ายออก'], ['ย้ายออกจริง'], ['ผล'], ['แผนเดิมตอนเริ่มล็อต', 1]], [rows]) +
         '') + '</div>';
   }

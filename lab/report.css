@@ -169,3 +169,4 @@
 #lab-report .rp-sw-dia{width:8px !important; height:8px !important; border-radius:1px !important; background:var(--ink-soft); transform:rotate(45deg);}
 #lab-report .rr-panel-head .lab-rp-more{align-self:center;}
 #lab-report .rp-gwrap.is-narrow .rp-gstat{position:static;} #lab-report .rp-gwrap.is-narrow .rp-ghead, #lab-report .rp-gwrap.is-narrow .rp-glab, #lab-report .rp-gwrap.is-narrow .rp-gst{padding-left:10px; padding-right:8px;}
+#lab-report div.rp-bcol{cursor:default;} #lab-report div.rp-bcol:hover{background:none;}
