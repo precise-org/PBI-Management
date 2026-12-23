@@ -19,7 +19,8 @@
 @media (max-width:560px){ #lab-report .lab-rp-filters{width:100%;} #lab-report .lab-rp-filters .psl-multi{flex:1 1 100%;} }
 
 /* ---------- แท็บของรายงาน ---------- */
-#lab-report .rp-tabs{overflow-x:auto; margin-bottom:16px;}
+#lab-report .rp-tabs{margin-bottom:16px;}   /* จอกว้าง: ไม่มี overflow เลย (tab มี margin-bottom:-1px ถ้าใส่ overflow:auto จะเกิดแถบเลื่อนแนวตั้ง) */
+@media (max-width:760px){ #lab-report .rp-tabs{overflow-x:auto; overflow-y:hidden; padding-bottom:1px; scrollbar-width:none;} #lab-report .rp-tabs::-webkit-scrollbar{display:none;} }
 #lab-report .rp-tabs .mini-tab{white-space:nowrap;}
 #lab-report .rp-asof{margin:26px 0 0; padding-top:10px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:12px;}
 #lab-report .rp-stack{display:flex; flex-direction:column; gap:18px;}
