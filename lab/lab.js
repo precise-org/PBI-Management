@@ -198,39 +198,50 @@
     function at(c, st){
       var k = c + '|' + (st == null ? '' : st);
       if (!pos[k]) { pos[k] = {cycle: c, step: st, bottles: 0, inQty: 0, firstIn: null, since: null, medium: null, size: null,
-        contam: 0, other: 0, outs: [], sent: 0, opening: false}; list.push(pos[k]); }
+        contam: 0, other: 0, outs: [], sent: 0, opening: false, lastIn: null, range: null, ev: []}; list.push(pos[k]); }
       return pos[k];
     }
-    function enter(p, d){ if (!p.firstIn || d < p.firstIn) p.firstIn = d; if (!p.since || d >= p.since) p.since = d; }
+    // วันเริ่มนับของตำแหน่ง (since) = วันเข้าขั้นของ "ชุดที่เก่าสุดที่ยังมีขวดเหลืออยู่" — คำนวณท้ายฟังก์ชันจากชุดขวดเข้า/ออก (เข้าก่อนออกก่อน; ขวดแท็กรายใบไม่ได้ จึงสมมติว่าชุดเก่าถูกหยิบทำก่อน)
+    function flow(p, d, q, kind){ if (d && q) p.ev.push({d: d, q: q, k: kind === 'in' ? 0 : 1}); }
+    function enter(p, d, q){ if (!p.firstIn || d < p.firstIn) p.firstIn = d; if (!p.lastIn || d >= p.lastIn) p.lastIn = d; flow(p, d, q, 'in'); }
     // ยอดยกมา: 1 แถวต่อตำแหน่ง (Lot หนึ่งมีขวดอยู่หลายขั้นพร้อมกันได้ — ดู 0014_lab_opening_positions.sql)
     (G.opening[lotId] || []).forEach(function(o){
       var p0 = at(o.cycle || 'C0', o.step);
       p0.bottles += +o.bottles || 0; p0.inQty += +o.bottles || 0; p0.opening = true;
-      enter(p0, o.since); p0.medium = o.medium || null; p0.size = o.size || null;
+      enter(p0, o.since, +o.bottles || 0); p0.medium = o.medium || null; p0.size = o.size || null;
     });
     // ขวดที่เพิ่มเข้า Lot เดิมภายหลัง (0057): เข้าขั้นเริ่มต้นของ Lot รอบ C0 — วันที่เริ่มนับขั้นยังเป็นวันแรกของตำแหน่งนั้น
     (G.additions[lotId] || []).forEach(function(a){
       var pa = at('C0', G.lotStep[lotId] || '1'), q = +a.bottles || 0;
       pa.bottles += q; pa.inQty += q;
-      if (!pa.firstIn || a.added_on < pa.firstIn) pa.firstIn = a.added_on;
-      if (!pa.since) pa.since = a.added_on;
+      enter(pa, a.added_on, q);
       if (!pa.medium && a.medium) pa.medium = a.medium;
     });
     (G.moves[lotId] || []).filter(isNew).sort(byWhen('moved_on')).forEach(function(m){
       var from = at(m.cycle, m.from_step), to = at(m.to_cycle || m.cycle, m.to_step);
       from.bottles -= +m.good_bottles || 0;
-      from.outs.push(m);
+      from.outs.push(m); flow(from, m.moved_on, +m.good_bottles || 0, 'out');
       to.bottles += +m.new_bottles || 0; to.inQty += +m.new_bottles || 0;
-      enter(to, m.moved_on);
-      if (m.moved_on >= to.since) { to.medium = m.medium || to.medium; to.size = m.new_size || to.size; }
+      enter(to, m.moved_on, +m.new_bottles || 0);
+      if (m.moved_on >= to.lastIn) { to.medium = m.medium || to.medium; to.size = m.new_size || to.size; }
     });
     (G.losses[lotId] || []).filter(isNew).forEach(function(x){
-      var p = at(x.cycle, x.step); p.bottles -= +x.bottles || 0;
+      var p = at(x.cycle, x.step); p.bottles -= +x.bottles || 0; flow(p, x.lost_on, +x.bottles || 0, 'out');
       if (/^ปนเปื้อน/.test(x.loss_type)) p.contam += +x.bottles || 0; else p.other += +x.bottles || 0;
     });
     (G.deliveries[lotId] || []).filter(isNew).forEach(function(d){
       if (d.status === 'ตีกลับ') return;
-      var p = at(d.cycle, d.from_step); p.bottles -= +d.sent_bottles || 0; p.sent += +d.sent_bottles || 0;
+      var p = at(d.cycle, d.from_step); p.bottles -= +d.sent_bottles || 0; p.sent += +d.sent_bottles || 0; flow(p, d.sent_on, +d.sent_bottles || 0, 'out');
+    });
+    list.forEach(function(p){
+      var q = [];
+      p.ev.sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : a.k - b.k; }).forEach(function(e){
+        if (e.k === 0) { q.push({d: e.d, q: e.q}); return; }
+        var need = e.q; while (need > 0 && q.length) { var t0 = q[0]; if (t0.q > need) { t0.q -= need; need = 0; } else { need -= t0.q; q.shift(); } }
+      });
+      if (q.length) { p.since = q[0].d; if (q[q.length - 1].d !== q[0].d) p.range = [q[0].d, q[q.length - 1].d]; }
+      else p.since = p.lastIn;
+      delete p.ev;
     });
     return list.sort(function(a, b){ return cycleNum(a.cycle) - cycleNum(b.cycle) || stepIdx(a.step) - stepIdx(b.step); });
   }
@@ -568,7 +579,7 @@
     if (!x.live.length) { $('lab-pos-list').innerHTML = '<div class="rr-panel lab-pos-empty">ไม่มีขวดคงเหลือใน Lot นี้</div>'; return; }
     $('lab-pos-list').innerHTML = x.live.map(function(p, i){
       var plan = p.step && PLAN[p.step] ? PLAN[p.step].days : 0, inStep = days(p.since, t);
-      var bits = ['Cycle ' + esc(p.cycle), dmy(p.since)];
+      var bits = ['Cycle ' + esc(p.cycle), p.range ? 'เข้าขั้น ' + dmy(p.range[0]) + ' – ' + dmy(p.range[1]) + ' (นับจากชุดแรก)' : dmy(p.since)];
       if (plan) bits.push('<span' + (inStep > plan ? ' class="rr-due is-late"' : '') + '>' + n(inStep) + ' วัน จาก ' + plan + '</span>');
       else bits.push(n(inStep) + ' วัน' + (p.step === '10A' ? ' (ไม่มีกำหนดเปลี่ยนขั้น)' : ''));
       if (p.medium) bits.push('สูตรอาหาร ' + medLink(p.medium));
