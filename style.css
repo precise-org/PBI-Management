@@ -2675,6 +2675,9 @@ a.adm-link{text-decoration:none;}
 .pd-pick-row{display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:13px;}
 .pd-pick-row:last-child{border-bottom:0;}
 .pd-pick-row input{flex:none; width:18px; height:18px;}
+.pd-pick-body{display:block; margin-top:14px;}
+.pd-pick-body > form{width:100%;}
+.pd-pick-body > .adm-error{margin-top:8px;}
 
 /* Production: ช่องเซ็นชื่อผู้ตรวจรับ (วาดด้วยนิ้ว/ปากกาบนแท็บเล็ต) — layout เท่านั้น */
 .pd-sign{position:relative; border:1.5px dashed var(--line); border-radius:10px; background:#fff; overflow:hidden;}

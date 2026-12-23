@@ -465,15 +465,15 @@
   }
   function show(m, html, saveLabel, onSave){
     m.querySelector('form').innerHTML = html;
-    var btn = m.querySelector('[data-save]'), fresh = btn.cloneNode(true);
+    var btn = m.querySelector('[data-save]'), fresh = btn.cloneNode(true), errEl = m.querySelector('.adm-error');
     btn.parentNode.replaceChild(fresh, btn);
     fresh.textContent = saveLabel;
     fresh.addEventListener('click', function(){
-      var err = m.querySelector('.adm-error'); err.textContent = '';
+      var err = errEl; err.textContent = '';
       var label = fresh.textContent, p = onSave(function(msg){ err.textContent = msg; });
       if (!p || !p.then) return;
       P.saving(fresh, true);
-      p.then(function(msg){ P.saving(fresh, false, label); m.hidden = true; if (msg) P.toast(msg); return P.reload(); })
+      p.then(function(msg){ P.saving(fresh, false, label); m.hidden = true; m.dispatchEvent(new Event('psl-done', {bubbles: true})); if (msg) P.toast(msg); return P.reload(); })
        .catch(function(e){ P.saving(fresh, false, label); err.textContent = P.errText(e); });
     });
     m.hidden = false;
