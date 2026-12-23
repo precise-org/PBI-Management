@@ -116,22 +116,29 @@
       note(planned.length ? 'ตอนนี้ <b>' + n(late.length) + ' จาก ' + n(planned.length) + '</b> ตำแหน่ง (ล็อต × ขั้น, ' + pct(late.length, planned.length) + ') เกินแผนของขั้นที่อยู่' + (late[0] ? ' · เกินมากที่สุดคือ <b>' + esc(late[0].x.id) + '</b> อยู่' + SL(late[0].step) + ' เกิน <b>' + late[0].over + ' วัน</b>' : '') : 'ยังไม่มีล็อตที่อยู่ในขั้นที่มีกำหนดแผน') +
       '');
   }
-  // คอลัมน์ "ส่งมอบ" ต่อท้ายขั้น 10B — ส่งมอบไป Production ตามแผนของ R&D (ไม่มีกำหนดวัน นับสะสมตามตัวกรองสายพันธุ์)
+  // กระดานขั้นตอน: แถบ phase ด้านบน → วงกลมเลขขั้นต่อด้วยเส้น → แผน / ล็อต / ขวด / สถานะ (+ ส่งมอบไป Production ท้ายสุด)
+  var BPH = [['Initiation', 4], ['Multiplication', 5], ['Mother stock', 1], ['Rooting', 1], ['ไป Production', 1]];
+  function bcol(tag, attrs, badge, planTxt, nl, b, pill, last, on){
+    return '<' + tag + ' class="rp-bcol' + (on ? ' is-on' : '') + '"' + attrs + '><span class="rp-bbadge-row"><span class="rp-bbadge' + (on ? ' is-on' : '') + (tag === 'a' ? ' is-pill' : '') + '">' + badge + '</span>' + (last ? '' : '<i class="rp-bline"></i>') + '</span>' +
+      '<span class="rp-bpl">' + planTxt + '</span><div class="rp-bn">' + n(nl) + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + pill + '</' + tag + '>';
+  }
   function deliveryCol(C){
     var rows = (C.D.deliveries || []).filter(function(d){ return d.status !== 'ตีกลับ'; }), lots = {};
     rows.forEach(function(d){ lots[d.lot_id] = 1; });
     var wait = {}; rows.forEach(function(d){ if (d.status !== 'Production รับแล้ว') wait[d.delivery_no] = 1; });
     var nw = Object.keys(wait).length, nl = Object.keys(lots).length, b = sum(rows, function(d){ return +d.sent_bottles || 0; });
-    return '<a class="rp-bcol' + (nw ? ' is-wait' : '') + '" href="#deliveries" aria-label="เปิดประวัติการส่งมอบ"><h4>ส่งมอบ</h4><span class="rp-bph">(ไป Production)</span><span class="rp-bpl">' + n(rows.length) + ' ใบส่งมอบ (สะสม)</span>' +
-      '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' +
-      (rows.length ? (nw ? '<span class="rr-pill is-wip">รอ Production รับ ' + nw + ' ใบ</span>' : '<span class="rr-pill is-ok">Production รับครบแล้ว</span>') : '<span class="rr-pill is-none">ยังไม่มีการส่งมอบ</span>') + '</a>';
+    return bcol('a', ' href="#deliveries" aria-label="เปิดประวัติการส่งมอบ"', 'ส่งมอบ', n(rows.length) + ' ใบส่งมอบ (สะสม)', nl, b,
+      rows.length ? (nw ? '<span class="rr-pill is-wip">รอรับ ' + nw + ' ใบ</span>' : '<span class="rr-pill is-ok">Production รับครบแล้ว</span>') : '<span class="rr-pill is-none">ยังไม่มีการส่งมอบ</span>', true, rows.length > 0);
   }
   function boardHtml(items, C){
     var g = perStep(items);
-    return panel('การดำเนินงานตามขั้นตอน', '', '<div class="rp-scroll"><div class="rp-board">' + ALL.map(function(s){
-      var o = g[s], nl = Object.keys(o.lots).length, ov = Object.keys(o.over).length, b = sum(o.items, function(it){ return it.bottles; }), plan = planDays(s);
-      return '<button type="button" class="rp-bcol' + (ov ? ' is-late' : '') + '"' + (nl ? ' data-rp-go="plan/step/' + s + '"' : ' disabled') + ' aria-label="เปิดรายละเอียด ' + esc(SL(s)) + '"><h4>ขั้น ' + s + '</h4><span class="rp-bph">(' + phase(s) + ')</span><span class="rp-bpl">' + (plan ? 'แผน ' + plan + ' วัน' : 'ไม่มีกำหนดแผน') + '</span>' +
-        '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + (nl ? (ov ? '<span class="rr-pill is-fail">เกินแผน ' + ov + ' ล็อต</span>' : plan ? '<span class="rr-pill is-ok">อยู่ในแผนทั้งหมด</span>' : '<span class="rr-pill is-none">ไม่มีกำหนด</span>') : '<span class="rr-pill is-none">ไม่มีล็อต</span>') + '</button>'; }).join('') + deliveryCol(C) + '</div></div>');
+    return panel('การดำเนินงานตามขั้นตอน', '', '<div class="rp-scroll"><div class="rp-board">' +
+      BPH.map(function(h){ return '<div class="rp-bband" style="grid-column:span ' + h[1] + '">' + h[0] + '</div>'; }).join('') +
+      ALL.map(function(s){
+        var o = g[s], nl = Object.keys(o.lots).length, ov = Object.keys(o.over).length, b = sum(o.items, function(it){ return it.bottles; }), plan = planDays(s);
+        return bcol('button', ' type="button"' + (nl ? ' data-rp-go="plan/step/' + s + '"' : ' disabled') + ' aria-label="เปิดรายละเอียด ' + esc(SL(s)) + '"', (/^\d$/.test(s) ? '0' + s : s), plan ? 'แผน ' + plan + ' วัน' : 'ไม่มีกำหนดแผน', nl, b,
+          nl ? (ov ? '<span class="rr-pill is-fail">เกินแผน ' + ov + ' ล็อต</span>' : plan ? '<span class="rr-pill is-ok">อยู่ในแผนทั้งหมด</span>' : '<span class="rr-pill is-none">ไม่มีกำหนด</span>') : '<span class="rr-pill is-none">ไม่มีล็อต</span>', false, nl > 0);
+      }).join('') + deliveryCol(C) + '</div></div>');
   }
 
   // ---------- Gantt (แกนนอน = วันที่จริง · แถว = ล็อต) ----------
