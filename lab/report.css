@@ -114,7 +114,7 @@
 #lab-report .rp-pv-tr{display:flex; gap:2px; height:20px; background:var(--surface-2); border-radius:5px; overflow:hidden;} #lab-report .rp-pv-tr i{display:block; height:100%; border-radius:4px;}
 #lab-report .rp-pv-tx{white-space:nowrap; font-variant-numeric:tabular-nums;}
 @media (max-width:760px){ #lab-report .rp-pv{grid-template-columns:minmax(0,1fr);} #lab-report .rp-pv-tx{white-space:normal;} }
-#lab-report .rp-board{display:grid; grid-template-columns:repeat(11,minmax(100px,1fr)); gap:8px; min-width:1140px;}
+#lab-report .rp-board{display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px;}
 #lab-report .rp-bcol{border:1px solid var(--line); border-top:3px solid var(--line-strong); border-radius:10px; background:var(--paper); padding:8px; display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:left; font:inherit; color:inherit; cursor:pointer;}
 #lab-report .rp-bcol.is-late{border-top-color:var(--rp-bad);} #lab-report .rp-bcol:hover:not(:disabled){background:var(--surface-2);} #lab-report .rp-bcol:disabled{cursor:default; opacity:.75;}
 #lab-report .rp-bcol:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
@@ -151,3 +151,6 @@
 #lab-report .rp-lown{margin-left:6px;}
 #lab-report .rp-bcol .rr-pill{margin-top:auto;}
 #lab-report .rp-gtop .lab-rp-more{font-size:13px;}
+
+#lab-report a.rp-bcol{text-decoration:none; color:inherit; cursor:pointer;} #lab-report a.rp-bcol:hover{background:var(--surface-2);} #lab-report a.rp-bcol:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+#lab-report .rp-bcol .rr-pill{white-space:normal; max-width:100%; text-align:left;}

@@ -116,12 +116,22 @@
       note(planned.length ? 'ตอนนี้ <b>' + n(late.length) + ' จาก ' + n(planned.length) + '</b> ตำแหน่ง (ล็อต × ขั้น, ' + pct(late.length, planned.length) + ') เกินแผนของขั้นที่อยู่' + (late[0] ? ' · เกินมากที่สุดคือ <b>' + esc(late[0].x.id) + '</b> อยู่' + SL(late[0].step) + ' เกิน <b>' + late[0].over + ' วัน</b>' : '') : 'ยังไม่มีล็อตที่อยู่ในขั้นที่มีกำหนดแผน') +
       '');
   }
-  function boardHtml(items){
+  // คอลัมน์ "ส่งมอบ" ต่อท้ายขั้น 10B — ส่งมอบไป Production ตามแผนของ R&D (ไม่มีกำหนดวัน นับสะสมตามตัวกรองสายพันธุ์)
+  function deliveryCol(C){
+    var rows = (C.D.deliveries || []).filter(function(d){ return d.status !== 'ตีกลับ'; }), lots = {};
+    rows.forEach(function(d){ lots[d.lot_id] = 1; });
+    var wait = {}; rows.forEach(function(d){ if (d.status !== 'Production รับแล้ว') wait[d.delivery_no] = 1; });
+    var nw = Object.keys(wait).length, nl = Object.keys(lots).length, b = sum(rows, function(d){ return +d.sent_bottles || 0; });
+    return '<a class="rp-bcol' + (nw ? ' is-wait' : '') + '" href="#deliveries" aria-label="เปิดประวัติการส่งมอบ"><h4>ส่งมอบ</h4><span class="rp-bph">(ไป Production)</span><span class="rp-bpl">' + n(rows.length) + ' ใบส่งมอบ (สะสม)</span>' +
+      '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' +
+      (rows.length ? (nw ? '<span class="rr-pill is-wip">รอ Production รับ ' + nw + ' ใบ</span>' : '<span class="rr-pill is-ok">Production รับครบแล้ว</span>') : '<span class="rr-pill is-none">ยังไม่มีการส่งมอบ</span>') + '</a>';
+  }
+  function boardHtml(items, C){
     var g = perStep(items);
     return panel('การดำเนินงานตามขั้นตอน', '', '<div class="rp-scroll"><div class="rp-board">' + ALL.map(function(s){
       var o = g[s], nl = Object.keys(o.lots).length, ov = Object.keys(o.over).length, b = sum(o.items, function(it){ return it.bottles; }), plan = planDays(s);
       return '<button type="button" class="rp-bcol' + (ov ? ' is-late' : '') + '"' + (nl ? ' data-rp-go="plan/step/' + s + '"' : ' disabled') + ' aria-label="เปิดรายละเอียด ' + esc(SL(s)) + '"><h4>ขั้น ' + s + '</h4><span class="rp-bph">(' + phase(s) + ')</span><span class="rp-bpl">' + (plan ? 'แผน ' + plan + ' วัน' : 'ไม่มีกำหนดแผน') + '</span>' +
-        '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + (nl ? (ov ? '<span class="rr-pill is-fail">เกินแผน ' + ov + ' ล็อต</span>' : plan ? '<span class="rr-pill is-ok">อยู่ในแผนทั้งหมด</span>' : '<span class="rr-pill is-none">ไม่มีกำหนด</span>') : '<span class="rr-pill is-none">ไม่มีล็อต</span>') + '</button>'; }).join('') + '</div></div>');
+        '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + (nl ? (ov ? '<span class="rr-pill is-fail">เกินแผน ' + ov + ' ล็อต</span>' : plan ? '<span class="rr-pill is-ok">อยู่ในแผนทั้งหมด</span>' : '<span class="rr-pill is-none">ไม่มีกำหนด</span>') : '<span class="rr-pill is-none">ไม่มีล็อต</span>') + '</button>'; }).join('') + deliveryCol(C) + '</div></div>');
   }
 
   // ---------- Gantt (แกนนอน = วันที่จริง · แถว = ล็อต) ----------
@@ -189,7 +199,7 @@
   // ---------- หน้าหลักของแท็บ ----------
   function mainHtml(C){
     var items = itemsOf(C), lots = inLabLots(C);
-    return '<div class="rp-stack">' + qaHtml(C, items) + pvHtml(items) + boardHtml(items) +
+    return '<div class="rp-stack">' + qaHtml(C, items) + pvHtml(items) + boardHtml(items, C) +
       panel('ตารางเวลาตามแผน', lots.length ? '5 ล็อตที่เริ่มล่าสุด จาก ' + n(lots.length) + ' ล็อต' : '', (lots.length ? '<div class="rp-gtop"><a class="lab-rp-more" href="#report/plan/lots">ดูทั้งหมด (' + n(lots.length) + ' ล็อต) ›</a></div>' + GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="front"></div>' : none('ยังไม่มีล็อตที่อยู่ใน LAB')) +
         '') +
       lateHtml(items) + '</div>';
