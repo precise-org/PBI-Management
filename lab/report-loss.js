@@ -180,12 +180,12 @@
       var nn = sum(ge[w] || [], function(e){ return e.b; }), lost = sum(gl[w] || [], function(r){ return r.bottles; }), c = sum((gl[w] || []).filter(function(r){ return r.is_contamination; }), function(r){ return r.bottles; });
       return {w: w, n: nn, lost: lost, c: c, lr: nn ? lost / nn * 100 : null, cr: nn ? c / nn * 100 : null, part: w === curW};
     });
-    var W = 760, H = 280, m = {l: 46, r: 96, t: 16, b: 34}, iw = W - m.l - m.r, ih = H - m.t - m.b, vals = [];
+    var W = 1080, H = 310, m = {l: 54, r: 104, t: 14, b: 42}, iw = W - m.l - m.r, ih = H - m.t - m.b, vals = [];
     pts.forEach(function(p){ if (p.lr != null) vals.push(p.lr, p.cr); }); if (ct != null) vals.push(ct);
     var mx = nice(Math.max.apply(null, vals.concat([1]))), x = function(i){ return m.l + (pts.length === 1 ? iw / 2 : iw * i / (pts.length - 1)); }, y = function(v){ return m.t + ih * (1 - v / mx); }, every = Math.ceil(pts.length / 12);
     var s = axes(W, H, m, mx, function(v){ return n(v) + '%'; });
-    pts.forEach(function(p, i){ if (i % every === 0) s += '<text class="lab-rp-tick" x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle">' + wLabel(p.w) + '</text>'; });
-    if (ct != null) s += '<line class="rp-target-ln" x1="' + m.l + '" x2="' + (W - m.r + 40) + '" y1="' + y(ct) + '" y2="' + y(ct) + '"/><text class="rp-endlab" x="' + (W - m.r + 46) + '" y="' + (y(ct) + 4) + '">เป้า ≤ ' + ct + '%</text>';
+    pts.forEach(function(p, i){ if (i % every === 0) s += '<text class="lab-rp-tick" x="' + x(i) + '" y="' + (H - 14) + '" text-anchor="middle">' + wLabel(p.w) + '</text>'; });
+    if (ct != null) s += '<line class="rp-target-ln" x1="' + m.l + '" x2="' + (W - m.r + 30) + '" y1="' + y(ct) + '" y2="' + y(ct) + '"/><rect class="rp-endbox" x="' + (W - m.r + 30) + '" y="' + (y(ct) - 14) + '" width="68" height="28" rx="6"/><text class="rp-endlab" x="' + (W - m.r + 64) + '" y="' + (y(ct) + 5) + '" text-anchor="middle">เป้า ≤ ' + ct + '%</text>';
     [['lr', 'brand', false, 'สูญเสียรวม'], ['cr', 'bad', true, 'ปนเปื้อน']].forEach(function(S){
       var d = '', prev = false;
       pts.forEach(function(p, i){ if (p[S[0]] == null) { prev = false; return; } d += (prev ? 'L' : 'M') + x(i) + ' ' + y(p[S[0]]) + ' '; prev = true; });
@@ -193,14 +193,15 @@
       pts.forEach(function(p, i){
         if (p[S[0]] == null) return;
         var t = tipAttr('สัปดาห์เริ่ม ' + wLabel(p.w) + '\n' + S[3] + ' ' + f1(p[S[0]]) + '% (' + n(S[0] === 'lr' ? p.lost : p.c) + ' จากขวดเข้า ' + n(p.n) + ' ขวด)' + (p.part ? '\nสัปดาห์นี้ยังไม่ครบ' : '')), cls = 'rp-f-' + S[1] + ' rp-pt' + (p.part ? ' is-part' : '');
-        s += S[2] ? '<rect class="' + cls + '" x="' + (x(i) - 4) + '" y="' + (y(p[S[0]]) - 4) + '" width="8" height="8"' + t + '/>' : '<circle class="' + cls + '" cx="' + x(i) + '" cy="' + y(p[S[0]]) + '" r="4.5"' + t + '/>';
+        s += S[2] ? '<rect class="' + cls + '" x="' + (x(i) - 5) + '" y="' + (y(p[S[0]]) - 5) + '" width="10" height="10" rx="1.5"' + t + '/>' : '<circle class="' + cls + '" cx="' + x(i) + '" cy="' + y(p[S[0]]) + '" r="4.5"' + t + '/>';
       });
     });
     var tot = lossStats(C, ['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-    return panel('เป้าหมาย R&D — แนวโน้มรายสัปดาห์', K.scopeText(),
-      legend([['rp-sw-brand', 'สูญเสียรวม'], ['rp-sw-bad', 'ปนเปื้อน']].concat(ct != null ? [['rp-sw-dash', 'เป้าปนเปื้อน']] : [])) +
-      '<svg class="rp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="อัตราสูญเสียและปนเปื้อนรายสัปดาห์">' + s + '</svg>' +
-      note('รวมช่วงที่เลือก: เสีย ' + n(tot.lost) + ' ปนเปื้อน ' + n(tot.contam) + ' จากขวดเข้า ' + n(tot.inn) + ' ขวด · จุดกลวง = สัปดาห์ปัจจุบันที่ยังไม่ครบ'));
+    return panel('เป้าหมาย R&D — แนวโน้มรายสัปดาห์', '',
+      legend([['rp-sw-dot', 'สูญเสียรวม'], ['rp-sw-bad', 'ปนเปื้อน']].concat(ct != null ? [['rp-sw-dash', 'เป้าปนเปื้อน']] : [])) +
+      '<div class="rp-scroll"><svg class="rp-svg rp-trend" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="อัตราสูญเสียและปนเปื้อนรายสัปดาห์">' + s + '</svg></div>' +
+      '<div class="rp-sumbar"><span><b>รวมช่วงที่เลือก</b>เสีย ' + n(tot.lost) + ' · ปนเปื้อน ' + n(tot.contam) + ' · จากขวดเข้า ' + n(tot.inn) + ' ขวด</span><span class="rp-sumbar-key"><i class="rp-hollow"></i>จุดกลวง = สัปดาห์ปัจจุบันที่ยังไม่ครบ</span></div>',
+      '<span class="rr-panel-chip">' + esc(K.scopeText()) + '</span>');
   }
   function funnelHtml(C){
     var S = K.stepStats(C, STEPS).filter(function(r){ return r.inn || r.lost; });
