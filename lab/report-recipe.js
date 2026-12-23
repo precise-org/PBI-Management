@@ -40,9 +40,9 @@
     var cs = cells(C, PH), vs = {}, ms = {};
     cs.forEach(function(c){ vs[c.v] = (vs[c.v] || 0) + (c.good || c.inn); ms[c.m] = (ms[c.m] || 0) + (c.good || c.inn); });
     var vl = Object.keys(vs).sort(function(a, b){ return vs[b] - vs[a]; }), ml = Object.keys(ms).sort(function(a, b){ return ms[b] - ms[a]; }).slice(0, 14);
-    var ctl = '<div class="rp-ctrl"><div><label>Phase</label><span class="rp-seg" role="group">' +
+    var ctl = '<div class="rp-ctrl"><div><label>Phase</label><span class="org-mode-toggle" role="group">' +
       [['mult', 'Multiplication (ขั้น 5–9)'], ['root', 'Rooting (10B)']].map(function(o){ return '<button type="button" data-rc-ph="' + o[0] + '" class="' + (PH === o[0] ? 'is-active' : '') + '">' + o[1] + '</button>'; }).join('') + '</span></div>' +
-      '<div><label>ตัวชี้วัด</label><span class="rp-seg" role="group">' + (PH === 'mult' ? [['rate', 'อัตราเพิ่ม'], ['contam', '% ปนเปื้อน']] : [['surv', '% รอด'], ['contam', '% ปนเปื้อน']]).map(function(o){
+      '<div><label>ตัวชี้วัด</label><span class="org-mode-toggle" role="group">' + (PH === 'mult' ? [['rate', 'อัตราเพิ่ม'], ['contam', '% ปนเปื้อน']] : [['surv', '% รอด'], ['contam', '% ปนเปื้อน']]).map(function(o){
         return '<button type="button" data-rc-met="' + o[0] + '" class="' + (MET === o[0] ? 'is-active' : '') + '">' + o[1] + '</button>'; }).join('') + '</span></div></div>';
     if (!vl.length || !ml.length) return panel('สูตร (รหัส M) × สายพันธุ์', K.scopeText(), ctl + none('ยังไม่มีข้อมูลการใช้สูตรใน phase นี้ในช่วงที่เลือก'));
     var good = cs.filter(function(c){ return nOf(c, MET) >= MIN_N && val(c, MET) != null; }).map(function(c){ return val(c, MET); }), lo = Math.min.apply(null, good), hi = Math.max.apply(null, good);
@@ -75,9 +75,9 @@
     }).sort(function(a, b){ return b.tot - a.tot; });
     var th = '<tr><th>สายพันธุ์</th><th>สูตรที่ดีที่สุด</th><th class="num">' + NAME[key] + '</th><th class="num">% ปนเปื้อน</th><th class="num">n (ขวด)</th><th>เทียบเกณฑ์</th></tr>';
     var body = rows.map(function(r){
-      if (r.none) return '<tr><td>' + esc(vname(r.v)) + '</td><td colspan="4" class="rp-mu">ยังไม่มีสูตรที่มีตัวอย่าง ≥ ' + MIN_N + ' ขวด (n รวม ' + n(r.tot) + ')</td><td><span class="rp-pill mu">ตัวอย่างน้อย</span></td></tr>';
+      if (r.none) return '<tr><td>' + esc(vname(r.v)) + '</td><td colspan="4" class="rp-mu">ยังไม่มีสูตรที่มีตัวอย่าง ≥ ' + MIN_N + ' ขวด (n รวม ' + n(r.tot) + ')</td><td><span class="rr-pill is-none">ตัวอย่างน้อย</span></td></tr>';
       return '<tr><td>' + esc(vname(r.v)) + '</td><td>' + K.mlink(r.b.m) + (r.k > 1 ? ' <span class="rp-mu">(จาก ' + r.k + ' สูตรที่เทียบได้)</span>' : '') + '</td><td class="num"><b>' + fmt(key, r.x) + '</b></td><td class="num">' + (r.cont == null ? '—' : f1(r.cont) + '%') + '</td><td class="num">' + n(nOf(r.b, key)) + '</td><td>' +
-        (r.pass == null ? '<span class="rp-pill mu">ไม่มีเป้าในระบบ</span>' : r.pass ? '<span class="rp-pill ok">ถึงเกณฑ์</span>' : '<span class="rp-pill bad">ยังไม่ถึงเกณฑ์</span>') + '</td></tr>'; }).join('');
+        (r.pass == null ? '<span class="rr-pill is-none">ไม่มีเป้าในระบบ</span>' : r.pass ? '<span class="rr-pill is-ok">ถึงเกณฑ์</span>' : '<span class="rr-pill is-fail">ยังไม่ถึงเกณฑ์</span>') + '</td></tr>'; }).join('');
     return panel('สูตรที่เหมาะต่อสายพันธุ์', (PH === 'mult' ? 'Multiplication · เรียงตามอัตราเพิ่ม' : 'Rooting · เรียงตาม % รอด') + ' · ' + K.scopeText(),
       rows.length ? '<div class="rp-scroll"><table class="rr-data-table lab-rp-table">' + th + body + '</table></div>' +
         note('เกณฑ์อ่านจากเป้า KPI: ' + (PH === 'mult' ? (rt != null ? 'อัตราเพิ่ม ≥ ' + rt + '×' : 'ไม่มีเป้าอัตราเพิ่ม') : (st != null ? 'Rooting ≥ ' + st + '%' : 'ไม่มีเป้า Rooting')) + (ct != null ? ' และปนเปื้อน ≤ ' + ct + '%' : '') + ' · เลือกจากสูตรที่มีตัวอย่าง ≥ ' + MIN_N + ' ขวดเท่านั้น · เป็นข้อมูลเชิงสังเกต ไม่ใช่การทดลองควบคุม — สูตรที่ถูกใช้กับล็อตที่แข็งแรงกว่าจะดูดีเกินจริงได้') : none('ยังไม่มีข้อมูลใน phase นี้'));

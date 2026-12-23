@@ -26,9 +26,10 @@
   function SL(s){ return 'ขั้น ' + s + ' (' + phase(s) + ')'; }
   function stepIdx(s){ var i = ALL.indexOf(s); return i < 0 ? 99 : i; }
   function enc(id){ return encodeURIComponent(id); }
-  function lotLink(id){ return '<button type="button" class="rp-link" data-rp-go="plan/lot/' + esc(enc(id)) + '">' + esc(id) + '</button>'; }
+  function lotLink(id){ return '<a class="adm-link" href="#report/plan/lot/' + esc(enc(id)) + '">' + esc(id) + '</a>'; }
   function tip(t){ return ' data-tip="' + esc(t) + '"'; }
-  function back(crumb){ return '<div class="rp-sub-top"><button type="button" class="rp-btn" data-rp-back>‹ กลับ</button><span class="rp-crumb">' + esc(crumb) + '</span></div>'; }
+  // ปุ่มกลับ = component กลางของหน้า LAB (text link + ลูกศร) เหมือน "กลับภาพรวม"/"กลับ" ของหน้าอื่น
+  function back(){ return '<button type="button" class="adm-link lab-back" data-rp-back><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>กลับ</button>'; }
   function tile(l, v, sub){ return '<div class="stat-tile rr-sum-tile"><div class="rr-sum-tile-head"><span class="rr-sum-label">' + l + '</span></div><div class="rr-sum-value is-plain rp-tile-sm">' + v + '</div><p class="stat-sub">' + sub + '</p></div>'; }
 
   // วันที่สิ้นสุดของตำแหน่งที่ขวดหมดแล้ว = วันล่าสุดที่ขวดออกจากตำแหน่งนั้น (ย้ายออก/ส่งมอบ/เสีย)
@@ -126,7 +127,7 @@
     return panel('การดำเนินงานตามขั้นตอน', 'กดการ์ดเพื่อดูล็อตในขั้นนั้น', '<div class="rp-scroll"><div class="rp-board">' + ALL.map(function(s){
       var o = g[s], nl = Object.keys(o.lots).length, ov = Object.keys(o.over).length, b = sum(o.items, function(it){ return it.bottles; }), plan = planDays(s);
       return '<button type="button" class="rp-bcol' + (ov ? ' is-late' : '') + '"' + (nl ? ' data-rp-go="plan/step/' + s + '"' : ' disabled') + ' aria-label="เปิดรายละเอียด ' + esc(SL(s)) + '"><h4>ขั้น ' + s + '</h4><span class="rp-bph">(' + phase(s) + ')</span><span class="rp-bpl">' + (plan ? 'แผน ' + plan + ' วัน' : 'ไม่มีกำหนดแผน') + '</span>' +
-        '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + (nl ? (ov ? '<span class="rp-chip bad">เกินแผน ' + ov + ' ล็อต</span>' : plan ? '<span class="rp-chip ok">อยู่ในแผนทั้งหมด</span>' : '<span class="rp-chip mu">ไม่มีกำหนด</span>') : '<span class="rp-chip mu">ไม่มีล็อต</span>') + '</button>'; }).join('') + '</div></div>');
+        '<div class="rp-bn">' + nl + ' <small>ล็อต</small></div><div class="rp-bnb">' + n(b) + ' ขวด</div>' + (nl ? (ov ? '<span class="rr-pill is-fail">เกินแผน ' + ov + ' ล็อต</span>' : plan ? '<span class="rr-pill is-ok">อยู่ในแผนทั้งหมด</span>' : '<span class="rr-pill is-none">ไม่มีกำหนด</span>') : '<span class="rr-pill is-none">ไม่มีล็อต</span>') + '</button>'; }).join('') + '</div></div>');
   }
 
   // ---------- Gantt (แกนนอน = วันที่จริง · แถว = ล็อต) ----------
@@ -185,7 +186,7 @@
     var late = items.filter(function(it){ return it.over != null && it.over > 0; }).sort(function(a, b){ return b.over - a.over; });
     var LIM = 25, H = [['ล็อต'], ['สายพันธุ์'], ['ขั้น'], ['เข้าขั้นเมื่อ'], ['อยู่มาแล้ว', 1], ['แผน', 1], ['เกิน', 1], ['ขวด', 1]];
     function row(it){
-      return '<tr><td>' + lotLink(it.x.id) + '</td><td>' + esc(vname(it.x.lot.variety_code)) + '</td><td>ขั้น ' + esc(it.step) + (it.p.cycle && it.p.cycle !== 'C0' ? ' <span class="rp-mu">(' + esc(it.p.cycle) + ')</span>' : '') + '</td><td class="num">' + K.dmy(it.since) + (it.p.opening ? ' <span class="rp-mu">(ยกมา)</span>' : '') + '</td><td class="num">' + it.days + ' วัน</td><td class="num">' + it.plan + ' วัน</td><td class="num"><span class="rp-pill bad">+' + it.over + ' วัน</span></td><td class="num">' + n(it.bottles) + '</td></tr>'; }
+      return '<tr><td>' + lotLink(it.x.id) + '</td><td>' + esc(vname(it.x.lot.variety_code)) + '</td><td>ขั้น ' + esc(it.step) + (it.p.cycle && it.p.cycle !== 'C0' ? ' <span class="rp-mu">(' + esc(it.p.cycle) + ')</span>' : '') + '</td><td class="num">' + K.dmy(it.since) + (it.p.opening ? ' <span class="rp-mu">(ยกมา)</span>' : '') + '</td><td class="num">' + it.days + ' วัน</td><td class="num">' + it.plan + ' วัน</td><td class="num"><span class="rr-pill is-fail">+' + it.over + ' วัน</span></td><td class="num">' + n(it.bottles) + '</td></tr>'; }
     return panel('ล็อตที่เลยกำหนด', 'เรียงตามจำนวนวันที่เกินแผน · ' + n(late.length) + ' รายการ', late.length ? table(H, [late.slice(0, LIM).map(row).join('')]) +
       (late.length > LIM ? '<details class="lab-rp-view"><summary>ดูอีก ' + n(late.length - LIM) + ' รายการ</summary>' + table(H, [late.slice(LIM).map(row).join('')]) + '</details>' : '') +
       note('หนึ่งแถว = 1 ล็อต × 1 ขั้นที่ขวดอยู่ · วันที่อยู่ในขั้นของล็อตยอดยกมานับจากวันที่ยกมา (ไม่ใช่วันเข้าขั้นจริง) จึงอาจเกินแผนมากกว่าความจริง — ใช้กติกาเดียวกับสถานะ "เลยกำหนด" ในหน้ารายการล็อต') : none('ไม่มีล็อตที่เลยกำหนดตามแผน'));
@@ -195,14 +196,14 @@
   function mainHtml(C){
     var items = itemsOf(C), lots = inLabLots(C);
     return '<div class="rp-stack">' + qaHtml(C, items) + pvHtml(items) + boardHtml(items) +
-      panel('ตารางเวลาตามแผน', lots.length ? '5 ล็อตที่เริ่มล่าสุด จาก ' + n(lots.length) + ' ล็อต' : '', (lots.length ? '<div class="rp-gtop"><button type="button" class="rp-btn" data-rp-go="plan/lots">ดูทั้งหมด (' + n(lots.length) + ' ล็อต) ›</button></div>' + GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="front"></div>' : none('ยังไม่มีล็อตที่อยู่ใน LAB')) +
+      panel('ตารางเวลาตามแผน', lots.length ? '5 ล็อตที่เริ่มล่าสุด จาก ' + n(lots.length) + ' ล็อต' : '', (lots.length ? '<div class="rp-gtop"><a class="lab-rp-more" href="#report/plan/lots">ดูทั้งหมด (' + n(lots.length) + ' ล็อต) ›</a></div>' + GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="front"></div>' : none('ยังไม่มีล็อตที่อยู่ใน LAB')) +
         (lots.length ? note('แถบสี = ที่เกิดขึ้นจริง (แกนนอนเป็นวันที่จริง) · กดเลขล็อตเพื่อเปิดหน้ารายละเอียดของล็อต') : '')) +
       lateHtml(items) + '</div>';
   }
   // ---------- หน้าย่อย ----------
   function lotsPage(C){
     var lots = inLabLots(C);
-    return back('ระยะเวลาและแผน › ตารางเวลาตามแผน › ล็อตทั้งหมด') + '<h2 class="lab-rp-dtitle">ล็อตทั้งหมด</h2><p class="rp-subnote">ทุกล็อตที่กำลังเดินอยู่ ' + n(lots.length) + ' ล็อต เรียงจากเริ่มล่าสุด · แกนนอน = วันที่จริง · กดที่ล็อตเพื่อเปิดหน้ารายละเอียดของล็อต</p>' +
+    return back() + '<h2 class="lab-rp-dtitle">ล็อตทั้งหมด</h2><p class="rp-subnote">ทุกล็อตที่กำลังเดินอยู่ ' + n(lots.length) + ' ล็อต เรียงจากเริ่มล่าสุด · แกนนอน = วันที่จริง · กดที่ล็อตเพื่อเปิดหน้ารายละเอียดของล็อต</p>' +
       panel('ตารางเวลาของทุกล็อต', '', lots.length ? GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="all"></div>' : none());
   }
   function stepPage(C, s){
@@ -210,12 +211,12 @@
     var it = itemsOf(C).filter(function(i){ return i.step === s; }).sort(function(a, b){ return (b.over == null ? -1e9 : b.over) - (a.over == null ? -1e9 : a.over); }), plan = planDays(s);
     var lots = {}, over = {}; it.forEach(function(i){ lots[i.x.id] = 1; if (i.over != null && i.over > 0) over[i.x.id] = 1; });
     var nl = Object.keys(lots).length, ov = Object.keys(over).length;
-    return back('ระยะเวลาและแผน › การดำเนินงานตามขั้นตอน › ' + SL(s)) + '<h2 class="lab-rp-dtitle">' + esc(SL(s)) + '</h2><p class="rp-subnote">' + (plan ? 'แผนของขั้นนี้ ' + plan + ' วัน' : 'ขั้นนี้ไม่มีกำหนดแผน') + ' · กดเลขล็อตเพื่อดูตารางเวลาของล็อตนั้น</p>' +
+    return back() + '<h2 class="lab-rp-dtitle">' + esc(SL(s)) + '</h2><p class="rp-subnote">' + (plan ? 'แผนของขั้นนี้ ' + plan + ' วัน' : 'ขั้นนี้ไม่มีกำหนดแผน') + ' · กดเลขล็อตเพื่อดูตารางเวลาของล็อตนั้น</p>' +
       '<div class="stat-tiles rr-sum-tiles lab-rp-tiles rp-tiles3">' + tile('ล็อตในขั้นนี้', nl + ' ล็อต', n(sum(it, function(i){ return i.bottles; })) + ' ขวด') +
       (plan ? tile('อยู่ในแผน', (nl - ov) + ' ล็อต', nl ? pct(nl - ov, nl) + ' (n = ' + nl + ')' : '—') + tile('เกินแผน', '<span class="' + (ov ? 'rp-bad-t' : '') + '">' + ov + ' ล็อต</span>', nl ? pct(ov, nl) + ' (n = ' + nl + ')' : '—') : '') + '</div>' +
       panel('ล็อตใน' + SL(s), 'เรียงตามวันที่เกินแผนมากที่สุดก่อน', it.length ? table([['ล็อต'], ['สายพันธุ์'], ['รอบ'], ['ขวด', 1], ['เข้าขั้นเมื่อ'], ['อยู่มาแล้ว', 1], ['สถานะ']], [it.map(function(i){
         return '<tr><td>' + lotLink(i.x.id) + '</td><td>' + esc(vname(i.x.lot.variety_code)) + '</td><td>' + esc(i.p.cycle || 'C0') + '</td><td class="num">' + n(i.bottles) + '</td><td class="num">' + K.dmy(i.since) + (i.p.opening ? ' <span class="rp-mu">(ยกมา)</span>' : '') + '</td><td class="num">' + i.days + ' วัน</td><td>' +
-          (i.over == null ? '<span class="rp-pill mu">ไม่มีกำหนด</span>' : i.over > 0 ? '<span class="rp-pill bad">เกินแผน +' + i.over + ' วัน</span>' : '<span class="rp-pill ok">อยู่ในแผน · เหลือ ' + (-i.over) + ' วัน</span>') + '</td></tr>'; }).join('')]) : none('ไม่มีล็อตในขั้นนี้'));
+          (i.over == null ? '<span class="rr-pill is-none">ไม่มีกำหนด</span>' : i.over > 0 ? '<span class="rr-pill is-fail">เกินแผน +' + i.over + ' วัน</span>' : '<span class="rr-pill is-ok">อยู่ในแผน · เหลือ ' + (-i.over) + ' วัน</span>') + '</td></tr>'; }).join('')]) : none('ไม่มีล็อตในขั้นนี้'));
   }
   function lotPage(C, id){
     var x = C.LOTS.filter(function(v){ return v.id === id; })[0]; if (!x) return null;
@@ -228,13 +229,13 @@
       tile('แผนให้ย้ายขั้นถัดไป', ms && ms.planOut ? dfull(ms.planOut) : '—', next || '—') + '</div>';
     // ตารางแผนรายขั้น: ตำแหน่งจริงทั้งหมด + ขั้นที่ฉายไปข้างหน้า
     var rows = R.segs.slice().sort(function(a, b){ return (K.cycleNum(a.cycle) - K.cycleNum(b.cycle)) || stepIdx(a.step) - stepIdx(b.step); }).map(function(s){
-      var res = s.live ? (s.plan ? (s.over > 0 ? '<span class="rp-pill bad">เกินแผนแล้ว ' + s.over + ' วัน</span>' : '<span class="rp-pill cur">อยู่ในขั้นนี้ · เหลือ ' + (-s.over) + ' วัน</span>') : '<span class="rp-pill mu">อยู่ในขั้นนี้ · ไม่มีกำหนด</span>') :
-        (s.planOut ? (function(){ var dl = diff(s.planOut, s.end); return dl === 0 ? '<span class="rp-pill ok">ย้ายตรงวัน</span>' : dl > 0 ? '<span class="rp-pill bad">เกิน +' + dl + ' วัน</span>' : '<span class="rp-pill ok">เร็ว ' + (-dl) + ' วัน</span>'; })() : '<span class="rp-pill mu">ออกจากขั้นนี้</span>');
+      var res = s.live ? (s.plan ? (s.over > 0 ? '<span class="rr-pill is-fail">เกินแผนแล้ว ' + s.over + ' วัน</span>' : '<span class="rr-pill is-ok">อยู่ในขั้นนี้ · เหลือ ' + (-s.over) + ' วัน</span>') : '<span class="rr-pill is-none">อยู่ในขั้นนี้ · ไม่มีกำหนด</span>') :
+        (s.planOut ? (function(){ var dl = diff(s.planOut, s.end); return dl === 0 ? '<span class="rr-pill is-ok">ย้ายตรงวัน</span>' : dl > 0 ? '<span class="rr-pill is-fail">เกิน +' + dl + ' วัน</span>' : '<span class="rr-pill is-ok">เร็ว ' + (-dl) + ' วัน</span>'; })() : '<span class="rr-pill is-none">ออกจากขั้นนี้</span>');
       var oo = K.cycleNum(s.cycle) === 0 ? origOut(R, s.step) : null;
       return '<tr class="' + (s.live ? 'is-cur' : '') + '"><td>' + esc(SL(s.step)) + (s.cycle && s.cycle !== 'C0' ? ' <span class="rp-mu">(' + esc(s.cycle) + ')</span>' : '') + '</td><td class="num">' + dfull(s.since) + (s.opening ? ' <span class="rp-mu">(ยกมา)</span>' : '') + '</td><td class="num">' + (s.planOut ? dfull(s.planOut) : '—') + '</td><td class="num">' + (s.live ? '—' : dfull(s.end)) + '</td><td>' + res + '</td><td class="num rp-mu">' + (oo ? dfull(oo) : '—') + '</td></tr>'; }).join('') +
       proj.map(function(p){ var oo = K.cycleNum(ms ? ms.cycle : 'C0') === 0 ? origOut(R, p.step) : null;
-        return '<tr class="is-proj"><td>' + esc(SL(p.step)) + '</td><td class="num">คาดว่า ' + dfull(p.entry) + '</td><td class="num">(คาดการณ์) ' + dfull(p.planOut) + '</td><td class="num">—</td><td><span class="rp-pill mu">ยังไม่ถึงขั้นนี้</span></td><td class="num rp-mu">' + (oo ? dfull(oo) : '—') + '</td></tr>'; }).join('');
-    return back(crumb) + '<h2 class="lab-rp-dtitle">ล็อต <span class="rp-mono">' + esc(id) + '</span></h2><p class="rp-subnote">' + esc(vname(R.variety)) + ' · ' + n(R.bottles) + ' ขวด · เริ่ม ' + dfull(R.start) + '</p>' + tiles +
+        return '<tr class="is-proj"><td>' + esc(SL(p.step)) + '</td><td class="num">คาดว่า ' + dfull(p.entry) + '</td><td class="num">(คาดการณ์) ' + dfull(p.planOut) + '</td><td class="num">—</td><td><span class="rr-pill is-none">ยังไม่ถึงขั้นนี้</span></td><td class="num rp-mu">' + (oo ? dfull(oo) : '—') + '</td></tr>'; }).join('');
+    return back() + '<h2 class="lab-rp-dtitle">ล็อต <span class="rp-mono">' + esc(id) + '</span></h2><p class="rp-subnote">' + esc(vname(R.variety)) + ' · ' + n(R.bottles) + ' ขวด · เริ่ม ' + dfull(R.start) + '</p>' + tiles +
       '<div class="rp-stack rp-stack-top">' + panel('ตารางเวลาของล็อตนี้', '', GLEG + '<div class="rp-scroll rp-gscroll" data-gantt="one"></div>') +
       panel('แผนรายขั้น', 'แผนให้ย้ายออกกับวันที่ย้ายจริงของแต่ละขั้น', table([['ขั้น'], ['เข้าขั้น'], ['แผนให้ย้ายออก'], ['ย้ายออกจริง'], ['ผล'], ['แผนเดิมตอนเริ่มล็อต', 1]], [rows]) +
         note('แผนของขั้นถัดไปนับใหม่จากวันที่ย้ายจริงของขั้นก่อนหน้า จึงขยับตามข้อมูลจริง · ถ้าขั้นปัจจุบันเกินแผนแล้ว วันที่คาดการณ์ของขั้นถัดไปจะนับจากวันนี้ · "แผนเดิมตอนเริ่มล็อต" = วันเริ่ม + ผลรวมวันตามแผน (เฉพาะรอบ C0) · ล็อตยอดยกมานับวันเข้าขั้นจากวันที่ยกมา · ล็อตที่มีขวดหลายขั้นพร้อมกันแสดงทุกตำแหน่ง ส่วนแผนข้างหน้าฉายจากขั้นที่ไกลที่สุด')) + '</div>';

@@ -80,22 +80,22 @@
     var mv = C.moves.filter(function(m){ return ['5', '6', '7', '8', '9'].indexOf(String(m.from_step)) >= 0; }), mb = sum(mv, function(m){ return m.good_bottles; }), ma = sum(mv, function(m){ return m.new_bottles; });
     function tile(label, val, sub, status, tgt){
       return '<div class="stat-tile rr-sum-tile"><div class="rr-sum-tile-head"><span class="rr-sum-label">' + label + '</span></div><div class="rr-sum-value is-plain">' + val + '</div><p class="stat-sub">' + sub + '</p>' +
-        '<p class="rp-target">' + (status ? '<span class="rp-pill ' + status[0] + '">' + status[1] + '</span> ' : '') + tgt + '</p></div>';
+        '<p class="rp-target">' + (status ? '<span class="rr-pill ' + status[0] + '">' + status[1] + '</span> ' : '') + tgt + '</p></div>';
     }
     var lossR = s19.inn ? s19.lost / s19.inn * 100 : null, contR = s19.inn ? s19.contam / s19.inn * 100 : null, rateR = mb ? ma / mb : null;
     var tiles = '<div class="rp-goal-tiles">' +
       tile('สูญเสียรวม (ขั้น 1–9)', lossR == null ? '—' : f1(lossR) + '%', 'เสีย ' + n(s19.lost) + ' จากขวดเข้า ' + n(s19.inn) + ' ขวด', null, 'ยังไม่มีเป้าหมายนี้ในระบบ') +
-      tile('ปนเปื้อน (ขั้น 1–9)', contR == null ? '—' : f1(contR) + '%', 'ปนเปื้อน ' + n(s19.contam) + ' จากขวดเข้า ' + n(s19.inn) + ' ขวด', contR != null && ct != null ? (contR <= ct ? ['ok', 'ถึงเป้า'] : ['bad', 'ยังไม่ถึงเป้า']) : null, ct != null ? 'เป้า ≤ ' + ct + '%' : 'ยังไม่มีเป้า') +
-      tile('อัตราเพิ่ม/ย้าย (ขั้น 5–9)', rateR == null ? '—' : (Math.round(rateR * 100) / 100) + '×', 'หลังย้าย ' + n(ma) + ' ÷ ก่อนย้าย ' + n(mb) + ' ขวด (' + n(mv.length) + ' ครั้ง)', rateR != null && rt != null ? (rateR >= rt ? ['ok', 'ถึงเป้า'] : ['bad', 'ยังไม่ถึงเป้า']) : null, rt != null ? 'เป้า ≥ ' + rt + '×' : 'ยังไม่มีเป้า') + '</div>';
+      tile('ปนเปื้อน (ขั้น 1–9)', contR == null ? '—' : f1(contR) + '%', 'ปนเปื้อน ' + n(s19.contam) + ' จากขวดเข้า ' + n(s19.inn) + ' ขวด', contR != null && ct != null ? (contR <= ct ? ['is-ok', 'ถึงเป้า'] : ['is-fail', 'ยังไม่ถึงเป้า']) : null, ct != null ? 'เป้า ≤ ' + ct + '%' : 'ยังไม่มีเป้า') +
+      tile('อัตราเพิ่ม/ย้าย (ขั้น 5–9)', rateR == null ? '—' : (Math.round(rateR * 100) / 100) + '×', 'หลังย้าย ' + n(ma) + ' ÷ ก่อนย้าย ' + n(mb) + ' ขวด (' + n(mv.length) + ' ครั้ง)', rateR != null && rt != null ? (rateR >= rt ? ['is-ok', 'ถึงเป้า'] : ['is-fail', 'ยังไม่ถึงเป้า']) : null, rt != null ? 'เป้า ≥ ' + rt + '×' : 'ยังไม่มีเป้า') + '</div>';
     // สัญญาณที่ต้องดู — คำนวณจากข้อมูลจริงเท่านั้น
     var alerts = [], late = C.LOTS.filter(function(x){ return x.inLab && x.status.key === 'late'; });
-    if (late.length) alerts.push('<li class="bad"><span>ล็อตเลยกำหนดตามแผน <b>' + n(late.length) + '</b> ล็อต</span><button type="button" class="rp-link-btn" data-rp-go="plan">ดู ›</button></li>');
+    if (late.length) alerts.push('<li class="bad"><span>ล็อตเลยกำหนดตามแผน <b>' + n(late.length) + '</b> ล็อต</span><a class="adm-link" href="#report/plan">ดู ›</a></li>');
     var risk = riskLots(C);
-    if (risk.length) alerts.push('<li class="bad"><span>ล็อตเสี่ยงสูญเสีย <b>' + n(risk.length) + '</b> ล็อต (เสียหลายขั้น/สูงกว่าสายพันธุ์เดียวกัน)</span><button type="button" class="rp-link-btn" data-rp-go="loss">ดู ›</button></li>');
+    if (risk.length) alerts.push('<li class="bad"><span>ล็อตเสี่ยงสูญเสีย <b>' + n(risk.length) + '</b> ล็อต (เสียหลายขั้น/สูงกว่าสายพันธุ์เดียวกัน)</span><a class="adm-link" href="#report/loss">ดู ›</a></li>');
     var byV = groupBy(C.s1, function(r){ return r.code; });
     Object.keys(byV).map(function(c){ var g = byV[c], nn = sum(g, function(r){ return r.start; }), cc = sum(g, function(r){ return r.contam; }); return {c: c, n: nn, p: nn ? cc / nn * 100 : 0}; })
       .filter(function(r){ return ct != null && r.n >= 30 && r.p > ct; }).sort(function(a, b){ return b.p - a.p; }).slice(0, 3).forEach(function(r){
-        alerts.push('<li><span><b>' + esc(vname(r.c)) + '</b> ปนเปื้อนขั้นที่ 1 สูง ' + f1(r.p) + '% (เพาะ ' + n(r.n) + ' ขวด) เกินเป้า ≤ ' + ct + '%</span><button type="button" class="rp-link-btn" data-rp-go="loss">ดู ›</button></li>'); });
+        alerts.push('<li><span><b>' + esc(vname(r.c)) + '</b> ปนเปื้อนขั้นที่ 1 สูง ' + f1(r.p) + '% (เพาะ ' + n(r.n) + ' ขวด) เกินเป้า ≤ ' + ct + '%</span><a class="adm-link" href="#report/loss">ดู ›</a></li>'); });
     return panel('เทียบเป้า R&D และสัญญาณที่ต้องดู', 'ตามช่วงที่เลือก', '<div class="rp-signals">' + tiles +
       '<ul class="rp-alerts">' + (alerts.join('') || '<li class="rp-alert-none">ยังไม่มีสัญญาณที่ต้องดูจากข้อมูลตอนนี้</li>') + '</ul></div>' +
       note('เป้าหมายอ่านจากตารางเป้า KPI ของ R&D (Contamination, Multiplication Rate) · "สูญเสียรวม" ไม่มีเป้าในระบบ จึงไม่ตัดสินถึง/ไม่ถึงเป้า · ทุกอัตราแสดงจำนวนขวด (n) กำกับ'));
@@ -118,7 +118,7 @@
       var low = r.n < 30;
       return '<div class="rp-rk"><span class="rp-rk-name" title="' + esc(vname(r.c)) + '">' + esc(vname(r.c)) + '</span><span class="rp-rk-tr"' + tipAttr(vname(r.c) + '\nปนเปื้อน ' + n(r.k) + ' จาก ' + n(r.n) + ' ขวด (' + f1(r.p) + '%)' + (low ? '\nตัวอย่างน้อย (เพาะ < 30 ขวด)' : '')) + '>' +
         (r.p > 0 ? '<b class="' + (low ? 'is-low' : '') + '" style="width:' + (r.p / scale * 100) + '%"></b>' : '') + (ct != null ? '<i style="left:' + (ct / scale * 100) + '%"></i>' : '') + '</span>' +
-        '<b class="rp-rk-v">' + f1(r.p) + '%</b><span class="rp-rk-n">' + n(r.k) + ' / ' + n(r.n) + ' ขวด' + (low ? ' <em class="rp-lown">ตัวอย่างน้อย</em>' : '') + '</span></div>'; }).join('');
+        '<b class="rp-rk-v">' + f1(r.p) + '%</b><span class="rp-rk-n">' + n(r.k) + ' / ' + n(r.n) + ' ขวด' + (low ? ' <span class="rr-pill is-wip rp-lown">ตัวอย่างน้อย</span>' : '') + '</span></div>'; }).join('');
     // รายสัปดาห์ (ตามสัปดาห์ที่เริ่มเพาะของล็อต)
     var weeks = weekList(rows.map(function(r){ return r.lot.start_date; })), wk = groupBy(rows, function(r){ return wkStart(r.lot.start_date); }), curW = wkStart(L.today());
     var wn = weeks.map(function(w){ return sum(wk[w] || [], function(r){ return r.start; }); }), wc = weeks.map(function(w){ return sum(wk[w] || [], function(r){ return r.contam; }); });
@@ -250,8 +250,8 @@
   function riskHtml(C){
     var R = riskLots(C), steps = function(x){ return x.live.map(function(p){ return p.step == null ? '?' : p.step; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', '); };
     var rows = R.map(function(r){
-      return '<tr><td><a class="rp-link" href="#report/plan/lot/' + encodeURIComponent(r.x.id) + '">' + esc(r.x.id) + '</a></td><td>' + esc(vname(r.x.lot.variety_code)) + '</td><td>ขั้น ' + esc(steps(r.x)) + '</td><td class="num">' + n(r.nsteps) + ' ขั้น</td><td class="num">' + n(r.lost) + ' / ' + n(r.inn) + ' (' + f1(r.rate * 100) + '%)</td><td>' +
-        (r.multi ? '<span class="rp-pill bad">เสียหลายขั้น</span> ' : '') + (r.high ? '<span class="rp-pill wip">สูงกว่าสายพันธุ์เดียวกัน</span>' : '') + '</td></tr>'; }).join('');
+      return '<tr><td><a class="adm-link" href="#report/plan/lot/' + encodeURIComponent(r.x.id) + '">' + esc(r.x.id) + '</a></td><td>' + esc(vname(r.x.lot.variety_code)) + '</td><td>ขั้น ' + esc(steps(r.x)) + '</td><td class="num">' + n(r.nsteps) + ' ขั้น</td><td class="num">' + n(r.lost) + ' / ' + n(r.inn) + ' (' + f1(r.rate * 100) + '%)</td><td>' +
+        (r.multi ? '<span class="rr-pill is-fail">เสียหลายขั้น</span> ' : '') + (r.high ? '<span class="rr-pill is-wip">สูงกว่าสายพันธุ์เดียวกัน</span>' : '') + '</td></tr>'; }).join('');
     return panel('ล็อตเสี่ยงตอนนี้', 'ล็อตที่ยังอยู่ใน LAB', (R.length ? table([['ล็อต'], ['สายพันธุ์'], ['ขั้นปัจจุบัน'], ['ขั้นที่มีขวดเสีย', 1], ['ขวดเสีย / เข้า (n)', 1], ['สัญญาณ']], [rows]) : none('ยังไม่มีล็อตเข้าเกณฑ์เสี่ยง')) +
       note('เกณฑ์ (คำนวณจากข้อมูลทุกช่วงเวลา ไม่ขึ้นกับตัวกรองเดือน/ปี): <b>เสียหลายขั้น</b> = มีขวดเสียบันทึกใน 2 ขั้นขึ้นไป · <b>สูงกว่าสายพันธุ์เดียวกัน</b> = ขวดเข้าของล็อต ≥ 20, อัตราเสียของล็อต ≥ 10% และ ≥ 2 เท่าของอัตราเสียรวมของสายพันธุ์นั้น'));
   }
@@ -264,7 +264,7 @@
     var rows = Object.keys(g).sort(function(a, b){ return sum(g[b], function(r){ return r.start; }) - sum(g[a], function(r){ return r.start; }); }).map(function(k){
       var rs = g[k], nn = sum(rs, function(r){ return r.start; }), c = sum(rs, function(r){ return r.contam; }), low = rs.length < 10;
       return '<tr><td>' + (k ? esc(k) : '<span class="lab-muted">ไม่ระบุ (ล็อตเดิม)</span>') + '</td><td class="num">' + n(rs.length) + '</td><td class="num">' + n(nn) + '</td><td class="num"><b>' + pct(c, nn) + '</b> <span class="lab-muted">(' + n(c) + '/' + n(nn) + ')</span></td><td>' +
-        (k ? (low ? '<span class="rp-pill mu">ตัวอย่างน้อย</span>' : '<span class="rp-pill ok">เทียบได้</span>') : '<span class="rp-pill mu">ไม่มีข้อมูลสูตร</span>') + '</td></tr>'; });
+        (k ? (low ? '<span class="rr-pill is-none">ตัวอย่างน้อย</span>' : '<span class="rr-pill is-ok">เทียบได้</span>') : '<span class="rr-pill is-none">ไม่มีข้อมูลสูตร</span>') + '</td></tr>'; });
     var cmp = Object.keys(g).filter(function(k){ return k && g[k].length >= 10; });
     return panel('สูตรฟอกฆ่าเชื้อ vs ปนเปื้อนขั้น 1', K.scopeText(), (tot ? table([['สูตรฟอกฆ่าเชื้อ'], ['ล็อต', 1], ['เพาะ (ขวด)', 1], ['% ปนเปื้อน ขั้น 1 (n)', 1], ['สถานะ']], [rows.join('')]) : none()) +
       note(cmp.length >= 2 ? 'มี ' + cmp.length + ' สูตรที่เทียบได้ (≥ 10 ล็อต) — เทียบเฉพาะสายพันธุ์/ประเภทเนื้อเยื่อเดียวกันก่อนสรุป' : 'ยังเทียบสูตรไม่ได้: มีบันทึกสูตรฟอกฆ่าเชื้อเพียง <b>' + n(withRec) + '</b> จาก ' + n(tot) + ' ล็อต และไม่มีสูตรใดที่มีถึง 10 ล็อต (ล็อตเดิมจาก Excel ไม่มีข้อมูลนี้)') +

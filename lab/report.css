@@ -26,16 +26,7 @@
 #lab-report .rp-stack{display:flex; flex-direction:column; gap:18px;}
 #lab-report .rp-sub{margin:0 0 2px; font-family:Kanit,sans-serif; font-weight:600; font-size:14px;}
 #lab-report .rp-subnote{margin:0 0 8px; color:var(--ink-soft); font-size:12px;}
-#lab-report .rp-btn{font:inherit; font-size:12.5px; font-weight:600; color:var(--brand); background:var(--surface); border:1px solid var(--line-strong); border-radius:8px; padding:6px 12px; cursor:pointer;}
-#lab-report .rp-btn:hover{background:var(--brand-soft);}
-#lab-report .rp-btn:focus-visible, #lab-report .rp-link:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
-#lab-report .rp-link{background:none; border:0; padding:0; font:inherit; color:var(--brand); text-decoration:underline; text-underline-offset:3px; cursor:pointer; font-family:'IBM Plex Mono',monospace;}
-#lab-report .rp-sub-top{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 14px;}
-#lab-report .rp-crumb{color:var(--ink-soft); font-size:12.5px;}
 #lab-report .rp-none{border:1.5px dashed var(--line-strong); border-radius:12px; padding:14px 16px; color:var(--ink-soft); background:var(--surface);}
-#lab-report .rp-pill{display:inline-block; border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; white-space:nowrap;}
-#lab-report .rp-pill.ok{background:var(--rp-ok-soft); color:var(--rp-ok);} #lab-report .rp-pill.bad{background:var(--rp-bad-soft); color:var(--rp-bad);}
-#lab-report .rp-pill.wip{background:var(--rp-wip-soft); color:var(--rp-wip);} #lab-report .rp-pill.mu{background:var(--surface-2); color:var(--ink-soft);} #lab-report .rp-pill.cur{background:var(--brand-soft); color:var(--brand);}
 #lab-report .rp-note-warn{background:var(--decision-soft); color:var(--decision);}
 
 /* ---------- สีของกราฟ (ใช้ได้ทั้ง SVG fill และ HTML background) ---------- */
@@ -66,7 +57,6 @@
 #lab-report .rp-alerts li{display:flex; gap:10px; align-items:flex-start; background:var(--paper); border-radius:8px; padding:8px 12px; border-left:3px solid var(--decision); font-size:13px;}
 #lab-report .rp-alerts li.bad{border-left-color:var(--rp-bad);}
 #lab-report .rp-alerts li.rp-alert-none{border-left-color:var(--line-strong); color:var(--ink-soft);}
-#lab-report .rp-link-btn{margin-left:auto; background:none; border:0; padding:0; font:inherit; font-weight:600; color:var(--brand); text-decoration:underline; text-underline-offset:2px; cursor:pointer; white-space:nowrap;}
 @media (max-width:1000px){ #lab-report .rp-signals{grid-template-columns:minmax(0,1fr);} }
 @media (max-width:640px){ #lab-report .rp-goal-tiles{grid-template-columns:minmax(0,1fr);} }
 
@@ -85,7 +75,6 @@
 #lab-report .rp-rk-tr i{position:absolute; top:0; bottom:0; border-left:1.5px dashed var(--ink);}
 #lab-report .rp-rk-v{text-align:right; font-variant-numeric:tabular-nums;}
 #lab-report .rp-rk-n{grid-column:2 / 4; color:var(--ink-soft); font-size:11.5px; font-variant-numeric:tabular-nums; margin-top:-1px;}
-#lab-report .rp-lown{font-style:normal; background:var(--rp-wip-soft); color:var(--rp-wip); border-radius:999px; padding:0 8px; font-weight:600; margin-left:6px;}
 #lab-report .rp-sm{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px;}
 @media (max-width:980px){ #lab-report .rp-sm{grid-template-columns:repeat(2,minmax(0,1fr));} }
 #lab-report .rp-sm-c{border:1px solid var(--line); border-radius:10px; padding:8px 10px 6px; min-width:0; background:var(--surface);}
@@ -139,8 +128,6 @@
 #lab-report .rp-bcol:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
 #lab-report .rp-bcol h4{margin:0; font-family:Kanit,sans-serif; font-size:13px;} #lab-report .rp-bph, #lab-report .rp-bpl, #lab-report .rp-bnb{font-size:11.5px; color:var(--ink-soft); margin-top:-4px;}
 #lab-report .rp-bn{font-family:Kanit,sans-serif; font-weight:700; font-size:20px; line-height:1.1;} #lab-report .rp-bn small{font-size:11px; font-weight:500; color:var(--ink-soft);}
-#lab-report .rp-chip{display:inline-block; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:600; margin-top:auto;}
-#lab-report .rp-chip.bad{background:var(--rp-bad-soft); color:var(--rp-bad);} #lab-report .rp-chip.ok{background:var(--rp-ok-soft); color:var(--rp-ok);} #lab-report .rp-chip.mu{background:var(--surface-2); color:var(--ink-soft);}
 /* Gantt */
 #lab-report .rp-gtop{display:flex; justify-content:flex-end; margin:0 0 8px;}
 #lab-report .rp-gl-note{margin:6px 0 10px; color:var(--ink-soft); font-size:12px;}
@@ -164,11 +151,12 @@
 /* ---------- แท็บ สูตรอาหาร × สายพันธุ์ ---------- */
 #lab-report .rp-ctrl{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin-bottom:12px;}
 #lab-report .rp-ctrl label{font-size:12px; color:var(--ink-soft); margin-right:6px;}
-#lab-report .rp-seg{display:inline-flex; background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:2px;}
-#lab-report .rp-seg button{font:inherit; font-size:12.5px; font-weight:600; color:var(--ink-soft); background:none; border:0; border-radius:999px; padding:6px 14px; cursor:pointer;}
-#lab-report .rp-seg button.is-active{background:var(--brand); color:var(--surface);} #lab-report .rp-seg button:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
 #lab-report .rp-mx td{min-width:86px;} #lab-report .rp-heat th a{font-weight:600;}
 #lab-report .rp-ramp i.is-good{background:linear-gradient(90deg, color-mix(in srgb, var(--prod) 10%, transparent), color-mix(in srgb, var(--prod) 55%, transparent));}
 #lab-report .rp-ramp i.is-bad{background:linear-gradient(90deg, color-mix(in srgb, var(--rp-bad) 10%, transparent), color-mix(in srgb, var(--rp-bad) 55%, transparent));}
 #lab-report .rp-s-wip{stroke:var(--rp-wip);} #lab-report .rp-f-wip{fill:var(--rp-wip); background:var(--rp-wip);} #lab-report .rp-sw-wip{background:var(--rp-wip);}
 #lab-report .rp-how{margin:0; padding-left:18px; color:var(--ink-soft); font-size:12.5px; display:flex; flex-direction:column; gap:6px;}
+
+#lab-report .rp-lown{margin-left:6px;}
+#lab-report .rp-bcol .rr-pill{margin-top:auto;}
+#lab-report .rp-gtop .lab-rp-more{font-size:13px;}
