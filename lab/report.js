@@ -192,7 +192,7 @@
       g.all += +r.bottles || 0; if (r.is_contamination) g.contam += +r.bottles || 0;
     });
     var s1 = lots.map(function(l){
-      var start = +l.start_bottles || 0, g = loss1[l.lot_id] || {all: 0, contam: 0};
+      var start = L.startTotal ? L.startTotal(l.lot_id) : (+l.start_bottles || 0), g = loss1[l.lot_id] || {all: 0, contam: 0};
       return {lot: l, start: start, lost: Math.min(start, g.all), contam: g.contam, survive: Math.max(0, start - g.all), ym: l.start_date.slice(0, 7), code: l.variety_code};
     });
     var moves = (D.moves || []).filter(function(m){ return ok(m.moved_on); });
@@ -523,7 +523,7 @@
     $('rp-year').innerHTML = L.opt('', 'ปี: ทั้งหมด') + Object.keys(years).sort().reverse().map(function(y){ return L.opt(y, 'ปี: ' + y, y === keepY); }).join('');
     $('rp-month').innerHTML = L.opt('', 'เดือน: ทั้งหมด') + MON.map(function(m, i){ var v = (i < 9 ? '0' : '') + (i + 1); return L.opt(v, 'เดือน: ' + m, v === keepM); }).join('');
     // สายพันธุ์: จำนวนขวดที่เพาะ (Σ start_bottles) ข้างชื่อ เรียงมาก → น้อย
-    var q = {}; (D.lots || []).forEach(function(l){ q[l.variety_code] = (q[l.variety_code] || 0) + (+l.start_bottles || 0); });
+    var q = {}; (D.lots || []).forEach(function(l){ q[l.variety_code] = (q[l.variety_code] || 0) + (L.startTotal ? L.startTotal(l.lot_id) : (+l.start_bottles || 0)); });
     VF.set(Object.keys(q).sort(function(a, b){ return q[b] - q[a] || a.localeCompare(b); }).map(function(c){ return {v: c, label: vname(c), q: n(q[c])}; }));
   }
   // เวลาอัปเดตล่าสุด = เวลาบันทึกล่าสุดจริงในฐานข้อมูล (created_at) ไม่ใช่เวลาที่เปิดหน้า

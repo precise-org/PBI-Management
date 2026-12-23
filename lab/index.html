@@ -110,6 +110,7 @@
           <h1 class="org-page-title" id="lab-lot-title"></h1>
           <p class="lab-lot-meta" id="lab-lot-meta"></p>
         </div>
+        <button type="button" class="btn lab-head-btn" id="lab-add-bottles-btn" hidden>เพิ่มขวดเข้า Lot นี้</button>
         <button type="button" class="btn lab-head-btn" id="lab-close-lot-btn">ปิด Lot</button>
       </header>
       <div class="stat-tiles rr-sum-tiles lab-sum-tiles" id="lab-lot-facts"></div>
@@ -518,6 +519,7 @@
         <select class="dept-focus-select psl-select" id="ln-variety" required><option value="">— เลือก —</option></select>
         <span class="hint" id="ln-variety-hint">แหล่งที่มามาจากทะเบียนสายพันธุ์ (เมนูสายพันธุ์)</span>
       </label>
+      <div class="hint lab-span" id="ln-existing" hidden></div>
       <div class="adm-field" role="group" aria-labelledby="ln-tissue-label">
         <span id="ln-tissue-label">ประเภทเนื้อเยื่อ <i class="lab-req">*</i></span>
         <div class="lab-seg" id="ln-tissue">
@@ -705,6 +707,37 @@
       <div class="adm-error lab-span" id="cl-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="cl-save">ปิด Lot</button></div>
+  </div>
+</div>
+
+<!-- Modal: เพิ่มขวดเข้า Lot เดิม (RPC lab_add_lot_bottles — migration 0057) -->
+<div class="modal-overlay" id="lab-add-modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="lab-add-title">
+    <div class="modal-head lab-modal-head">
+      <h3 id="lab-add-title">เพิ่มขวดเข้า Lot เดิม</h3>
+      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
+    </div>
+    <form class="lab-form-grid" id="lab-add-form" novalidate>
+      <div class="lab-code-box lab-span"><b id="ad-lot"></b></div>
+      <label class="adm-field">
+        <span>วันที่ทำเพิ่ม <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <input type="date" id="ad-date" required>
+      </label>
+      <label class="adm-field">
+        <span>จำนวนขวดที่เพิ่ม <i class="lab-req">*</i></span>
+        <input type="number" id="ad-bottles" min="1" step="1" inputmode="numeric" required>
+      </label>
+      <label class="adm-field">
+        <span>สูตรอาหาร</span>
+        <select class="dept-focus-select psl-select" id="ad-medium"></select>
+      </label>
+      <label class="adm-field">
+        <span>หมายเหตุ</span>
+        <input type="text" id="ad-note" maxlength="300" autocomplete="off">
+      </label>
+      <div class="adm-error lab-span" id="ad-error" role="alert"></div>
+    </form>
+    <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="ad-save">เพิ่มขวด</button></div>
   </div>
 </div>
 
