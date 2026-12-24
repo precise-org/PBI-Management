@@ -524,29 +524,35 @@
     compute();
     var m = modal('nr-sup-modal', fromRnd ? 'รับกล้า Hardening แล้วจาก R&D เข้าเป็น Batch' : 'รับตุ้มตอนจาก Supplier เข้าเป็น Batch');
     var sups = []; D.intakes.forEach(function(i){ if (sups.indexOf(i.supplier) < 0) sups.push(i.supplier); });
-    show(m, dateF('si-date') +
-      (fromRnd ? field('รับจาก', '<input type="text" id="si-sup" value="R&amp;D" readonly class="lab-readonly" tabindex="-1">') +
-                 field('เลขที่ใบส่งมอบ / อ้างอิงจาก R&D', txt('si-dn', 'เลขที่ในใบส่งมอบของ R&D'), {req: true}) +
-                 '<input type="hidden" id="si-po" value="">'
-        : field('Supplier', txt('si-sup', 'ชื่อ Supplier', '', sups), {req: true}) +
-          field('อ้างอิง PO ในระบบ', '<select class="dept-focus-select psl-select" id="si-poid"></select>', {hint: 'ถ้ามี PO ที่เปิดอยู่ของ Supplier + สายพันธุ์นี้ ต้องเลือกอ้างอิง — รับเกินจำนวนที่สั่งไม่ได้'}) +
-          field('เลขที่ใบสั่งซื้อ (PO)', txt('si-po', 'ถ้าไม่มี PO ในระบบ ระบุเลขที่ PO กระดาษ (ไม่บังคับ)')) +
-          field('เลขที่ใบส่งของ', txt('si-dn', 'เลขที่ในใบส่งของจาก Supplier'), {req: true})) +
+    var head = function(no, t){ return '<h4 class="lab-span pd-sec"><span>' + no + '</span>' + t + '</h4>'; };
+    show(m, head('01', 'ข้อมูลการรับ') +
+      (fromRnd ? field('ผู้ส่ง', '<input type="text" id="si-sup" value="R&amp;D" readonly class="lab-readonly" tabindex="-1">', {req: true})
+        : field('ผู้ส่ง (Supplier)', txt('si-sup', 'ชื่อ Supplier', '', sups), {req: true})) +
+      field('ชื่อผู้ส่ง', txt('si-who', 'ชื่อผู้นำส่ง'), {req: true}) +
+      field('ประเภทสินค้า', '<input type="text" value="' + (fromRnd ? 'กล้าพร้อมเปลี่ยนถุง' : 'ตุ้มตอน') + '" readonly class="lab-readonly" tabindex="-1">', {req: true}) +
+      dateF('si-date') +
+      (fromRnd ? field('เลขที่ใบส่งมอบ', txt('si-dn', 'เลขที่ในใบส่งมอบของ R&D'), {req: true}) + '<input type="hidden" id="si-po" value="">'
+        : field('เลขที่ใบส่งของ', txt('si-dn', 'เลขที่ในใบส่งของจาก Supplier'), {req: true})) +
       field('สายพันธุ์', txt('si-var', 'เลือกจากทะเบียนหรือพิมพ์', '', varietyList()), {req: true}) +
-      field('จำนวนที่มาส่ง (ต้น)', num('si-sent', '', 1), {req: true}) +
-      field('ไม่ผ่านเกณฑ์ (ต้น)', num('si-rej', 0, 0), {hint: 'นับเป็นของเสียตอนรับ ไม่เข้า Batch'}) +
-      field('สาเหตุที่ไม่ผ่าน', sel('si-reason', [['', '— ไม่มี / เลือกสาเหตุ —']].concat(SUP_REASONS.map(function(r){ return [r, r]; })), '')) +
+      (fromRnd ? '' : field('อ้างอิง PO ในระบบ', '<select class="dept-focus-select psl-select" id="si-poid"></select>', {hint: 'ถ้ามี PO ที่เปิดอยู่ของ Supplier + สายพันธุ์นี้ ต้องเลือกอ้างอิง'}) +
+          field('เลขที่ใบสั่งซื้อ (PO)', txt('si-po', 'ถ้าไม่มี PO ในระบบ ระบุเลขที่ PO กระดาษ (ไม่บังคับ)'))) +
+      head('02', 'ตรวจนับและคัดคุณภาพ') +
+      field('จำนวนที่มาส่ง', num('si-sent', '', 1), {req: true}) +
+      field('หน่วยนับ', '<input type="text" value="ต้น" readonly class="lab-readonly" tabindex="-1">') +
+      '<div class="lab-span pd-rej" id="si-rejs"></div>' +
+      '<div class="lab-span"><button type="button" class="adm-link" id="si-rej-add">+ เพิ่มเหตุผลที่ไม่ผ่าน</button></div>' +
       field('ต้นทุน/ต้น (บาท)', '<input type="number" id="si-cost" step="0.01" min="0" inputmode="decimal">') +
-      field('รับเข้า Batch', '<select class="dept-focus-select psl-select" id="si-batch"></select>', {span: true, hint: 'เลือก Batch รอเปลี่ยนถุงที่ยังไม่เสร็จสิ้น (สายพันธุ์เดียวกัน) เพื่อเติมเข้าไป — หรือสร้าง Batch ใหม่'}) +
+      head('03', 'รับเข้า Batch') +
+      field('Batch ปลายทาง', '<select class="dept-focus-select psl-select" id="si-batch"></select>', {span: true, hint: 'เลือก Batch รอเปลี่ยนถุงที่ยังไม่เสร็จสิ้นและเป็นสายพันธุ์เดียวกัน หรือสร้าง Batch ใหม่'}) +
       '<p class="lab-span pd-modal-info" id="si-sum"></p>' +
       field('หมายเหตุ', txt('si-note'), {span: true}), 'รับเข้าเป็น Batch', function(fail){
-      var sent = intv('si-sent'), rej = intv('si-rej') || 0, reason = $('si-reason').value, note = $('si-note').value.trim(), cost = $('si-cost').value.trim();
-      var err = dateCheck('si-date') || (!$('si-sup').value.trim() ? 'กรุณาระบุ Supplier' : (!fromRnd && poOpts().length && !$('si-poid').value) ? 'มี PO ที่ยังรับไม่ครบ — กรุณาเลือกอ้างอิง PO' : !$('si-dn').value.trim() ? (fromRnd ? 'กรุณาระบุเลขที่ใบส่งมอบ' : 'กรุณาระบุเลขที่ใบส่งของ') : !$('si-var').value.trim() ? 'กรุณาระบุสายพันธุ์' :
-        !(sent >= 1) ? 'จำนวนที่มาส่งต้องเป็นจำนวนเต็มมากกว่า 0' : !(rej >= 0) || rej > sent ? 'ไม่ผ่านเกณฑ์ต้องอยู่ระหว่าง 0 ถึง ' + n(sent) :
-        rej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : rej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' : cost !== '' && !(+cost >= 0) ? 'ต้นทุนต่อต้นไม่ถูกต้อง' : '');
+      var sent = intv('si-sent'), rr = rejRows(), rej = rr.total, note = $('si-note').value.trim(), cost = $('si-cost').value.trim(), who = $('si-who').value.trim();
+      var err = dateCheck('si-date') || (!$('si-sup').value.trim() ? 'กรุณาระบุ Supplier' : !who ? 'กรุณาระบุชื่อผู้ส่ง' : (!fromRnd && poOpts().length && !$('si-poid').value) ? 'มี PO ที่ยังรับไม่ครบ — กรุณาเลือกอ้างอิง PO' : !$('si-dn').value.trim() ? (fromRnd ? 'กรุณาระบุเลขที่ใบส่งมอบ' : 'กรุณาระบุเลขที่ใบส่งของ') : !$('si-var').value.trim() ? 'กรุณาระบุสายพันธุ์' :
+        !(sent >= 1) ? 'จำนวนที่มาส่งต้องเป็นจำนวนเต็มมากกว่า 0' : rr.bad ? rr.bad : rej > sent ? 'ไม่ผ่านเกณฑ์ (' + n(rej) + ') มากกว่าจำนวนที่มาส่ง (' + n(sent) + ')' :
+        rr.rows.some(function(x){ return /^อื่นๆ/.test(x.r); }) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' : cost !== '' && !(+cost >= 0) ? 'ต้นทุนต่อต้นไม่ถูกต้อง' : '');
       if (err) { fail(err); return; }
       return rpc('prod_receive_supplier', {p_email: me().email, p_bu: BU, p_on: $('si-date').value, p_supplier: $('si-sup').value.trim(), p_variety: varietyCode($('si-var').value),
-        p_sent: sent, p_rejected: rej, p_reason: rej ? (/^อื่นๆ/.test(reason) ? note : reason) : null, p_unit_cost: cost === '' ? null : +cost, p_note: note || null, p_batch: $('si-batch').value || null,
+        p_sent: sent, p_rejected: rej, p_reason: rej ? rr.rows.map(function(x){ return (/^อื่นๆ/.test(x.r) ? note : x.r) + (rr.rows.length > 1 ? ' (' + n(x.c) + ')' : ''); }).join(', ') : null, p_unit_cost: cost === '' ? null : +cost, p_note: ('ผู้ส่ง: ' + who + (note ? ' · ' + note : '')), p_batch: $('si-batch').value || null,
         p_po: fromRnd ? null : ($('si-poid').value ? null : ($('si-po').value.trim() || null)), p_dn: $('si-dn').value.trim(), p_po_id: fromRnd || !$('si-poid').value ? null : +$('si-poid').value})
         .then(function(r){
           return (r.batch_id && r.added ? 'เติมเข้า Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง)' : r.batch_id ? 'รับเข้าเป็น Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง — บันทึกการเปลี่ยนถุงที่หน้า Batch)' : 'บันทึกการรับแล้ว ' + r.intake_no + ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
@@ -554,8 +560,28 @@
         });
     });
     if (preSup && !fromRnd) $('si-sup').value = preSup;
+    var rejBox = $('si-rejs');
+    var addRej = function(){
+      var d = document.createElement('div'); d.className = 'pd-rej-row';
+      d.innerHTML = '<label class="adm-field"><span>สาเหตุที่ไม่ผ่าน</span>' + sel('', [['', '— ไม่มี / เลือกสาเหตุ —']].concat(SUP_REASONS.map(function(r){ return [r, r]; })), '').replace('<select ', '<select data-rr="r" ') + '</label>' +
+        '<label class="adm-field"><span>จำนวนที่ไม่ผ่าน</span><input type="number" data-rr="c" inputmode="numeric" step="1" min="0" placeholder="ระบุจำนวน"></label>';
+      rejBox.appendChild(d);
+    };
+    addRej();
+    $('si-rej-add').onclick = function(){ addRej(); };
+    function rejRows(){
+      var rows = [], total = 0, bad = '';
+      [].forEach.call(rejBox.querySelectorAll('.pd-rej-row'), function(d){
+        var r = d.querySelector('[data-rr=r]').value, v = d.querySelector('[data-rr=c]').value.trim(), c = v === '' ? 0 : /^\d+$/.test(v) ? +v : NaN;
+        if (c !== c) { bad = bad || 'จำนวนที่ไม่ผ่านต้องเป็นจำนวนเต็ม'; return; }
+        if (c > 0 && !r) { bad = bad || 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์'; return; }
+        if (c > 0) { rows.push({r: r, c: c}); total += c; }
+      });
+      return {rows: rows, total: total, bad: bad};
+    }
     var sumUp = function(){
-      var sent = intv('si-sent') || 0, rej = intv('si-rej') || 0, pass = Math.max(0, sent - rej);
+      var sent = intv('si-sent') || 0, rej = rejRows().total, pass = Math.max(0, sent - rej);
+      var net = $('pk-net'); if (net) net.textContent = sent ? n(pass) : '0';
       $('si-sum').textContent = sent ? 'ผ่านเกณฑ์ ' + n(pass) + ' ต้น' + (pass ? ' → เข้า Batch "รอเปลี่ยนถุง" ' + n(pass) + ' ต้น' : ' — ไม่สร้าง Batch') : '';
     };
     var fillBatch = function(){
@@ -574,7 +600,7 @@
       $('si-poid').innerHTML = opt('', list.length ? '— เลือก PO ที่อ้างอิง —' : 'ไม่มี PO ที่เปิดอยู่ (รับโดยไม่อ้างอิง)') + list.map(function(x){ return opt(String(x.id), x.po_no + ' · เหลือรับ ' + n(x.left) + ' ต้น'); }).join('');
       if (cur && list.some(function(x){ return String(x.id) === cur; })) $('si-poid').value = cur;
       $('si-po').disabled = !!$('si-poid').value;
-      var sent = intv('si-sent') || 0, rej = intv('si-rej') || 0, sel = list.filter(function(x){ return String(x.id) === $('si-poid').value; })[0];
+      var sent = intv('si-sent') || 0, rej = rejRows().total, sel = list.filter(function(x){ return String(x.id) === $('si-poid').value; })[0];
       if (sel && sent - rej > sel.left) $('si-sum').textContent += ' · ⚠ เกินจำนวนที่เหลือรับใน PO (' + n(sel.left) + ' ต้น)';
     };
     var all = function(){ sumUp(); fillBatch(); fillPo(); };

@@ -688,7 +688,7 @@
     pkRestore();
     $('pk-sup-wrap').hidden = true; $('pk-slips-wrap').hidden = t !== 'bottle';
     $('pk-info').textContent = PK_INFO[t] || ''; $('pk-error').textContent = '';
-    var go = $('pk-next'); go.disabled = false;
+    var go = $('pk-next'); go.disabled = false; $('pk-net-wrap').hidden = t === 'bottle';
     if (t === 'bottle') {
       if (!selectedSlips().length) { go.disabled = true; return; }
       openReceive(true); pkMove($('pd-recv-form'));
