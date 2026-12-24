@@ -464,6 +464,7 @@
       if (full || cl.checked) { closing++; lost += Math.max(0, d._left - g); } else left += Math.max(0, d._left - g);
     });
     $('rv-reason-req').hidden = !rej;
+    var pkn = $('pk-net'); if (pkn && $('pk-from') && $('pk-prod').value === 'bottle') pkn.textContent = n(got);
     $('rv-summary').textContent = 'ผ่านเกณฑ์ ' + n(got) + ' ขวด' + (rej ? ' · ไม่ผ่าน ' + n(rej) + ' ขวด' : '') + ' จาก ' + n(rvSlips.length) + ' ใบ' +
       (got > 0 ? ' → เข้า Batch "รอเปลี่ยนขวด" ' + n(got) + ' ขวด (บันทึกการเปลี่ยนขวดที่ทะเบียนกล้าไผ่ ทยอยได้)' : ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
       (left ? ' · ยังรอรับอีก ' + n(left) + ' ขวด' : '') + (closing ? ' · ปิดใบ ' + n(closing) + ' ใบ' : '') + (lost ? ' · เสียตอนรับเพิ่ม ' + n(lost) + ' ขวด' : '');
@@ -688,7 +689,7 @@
     pkRestore();
     $('pk-sup-wrap').hidden = true; $('pk-slips-wrap').hidden = t !== 'bottle';
     $('pk-info').textContent = PK_INFO[t] || ''; $('pk-error').textContent = '';
-    var go = $('pk-next'); go.disabled = false; $('pk-net-wrap').hidden = t === 'bottle';
+    var go = $('pk-next'); go.disabled = false; $('pk-net-wrap').hidden = false; $('pk-net-u').textContent = t === 'bottle' ? 'ขวด' : 'ต้น'; if (t !== 'bottle') $('pk-net').textContent = '0';
     if (t === 'bottle') {
       if (!selectedSlips().length) { go.disabled = true; return; }
       openReceive(true); pkMove($('pd-recv-form'));

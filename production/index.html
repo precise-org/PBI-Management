@@ -194,7 +194,7 @@
       <div class="adm-error lab-span" id="pk-error" role="alert"></div>
     </form>
     <div class="pd-pick-body" id="pk-body"></div>
-    <div class="adm-modal-foot"><span class="pd-net" id="pk-net-wrap" hidden>จำนวนรับสุทธิ <b id="pk-net">0</b> ต้น</span><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="pk-next">บันทึกรับกล้า</button></div>
+    <div class="adm-modal-foot"><span class="pd-net" id="pk-net-wrap" hidden>จำนวนรับสุทธิ <b id="pk-net">0</b> <span id="pk-net-u">ต้น</span></span><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="pk-next">บันทึกรับกล้า</button></div>
   </div>
 </div>
 
@@ -206,32 +206,34 @@
       <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
     </div>
     <form class="lab-form-grid" id="pd-recv-form" novalidate>
+      <h4 class="lab-span pd-sec"><span>01</span>ข้อมูลการรับ</h4>
+      <label class="adm-field"><span>ผู้ส่ง <i class="lab-req">*</i></span><input type="text" value="R&amp;D" readonly class="lab-readonly" tabindex="-1"></label>
+      <label class="adm-field"><span>ประเภทสินค้า <i class="lab-req">*</i></span><input type="text" value="กลุ่มกล้าในขวด" readonly class="lab-readonly" tabindex="-1"></label>
       <label class="adm-field">
-        <span>วันที่รับ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
+        <span>วันที่ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
         <input type="date" id="rv-date" required>
-        <span class="hint">เลือกวันที่รับจริงได้ — ถ้าไม่ใช่วันนี้ ระบบติดป้าย "บันทึกย้อนหลัง" และเก็บเวลาที่กดบันทึกไว้ใน Log</span>
+        <span class="hint">หากไม่ใช่วันนี้ จะติดป้าย "บันทึกย้อนหลัง"</span>
       </label>
+      <h4 class="lab-span pd-sec"><span>02</span>ตรวจนับและคัดคุณภาพ</h4>
       <div class="adm-field lab-span" role="group" aria-labelledby="rv-items-label">
         <span id="rv-items-label">ผลตรวจรับครั้งนี้ (ขวด) <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
-      <label class="adm-field lab-span">
-        <span>รับเข้า Batch</span>
-        <select class="dept-focus-select psl-select" id="rv-batch"></select>
-        <span class="hint">เลือก Batch รอเปลี่ยนขวดที่ยังไม่เสร็จสิ้น (สายพันธุ์เดียวกัน) เพื่อเติมเข้าไป — หรือสร้าง Batch ใหม่</span>
-      </label>
       <label class="adm-field">
         <span>สาเหตุที่ไม่ผ่านเกณฑ์ <i class="lab-req" id="rv-reason-req" hidden>*</i></span>
         <select class="dept-focus-select psl-select" id="rv-reason"></select>
       </label>
-      <label class="adm-field lab-span">
+      <label class="adm-field" style="grid-column:span 2">
         <span>หมายเหตุ</span>
         <input type="text" id="rv-note" autocomplete="off" placeholder="เช่น ขวดแตกระหว่างขนส่ง 2 ขวด">
       </label>
-      <div class="lab-code-box">
-        <b id="rv-summary"></b>
-        <span>ผ่าน + ไม่ผ่านรวมไม่เกินที่รอรับ — ของที่ผ่านเกณฑ์เป็น Batch ทันที (เลขรับ RR-… เก็บเป็นประวัติ) · ไม่ผ่านเกณฑ์นับเป็นของเสียตอนรับ · ไม่ติ๊ก "ปิดใบ" ใบจะรอรับส่วนที่เหลือครั้งต่อไป (ไม่รับทั้งใบ ให้กด "ตีกลับ")</span>
-      </div>
+      <h4 class="lab-span pd-sec"><span>03</span>รับเข้า Batch</h4>
+      <label class="adm-field lab-span">
+        <span>Batch ปลายทาง</span>
+        <select class="dept-focus-select psl-select" id="rv-batch"></select>
+        <span class="hint">เลือก Batch รอเปลี่ยนขวดที่ยังไม่เสร็จสิ้นและเป็นสายพันธุ์เดียวกัน หรือสร้าง Batch ใหม่</span>
+      </label>
+      <div class="lab-code-box lab-span"><b id="rv-summary"></b></div>
       <div class="adm-error lab-span" id="rv-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">รับเข้าเป็น Batch</button></div>
