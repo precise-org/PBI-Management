@@ -171,24 +171,19 @@
       <h3 id="pd-pick-title">รับกล้า</h3>
       <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
     </div>
-    <form class="lab-form-grid" id="pd-pick-form" novalidate onsubmit="return false">
-      <label class="adm-field lab-span">
-        <span>รับจาก <i class="lab-req">*</i></span>
+    <form class="lab-form-grid pd-pick-top" id="pd-pick-form" novalidate onsubmit="return false">
+      <label class="adm-field" id="pk-from-f">
+        <span>ผู้ส่ง <i class="lab-req">*</i></span>
         <select class="dept-focus-select psl-select" id="pk-from"></select>
       </label>
-      <label class="adm-field lab-span">
-        <span>ประเภทการรับ <i class="lab-req">*</i></span>
+      <label class="adm-field" id="pk-prod-f">
+        <span>ประเภทสินค้า <i class="lab-req">*</i></span>
         <select class="dept-focus-select psl-select" id="pk-prod"></select>
       </label>
-      <label class="adm-field lab-span" id="pk-sup-wrap" hidden>
-        <span>ชื่อ Supplier <i class="lab-req">*</i></span>
-        <input type="text" id="pk-sup" list="pk-sup-list" autocomplete="off" placeholder="ชื่อ Supplier">
-        <datalist id="pk-sup-list"></datalist>
-      </label>
       <div class="adm-field lab-span" id="pk-slips-wrap" hidden>
-        <span>ใบส่งมอบจาก R&amp;D ที่รอตรวจรับ <i class="lab-req">*</i></span>
+        <span>เลขที่ใบส่งมอบจาก R&amp;D ที่รอตรวจรับ <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="pk-slips"></div>
-        <span class="hint">ติ๊กเลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน — แล้วกรอกผลตรวจรับด้านล่าง</span>
+        <span class="hint">ติ๊กเลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน (สายพันธุ์/Lot แสดงในแต่ละใบ)</span>
       </div>
       <p class="lab-span pd-modal-info" id="pk-info"></p>
       <div class="adm-error lab-span" id="pk-error" role="alert"></div>
@@ -207,13 +202,15 @@
     </div>
     <form class="lab-form-grid" id="pd-recv-form" novalidate>
       <h4 class="lab-span pd-sec"><span>01</span>ข้อมูลการรับ</h4>
-      <label class="adm-field"><span>ผู้ส่ง <i class="lab-req">*</i></span><input type="text" value="R&amp;D" readonly class="lab-readonly" tabindex="-1"></label>
-      <label class="adm-field"><span>ประเภทสินค้า <i class="lab-req">*</i></span><input type="text" value="กลุ่มกล้าในขวด" readonly class="lab-readonly" tabindex="-1"></label>
+      <label class="adm-field" id="rv-f-from"><span>ผู้ส่ง <i class="lab-req">*</i></span><input type="text" value="R&amp;D" readonly class="lab-readonly" tabindex="-1"></label>
+      <label class="adm-field"><span>ชื่อผู้ส่ง <i class="lab-req">*</i></span><input type="text" id="rv-who" autocomplete="off" placeholder="ชื่อผู้นำส่ง"></label>
+      <label class="adm-field" id="rv-f-type"><span>ประเภทสินค้า <i class="lab-req">*</i></span><input type="text" value="กลุ่มกล้าในขวด" readonly class="lab-readonly" tabindex="-1"></label>
       <label class="adm-field">
         <span>วันที่ <i class="lab-req">*</i> <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span></span>
         <input type="date" id="rv-date" required>
         <span class="hint">หากไม่ใช่วันนี้ จะติดป้าย "บันทึกย้อนหลัง"</span>
       </label>
+      <div class="lab-span" id="rv-slips-slot"></div>
       <h4 class="lab-span pd-sec"><span>02</span>ตรวจนับและคัดคุณภาพ</h4>
       <div class="adm-field lab-span" role="group" aria-labelledby="rv-items-label">
         <span id="rv-items-label">ผลตรวจรับครั้งนี้ (ขวด) <i class="lab-req">*</i></span>

@@ -470,9 +470,11 @@
       (left ? ' · ยังรอรับอีก ' + n(left) + ' ขวด' : '') + (closing ? ' · ปิดใบ ' + n(closing) + ' ใบ' : '') + (lost ? ' · เสียตอนรับเพิ่ม ' + n(lost) + ' ขวด' : '');
   }
   ['input', 'change'].forEach(function(t){ $('pd-recv-form').addEventListener(t, rvSync); });
-  function openReceive(embed){
-    rvSlips = selectedSlips(); if (!rvSlips.length) return;
-    $('pd-recv-form').reset(); $('rv-error').textContent = '';     rvDateReset(maxDate(rvSlips));
+  function openReceive(embed, keep){
+    rvSlips = selectedSlips(); if (!rvSlips.length && embed !== true) return;
+    $('rv-error').textContent = '';
+    if (keep) $('rv-date').min = maxDate(rvSlips);
+    else { $('pd-recv-form').reset(); rvDateReset(maxDate(rvSlips)); }
     $('rv-items').innerHTML = '<div class="pd-recv-head pd-recv-3"><span>ใบส่งมอบ / Lot</span><span class="num">รอรับ</span><span>ผ่านเกณฑ์</span><span>ไม่ผ่าน</span></div>' +
       rvSlips.map(function(d){
         return '<div class="pd-recv-row pd-recv-3" data-key="' + esc(keyOf(d)) + '"><div class="pd-recv-src"><b>' + esc(d.delivery_no) + '</b>' +
@@ -567,14 +569,14 @@
   });
   $('pd-receive-btn').addEventListener('click', function(){ openReceive(); });
   $('rv-save').addEventListener('click', function(){
-    var d = $('rv-date').value, items = rvItems(), minD = maxDate(rvSlips), reason = $('rv-reason').value, note = $('rv-note').value.trim();
+    var who = $('rv-who').value.trim(), d = $('rv-date').value, items = rvItems(), minD = maxDate(rvSlips), reason = $('rv-reason').value, note = $('rv-note').value.trim();
     var bySlip = {}; rvSlips.forEach(function(x){ bySlip[keyOf(x)] = x; });
     var bad = items.filter(function(it){ return it.got == null || it.rej == null || it.got + it.rej < 1 || it.got + it.rej > bySlip[it.key]._left; })[0];
     var anyRej = items.some(function(it){ return it.rej > 0; });
     var pass = items.reduce(function(s, it){ return s + (it.got || 0); }, 0);
     // 1 Batch = สายพันธุ์เดียว — ตรวจเฉพาะใบที่มีของผ่านเกณฑ์
     var vs = {}; items.forEach(function(it){ if (it.got > 0) { var l = lotOf(bySlip[it.key].lot_id); vs[l ? l.variety_code : bySlip[it.key].lot_id] = 1; } });
-    var err = !d ? 'กรุณาระบุวันที่รับ' : d > today() ? 'วันที่รับต้องไม่เกินวันนี้' : d < minD ? 'วันที่รับต้องไม่ก่อนวันที่ส่ง (' + dmy(minD) + ')' :
+    var err = !rvSlips.length ? 'กรุณาเลือกเลขที่ใบส่งมอบที่รอตรวจรับ' : !who ? 'กรุณาระบุชื่อผู้ส่ง' : !d ? 'กรุณาระบุวันที่รับ' : d > today() ? 'วันที่รับต้องไม่เกินวันนี้' : d < minD ? 'วันที่รับต้องไม่ก่อนวันที่ส่ง (' + dmy(minD) + ')' :
       bad ? 'ใบ ' + bySlip[bad.key].delivery_no + ': ผ่าน + ไม่ผ่านต้องเป็นจำนวนเต็ม 1 ถึง ' + n(bySlip[bad.key]._left) + ' ขวด' :
       anyRej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : anyRej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' :
       Object.keys(vs).length > 1 ? 'ใบที่มีของผ่านเกณฑ์เป็นคนละสายพันธุ์ — 1 Batch = สายพันธุ์เดียว เลือกรับทีละสายพันธุ์' :
@@ -583,7 +585,7 @@
     $('rv-error').textContent = err; if (err) return;
     var why = /^อื่นๆ/.test(reason) ? note : reason;
     var btn = $('rv-save'), label = btn.textContent; saving(btn, true);
-    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: note || null, p_batch: $('rv-batch').value || null,
+    sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: 'ผู้ส่ง: ' + who + (note ? ' · ' + note : ''), p_batch: $('rv-batch').value || null,
       p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close, signature: rvPads[it.key].data()}; })}).then(function(r){
       saving(btn, false, label);
       if (r.error) throw r.error;
@@ -677,8 +679,15 @@
   };
   // ฟอร์มของแต่ละประเภทการรับ (rv / ตุ้มตอน-Hardening) ย้ายเข้ามาแสดงในหน้านี้ — กรอกครบแล้วกด "ยืนยันรับ" ได้เลย
   var pkMoved = [];
-  function pkRestore(){ while (pkMoved.length) { var x = pkMoved.pop(); x.parent.insertBefore(x.node, x.next); } }
+  function pkRestore(){ while (pkMoved.length) { var x = pkMoved.pop(); if (x.replaced && x.node.parentNode) x.node.parentNode.replaceChild(x.replaced, x.node); x.parent.insertBefore(x.node, x.next); } }
   function pkMove(node){ pkMoved.push({node: node, parent: node.parentNode, next: node.nextSibling}); $('pk-body').appendChild(node); }
+  // วาง field ของหน้าเลือก (ผู้ส่ง/ประเภทสินค้า/ใบส่งมอบ) เข้าไปในหัวข้อ 01 ของฟอร์ม — mode: replace | before | append
+  function pkPlace(node, target, mode){
+    pkMoved.push({node: node, parent: node.parentNode, next: node.nextSibling, replaced: mode === 'replace' ? target : null});
+    if (mode === 'replace') target.parentNode.replaceChild(node, target);
+    else if (mode === 'before') target.parentNode.insertBefore(node, target);
+    else target.appendChild(node);
+  }
   function pkFill(){
     var f = $('pk-from').value;
     $('pk-prod').innerHTML = PK_PROD[f].map(function(o){ return opt(o[0], o[1]); }).join('');
@@ -687,16 +696,23 @@
   function pkSync(){
     var f = $('pk-from').value, t = $('pk-prod').value, ui = window.pslProdUI;
     pkRestore();
-    $('pk-sup-wrap').hidden = true; $('pk-slips-wrap').hidden = t !== 'bottle';
+    $('pk-slips-wrap').hidden = t !== 'bottle';
     $('pk-info').textContent = PK_INFO[t] || ''; $('pk-error').textContent = '';
     var go = $('pk-next'); go.disabled = false; $('pk-net-wrap').hidden = false; $('pk-net-u').textContent = t === 'bottle' ? 'ขวด' : 'ต้น'; if (t !== 'bottle') $('pk-net').textContent = '0';
+    var form = null;
     if (t === 'bottle') {
-      if (!selectedSlips().length) { go.disabled = true; return; }
-      openReceive(true); pkMove($('pd-recv-form'));
+      openReceive(true); form = $('pd-recv-form'); pkMove(form);
+      pkPlace($('pk-from-f'), $('rv-f-from'), 'replace'); pkPlace($('pk-prod-f'), $('rv-f-type'), 'replace');
+      pkPlace($('pk-slips-wrap'), $('rv-slips-slot'), 'append');
+      go.disabled = !selectedSlips().length;
     } else if (ui && ui.openSupIntake) {
       ui.openSupIntake(f === 'rnd' ? 'R&D' : '', f === 'rnd' ? 'rnd' : undefined);
       var m = $('nr-sup-modal'); m.hidden = true;
-      pkMove(m.querySelector('form')); pkMove(m.querySelector('.adm-error'));
+      form = m.querySelector('form');
+      pkMove(form); pkMove(m.querySelector('.adm-error'));
+      var fs = form.querySelectorAll('label.adm-field');
+      pkPlace($('pk-prod-f'), fs[2], 'replace');
+      if (f === 'rnd') pkPlace($('pk-from-f'), fs[0], 'replace'); else pkPlace($('pk-from-f'), fs[0], 'before');
     }
   }
   function pkSlips(){
@@ -718,7 +734,7 @@
   $('pk-slips').addEventListener('change', function(ev){
     var k = ev.target.getAttribute('data-pk'); if (!k) return;
     if (ev.target.checked) selected[k] = true; else delete selected[k];
-    renderPending(); pkSync();
+    renderPending(); openReceive(true, true); $('pk-next').disabled = !selectedSlips().length;
   });
   $('pk-next').addEventListener('click', function(){
     var t = $('pk-prod').value;

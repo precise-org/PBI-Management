@@ -527,7 +527,7 @@
     var head = function(no, t){ return '<h4 class="lab-span pd-sec"><span>' + no + '</span>' + t + '</h4>'; };
     show(m, head('01', 'ข้อมูลการรับ') +
       (fromRnd ? field('ผู้ส่ง', '<input type="text" id="si-sup" value="R&amp;D" readonly class="lab-readonly" tabindex="-1">', {req: true})
-        : field('ผู้ส่ง (Supplier)', txt('si-sup', 'ชื่อ Supplier', '', sups), {req: true})) +
+        : field('ชื่อ Supplier', txt('si-sup', 'ชื่อ Supplier', '', sups), {req: true})) +
       field('ชื่อผู้ส่ง', txt('si-who', 'ชื่อผู้นำส่ง'), {req: true}) +
       field('ประเภทสินค้า', '<input type="text" value="' + (fromRnd ? 'กล้าพร้อมเปลี่ยนถุง' : 'ตุ้มตอน') + '" readonly class="lab-readonly" tabindex="-1">', {req: true}) +
       dateF('si-date') +
