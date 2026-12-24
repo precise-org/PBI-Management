@@ -212,15 +212,15 @@
       </label>
       <div class="lab-span" id="rv-slips-slot"></div>
       <h4 class="lab-span pd-sec"><span>02</span>ตรวจนับและคัดคุณภาพ</h4>
+      <label class="adm-field"><span>จำนวนที่มาส่ง <i class="lab-req">*</i></span><input type="number" id="rv-sent" min="1" step="1" inputmode="numeric"></label>
+      <label class="adm-field"><span>หน่วยนับ</span><input type="text" value="ขวด" readonly class="lab-readonly" tabindex="-1"></label>
+      <div class="lab-span pd-rej" id="rv-rejs"></div>
+      <div class="lab-span"><button type="button" class="adm-link" id="rv-rej-add">+ เพิ่มเหตุผลที่ไม่ผ่าน</button></div>
       <div class="adm-field lab-span" role="group" aria-labelledby="rv-items-label">
-        <span id="rv-items-label">ผลตรวจรับครั้งนี้ (ขวด) <i class="lab-req">*</i></span>
+        <span id="rv-items-label">ใบส่งมอบที่ตรวจรับและลายเซ็นผู้ตรวจรับ <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
-      <label class="adm-field">
-        <span>สาเหตุที่ไม่ผ่านเกณฑ์ <i class="lab-req" id="rv-reason-req" hidden>*</i></span>
-        <select class="dept-focus-select psl-select" id="rv-reason"></select>
-      </label>
-      <label class="adm-field" style="grid-column:span 2">
+      <label class="adm-field lab-span">
         <span>หมายเหตุ</span>
         <input type="text" id="rv-note" autocomplete="off" placeholder="เช่น ขวดแตกระหว่างขนส่ง 2 ขวด">
       </label>

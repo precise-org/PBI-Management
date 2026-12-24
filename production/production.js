@@ -444,14 +444,41 @@
   var RV_SIZES = ['4 oz', '8 oz', '12 oz'];
   var rvModal = $('pd-recv-modal'), rvSlips = [], rvDateReset = dateField($('rv-date'));
   bindModal(rvModal);
-  $('rv-reason').innerHTML = opt('', '— ไม่มี / เลือกสาเหตุ —') + RV_REASONS.map(function(r){ return opt(r, r); }).join('');
+  function rvAddRej(){
+    var d = document.createElement('div'); d.className = 'pd-rej-row';
+    d.innerHTML = '<label class="adm-field"><span>สาเหตุที่ไม่ผ่าน</span><select class="dept-focus-select psl-select" data-rr="r">' + opt('', '— ไม่มี / เลือกสาเหตุ —') + RV_REASONS.map(function(r){ return opt(r, r); }).join('') + '</select></label>' +
+      '<label class="adm-field"><span>จำนวนที่ไม่ผ่าน</span><input type="number" data-rr="c" inputmode="numeric" step="1" min="0" placeholder="ระบุจำนวน"></label>';
+    $('rv-rejs').appendChild(d);
+  }
+  $('rv-rej-add').addEventListener('click', rvAddRej);
+  function rvRejRows(){
+    var rows = [], total = 0, bad = '';
+    [].forEach.call($('rv-rejs').querySelectorAll('.pd-rej-row'), function(r){
+      var rs = r.querySelector('[data-rr=r]').value, cv = r.querySelector('[data-rr=c]').value.trim();
+      if (!rs && cv === '') return;
+      if (!rs) { bad = 'กรุณาเลือกสาเหตุที่ไม่ผ่านให้ครบทุกแถว'; return; }
+      if (!/^\d+$/.test(cv) || +cv < 1) { bad = 'จำนวนที่ไม่ผ่านต้องเป็นจำนวนเต็มมากกว่า 0'; return; }
+      rows.push({r: rs, c: +cv}); total += +cv;
+    });
+    return {rows: rows, total: total, bad: bad};
+  }
   function rvItems(){
     return [].map.call($('rv-items').querySelectorAll('[data-key]'), function(row){
       var ins = row.querySelectorAll('input[type="number"]'), cl = row.querySelector('input[type="checkbox"]');
       return {key: row.getAttribute('data-key'), got: intOf(ins[0]), rej: ins[1].value.trim() === '' ? 0 : intOf(ins[1]), close: cl.checked, row: row};
     });
   }
+  function rvAllocate(){
+    var sent = intOf($('rv-sent')) || 0, remRej = rvRejRows().total;
+    [].forEach.call($('rv-items').querySelectorAll('[data-key]'), function(row){
+      var d = rvSlips.filter(function(x){ return keyOf(x) === row.getAttribute('data-key'); })[0]; if (!d) return;
+      var arr = Math.min(d._left, sent); sent -= arr;
+      var r = Math.min(arr, remRej); remRej -= r;
+      var ins = row.querySelectorAll('input[type="number"]'); ins[0].value = arr - r; ins[1].value = r; ins[0].readOnly = ins[1].readOnly = true;
+    });
+  }
   function rvSync(){
+    rvAllocate();
     var bySlip = {}; rvSlips.forEach(function(x){ bySlip[keyOf(x)] = x; });
     var got = 0, rej = 0, left = 0, closing = 0, lost = 0;
     rvItems().forEach(function(it){
@@ -463,7 +490,6 @@
       got += it.got || 0; rej += it.rej || 0;
       if (full || cl.checked) { closing++; lost += Math.max(0, d._left - g); } else left += Math.max(0, d._left - g);
     });
-    $('rv-reason-req').hidden = !rej;
     var pkn = $('pk-net'); if (pkn && $('pk-from') && $('pk-prod').value === 'bottle') pkn.textContent = n(got);
     $('rv-summary').textContent = 'ผ่านเกณฑ์ ' + n(got) + ' ขวด' + (rej ? ' · ไม่ผ่าน ' + n(rej) + ' ขวด' : '') + ' จาก ' + n(rvSlips.length) + ' ใบ' +
       (got > 0 ? ' → เข้า Batch "รอเปลี่ยนขวด" ' + n(got) + ' ขวด (บันทึกการเปลี่ยนขวดที่ทะเบียนกล้าไผ่ ทยอยได้)' : ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
@@ -474,7 +500,8 @@
     rvSlips = selectedSlips(); if (!rvSlips.length && embed !== true) return;
     $('rv-error').textContent = '';
     if (keep) $('rv-date').min = maxDate(rvSlips);
-    else { $('pd-recv-form').reset(); rvDateReset(maxDate(rvSlips)); }
+    else { $('pd-recv-form').reset(); rvDateReset(maxDate(rvSlips)); $('rv-rejs').innerHTML = ''; rvAddRej(); }
+    $('rv-sent').value = rvSlips.reduce(function(a, d){ return a + d._left; }, 0) || '';
     $('rv-items').innerHTML = '<div class="pd-recv-head pd-recv-3"><span>ใบส่งมอบ / Lot</span><span class="num">รอรับ</span><span>ผ่านเกณฑ์</span><span>ไม่ผ่าน</span></div>' +
       rvSlips.map(function(d){
         return '<div class="pd-recv-row pd-recv-3" data-key="' + esc(keyOf(d)) + '"><div class="pd-recv-src"><b>' + esc(d.delivery_no) + '</b>' +
@@ -569,7 +596,9 @@
   });
   $('pd-receive-btn').addEventListener('click', function(){ openReceive(); });
   $('rv-save').addEventListener('click', function(){
-    var who = $('rv-who').value.trim(), d = $('rv-date').value, items = rvItems(), minD = maxDate(rvSlips), reason = $('rv-reason').value, note = $('rv-note').value.trim();
+    rvAllocate();
+    var who = $('rv-who').value.trim(), d = $('rv-date').value, items = rvItems().filter(function(it){ return (it.got || 0) + (it.rej || 0) > 0; }), minD = maxDate(rvSlips), rr = rvRejRows(), note = $('rv-note').value.trim();
+    var sentN = intOf($('rv-sent')) || 0, totLeft = rvSlips.reduce(function(a, x){ return a + x._left; }, 0), reason = rr.rows.map(function(x){ return (/^อื่นๆ/.test(x.r) ? note : x.r) + (rr.rows.length > 1 ? ' (' + n(x.c) + ')' : ''); }).join(', ');
     var bySlip = {}; rvSlips.forEach(function(x){ bySlip[keyOf(x)] = x; });
     var bad = items.filter(function(it){ return it.got == null || it.rej == null || it.got + it.rej < 1 || it.got + it.rej > bySlip[it.key]._left; })[0];
     var anyRej = items.some(function(it){ return it.rej > 0; });
@@ -578,12 +607,12 @@
     var vs = {}; items.forEach(function(it){ if (it.got > 0) { var l = lotOf(bySlip[it.key].lot_id); vs[l ? l.variety_code : bySlip[it.key].lot_id] = 1; } });
     var err = !rvSlips.length ? 'กรุณาเลือกเลขที่ใบส่งมอบที่รอตรวจรับ' : !who ? 'กรุณาระบุชื่อผู้ส่ง' : !d ? 'กรุณาระบุวันที่รับ' : d > today() ? 'วันที่รับต้องไม่เกินวันนี้' : d < minD ? 'วันที่รับต้องไม่ก่อนวันที่ส่ง (' + dmy(minD) + ')' :
       bad ? 'ใบ ' + bySlip[bad.key].delivery_no + ': ผ่าน + ไม่ผ่านต้องเป็นจำนวนเต็ม 1 ถึง ' + n(bySlip[bad.key]._left) + ' ขวด' :
-      anyRej && !reason ? 'กรุณาเลือกสาเหตุที่ไม่ผ่านเกณฑ์' : anyRej && /^อื่นๆ/.test(reason) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' :
+      rr.bad ? rr.bad : !(sentN >= 1) ? 'จำนวนที่มาส่งต้องเป็นจำนวนเต็มมากกว่า 0' : sentN > totLeft ? 'จำนวนที่มาส่ง (' + n(sentN) + ') มากกว่าที่รอรับในใบที่เลือก (' + n(totLeft) + ')' : rr.total > sentN ? 'ไม่ผ่านเกณฑ์ (' + n(rr.total) + ') มากกว่าจำนวนที่มาส่ง' : rr.rows.some(function(x){ return /^อื่นๆ/.test(x.r); }) && !note ? 'กรุณาระบุสาเหตุในหมายเหตุ' :
       Object.keys(vs).length > 1 ? 'ใบที่มีของผ่านเกณฑ์เป็นคนละสายพันธุ์ — 1 Batch = สายพันธุ์เดียว เลือกรับทีละสายพันธุ์' :
       items.filter(function(it){ return !rvPads[it.key] || !rvPads[it.key].has(); })[0] ? 'กรุณาเซ็นชื่อผู้ตรวจรับให้ครบทุกใบ (ใบ ' + bySlip[items.filter(function(it){ return !rvPads[it.key] || !rvPads[it.key].has(); })[0].key].delivery_no + ')' :
       '';
     $('rv-error').textContent = err; if (err) return;
-    var why = /^อื่นๆ/.test(reason) ? note : reason;
+    var why = reason;
     var btn = $('rv-save'), label = btn.textContent; saving(btn, true);
     sb.rpc('prod_receive_rnd', {p_email: me.email, p_bu: BU, p_on: d, p_reason: anyRej ? why : null, p_note: 'ผู้ส่ง: ' + who + (note ? ' · ' + note : ''), p_batch: $('rv-batch').value || null,
       p_items: items.map(function(it){ var s = bySlip[it.key]; return {delivery_no: s.delivery_no, lot_id: s.lot_id, received: it.got, rejected: it.rej, close: it.close, signature: rvPads[it.key].data()}; })}).then(function(r){
