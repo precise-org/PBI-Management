@@ -535,7 +535,7 @@
       field('อ้างอิง PO ในระบบ', '<select class="dept-focus-select psl-select" id="si-poid"></select>', {id: 'si-poid-f', hidden: true, hint: 'มี PO ที่เปิดอยู่ของ Supplier + สายพันธุ์นี้ ต้องเลือกอ้างอิง'}) +
       head('02', 'ตรวจนับและคัดคุณภาพ') +
       field('จำนวนที่มาส่ง', num('si-sent', '', 1), {req: true, half: true}) +
-      field('หน่วยนับ', '<input type="text" value="ต้น" readonly class="lab-readonly" tabindex="-1">', {half: true}) +
+      field('หน่วยนับ', txt('si-unit', 'พิมพ์หน่วยนับ เช่น ต้น', 'ต้น', ['ต้น', 'ขวด', 'ถุง', 'กอ']), {half: true}) +
       '<div class="lab-span pd-rej" id="si-rejs"></div>' +
       '<div class="lab-span"><button type="button" class="adm-link" id="si-rej-add">+ เพิ่มเหตุผลที่ไม่ผ่าน</button></div>' +
       head('03', 'รับเข้า Batch') +
@@ -550,7 +550,7 @@
       var typeTxt = $('si-type').value === 'plug' ? 'ตุ้มตอน' : 'กล้าพร้อมเปลี่ยนถุง';
       return rpc('prod_receive_supplier', {p_email: me().email, p_bu: BU, p_on: $('si-date').value, p_supplier: rnd ? 'R&D' : who, p_variety: varietyCode($('si-var').value),
         p_sent: sent, p_rejected: rej, p_reason: rej ? rr.rows.map(function(x){ return (/^อื่นๆ/.test(x.r) ? note : x.r) + (rr.rows.length > 1 ? ' (' + n(x.c) + ')' : ''); }).join(', ') : null, p_unit_cost: null,
-        p_note: 'ผู้ส่ง: ' + who + ' · ' + typeTxt + (note ? ' · ' + note : ''), p_batch: $('si-batch').value || null,
+        p_note: 'ผู้ส่ง: ' + who + ' · ' + typeTxt + (($('si-unit').value.trim() || 'ต้น') !== 'ต้น' ? ' · หน่วย ' + $('si-unit').value.trim() : '') + (note ? ' · ' + note : ''), p_batch: $('si-batch').value || null,
         p_po: null, p_dn: $('si-dn').value.trim(), p_po_id: rnd || !$('si-poid').value ? null : +$('si-poid').value})
         .then(function(r){
           return (r.batch_id && r.added ? 'เติมเข้า Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง)' : r.batch_id ? 'รับเข้าเป็น Batch ' + r.batch_id + ' แล้ว · ' + n(sent - rej) + ' ต้น (รอเปลี่ยนถุง — บันทึกการเปลี่ยนถุงที่หน้า Batch)' : 'บันทึกการรับแล้ว ' + r.intake_no + ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
@@ -558,7 +558,7 @@
         });
     });
     var foot = m.querySelector('.adm-modal-foot');
-    if (!foot.querySelector('#pk-net-wrap')) { var nw = document.createElement('span'); nw.className = 'pd-net'; nw.id = 'pk-net-wrap'; nw.innerHTML = 'จำนวนรับสุทธิ <b id="pk-net">—</b> ต้น'; foot.insertBefore(nw, foot.firstChild); }
+    if (!foot.querySelector('#pk-net-wrap')) { var nw = document.createElement('span'); nw.className = 'pd-net'; nw.id = 'pk-net-wrap'; nw.innerHTML = 'จำนวนรับสุทธิ <b id="pk-net">—</b> <span id="pk-unit">ต้น</span>'; foot.insertBefore(nw, foot.firstChild); }
     if (preSup && mode !== 'rnd') $('si-who').value = preSup;
     var rejBox = $('si-rejs');
     var addRej = function(){
@@ -582,7 +582,8 @@
     var sumUp = function(){
       var sent = intv('si-sent') || 0, rej = rejRows().total, pass = Math.max(0, sent - rej);
       var net = $('pk-net'); if (net) net.textContent = sent ? n(pass) : '0';
-      $('si-sum').textContent = sent ? 'ผ่านเกณฑ์ ' + n(pass) + ' ต้น' + (pass ? ' → เข้า Batch "รอเปลี่ยนถุง" ' + n(pass) + ' ต้น' : ' — ไม่สร้าง Batch') : '';
+      var un = ($('si-unit').value.trim() || 'ต้น'), pu = $('pk-unit'); if (pu) pu.textContent = un;
+      $('si-sum').textContent = sent ? 'ผ่านเกณฑ์ ' + n(pass) + ' ' + un + (pass ? ' → เข้า Batch "รอเปลี่ยนถุง" ' + n(pass) + ' ' + un : ' — ไม่สร้าง Batch') : '';
     };
     var fillBatch = function(){
       var code = varietyCode($('si-var').value), cur = $('si-batch').value;
