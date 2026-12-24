@@ -490,7 +490,6 @@
       got += it.got || 0; rej += it.rej || 0;
       if (full || cl.checked) { closing++; lost += Math.max(0, d._left - g); } else left += Math.max(0, d._left - g);
     });
-    var pkn = $('pk-net'); if (pkn && $('pk-from') && $('pk-prod').value === 'bottle') pkn.textContent = n(got);
     var vn = []; rvSlips.forEach(function(d){ var v = varietyName(d.lot_id); if (vn.indexOf(v) < 0) vn.push(v); }); $('rv-var').value = vn.join(', ');
     $('rv-summary').textContent = 'ผ่านเกณฑ์ ' + n(got) + ' ขวด' + (rej ? ' · ไม่ผ่าน ' + n(rej) + ' ขวด' : '') + ' จาก ' + n(rvSlips.length) + ' ใบ' +
       (got > 0 ? ' → เข้า Batch "รอเปลี่ยนขวด" ' + n(got) + ' ขวด (บันทึกการเปลี่ยนขวดที่ทะเบียนกล้าไผ่ ทยอยได้)' : ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
@@ -694,83 +693,8 @@
   };
 
 
-  // ---------- Modal: รับกล้า — เลือก "รับจาก" ก่อน แล้วเลือก "สิ่งที่รับ" (แต่ละแหล่งมีได้มากกว่า 1 อย่าง เพิ่มต่อได้) ----------
-  // R&D: กลุ่มยอดในขวด (ตรวจรับใบส่งมอบ → openReceive) · กล้า Hardening แล้ว (รอเปลี่ยนถุง → ฟอร์มรับกล้า) · Supplier: ตุ้มตอน (ฟอร์มรับจาก Supplier)
-  var pkModal = $('pd-pick-modal');
-  bindModal(pkModal);
-  var PK_PROD = {
-    rnd: [['bottle', 'กลุ่มยอดในขวด'], ['hard', 'กล้าที่ Hardening แล้ว (เพื่อเปลี่ยนถุง)']],
-    sup: [['plug', 'ตุ้มตอน']]
-  };
-  var PK_INFO = {
-    bottle: 'ตรวจรับใบส่งมอบจาก R&D เป็น Batch "รอเปลี่ยนขวด"',
-    hard: 'กรอกผลตรวจรับกล้าที่ Hardening แล้วจาก R&D เป็น Batch "รอเปลี่ยนถุง"',
-    plug: 'ตรวจรับตุ้มตอนจาก Supplier เป็น Batch "รอเปลี่ยนถุง" (กรอกเลขที่ใบสั่งซื้อและใบส่งของ)'
-  };
-  // ฟอร์มของแต่ละประเภทการรับ (rv / ตุ้มตอน-Hardening) ย้ายเข้ามาแสดงในหน้านี้ — กรอกครบแล้วกด "ยืนยันรับ" ได้เลย
-  var pkMoved = [];
-  function pkRestore(){ while (pkMoved.length) { var x = pkMoved.pop(); if (x.replaced && x.node.parentNode) x.node.parentNode.replaceChild(x.replaced, x.node); x.parent.insertBefore(x.node, x.next); } }
-  function pkMove(node){ pkMoved.push({node: node, parent: node.parentNode, next: node.nextSibling}); $('pk-body').appendChild(node); }
-  // วาง field ของหน้าเลือก (ผู้ส่ง/ประเภทสินค้า/ใบส่งมอบ) เข้าไปในหัวข้อ 01 ของฟอร์ม — mode: replace | before | append
-  function pkPlace(node, target, mode){
-    pkMoved.push({node: node, parent: node.parentNode, next: node.nextSibling, replaced: mode === 'replace' ? target : null});
-    if (mode === 'replace') target.parentNode.replaceChild(node, target);
-    else if (mode === 'before') target.parentNode.insertBefore(node, target);
-    else target.appendChild(node);
-  }
-  function pkFill(){
-    var f = $('pk-from').value;
-    $('pk-prod').innerHTML = PK_PROD[f].map(function(o){ return opt(o[0], o[1]); }).join('');
-    pkSync();
-  }
-  function pkSync(){
-    var f = $('pk-from').value, t = $('pk-prod').value, ui = window.pslProdUI;
-    pkRestore();
-    $('pk-slips-wrap').hidden = t !== 'bottle';
-    $('pk-info').textContent = PK_INFO[t] || ''; $('pk-error').textContent = '';
-    var go = $('pk-next'); go.disabled = false; $('pk-net-wrap').hidden = false; $('pk-net-u').textContent = t === 'bottle' ? 'ขวด' : 'ต้น'; if (t !== 'bottle') $('pk-net').textContent = '0';
-    var form = null;
-    if (t === 'bottle') {
-      openReceive(true); form = $('pd-recv-form'); pkMove(form);
-      pkPlace($('pk-from-f'), $('rv-f-from'), 'replace'); pkPlace($('pk-prod-f'), $('rv-f-type'), 'replace');
-      pkPlace($('pk-slips-wrap'), $('rv-slips-slot'), 'append');
-      go.disabled = !selectedSlips().length;
-    } else if (ui && ui.openSupIntake) {
-      ui.openSupIntake(f === 'rnd' ? 'R&D' : '', f === 'rnd' ? 'rnd' : undefined);
-      var m = $('nr-sup-modal'); m.hidden = true;
-      form = m.querySelector('form');
-      pkMove(form); pkMove(m.querySelector('.adm-error'));
-      var fs = form.querySelectorAll('label.adm-field');
-      pkPlace($('pk-prod-f'), fs[2], 'replace');
-      if (f === 'rnd') pkPlace($('pk-from-f'), fs[0], 'replace'); else pkPlace($('pk-from-f'), fs[0], 'before');
-    }
-  }
-  function pkSlips(){
-    $('pk-slips').innerHTML = PEND.length ? PEND.map(function(d){
-      var k = keyOf(d);
-      return '<label class="pd-pick-row"><input type="checkbox" data-pk="' + esc(k) + '"' + (selected[k] ? ' checked' : '') + '> <span><b>' + esc(d.delivery_no) + '</b> · ' + esc(d.lot_id) + ' · ' +
-        esc(varietyName(d.lot_id)) + ' · รอรับ ' + n(d._left) + ' ขวด</span></label>';
-    }).join('') : '<div class="adm-empty">ไม่มีใบส่งมอบรอตรวจรับ — R&amp;D ส่งมอบจากหน้า LAB แล้วจะขึ้นที่นี่</div>';
-  }
-  $('pd-pick-btn').addEventListener('click', function(){
-    pkRestore();
-    $('pk-from').innerHTML = opt('rnd', 'R&D') + opt('sup', 'Supplier');
-    $('pk-error').textContent = ''; pkSlips(); pkFill(); pkModal.hidden = false;
-  });
-  new MutationObserver(function(){ if (pkModal.hidden) pkRestore(); }).observe(pkModal, {attributes: true, attributeFilter: ['hidden']});
-  document.addEventListener('psl-done', function(){ if (!pkModal.hidden) pkModal.hidden = true; });
-  $('pk-from').addEventListener('change', pkFill);
-  $('pk-prod').addEventListener('change', pkSync);
-  $('pk-slips').addEventListener('change', function(ev){
-    var k = ev.target.getAttribute('data-pk'); if (!k) return;
-    if (ev.target.checked) selected[k] = true; else delete selected[k];
-    renderPending(); openReceive(true, true); $('pk-next').disabled = !selectedSlips().length;
-  });
-  $('pk-next').addEventListener('click', function(){
-    var t = $('pk-prod').value;
-    if (t === 'bottle') { $('rv-save').click(); return; }
-    var m = $('nr-sup-modal'), b = m && m.querySelector('[data-save]'); if (b) b.click();
-  });
+  // ---------- รับกล้า: ฟอร์มเดียวสำหรับทุกประเภท (nursery.js openSupIntake) ----------
+  $('pd-pick-btn').addEventListener('click', function(){ if (window.pslProdUI && window.pslProdUI.openSupIntake) window.pslProdUI.openSupIntake(); });
   window.pslProdPick = function(){ $('pd-pick-btn').click(); };
 
   // ---------- เริ่ม ----------

@@ -2677,9 +2677,9 @@ a.adm-link{text-decoration:none;}
 .pd-pick-row input{flex:none; width:18px; height:18px;}
 .pd-pick-body{display:block; margin-top:14px;}
 .pd-pick-body > form{width:100%;}
-#pd-pick-modal .pd-recv-panel{width:min(980px, 100%);}
-.pd-pick-body > form.lab-form-grid:has(.pd-sec){grid-template-columns:repeat(3, minmax(0, 1fr));}
-@media (max-width:760px){ .pd-pick-body > form.lab-form-grid:has(.pd-sec){grid-template-columns:1fr;} }
+#nr-sup-modal .pd-recv-panel{width:min(980px, 100%);}
+#nr-sup-modal form.lab-form-grid{grid-template-columns:repeat(3, minmax(0, 1fr));}
+@media (max-width:760px){ #nr-sup-modal form.lab-form-grid{grid-template-columns:1fr;} }
 .pd-sec{display:flex; align-items:center; gap:10px; margin:6px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:15px;}
 .pd-sec:first-child{border-top:0; padding-top:0;}
 .pd-sec span{display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:24px; padding:0 8px; border-radius:6px; background:var(--brand); color:#fff; font-size:12px;}

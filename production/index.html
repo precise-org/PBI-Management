@@ -165,34 +165,6 @@
 </div>
 
 <!-- Modal: รับกล้า (เลือกประเภทการรับ + รับจาก) -->
-<div class="modal-overlay" id="pd-pick-modal" hidden>
-  <div class="modal-panel pd-recv-panel" role="dialog" aria-modal="true" aria-labelledby="pd-pick-title">
-    <div class="modal-head lab-modal-head">
-      <h3 id="pd-pick-title">รับกล้า</h3>
-      <button type="button" class="modal-close-btn" data-close aria-label="ปิด">✕</button>
-    </div>
-    <form class="lab-form-grid pd-pick-top" id="pd-pick-form" novalidate onsubmit="return false">
-      <label class="adm-field" id="pk-from-f">
-        <span>ผู้ส่ง <i class="lab-req">*</i></span>
-        <select class="dept-focus-select psl-select" id="pk-from"></select>
-      </label>
-      <label class="adm-field" id="pk-prod-f">
-        <span>ประเภทสินค้า <i class="lab-req">*</i></span>
-        <select class="dept-focus-select psl-select" id="pk-prod"></select>
-      </label>
-      <div class="adm-field lab-span" id="pk-slips-wrap" hidden>
-        <span>เลขที่ใบส่งมอบจาก R&amp;D ที่รอตรวจรับ <i class="lab-req">*</i></span>
-        <div class="pd-recv-items" id="pk-slips"></div>
-        <span class="hint">ติ๊กเลือกได้หลายใบ ต้องเป็นสายพันธุ์เดียวกัน (สายพันธุ์/Lot แสดงในแต่ละใบ)</span>
-      </div>
-      <p class="lab-span pd-modal-info" id="pk-info"></p>
-      <div class="adm-error lab-span" id="pk-error" role="alert"></div>
-    </form>
-    <div class="pd-pick-body" id="pk-body"></div>
-    <div class="adm-modal-foot"><span class="pd-net" id="pk-net-wrap" hidden>จำนวนรับสุทธิ <b id="pk-net">0</b> <span id="pk-net-u">ต้น</span></span><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="pk-next">บันทึกรับกล้า</button></div>
-  </div>
-</div>
-
 <!-- Modal: รับเข้าเป็น Batch -->
 <div class="modal-overlay" id="pd-recv-modal" hidden>
   <div class="modal-panel pd-recv-panel" role="dialog" aria-modal="true" aria-labelledby="pd-recv-title">
@@ -210,7 +182,6 @@
         <input type="date" id="rv-date" required>
         <span class="hint">หากไม่ใช่วันนี้ จะติดป้าย "บันทึกย้อนหลัง"</span>
       </label>
-      <div class="lab-span" id="rv-slips-slot"></div>
       <label class="adm-field"><span>สายพันธุ์ <i class="lab-req">*</i></span><input type="text" id="rv-var" readonly class="lab-readonly" tabindex="-1" placeholder="แสดงตามใบส่งมอบที่เลือก"></label>
       <h4 class="lab-span pd-sec"><span>02</span>ตรวจนับและคัดคุณภาพ</h4>
       <label class="adm-field"><span>จำนวนที่มาส่ง <i class="lab-req">*</i></span><input type="number" id="rv-sent" min="1" step="1" inputmode="numeric"></label>

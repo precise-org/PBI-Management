@@ -96,7 +96,7 @@
       var tr = b.closest('tr[data-po]'); if (!tr) return;
       var x = all.filter(function(y){ return String(y.po.id) === tr.getAttribute('data-po'); })[0]; if (!x) return;
       if (b.hasAttribute('data-po-view')) openView(x);
-      else if (b.hasAttribute('data-po-recv')) UI.openSupIntake(x.po.supplier, null, x.po.id);
+      else if (b.hasAttribute('data-po-recv')) UI.openSupIntake(x.po.supplier, 'sup', x.po.id);
       else if (b.hasAttribute('data-po-edit')) openForm(x);
       else if (b.hasAttribute('data-po-close')) openClose(x);
       else if (b.hasAttribute('data-po-reopen')) reopen(x);
