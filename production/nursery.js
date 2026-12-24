@@ -541,7 +541,7 @@
       head('03', 'รับเข้า Batch') +
       field('Batch ปลายทาง', '<select class="dept-focus-select psl-select" id="si-batch"></select>', {span: true, hint: 'เลือก Batch รอเปลี่ยนถุงที่ยังไม่เสร็จสิ้นและเป็นสายพันธุ์เดียวกัน หรือสร้าง Batch ใหม่'}) +
       '<p class="lab-span pd-modal-info" id="si-sum"></p>' +
-      field('หมายเหตุ', txt('si-note'), {span: true}), 'บันทึกรับกล้า', function(fail){
+      field('หมายเหตุ', '<textarea id="si-note" rows="3"></textarea>', {span: true}), 'บันทึกรับกล้า', function(fail){
       var sent = intv('si-sent'), rr = rejRows(), rej = rr.total, note = $('si-note').value.trim(), who = $('si-who').value.trim(), rnd = isRnd();
       var err = dateCheck('si-date') || (!who ? 'กรุณาระบุชื่อผู้ส่ง' : (!rnd && poOpts().length && !$('si-poid').value) ? 'มี PO ที่ยังรับไม่ครบ — กรุณาเลือกอ้างอิง PO' : !$('si-dn').value.trim() ? (rnd ? 'กรุณาระบุเลขที่ใบส่งมอบ' : 'กรุณาระบุเลขที่ใบส่งของ') : !$('si-var').value.trim() ? 'กรุณาระบุสายพันธุ์' :
         !(sent >= 1) ? 'จำนวนที่มาส่งต้องเป็นจำนวนเต็มมากกว่า 0' : rr.bad ? rr.bad : rej > sent ? 'ไม่ผ่านเกณฑ์ (' + n(rej) + ') มากกว่าจำนวนที่มาส่ง (' + n(sent) + ')' :
