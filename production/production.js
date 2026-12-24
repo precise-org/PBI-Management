@@ -491,6 +491,7 @@
       if (full || cl.checked) { closing++; lost += Math.max(0, d._left - g); } else left += Math.max(0, d._left - g);
     });
     var pkn = $('pk-net'); if (pkn && $('pk-from') && $('pk-prod').value === 'bottle') pkn.textContent = n(got);
+    var vn = []; rvSlips.forEach(function(d){ var v = varietyName(d.lot_id); if (vn.indexOf(v) < 0) vn.push(v); }); $('rv-var').value = vn.join(', ');
     $('rv-summary').textContent = 'ผ่านเกณฑ์ ' + n(got) + ' ขวด' + (rej ? ' · ไม่ผ่าน ' + n(rej) + ' ขวด' : '') + ' จาก ' + n(rvSlips.length) + ' ใบ' +
       (got > 0 ? ' → เข้า Batch "รอเปลี่ยนขวด" ' + n(got) + ' ขวด (บันทึกการเปลี่ยนขวดที่ทะเบียนกล้าไผ่ ทยอยได้)' : ' · ไม่มีของผ่านเกณฑ์ จึงไม่สร้าง Batch') +
       (left ? ' · ยังรอรับอีก ' + n(left) + ' ขวด' : '') + (closing ? ' · ปิดใบ ' + n(closing) + ' ใบ' : '') + (lost ? ' · เสียตอนรับเพิ่ม ' + n(lost) + ' ขวด' : '');

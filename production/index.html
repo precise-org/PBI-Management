@@ -211,6 +211,7 @@
         <span class="hint">หากไม่ใช่วันนี้ จะติดป้าย "บันทึกย้อนหลัง"</span>
       </label>
       <div class="lab-span" id="rv-slips-slot"></div>
+      <label class="adm-field"><span>สายพันธุ์ <i class="lab-req">*</i></span><input type="text" id="rv-var" readonly class="lab-readonly" tabindex="-1" placeholder="แสดงตามใบส่งมอบที่เลือก"></label>
       <h4 class="lab-span pd-sec"><span>02</span>ตรวจนับและคัดคุณภาพ</h4>
       <label class="adm-field"><span>จำนวนที่มาส่ง <i class="lab-req">*</i></span><input type="number" id="rv-sent" min="1" step="1" inputmode="numeric"></label>
       <label class="adm-field"><span>หน่วยนับ</span><input type="text" value="ขวด" readonly class="lab-readonly" tabindex="-1"></label>
@@ -220,17 +221,17 @@
         <span id="rv-items-label">ใบส่งมอบที่ตรวจรับและลายเซ็นผู้ตรวจรับ <i class="lab-req">*</i></span>
         <div class="pd-recv-items" id="rv-items"></div>
       </div>
-      <label class="adm-field lab-span">
-        <span>หมายเหตุ</span>
-        <input type="text" id="rv-note" autocomplete="off" placeholder="เช่น ขวดแตกระหว่างขนส่ง 2 ขวด">
-      </label>
       <h4 class="lab-span pd-sec"><span>03</span>รับเข้า Batch</h4>
       <label class="adm-field lab-span">
         <span>Batch ปลายทาง</span>
         <select class="dept-focus-select psl-select" id="rv-batch"></select>
         <span class="hint">เลือก Batch รอเปลี่ยนขวดที่ยังไม่เสร็จสิ้นและเป็นสายพันธุ์เดียวกัน หรือสร้าง Batch ใหม่</span>
       </label>
-      <div class="lab-code-box lab-span"><b id="rv-summary"></b></div>
+      <p class="lab-span pd-modal-info" id="rv-summary"></p>
+      <label class="adm-field lab-span">
+        <span>หมายเหตุ</span>
+        <input type="text" id="rv-note" autocomplete="off" placeholder="เช่น ขวดแตกระหว่างขนส่ง 2 ขวด">
+      </label>
       <div class="adm-error lab-span" id="rv-error" role="alert"></div>
     </form>
     <div class="adm-modal-foot"><span class="spacer"></span><button type="button" class="btn" data-close>ยกเลิก</button><button type="button" class="btn btn-primary" id="rv-save">รับเข้าเป็น Batch</button></div>
