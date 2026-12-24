@@ -488,7 +488,7 @@
       (opts.date ? ' <span class="adm-dirty" data-back hidden>บันทึกย้อนหลัง</span>' : '') + '</span>' + inner + (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '</label>';
   }
   function dateF(id, min){ return field('วันที่', '<input type="date" id="' + id + '" required' + (min ? ' data-min="' + esc(min) + '"' : '') + '>', {req: true, date: true, hint: 'ไม่ใช่วันนี้ = ติดป้าย "บันทึกย้อนหลัง"'}); }
-  function num(id, val, min, max){ return '<input type="number" id="' + id + '" inputmode="numeric" step="1" min="' + (min == null ? 0 : min) + '"' + (max != null ? ' max="' + max + '"' : '') + ' value="' + (val == null ? '' : esc(val)) + '">'; }
+  function num(id, val, min, max, ph){ return '<input type="number" id="' + id + '" inputmode="numeric" step="1"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' min="' + (min == null ? 0 : min) + '"' + (max != null ? ' max="' + max + '"' : '') + ' value="' + (val == null ? '' : esc(val)) + '">'; }
   function sel(id, list, val){ return '<select class="dept-focus-select psl-select" id="' + id + '">' + list.map(function(o){ return opt(o[0], o[1], o[0] === val); }).join('') + '</select>'; }
   function txt(id, ph, val, list){ return '<input type="text" id="' + id + '" autocomplete="off"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (val ? ' value="' + esc(val) + '"' : '') + (list ? ' list="' + id + '-dl"' : '') + '>' +
       (list ? '<datalist id="' + id + '-dl">' + list.map(function(v){ return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>' : ''); }
@@ -534,7 +534,7 @@
       field('สายพันธุ์', txt('si-var', 'เลือกจากทะเบียนหรือพิมพ์', '', varietyList()), {req: true}) +
       field('อ้างอิง PO ในระบบ', '<select class="dept-focus-select psl-select" id="si-poid"></select>', {id: 'si-poid-f', hidden: true, hint: 'มี PO ที่เปิดอยู่ของ Supplier + สายพันธุ์นี้ ต้องเลือกอ้างอิง'}) +
       head('02', 'ตรวจนับและคัดคุณภาพ') +
-      field('จำนวนที่มาส่ง', num('si-sent', '', 1), {req: true, half: true}) +
+      field('จำนวนที่มาส่ง', num('si-sent', '', 1, null, 'ระบุจำนวน'), {req: true, half: true}) +
       field('หน่วยนับ', txt('si-unit', 'พิมพ์หน่วยนับ เช่น ต้น', 'ต้น', ['ต้น', 'ขวด', 'ถุง', 'กอ']), {half: true}) +
       '<div class="lab-span pd-rej" id="si-rejs"></div>' +
       '<div class="lab-span"><button type="button" class="adm-link" id="si-rej-add">+ เพิ่มเหตุผลที่ไม่ผ่าน</button></div>' +
