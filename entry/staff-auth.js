@@ -60,7 +60,7 @@
       '<div class="adm-error" role="alert" data-g="err">' + esc(opts.message || '') + '</div>' +
       '<button type="submit" class="btn btn-primary" data-g="go">เข้าสู่ระบบ</button>' +
       '</form>' +
-      '<p class="ent-staff-note">ใช้บัญชีที่ admin เพิ่มให้ — <a data-g="activate" href="' + esc(activateUrl()) + '" style="color:var(--brand);font-weight:600;">ผู้ใช้ใหม่: ตั้งรหัสผ่านครั้งแรก</a>' +
+      '<p class="ent-staff-note">ใช้บัญชีที่ admin เพิ่มให้ — <a data-g="activate" href="' + esc(activateUrl()) + '">ผู้ใช้ใหม่: ตั้งรหัสผ่านครั้งแรก</a>' +
         ' · ลืมรหัสผ่าน? ให้ Admin กด "รีเซ็ตรหัสผ่าน" แล้วตั้งรหัสใหม่เองที่ลิงก์เดียวกัน</p>';
     var form = el.querySelector('form');
     // ลิงก์ตั้งรหัสผ่านพกอีเมลที่พิมพ์ไว้แล้วไปด้วย (activate.js อ่าน ?email=) ไม่ต้องพิมพ์ซ้ำ
